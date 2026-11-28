@@ -46,7 +46,7 @@ grep -A1 '^  api-rollout)' "$p" | grep -q '^    ssh_key; open_ssh "${RUNNER_IP:?
   || bad "api-rollout doesn't check what runs first, then the API serving before the upgrade check"
 grep -q "fromJSON('\[.*\"api-rollout\"" "$repo/.github/workflows/preview.yml" || bad "api-rollout needs its confirm word"
 
-sed -n '/^api_serves_revision()/,/^}/p;/^api_rollout_from()/,/^}/p;/^rollout_from_image=/p' "$p" > "$work/functions.sh"
+sed -n '/^api_commits()/,/^}/p;/^api_reports()/,/^}/p;/^api_serves_revision()/,/^}/p;/^api_rollout_from()/,/^}/p;/^rollout_from_image=/p' "$p" > "$work/functions.sh"
 for f in api_serves_revision api_rollout_from; do grep -q "^$f()" "$work/functions.sh" || bad "$f not found in preview.sh"; done
 new=1111111111111111111111111111111111111111
 old=ca1bf2ba3ce755991a14df2fdd671caf473ddcc8
