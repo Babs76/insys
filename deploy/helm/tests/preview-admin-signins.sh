@@ -56,7 +56,7 @@ cat > "$bin/kubectl" <<'STUB'
 case "$*" in
   port-forward*) sleep 30 ;;
   "get pods"*) echo 2026-11-24T07:56:46Z ;;
-  logs*) echo '2026-11-28 10:40:01,000 WARN  [org.keycloak.events] type="LOGIN_ERROR", realmId="master", realmName="master", clientId="security-admin-console", userId="null", ipAddress="203.0.113.9", error="invalid_user_credentials", username="admin"' ;;
+  logs*) [ "${SCENARIO:-}" != failed-sign-in ] || echo '2026-11-28 10:40:01,000 WARN  [org.keycloak.events] type="LOGIN_ERROR", realmId="master", realmName="master", clientId="security-admin-console", userId="null", ipAddress="203.0.113.9", error="invalid_user_credentials", username="admin"' ;;
 esac
 STUB
 cat > "$bin/curl" <<'STUB'
@@ -69,18 +69,30 @@ case "$url" in
   *"/users?username=admin&exact=true") echo '[{"id":"u1","enabled":true,"createdTimestamp":1763970000000,"requiredActions":[]}]' ;;
   */users/u1/credentials) echo '[{"type":"password","createdDate":1763970000000}]' ;;
   *"/users?max=500"*) echo '[{"username":"admin","createdTimestamp":1763970000000}]' ;;
-  */users/u1/sessions) echo '[{"start":1764325200000,"lastAccess":1764325260000,"ipAddress":"127.0.0.1","clients":{"c":"admin-cli"}}]' ;;
+  */users/u1/sessions)
+    if [ "${SCENARIO:-}" = foreign-session ]; then echo '[{"start":1764325200000,"lastAccess":1764325260000,"ipAddress":"127.0.0.1","clients":{"c":"admin-cli"}},{"start":1764325300000,"lastAccess":1764325400000,"ipAddress":"198.51.100.4","clients":{"c":"security-admin-console"}}]'
+    else echo '[{"start":1764325200000,"lastAccess":1764325260000,"ipAddress":"127.0.0.1","clients":{"c":"admin-cli"}}]'; fi ;;
   *) echo "unexpected: $url" >&2; exit 22 ;;
 esac
 STUB
 chmod +x "$bin"/*
 password=sample-admin-password-Zq81x
-if printf '%s\n' "$password" | PATH="$bin:$PATH" bash "$s" insys 2026-11-28T10:19:00Z > "$work/out" 2>&1; then :; else bad "admin-signins.sh failed against the stubs: $(tail -n 3 "$work/out")"; fi
-only_masks "$work/out" "$password" sample-token-Zq81x || bad "admin-signins.sh printed the password or the token"
-grep -q 'login events stored false' "$work/out" || bad "it doesn't say whether the master realm stores login events"
-grep -q 'Credentials created since 2026-11-28T10:19:00Z: 0' "$work/out" || bad "it doesn't count the credentials created since the leak"
-grep -q 'LOGIN_ERROR.*203.0.113.9' "$work/out" || bad "it doesn't show a failed login from the pod's log"
-grep -q '127.0.0.1 admin-cli' "$work/out" || bad "it doesn't list the admin's sessions"
+scenario() { # name; prints the exit status
+  local status=0
+  printf '%s\n' "$password" | SCENARIO=$1 PATH="$bin:$PATH" bash "$s" insys 2026-11-28T10:19:00Z > "$work/$1.out" 2>&1 || status=$?
+  echo "$status"
+}
+[ "$(scenario clean)" = 0 ] || bad "a clean account didn't pass: $(tail -n 3 "$work/clean.out")"
+grep -q '^VERDICT: clear' "$work/clean.out" || bad "a clean account has no clear verdict"
+grep -q 'login events stored false' "$work/clean.out" || bad "it doesn't say whether the master realm stores login events"
+grep -q 'Credentials created since 2026-11-28T10:19:00Z: 0' "$work/clean.out" || bad "it doesn't count the credentials created since the leak"
+grep -q '127.0.0.1 admin-cli' "$work/clean.out" || bad "it doesn't list the admin's sessions"
+[ "$(scenario foreign-session)" = 3 ] || bad "a session from another address didn't stop it (exit 3)"
+grep -q "^VERDICT: not INSYS's: 1 session(s) not from INSYS's runs" "$work/foreign-session.out" || bad "the foreign session isn't named in the verdict"
+[ "$(scenario failed-sign-in)" = 3 ] || bad "a failed sign-in in Keycloak's log didn't stop it (exit 3)"
+grep -q 'LOGIN_ERROR.*203.0.113.9' "$work/failed-sign-in.out" || bad "it doesn't show the failed login from the pod's log"
+grep -q "^VERDICT: not INSYS's: 1 failed sign-in(s)" "$work/failed-sign-in.out" || bad "the failed sign-in isn't named in the verdict"
+for n in clean foreign-session failed-sign-in; do only_masks "$work/$n.out" "$password" sample-token-Zq81x || bad "$n printed the password or the token"; done
 
-[ "$failures" -eq 0 ] || { echo "$failures failure(s)"; sed 's/^/  /' "$work/out"; exit 1; }
+[ "$failures" -eq 0 ] || { echo "$failures failure(s)"; exit 1; }
 echo "keycloak-admin-signins: every check as expected"

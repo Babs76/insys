@@ -52,6 +52,8 @@
 #   api-rollout       the API built from this commit, onto a database already at the release's migrations: it stops first unless the
 #                     API running is rollout_from_image; then backup, images, chart, the rollout and /health/version checked, counts,
 #                     the upgrade check and the certificates (Ade, 28 November 2026)
+#   secure-and-rollout  under one approval: keycloak-admin-signins, rotate-keycloak-admin, then the API restart onto this commit with its
+#                     rollout and /health/version confirmed; each step only after the one before passed, each result in the summary
 #   destroy           the server and its firewall; the address is kept, so the DNS records stay right
 #
 # Secrets: Hetzner's token and the SSH key come from the environment, set by Ade in GitHub. The server's own secrets are generated on the
@@ -1381,8 +1383,10 @@ signins_since=2026-11-28T10:19:00Z
 admin_signins() {
   on_server "mkdir -p /root/insys-check && cat > /root/insys-check/admin-signins.sh && chmod 700 /root/insys-check/admin-signins.sh" < "$here/../keycloak/admin-signins.sh"
   echo "== The master realm's admin, since $signins_since"
-  on_server "kubectl get secret insys-secrets -o jsonpath='{.data.keycloakAdminPassword}' | base64 -d | /root/insys-check/admin-signins.sh insys $signins_since" \
-    || fail "the read of Keycloak's master realm failed; nothing was changed"
+  local status=0
+  on_server "kubectl get secret insys-secrets -o jsonpath='{.data.keycloakAdminPassword}' | base64 -d | /root/insys-check/admin-signins.sh insys $signins_since" || status=$?
+  [ "$status" -ne 3 ] || fail "the sign-in check found use of admin that isn't INSYS's own runs (see its VERDICT above); nothing was changed"
+  [ "$status" -eq 0 ] || fail "the read of Keycloak's master realm failed (exit $status); nothing was changed"
   echo "== The API serving now"
   on_server "kubectl get pods -l app.kubernetes.io/name=api -o json" \
     | jq -r '.items[] | "pod \(.metadata.name): started \(.status.startTime), image \(.status.containerStatuses[0].imageID), restarts \(.status.containerStatuses[0].restartCount)"'
@@ -1404,6 +1408,40 @@ rotate_keycloak_admin() {
   fi
   summary "**The master realm admin's password rotation failed:** see the job log for which step, and what was set back."
   fail "the rotation failed: see above for what was set back"
+}
+
+# secure-and-rollout (Ade, 28 November 2026): the three Preview steps under one approval. Each runs only if the one before passed, and each
+# result goes to the run's summary:
+#   1. keycloak-admin-signins: stops if admin has a session or sign-in that isn't INSYS's own runs, or the read fails;
+#   2. rotate-keycloak-admin, ending admin's sessions: a failure after it starts sets the old password back, as admin-rotate.sh does;
+#   3. the API restart onto this run's commit (api-rollout's steps up to the counts): stops unless the rollout finishes and every ready pod
+#      reports this commit at /health/version.
+# A stop changes nothing more. The upgrade check isn't part of it (upgrade-check runs it, read only).
+chain_step() { # number, what, then the command; prints and records PASS or FAIL in step_ok (yes or no)
+  # The step runs in a subshell as a plain command, never inside an if, || or &&, where bash ignores set -e for everything it calls (the
+  # test caught a failed chart carrying on): so set -e stops it at its first failure, and only then is its status read.
+  local n=$1 what=$2 status; shift 2
+  echo "== Step $n of 3: $what"
+  set +e
+  ( set -e; "$@" )
+  status=$?
+  set -e
+  if [ "$status" -eq 0 ]; then
+    step_ok=yes; echo "PASS  step $n: $what"; summary "**Step $n, $what: passed.**"
+  else
+    step_ok=no; echo "FAIL  step $n: $what"; summary "**Step $n, $what: failed** (see the job log). The run stopped here; nothing more was changed."
+  fi
+}
+api_restart() { api_rollout_from; backup_now; images; pull_secret; chart; api_serves_revision; upgrade_counts; }
+secure_and_rollout() {
+  local n step_ok=no
+  chain_step 1 "the master realm admin's sign-ins since $signins_since" admin_signins
+  [ "$step_ok" = yes ] || { for n in 2 3; do summary "Step $n: not run."; done; fail "step 1 stopped the run"; }
+  chain_step 2 "the master realm admin's password rotated, its sessions ended" rotate_keycloak_admin
+  [ "$step_ok" = yes ] || { summary "Step 3: not run."; fail "step 2 stopped the run"; }
+  chain_step 3 "the API restarted onto $revision, its rollout and /health/version confirmed" api_restart
+  [ "$step_ok" = yes ] || fail "step 3 stopped the run"
+  summary "All three steps passed: admin's sign-ins were INSYS's own, its password is rotated, and the API serving is $revision."
 }
 
 if [ "$action" = check ]; then
@@ -1436,6 +1474,9 @@ case "$action" in
     ;;
   rotate-keycloak-admin)    # only the master realm admin's password, on Keycloak and in insys-secrets; no value leaves the server
     ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; rotate_keycloak_admin
+    ;;
+  secure-and-rollout)       # keycloak-admin-signins, rotate-keycloak-admin, then the API restart, each only after the one before passed
+    ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; secure_and_rollout
     ;;
   open-ssh)
     trap - EXIT
