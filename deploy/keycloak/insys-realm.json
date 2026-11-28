@@ -1,6 +1,10 @@
 {
   "realm": "insys",
   "enabled": true,
+  "eventsEnabled": true,
+  "eventsExpiration": 7776000,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
   "displayName": "INSYS Core (local development)",
   "loginTheme": "insys",
   "sslRequired": "external",

@@ -54,6 +54,7 @@
 #                     the upgrade check and the certificates (Ade, 28 November 2026)
 #   secure-and-rollout  under one approval: keycloak-admin-signins, rotate-keycloak-admin, then the API restart onto this commit with its
 #                     rollout and /health/version confirmed; each step only after the one before passed, each result in the summary
+#   keycloak-events   Keycloak only: the master realm and insys store sign-in and admin events, with details, for 90 days (row 43)
 #   destroy           the server and its firewall; the address is kept, so the DNS records stay right
 #
 # Secrets: Hetzner's token and the SSH key come from the environment, set by Ade in GitHub. The server's own secrets are generated on the
@@ -1396,6 +1397,21 @@ admin_signins() {
   summary "**keycloak-admin-signins** (read only): see the job log for the master realm admin's sign-ins and changes since $signins_since, and the API serving now. Nothing was changed."
 }
 
+# keycloak-events (confirm keycloak-events; Ade, 28 November 2026; IAM-006, register row 43): the master realm and the tenant realm insys
+# store sign-in events and admin events with their details, every type, for 90 days until the audit retention period (row 20) is decided,
+# so a later check can see past sign-ins, not only live sessions. deploy/keycloak/realm-events.sh on the server, the admin password on its
+# stdin from insys-secrets; it changes only those settings, keeps each realm's listeners, and reads them back. A new realm gets them from
+# the realm file. Nothing else changes.
+keycloak_events() {
+  on_server "mkdir -p /root/insys-check && cat > /root/insys-check/realm-events.sh && chmod 700 /root/insys-check/realm-events.sh" < "$here/../keycloak/realm-events.sh"
+  if on_server "kubectl get secret insys-secrets -o jsonpath='{.data.keycloakAdminPassword}' | base64 -d | /root/insys-check/realm-events.sh insys master insys"; then
+    summary "**Keycloak stores sign-in and admin events** (with details, 90 days) in the master realm and the tenant realm insys. Nothing else changed."
+    return 0
+  fi
+  summary "**Setting Keycloak's events failed:** see the job log for which realm."
+  fail "setting Keycloak's events failed"
+}
+
 # rotate-keycloak-admin (confirm rotate-keycloak-admin; Ade, 28 November 2026): only the master realm admin's password changes, on the server
 # (deploy/keycloak/admin-rotate.sh): a new one made there, set on Keycloak, proved, admin's other sessions ended, then put in insys-secrets'
 # keycloakAdminPassword and proved again, so later runs sign in. The old one comes from insys-secrets on the script's stdin; neither value
@@ -1468,6 +1484,9 @@ case "$action" in
     ;;
   verify)           # read only, after an upgrade: certificates, theme, console image, apps, counts, segregation conflicts, OFTZA's new authority
     ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; verify
+    ;;
+  keycloak-events)  # Keycloak only: sign-in and admin events stored for 90 days in master and insys; nothing else
+    ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; keycloak_events
     ;;
   keycloak-admin-signins)   # read only: the master realm admin's sign-ins and changes since verify run 46111295910, and the API serving
     ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; admin_signins
