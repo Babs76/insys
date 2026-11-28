@@ -49,6 +49,9 @@
 #                     account (deploy/keycloak/admin-signins.sh), and which API is serving
 #   rotate-keycloak-admin  the master realm admin's password only: made on the server, set on Keycloak and in insys-secrets, each proved
 #                     by a sign-in, admin's other sessions ended; a failed step sets the old one back (deploy/keycloak/admin-rotate.sh)
+#   api-rollout       the API built from this commit, onto a database already at the release's migrations: it stops first unless the
+#                     API running is rollout_from_image; then backup, images, chart, the rollout and /health/version checked, counts,
+#                     the upgrade check and the certificates (Ade, 28 November 2026)
 #   destroy           the server and its firewall; the address is kept, so the DNS records stay right
 #
 # Secrets: Hetzner's token and the SSH key come from the environment, set by Ade in GitHub. The server's own secrets are generated on the
@@ -1220,10 +1223,49 @@ api_matches_release() { # directory
   return 1
 }
 upgrade_counts() { echo "Counts after the upgrade: $(counts)"; }
-running_release() {
-  local applied expected v f work=$RUNNER_TEMP/release
-  mkdir -p "$work"
-  echo "Running now, before the upgrade:"
+
+# After the chart (Ade, 28 November 2026): the upgrade of 27 November (run 45986530877) migrated the database but never replaced the API, as
+# its image tag and pod spec didn't change, so the upgrade check asked the old API. Now the run waits for the API's rollout, then every
+# ready API pod must report this run's commit at GET /health/version on its management port (8081, inside the cluster only), or it stops
+# before the upgrade check and anything after it.
+api_serves_revision() {
+  local reported="" ips ip got tries
+  on_server "kubectl rollout status deploy/insys-api --timeout=900s >/dev/null" || fail "the API didn't roll out"
+  for tries in $(seq 1 30); do
+    ips=$(on_server "kubectl get pods -l app.kubernetes.io/name=api -o jsonpath='{range .items[?(@.status.containerStatuses[0].ready==true)]}{.status.podIP} {end}'")
+    reported=""
+    for ip in $ips; do
+      got=$(on_server "curl -s --max-time 5 -w ' HTTP %{http_code}' http://$ip:8081/health/version" || true)
+      reported="$reported $ip: $(jq -r '.commit // empty' <<<"${got% HTTP *}" 2>/dev/null || true)${got##* HTTP }"
+    done
+    if [ -n "$ips" ] && ! grep -qv -- "$revision" <<<"$(for ip in $ips; do grep -o "$ip: [^ ]*" <<<"$reported"; done)"; then
+      echo "The API serving is $revision: every ready pod reports it at /health/version ($(wc -w <<<"$ips") pod(s))."
+      return 0
+    fi
+    [ "$tries" -lt 30 ] && sleep 10
+  done
+  fail "the API serving isn't $revision: /health/version reports${reported:- no ready pod} (a code after the pod is its HTTP status); stopped before the upgrade check"
+}
+
+# api-rollout (Ade, 28 November 2026): the Preview onto the API built from this commit. It stops before anything changes unless the database
+# is at V$release_migration with this checkout's checksums and the API running is the image upgrade run 45986530877 left (ca1bf2b's, image
+# rollout_from_image). Then a backup, the images built with this commit's tag (so the API's pod spec changes and it rolls), the chart (the
+# migrate job finds nothing new), the API's rollout and commit checked, the counts, the upgrade check and the certificates.
+rollout_from_image=sha256:26b0e94e06cdb6d60c8ccad0b3e3c14fe1d963598e7aca00b247ba4cef48be71
+api_rollout_from() {
+  local running
+  show_running
+  migrations_match
+  running=$(on_server "kubectl get pods -l app.kubernetes.io/name=api -o jsonpath='{range .items[*]}{.status.containerStatuses[0].imageID} {end}'") || fail "couldn't read the running API's image"
+  if ! grep -q -- "$rollout_from_image" <<<"$running" || grep -qv -- "$rollout_from_image" <<<"$(tr ' ' '\n' <<<"$running" | sed '/^$/d')"; then
+    fail "the API running (${running:-none}) isn't the image the rollout expects ($rollout_from_image): stopped before anything changed"
+  fi
+  echo "  The API running is ${rollout_from_image#sha256:}, as expected; the database is at V$release_migration."
+  echo "Counts before the rollout: $(counts)"
+}
+# What is running, printed (release, API, migrator, console).
+show_running() {
+  echo "Running now, before anything changes:"
   # shellcheck disable=SC2016 # it runs on the server, which expands it
   on_server 'export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
     echo "  release: $(helm status insys -o json | jq -r "\"revision \(.version), \(.info.status), deployed \(.info.last_deployed)\"")"
@@ -1231,7 +1273,10 @@ running_release() {
     echo "  migrator: $(kubectl get jobs -l app.kubernetes.io/name=migrate -o jsonpath="{range .items[*]}{.metadata.name} {.spec.template.spec.containers[0].image} {.status.succeeded}; {end}")"
     echo "  console: $(kubectl get deploy insys-console -o jsonpath="{.spec.template.spec.containers[0].image}" 2>/dev/null || echo none)"' \
     || fail "couldn't read what is running"
-
+}
+# The database's applied migrations are exactly V0001 to V$release_migration, each with this checkout's checksum, or the run stops.
+migrations_match() {
+  local applied expected v f
   applied=$(printf '%s' "SELECT version || ' ' || checksum FROM public.schema_migration ORDER BY version" \
     | on_server "kubectl exec -i insys-postgres-0 -- psql -U insys_owner -d insys -At") || fail "couldn't read the applied migrations"
   expected=$(for f in "$here"/../../db/migrations/V*__*.sql; do
@@ -1243,7 +1288,12 @@ running_release() {
     diff <(echo "$expected") <(echo "$applied") | head -n 10 | sed 's/^/    /'
     fail "the database's migrations aren't $release_name's (V0001 to V$(printf %04d "$release_migration"), unchanged): stopped before anything changed"
   }
-
+}
+running_release() {
+  local work=$RUNNER_TEMP/release
+  mkdir -p "$work"
+  show_running
+  migrations_match
   api_assemblies "$work/app" || fail "couldn't read the running API's assemblies"
   api_matches_release "$work/app" || fail "the running API isn't built from $release_commit: stopped before anything changed"
   echo "  The back end running is $release_name's: its migrations and its API's assemblies."
@@ -1367,7 +1417,10 @@ case "$action" in
     ssh_key; infrastructure; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; os_policy; cluster; images; server_secrets; pull_secret; chart; openbao; encrypt; seed; encrypt; check_tls
     ;;
   upgrade)
-    ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; running_release; backup_now; os_policy; cluster; images; pull_secret; chart; upgrade_counts; upgrade_check; check_tls
+    ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; running_release; backup_now; os_policy; cluster; images; pull_secret; chart; api_serves_revision; upgrade_counts; upgrade_check; check_tls
+    ;;
+  api-rollout)      # the API built from this commit, onto the database already at the release's migrations; then the same checks as upgrade
+    ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; api_rollout_from; backup_now; images; pull_secret; chart; api_serves_revision; upgrade_counts; upgrade_check; check_tls
     ;;
   upgrade-check)    # read only: the upgrade check against the version serving now, nothing deployed
     ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; upgrade_check
