@@ -1196,57 +1196,46 @@ keycloak_theme_revert() {
   fi
 }
 
-# What the upgrade replaces (Ade, 27 November 2026). The Preview runs efb0fd5, from upgrade run 45986530877 (27 November 2026; before it,
-# the release branch's ca1bf2b). Its images carry no commit, so before anything changes this prints what is running and stops unless the
-# server shows the release's:
-#   - the database's applied migrations are exactly V0001 to V0148, each with this checkout's checksum (applied files never change, DBA-017);
-#   - the running API's assemblies hold the release's texts: each Insys.*.dll in /app prints the same line as in the release's build
-#     (api-fingerprint.py; the reference, release-<commit>.fingerprint, is the release published as its image publishes it).
-#     Not its OpenAPI documents (run 45972997075): .dockerignore leaves docs/ out of the image, so the image embeds none.
-release_commit=efb0fd5cf5b979a4ef737e988cc11a35d4b80337
+# What the upgrade replaces (Ade, 27 and 28 November 2026). The Preview runs 9fd4bb1, from secure-and-rollout run 46190665250 (28 November
+# 2026: the API restart onto it; before it, ca1bf2b's API on a database at V0162). Before anything changes, this prints what is running and
+# stops unless the server shows the release's:
+#   - the database's applied migrations are exactly V0001 to V$release_migration, each with this checkout's checksum (DBA-017);
+#   - every ready API pod reports release_commit at GET /health/version on its management port (8081, inside the cluster only). Every
+#     image since 0bc420e serves it; this replaced the assembly fingerprint the older images needed (api-fingerprint.py, removed).
+release_commit=9fd4bb1608d2bc88b190b18fc2fea46bcfbdcd28
 release_name=${release_commit:0:7}
 release_migration=162
-release_fingerprint="$here/release-$release_name.fingerprint"
-# The API's assemblies, from its running pod or from an image, into a directory (the CI check reads images the same way).
-api_assemblies() { # directory
-  mkdir -p "$1"
-  on_server "kubectl exec deploy/insys-api -- sh -c 'cd /app && tar -cf - Insys.*.dll'" | tar -x -C "$1"
-}
-# Compares a directory's Insys.*.dll with the reference; prints the result, and the differing files when it fails.
-api_matches_release() { # directory
-  local got
-  got=$(python3 -I "$here/api-fingerprint.py" "$1") || return 1
-  if [ "$got" = "$(cat "$release_fingerprint")" ]; then
-    echo "  API: its $(wc -l <<<"$got") Insys assemblies hold $release_name's texts, each one"
-    return 0
-  fi
-  echo "  API: its Insys assemblies aren't $release_name's: $(diff <(cut -d' ' -f1,3 "$release_fingerprint") <(cut -d' ' -f1,3 <<<"$got") | grep -c '^[<>]') lines differ, for example:"
-  diff <(cut -d' ' -f1,3 "$release_fingerprint") <(cut -d' ' -f1,3 <<<"$got") | grep '^[<>]' | head -n 6 | sed 's/^/    /'
-  return 1
-}
 upgrade_counts() { echo "Counts after the upgrade: $(counts)"; }
 
 # After the chart (Ade, 28 November 2026): the upgrade of 27 November (run 45986530877) migrated the database but never replaced the API, as
 # its image tag and pod spec didn't change, so the upgrade check asked the old API. Now the run waits for the API's rollout, then every
 # ready API pod must report this run's commit at GET /health/version on its management port (8081, inside the cluster only), or it stops
 # before the upgrade check and anything after it.
+api_commits() { # the ready API pods, one line each: "<pod IP> <commit>", or "<pod IP> HTTP <code>" when /health/version doesn't answer one
+  local ips ip got commit
+  ips=$(on_server "kubectl get pods -l app.kubernetes.io/name=api -o jsonpath='{range .items[?(@.status.containerStatuses[0].ready==true)]}{.status.podIP} {end}'")
+  for ip in $ips; do
+    got=$(on_server "curl -s --max-time 5 -w ' HTTP %{http_code}' http://$ip:8081/health/version" || true)
+    commit=$(jq -r '.commit // empty' <<<"${got% HTTP *}" 2>/dev/null || true)
+    if [ -n "$commit" ]; then echo "$ip $commit"; else echo "$ip HTTP ${got##* HTTP }"; fi
+  done
+}
+api_reports() { # commit; true when there is a ready pod and every one reports it
+  local lines
+  lines=$(api_commits)
+  [ -n "$lines" ] && ! cut -d' ' -f2- <<<"$lines" | grep -qvx -- "$1"
+}
 api_serves_revision() {
-  local reported="" ips ip got tries
+  local tries
   on_server "kubectl rollout status deploy/insys-api --timeout=900s >/dev/null" || fail "the API didn't roll out"
   for tries in $(seq 1 30); do
-    ips=$(on_server "kubectl get pods -l app.kubernetes.io/name=api -o jsonpath='{range .items[?(@.status.containerStatuses[0].ready==true)]}{.status.podIP} {end}'")
-    reported=""
-    for ip in $ips; do
-      got=$(on_server "curl -s --max-time 5 -w ' HTTP %{http_code}' http://$ip:8081/health/version" || true)
-      reported="$reported $ip: $(jq -r '.commit // empty' <<<"${got% HTTP *}" 2>/dev/null || true)${got##* HTTP }"
-    done
-    if [ -n "$ips" ] && ! grep -qv -- "$revision" <<<"$(for ip in $ips; do grep -o "$ip: [^ ]*" <<<"$reported"; done)"; then
-      echo "The API serving is $revision: every ready pod reports it at /health/version ($(wc -w <<<"$ips") pod(s))."
+    if api_reports "$revision"; then
+      echo "The API serving is $revision: every ready pod reports it at /health/version ($(api_commits | wc -l) pod(s))."
       return 0
     fi
     [ "$tries" -lt 30 ] && sleep 10
   done
-  fail "the API serving isn't $revision: /health/version reports${reported:- no ready pod} (a code after the pod is its HTTP status); stopped before the upgrade check"
+  fail "the API serving isn't $revision: /health/version reports $(api_commits | tr '\n' ';' | sed 's/;$//' || true); stopped before the upgrade check"
 }
 
 # api-rollout (Ade, 28 November 2026): the Preview onto the API built from this commit. It stops before anything changes unless the database
@@ -1292,13 +1281,11 @@ migrations_match() {
   }
 }
 running_release() {
-  local work=$RUNNER_TEMP/release
-  mkdir -p "$work"
   show_running
   migrations_match
-  api_assemblies "$work/app" || fail "couldn't read the running API's assemblies"
-  api_matches_release "$work/app" || fail "the running API isn't built from $release_commit: stopped before anything changed"
-  echo "  The back end running is $release_name's: its migrations and its API's assemblies."
+  api_reports "$release_commit" \
+    || fail "the API serving isn't $release_commit: /health/version reports $(api_commits | tr '\n' ';' | sed 's/;$//'); stopped before anything changed"
+  echo "  The back end running is $release_name's: its migrations, and every ready API pod reports it at /health/version."
   echo "Counts before the upgrade: $(counts)"
 }
 

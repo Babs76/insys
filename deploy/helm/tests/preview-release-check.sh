@@ -23,62 +23,45 @@
 # or agreements.
 # UNAUTHORISED ACCESS, USE, COPYING OR DISCLOSURE IS PROHIBITED.
 # ============================================================================
-# The Preview upgrade's release check (deploy/preview/preview.sh: running_release; Ade, 27 November 2026), against a stubbed server and a
-# small fake repository: it passes only when the database's applied migrations are exactly the release's, with the same checksums, and the
-# running API's Insys assemblies hold the release's texts (deploy/preview/api-fingerprint.py against the reference fingerprint). Anything
-# else fails the run. No network, no server. deploy/helm/tests/preview-release-images.sh runs the same check on real images.
+# The Preview upgrade's release check (deploy/preview/preview.sh: running_release; Ade, 27 and 28 November 2026), against a stubbed server
+# and a small fake repository: it passes only when the database's applied migrations are exactly the release's, with the same checksums,
+# and every ready API pod reports release_commit at /health/version. Anything else fails the run. No network, no server.
 # shellcheck disable=SC2034,SC2329,SC2001 # the stubs and variables are read by preview.sh's functions, sourced at run time
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../../.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-awk '/^release_commit=/{on=1} on{print} on&&/^running_release\(\)/{body=1} body&&/^}/{exit}' "$repo/deploy/preview/preview.sh" > "$tmp/functions.sh"
-sed -n '/^counts()/,/^}/p' "$repo/deploy/preview/preview.sh" >> "$tmp/functions.sh"
-for f in running_release counts upgrade_counts api_assemblies api_matches_release; do
+awk '/^release_commit=/{on=1} on{print} on&&/^release_migration=/{exit}' "$repo/deploy/preview/preview.sh" > "$tmp/functions.sh"
+sed -n '/^show_running()/,/^}/p;/^migrations_match()/,/^}/p;/^running_release()/,/^}/p;/^counts()/,/^}/p;/^api_commits()/,/^}/p;/^api_reports()/,/^}/p' \
+  "$repo/deploy/preview/preview.sh" >> "$tmp/functions.sh"
+for f in running_release counts show_running migrations_match api_commits api_reports; do
   grep -q "^$f()" "$tmp/functions.sh" || { echo "$f not found in preview.sh"; exit 1; }
 done
+release=$(sed -n 's/^release_commit=\([0-9a-f]\{40\}\)$/\1/p' "$repo/deploy/preview/preview.sh")
+[ -n "$release" ] || { echo "preview.sh names no release_commit of 40 hex"; exit 1; }
 
-# A fake checkout: deploy/preview (here, with the fingerprint tool) and db/migrations, with V0001 to V0003 in the release and V0004 after it.
+# A fake checkout: db/migrations, with V0001 to V0003 in the release and V0004 after it.
 fake="$tmp/repo"
 mkdir -p "$fake/deploy/preview" "$fake/db/migrations"
-cp "$repo/deploy/preview/api-fingerprint.py" "$fake/deploy/preview/"
 for v in 1 2 3 4; do printf 'SELECT %s;\n' "$v" > "$fake/db/migrations/V000${v}__m$v.sql"; done
 release_sums() { for v in 1 2 3; do echo "$v $(sha256sum "$fake/db/migrations/V000${v}__m$v.sql" | cut -d' ' -f1)"; done; }
 
-# Fake assemblies: a file holding UTF-16 texts, as .NET stores string literals.
-assembly() { # file, texts...
-  local file=$1; shift
-  : > "$file"
-  for t in "$@"; do printf 'pad%s\0\0' "$t" | iconv -f UTF-8 -t UTF-16LE >> "$file"; done
-}
-build() { # directory, the Api's route text, then extra file names
-  local dir=$1 route=$2; shift 2
-  mkdir -p "$dir"
-  assembly "$dir/Insys.Api.dll" "/api/v1/$route" "Release text"
-  assembly "$dir/Insys.Party.Domain.dll" "PARTY_NOT_FOUND" "SELECT party"
-  for extra in "$@"; do assembly "$dir/$extra" "Another assembly"; done
-}
-build "$tmp/release" parties
-python3 -I "$repo/deploy/preview/api-fingerprint.py" "$tmp/release" > "$fake/deploy/preview/release-$(grep -m1 -o '^release_commit=[0-9a-f]\{7\}' "$repo/deploy/preview/preview.sh" | cut -d= -f2).fingerprint"
-build "$tmp/another" parties/merge
-build "$tmp/extra" parties Insys.New.dll
-mkdir -p "$tmp/missing" && cp "$tmp/release/Insys.Api.dll" "$tmp/missing/"
-
-run() { # applied migrations, then the directory the API's assemblies come from
+run() { # applied migrations, then what each ready pod's /health/version answers (a commit, 404, or none for no ready pod), space-separated
   printf '%s\n' "$1" > "$tmp/applied"
-  served=$2
+  answers=$2
   (
     set -euo pipefail
     here="$fake/deploy/preview"
     # shellcheck disable=SC1091 # extracted at run time
     . "$tmp/functions.sh"
     release_migration=3
-    RUNNER_TEMP="$tmp/runner/$RANDOM"
     fail() { echo "FAILED: $*"; exit 1; }
     on_server() {
       case "$*" in
-        *"tar -cf - Insys.*.dll"*) (cd "$served" && tar -cf - Insys.*.dll) ;;
+        *"ready==true"*) n=0; for a in $answers; do [ "$a" = none ] || printf '10.42.0.%s ' $((n += 1)); done ;;
+        *"/health/version"*) ip=${*##*http://}; ip=${ip%%:*}; a=$(cut -d' ' -f"${ip##*.}" <<<"$answers")
+          if [ "$a" = 404 ]; then printf ' HTTP 404'; else printf '{"commit":"%s"} HTTP 200' "$a"; fi ;;
         *psql*) if grep -q schema_migration; then cat "$tmp/applied"; else echo "parties 1"; fi ;;
         *) echo "  (what is running)" ;;
       esac
@@ -88,8 +71,9 @@ run() { # applied migrations, then the directory the API's assemblies come from
 }
 
 good=$(release_sums)
+other=ca1bf2ba3ce755991a14df2fdd671caf473ddcc8
 failures=0
-expect() { # name, pass or fail, applied, assemblies
+expect() { # name, pass or fail, applied, answers
   local out status=0
   out=$(run "$3" "$4") || status=$?
   if { [ "$2" = pass ] && [ $status -eq 0 ] && grep -q "The back end running is " <<<"$out"; } || { [ "$2" = fail ] && [ $status -ne 0 ] && grep -q '^FAILED: ' <<<"$out"; }; then
@@ -98,15 +82,16 @@ expect() { # name, pass or fail, applied, assemblies
     echo "FAIL $1 (status $status):"; sed 's/^/  /' <<<"$out"; failures=$((failures + 1))
   fi
 }
-mkdir -p "$tmp/runner"
-expect the-release-passes pass "$good" "$tmp/release"
-expect a-missing-migration-fails fail "$(head -n 2 <<<"$good")" "$tmp/release"
+expect the-release-passes pass "$good" "$release"
+expect two-pods-of-the-release-pass pass "$good" "$release $release"
+expect a-missing-migration-fails fail "$(head -n 2 <<<"$good")" "$release"
 expect a-later-migration-fails fail "$good
-4 $(sha256sum "$fake/db/migrations/V0004__m4.sql" | cut -d' ' -f1)" "$tmp/release"
-expect a-changed-checksum-fails fail "$(sed '2s/ .*/ 0000000000000000000000000000000000000000000000000000000000000000/' <<<"$good")" "$tmp/release"
-expect an-empty-database-fails fail "" "$tmp/release"
-expect another-api-build-fails fail "$good" "$tmp/another"
-expect an-extra-assembly-fails fail "$good" "$tmp/extra"
-expect a-missing-assembly-fails fail "$good" "$tmp/missing"
+4 $(sha256sum "$fake/db/migrations/V0004__m4.sql" | cut -d' ' -f1)" "$release"
+expect a-changed-checksum-fails fail "$(sed '2s/ .*/ 0000000000000000000000000000000000000000000000000000000000000000/' <<<"$good")" "$release"
+expect an-empty-database-fails fail "" "$release"
+expect another-api-commit-fails fail "$good" "$other"
+expect one-pod-of-another-commit-fails fail "$good" "$release $other"
+expect an-api-without-health-version-fails fail "$good" "404"
+expect no-ready-api-pod-fails fail "$good" "none"
 [ "$failures" -eq 0 ] || { echo "$failures failure(s)"; exit 1; }
-echo "8 scenarios passed"
+echo "10 scenarios passed"
