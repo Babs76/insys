@@ -34,7 +34,7 @@ repo=$(cd "$(dirname "$0")/../../.." && pwd)
 # shellcheck source=deploy/helm/tests/secret-output.sh disable=SC1091 # sourced at run time
 . "$repo/deploy/helm/tests/secret-output.sh"
 work=$(mktemp -d)
-[ -n "${KEEP:-}" ] && echo "work: $work" || trap 'rm -rf "$work"' EXIT
+if [ -n "${KEEP:-}" ]; then echo "work: $work"; else trap 'rm -rf "$work"' EXIT; fi
 bin=$work/bin
 mkdir -p "$bin"
 
