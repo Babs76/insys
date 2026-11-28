@@ -145,7 +145,9 @@ spec:
     app.kubernetes.io/instance: {{ .Release.Name }}
 {{- with .Values.keycloak.ingressHost }}
 ---
-# Sign-in only: /realms/ and /resources/ are routed, so Keycloak's admin console isn't public.
+# Sign-in only: the tenant realm's path (/realms/<keycloak.realm>/) and /resources/ are routed (Ade, 28 November 2026), so neither the admin
+# console nor the master realm (its token endpoint and account console, where a signed-in admin can change the password) is public. Every
+# script reaches master through a port-forward, and the smoke test through the Service.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -162,7 +164,8 @@ spec:
     - host: {{ . | quote }}
       http:
         paths:
-          {{- range list "/realms/" "/resources/" }}
+          {{- if eq (lower $.Values.keycloak.realm) "master" }}{{ fail "keycloak.realm can't be master: the master realm is never routed from the internet" }}{{ end }}
+          {{- range list (printf "/realms/%s/" (required "keycloak.realm" $.Values.keycloak.realm)) "/resources/" }}
           - path: {{ . }}
             pathType: Prefix
             backend:
