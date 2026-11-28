@@ -149,7 +149,8 @@ keycloak:
   # devMode: start-dev, its accounts lost on a restart. Otherwise production mode on the in-cluster PostgreSQL (postgres.enabled).
   devMode: true
   hostname: ""   # Its public address, such as https://id.example.com. Empty: any host is accepted (the smoke test).
-  ingressHost: "" # Routes sign-in (only /realms/ and /resources/) from this host, such as id.example.com, through the chart's Ingress settings.
+  ingressHost: "" # Routes sign-in (only /realms/<realm>/ and /resources/) from this host, such as id.example.com, through the chart's Ingress settings.
+  realm: insys    # The tenant realm the realm file creates, the only realm the ingress routes; never master (Ade, 28 November 2026).
   realmDisplayName: "" # The sign-in page's title and heading for a new realm. Empty: the realm file's own.
   # The realm's login theme for a new realm (BR-168), such as insys: the console's theme, mounted from files/keycloak-theme/insys/ when those
   # files exist (tools/sync-keycloak-theme.sh), which insys needs. Empty: Keycloak's default. The Preview sets it on an existing realm too.
