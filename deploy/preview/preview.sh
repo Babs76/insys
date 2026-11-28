@@ -45,6 +45,8 @@
 #   keycloak-theme-revert  Keycloak only: the realm's login theme set back to the one keycloak-theme recorded (or Keycloak's default), then the same check
 #   reset             everything removed and made again from the seed, with new passwords and a new OpenBao
 #   rotate-passwords  new passwords for the accounts
+#   keycloak-admin-signins  read only: who signed in as the master realm's admin since verify run 46111295910 and what changed on the
+#                     account (deploy/keycloak/admin-signins.sh), and which API is serving
 #   destroy           the server and its firewall; the address is kept, so the DNS records stay right
 #
 # Secrets: Hetzner's token and the SSH key come from the environment, set by Ade in GitHub. The server's own secrets are generated on the
@@ -1319,6 +1321,25 @@ verify() {
   echo "Every check passed. Nothing was changed."
 }
 
+# keycloak-admin-signins (confirm keycloak-admin-signins; Ade, 28 November 2026): read only. Who signed in as the master realm's admin since
+# verify run 46111295910 started (it printed that admin's password), and what changed on the account: deploy/keycloak/admin-signins.sh on
+# the server, GET requests only, the password on its stdin from insys-secrets (it never comes here). Then, for the upgrade check's question,
+# which API is serving: its pod's start time, image and restarts, and the migrations applied. Nothing is changed.
+signins_since=2026-11-28T10:19:00Z
+admin_signins() {
+  on_server "mkdir -p /root/insys-check && cat > /root/insys-check/admin-signins.sh && chmod 700 /root/insys-check/admin-signins.sh" < "$here/../keycloak/admin-signins.sh"
+  echo "== The master realm's admin, since $signins_since"
+  on_server "kubectl get secret insys-secrets -o jsonpath='{.data.keycloakAdminPassword}' | base64 -d | /root/insys-check/admin-signins.sh insys $signins_since" \
+    || fail "the read of Keycloak's master realm failed; nothing was changed"
+  echo "== The API serving now"
+  on_server "kubectl get pods -l app.kubernetes.io/name=api -o json" \
+    | jq -r '.items[] | "pod \(.metadata.name): started \(.status.startTime), image \(.status.containerStatuses[0].imageID), restarts \(.status.containerStatuses[0].restartCount)"'
+  echo "release: $(on_server "KUBECONFIG=/etc/rancher/k3s/k3s.yaml helm history insys --max 3 -o json" | jq -r 'map("revision \(.revision) \(.status) \(.updated)") | join("; ")')"
+  echo "migrations applied: $(echo "SELECT count(*) || ', the last V' || max(version) FROM public.schema_migration;" \
+    | on_server "kubectl exec -i insys-postgres-0 -- env PGOPTIONS='-c default_transaction_read_only=on' psql -U insys_owner -d insys -At -v ON_ERROR_STOP=1")"
+  summary "**keycloak-admin-signins** (read only): see the job log for the master realm admin's sign-ins and changes since $signins_since, and the API serving now. Nothing was changed."
+}
+
 if [ "$action" = check ]; then
   check
   exit 0
@@ -1340,6 +1361,9 @@ case "$action" in
     ;;
   verify)           # read only, after an upgrade: certificates, theme, console image, apps, counts, segregation conflicts, OFTZA's new authority
     ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; verify
+    ;;
+  keycloak-admin-signins)   # read only: the master realm admin's sign-ins and changes since verify run 46111295910, and the API serving
+    ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; admin_signins
     ;;
   open-ssh)
     trap - EXIT
