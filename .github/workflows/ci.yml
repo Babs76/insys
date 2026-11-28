@@ -204,16 +204,20 @@ jobs:
 
       # Ade, 22 November 2026: the vendored theme is exactly the approved files, with their sha256 (files/keycloak-theme/insys.sha256), and
       # insys.commit their source commit. Any other file, another theme type than login/ included, fails.
+      # Ade, 28 November 2026: Keycloak's Ingress routes only the tenant realm's path and /resources/, never all of /realms/ nor master.
+      - name: Keycloak's Ingress routes only the tenant realm
+        run: deploy/helm/tests/keycloak-ingress.sh
+
       - name: The vendored Keycloak theme is exactly the approved files
         run: tools/sync-keycloak-theme.sh --check
 
       - name: The Keycloak theme scripts parse
         run: |
           for f in tools/sync-keycloak-theme.sh deploy/keycloak/realm-login-theme.sh deploy/keycloak/theme-check-user.sh deploy/keycloak/theme-mount.sh \
-            deploy/helm/tests/keycloak-theme.sh deploy/helm/tests/preview-upgrade-check.sh deploy/helm/tests/preview-read-authority.sh deploy/helm/tests/preview-verify.sh deploy/helm/tests/preview-masking.sh deploy/helm/tests/preview-every-action-secrets.sh deploy/helm/tests/preview-admin-signins.sh deploy/keycloak/admin-signins.sh deploy/helm/tests/preview-rotate-keycloak-admin.sh deploy/keycloak/admin-rotate.sh deploy/helm/tests/preview-api-rollout.sh deploy/helm/tests/preview-secure-and-rollout.sh deploy/helm/tests/secret-output.sh deploy/helm/tests/preview-tls.sh deploy/helm/tests/preview-release-check.sh deploy/helm/tests/preview-release-images.sh deploy/helm/tests/preview-acme.sh deploy/preview/preview.sh; do bash -n "$f"; done
+            deploy/helm/tests/keycloak-theme.sh deploy/helm/tests/keycloak-ingress.sh deploy/helm/tests/preview-upgrade-check.sh deploy/helm/tests/preview-read-authority.sh deploy/helm/tests/preview-verify.sh deploy/helm/tests/preview-masking.sh deploy/helm/tests/preview-every-action-secrets.sh deploy/helm/tests/preview-admin-signins.sh deploy/keycloak/admin-signins.sh deploy/helm/tests/preview-rotate-keycloak-admin.sh deploy/keycloak/admin-rotate.sh deploy/helm/tests/preview-api-rollout.sh deploy/helm/tests/preview-secure-and-rollout.sh deploy/helm/tests/secret-output.sh deploy/helm/tests/preview-tls.sh deploy/helm/tests/preview-release-check.sh deploy/helm/tests/preview-release-images.sh deploy/helm/tests/preview-acme.sh deploy/preview/preview.sh; do bash -n "$f"; done
           node --check deploy/keycloak/theme-check.cjs
           shellcheck tools/sync-keycloak-theme.sh deploy/keycloak/realm-login-theme.sh deploy/keycloak/theme-check-user.sh deploy/keycloak/theme-mount.sh \
-            deploy/helm/tests/keycloak-theme.sh deploy/helm/tests/preview-upgrade-check.sh deploy/helm/tests/preview-read-authority.sh deploy/helm/tests/preview-verify.sh deploy/helm/tests/preview-masking.sh deploy/helm/tests/preview-every-action-secrets.sh deploy/helm/tests/preview-admin-signins.sh deploy/keycloak/admin-signins.sh deploy/helm/tests/preview-rotate-keycloak-admin.sh deploy/keycloak/admin-rotate.sh deploy/helm/tests/preview-api-rollout.sh deploy/helm/tests/secret-output.sh deploy/helm/tests/preview-tls.sh deploy/helm/tests/preview-release-check.sh deploy/helm/tests/preview-release-images.sh deploy/helm/tests/preview-acme.sh deploy/preview/preview.sh
+            deploy/helm/tests/keycloak-theme.sh deploy/helm/tests/keycloak-ingress.sh deploy/helm/tests/preview-upgrade-check.sh deploy/helm/tests/preview-read-authority.sh deploy/helm/tests/preview-verify.sh deploy/helm/tests/preview-masking.sh deploy/helm/tests/preview-every-action-secrets.sh deploy/helm/tests/preview-admin-signins.sh deploy/keycloak/admin-signins.sh deploy/helm/tests/preview-rotate-keycloak-admin.sh deploy/keycloak/admin-rotate.sh deploy/helm/tests/preview-api-rollout.sh deploy/helm/tests/secret-output.sh deploy/helm/tests/preview-tls.sh deploy/helm/tests/preview-release-check.sh deploy/helm/tests/preview-release-images.sh deploy/helm/tests/preview-acme.sh deploy/preview/preview.sh
 
       - name: The images build
         run: |
