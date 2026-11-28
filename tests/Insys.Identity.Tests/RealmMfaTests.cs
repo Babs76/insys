@@ -38,6 +38,21 @@ public sealed class RealmMfaTests
     private static readonly JsonElement Realm =
         JsonDocument.Parse(File.ReadAllText(Path.Combine(RepositoryPaths.Root, "deploy", "keycloak", "insys-realm.json"))).RootElement;
 
+    /// <summary>
+    /// IAM-006, register row 43 (Ade, 28 November 2026): the realm stores sign-in and admin events, admin events with what changed, for
+    /// 90 days until the audit retention period (row 20) is decided, so a check can see past sign-ins, not only live sessions.
+    /// </summary>
+    [Fact]
+    public void TheRealm_StoresSignInAndAdminEventsWithDetails_ForNinetyDays_IAM006()
+    {
+        Realm.GetProperty("eventsEnabled").GetBoolean().ShouldBeTrue();
+        Realm.GetProperty("adminEventsEnabled").GetBoolean().ShouldBeTrue();
+        Realm.GetProperty("adminEventsDetailsEnabled").GetBoolean().ShouldBeTrue();
+        Realm.GetProperty("eventsExpiration").GetInt64().ShouldBe(90L * 24 * 60 * 60);
+        Realm.TryGetProperty("enabledEventTypes", out var types).ShouldBeFalse("every event type is stored, none left out");
+        _ = types;
+    }
+
     [Fact]
     public void BrokerAndProviderPortals_AlwaysAskForAOneTimeCode_TheMemberPortalOnlyOnceSetUp_BR008()
     {
