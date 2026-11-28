@@ -47,6 +47,8 @@
 #   rotate-passwords  new passwords for the accounts
 #   keycloak-admin-signins  read only: who signed in as the master realm's admin since verify run 46111295910 and what changed on the
 #                     account (deploy/keycloak/admin-signins.sh), and which API is serving
+#   rotate-keycloak-admin  the master realm admin's password only: made on the server, set on Keycloak and in insys-secrets, each proved
+#                     by a sign-in, admin's other sessions ended; a failed step sets the old one back (deploy/keycloak/admin-rotate.sh)
 #   destroy           the server and its firewall; the address is kept, so the DNS records stay right
 #
 # Secrets: Hetzner's token and the SSH key come from the environment, set by Ade in GitHub. The server's own secrets are generated on the
@@ -1340,6 +1342,20 @@ admin_signins() {
   summary "**keycloak-admin-signins** (read only): see the job log for the master realm admin's sign-ins and changes since $signins_since, and the API serving now. Nothing was changed."
 }
 
+# rotate-keycloak-admin (confirm rotate-keycloak-admin; Ade, 28 November 2026): only the master realm admin's password changes, on the server
+# (deploy/keycloak/admin-rotate.sh): a new one made there, set on Keycloak, proved, admin's other sessions ended, then put in insys-secrets'
+# keycloakAdminPassword and proved again, so later runs sign in. The old one comes from insys-secrets on the script's stdin; neither value
+# reaches this runner, a command line, a file or the log. A failed step sets the old password back on both. Nothing else changes.
+rotate_keycloak_admin() {
+  on_server "mkdir -p /root/insys-check && cat > /root/insys-check/admin-rotate.sh && chmod 700 /root/insys-check/admin-rotate.sh" < "$here/../keycloak/admin-rotate.sh"
+  if on_server "kubectl get secret insys-secrets -o jsonpath='{.data.keycloakAdminPassword}' | base64 -d | /root/insys-check/admin-rotate.sh insys"; then
+    summary "**The master realm admin's password is rotated.** Set on Keycloak, proved, admin's other sessions ended, and insys-secrets' keycloakAdminPassword holds it (proved by a sign-in). No value left the server."
+    return 0
+  fi
+  summary "**The master realm admin's password rotation failed:** see the job log for which step, and what was set back."
+  fail "the rotation failed: see above for what was set back"
+}
+
 if [ "$action" = check ]; then
   check
   exit 0
@@ -1364,6 +1380,9 @@ case "$action" in
     ;;
   keycloak-admin-signins)   # read only: the master realm admin's sign-ins and changes since verify run 46111295910, and the API serving
     ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; admin_signins
+    ;;
+  rotate-keycloak-admin)    # only the master realm admin's password, on Keycloak and in insys-secrets; no value leaves the server
+    ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; rotate_keycloak_admin
     ;;
   open-ssh)
     trap - EXIT
