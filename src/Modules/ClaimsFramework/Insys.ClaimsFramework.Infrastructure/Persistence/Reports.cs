@@ -59,7 +59,8 @@ internal sealed class ClaimsRegisterReport([FromKeyedServices(ClaimsFrameworkDbC
     {
         var scopeCommand = new NpgsqlCommand();
         var scope = ScopeSql.Predicate(execution.CurrentScope, "r.product_code", "r.org_node_code", scopeCommand);
-        // TODO(spec): the register holds the policy's reference, not its number (the number is the owning line's); OQ-206 (d).
+        // The register holds the policy's reference, not its number (the number is the owning line's). The beta shows the reference;
+        // after the beta the number is stored at registration (Ade, 29 November 2026, OQ-206 (d)).
         return ReportSql.Rows(dataSource, query, $"""
             SELECT r.claim_number, r.domain, r.policy_ref::text, r.product_code, r.org_node_code, (r.registered_at AT TIME ZONE @zone)::date
             FROM claims.claim_register r

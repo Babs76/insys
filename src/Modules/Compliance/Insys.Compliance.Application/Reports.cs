@@ -40,7 +40,7 @@ using Microsoft.Extensions.Options;
 
 namespace Insys.Compliance.Application;
 
-/// <summary>The reports framework's limits (Ade, 28 November 2026). TODO(spec): the row cap is not specified; 10,000 until it is.</summary>
+/// <summary>The reports framework's limits (Ade, 28 November 2026). The row cap is 10,000 (Ade, 29 November 2026, OQ-206 (c)).</summary>
 public sealed class ReportOptions
 {
     public int RowCap { get; set; } = 10_000;
