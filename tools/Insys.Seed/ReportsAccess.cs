@@ -36,7 +36,9 @@ namespace Insys.Seed;
 /// <item>each role's report functions, as its template now holds them (REPORTS, REPORTS_RUN, REPORTS_EXPORT): one import by the first administrator,
 /// approved by the second (role function assignments are tier 1, so the tenant administrator needs STATIC_DATA_T1 authority in force);</item>
 /// <item>each row of <see cref="OftzaSeed.ReportCatalogue"/>: drafted by one compliance officer, approved by another (the catalogue is tier 2, so the
-/// compliance officer needs STATIC_DATA_T2 authority in force).</item>
+/// compliance officer needs STATIC_DATA_T2 authority in force);</item>
+/// <item>each row of <see cref="UpgradeAuthority"/> OFTZA lacks, the approval authority for the types new since its seeding: drafted by the first
+/// administrator, approved by the second (the delegation table is tier 1).</item>
 /// </list>
 /// It refuses unless the API's environment, as the caller read it from the deployment, is Preview and the tenant is OFTZA, and stops before any change
 /// when an approver's authority isn't in force. It prints codes and counts only, never a user's details or a credential.
@@ -50,6 +52,17 @@ public sealed partial class OftzaSeed
     public static readonly string[] ReportRoles = ["OPERATIONS_ANALYST", "FINANCE_MANAGER", "COMPLIANCE_OFFICER", "AUDITOR"];
 
     public static readonly string[] ReportFunctions = ["REPORTS", "REPORTS_RUN", "REPORTS_EXPORT"];
+
+    /// <summary>
+    /// The approval authority OFTZA lacks for the types new since it was seeded (the upgrade check of upgrade run 46268296711; Ade, 29 November 2026):
+    /// the same codes and values as the seed's (OftzaSeed.cs), so a later reset makes the same rows; delegation never allowed.
+    /// </summary>
+    public static readonly IReadOnlyList<(string Type, string Role, decimal Limit, string? Currency)> UpgradeAuthority =
+    [
+        ("PAYOUT_RETRY", "FINANCE_MANAGER", 5_000_000m, "ZAR"), ("COMMISSION_CLAWBACK_INVOICE", "FINANCE_MANAGER", 5_000_000m, "ZAR"),
+        ("CREDIT_NOTE", "FINANCE_MANAGER", 250_000m, "ZAR"), ("DEAD_LETTER_DISCARD", "FINANCE_MANAGER", 1m, "ZAR"),
+        ("DISCLOSURE_SETTING_CHANGE", "COMPLIANCE_OFFICER", 0m, null), ("PARTY_MATCH_RESOLUTION", "DATA_PROTECTION_OFFICER", 0m, null),
+    ];
 
     private const string RoleFunctionRoute = "identity/static/role-function-assignments";
     private const string AuthorityRoute = "workflow/static/delegation-and-approval-authority";
@@ -110,20 +123,22 @@ public sealed partial class OftzaSeed
             var compliance = context.Tenant(TenantId, complianceMaker);
             var catalogue = await InForceCodes(compliance, ReportCatalogueRoute);
             var missingReports = ReportCatalogue.Where(r => !catalogue.Contains(r.Code)).ToList();
+            var authority = await AuthorityInForce(admin);
+            var missingAuthority = UpgradeAuthority.Where(a => !authority.Contains((a.Role, a.Type))).ToList();
             output.WriteLine($"reports-access: {TenantCode}: role functions to add {missingFunctions.Count}{List(missingFunctions.Select(m => $"{m.Role}:{m.Function}"))}; "
-                + $"catalogue rows to add {missingReports.Count}{List(missingReports.Select(r => r.Code))}");
-            if (missingFunctions.Count == 0 && missingReports.Count == 0)
+                + $"catalogue rows to add {missingReports.Count}{List(missingReports.Select(r => r.Code))}; "
+                + $"approval authority to add {missingAuthority.Count}{List(missingAuthority.Select(a => $"{a.Type}:{a.Role}"))}");
+            if (missingFunctions.Count == 0 && missingReports.Count == 0 && missingAuthority.Count == 0)
             {
                 output.WriteLine("reports-access: nothing to add; nothing was changed.");
                 return AccessDone;
             }
 
             // Each approver's authority in force, before any change: a change no one can approve would wait for ever (WFL-004).
-            var authority = await AuthorityInForce(admin);
             var lacking = new List<string>();
-            if (missingFunctions.Count > 0 && !authority.Contains(("TENANT_ADMIN", "STATIC_DATA_T1")))
+            if ((missingFunctions.Count > 0 || missingAuthority.Count > 0) && !authority.Contains(("TENANT_ADMIN", "STATIC_DATA_T1")))
             {
-                lacking.Add("TENANT_ADMIN has no STATIC_DATA_T1 authority in force (to approve the role functions)");
+                lacking.Add("TENANT_ADMIN has no STATIC_DATA_T1 authority in force (to approve the role functions and the approval authority)");
             }
 
             if (missingReports.Count > 0 && !authority.Contains(("COMPLIANCE_OFFICER", "STATIC_DATA_T2")))
@@ -150,6 +165,22 @@ public sealed partial class OftzaSeed
                 output.WriteLine($"reports-access: role functions added {missingFunctions.Count}, approved by {SecondAdministrator}");
             }
 
+            // The approval authority: tier 1, drafted by the first administrator and approved by the second, as the seed does.
+            var secondAdmin = context.Tenant(TenantId, SecondAdministrator);
+            foreach (var (type, role, limit, currency) in missingAuthority)
+            {
+                await Static(admin, secondAdmin, AuthorityRoute, $"AUTH-{type}-{role}",
+                    currency is null
+                        ? new { roleCode = role, transactionType = type, limitValue = limit, delegationAllowed = false }
+                        : (object)new { roleCode = role, transactionType = type, limitValue = limit, delegationAllowed = false, currency },
+                    AccessKeyScope);
+            }
+
+            if (missingAuthority.Count > 0)
+            {
+                output.WriteLine($"reports-access: approval authority added {missingAuthority.Count}, approved by {SecondAdministrator}");
+            }
+
             var checker = context.Tenant(TenantId, complianceChecker);
             foreach (var (code, name, export, roles) in missingReports)
             {
@@ -164,15 +195,17 @@ public sealed partial class OftzaSeed
             // Read back: every role's report functions and every catalogue row in force now.
             var heldAfter = await InForceCodes(admin, RoleFunctionRoute);
             var catalogueAfter = await InForceCodes(compliance, ReportCatalogueRoute);
+            var authorityAfter = await AuthorityInForce(admin);
             var notInForce = missingFunctions.Select(m => $"{m.Role}:{m.Function}").Where(c => !heldAfter.Contains(c))
-                .Concat(missingReports.Select(r => r.Code).Where(c => !catalogueAfter.Contains(c))).ToList();
+                .Concat(missingReports.Select(r => r.Code).Where(c => !catalogueAfter.Contains(c)))
+                .Concat(missingAuthority.Where(a => !authorityAfter.Contains((a.Role, a.Type))).Select(a => $"{a.Type}:{a.Role}")).ToList();
             if (notInForce.Count > 0)
             {
                 error.WriteLine($"reports-access: added but not in force: {string.Join(", ", notInForce)}");
                 return AccessRefused;
             }
 
-            output.WriteLine("reports-access: every report function and catalogue row is in force.");
+            output.WriteLine("reports-access: every report function, catalogue row and approval authority row is in force.");
             return AccessDone;
         }
         catch (Exception e) when (e is SeedRefusedException or SeedPendingTimeoutException or HttpRequestException or TaskCanceledException or JsonException

@@ -55,8 +55,9 @@
 #   secure-and-rollout  under one approval: keycloak-admin-signins, rotate-keycloak-admin, then the API restart onto this commit with its
 #                     rollout and /health/version confirmed; each step only after the one before passed, each result in the summary
 #   keycloak-events   Keycloak only: the master realm and insys store sign-in and admin events, with details, for 90 days (row 43)
-#   reports-access    OFTZA's report functions and report catalogue rows it lacks, through the API, a maker and a different checker for each; it
-#                     refuses unless the API's environment is Preview, and stops before any change if an approver's authority isn't in force
+#   reports-access    OFTZA's report functions, report catalogue rows and new types' approval authority it lacks, through the API, a maker and a
+#                     different checker for each; it refuses unless the API's environment is Preview, and stops before any change if an
+#                     approver's authority isn't in force
 #   console-image     the console's image only (Ade, 25 and 28 November 2026): deploy/insys-console set to the digest pinned in the chart's values,
 #                     with no Helm upgrade and no back-end image, chart, migration, seed, data, Keycloak or OpenBao change; it stops first if
 #                     the pinned image doesn't resolve with the pull credentials; then the console check, and if that fails the previous image is set back
@@ -1522,7 +1523,9 @@ console_image() {
 
 # reports-access (confirm reports-access; Ade, 29 November 2026): OFTZA's report functions and report catalogue, only what it lacks, through the API with a
 # maker and a different checker for each change (tools/Insys.Seed --reports-access, ReportsAccess.cs): the role functions imported by oftza-admin-1 and
-# approved by oftza-admin-2, the catalogue rows drafted by compl01 and approved by compl02. It signs in by impersonation: no password or credential is
+# approved by oftza-admin-2, the catalogue rows drafted by compl01 and approved by compl02 (Ade's option (i), 29 November 2026), and the six
+# approval authority rows OFTZA lacks for the types new since its seeding, at the seed's limits with delegation not allowed, drafted by
+# oftza-admin-1 and approved by oftza-admin-2. It signs in by impersonation: no password or credential is
 # changed and no client enabled. It stops before any change unless the API's deployment says its environment is Preview, the tenant is OFTZA, and
 # each approver's static data authority (TENANT_ADMIN STATIC_DATA_T1, COMPLIANCE_OFFICER STATIC_DATA_T2) is in force. No database write of its own.
 reports_access() {

@@ -275,15 +275,26 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
         var (seed, _) = await Run();
         string[] removedFunctions = ["OPERATIONS_ANALYST:REPORTS", "OPERATIONS_ANALYST:REPORTS_RUN", "OPERATIONS_ANALYST:REPORTS_EXPORT", "AUDITOR:REPORTS"];
         string[] removedReports = ["LIFE_POLICIES", "BROKER_COMMISSION"];
+        // Two of the approval authority rows new since the Preview's OFTZA was seeded, with the seed's values, to compare after.
+        string[] removedAuthority = ["AUTH-PAYOUT_RETRY-FINANCE_MANAGER", "AUTH-PARTY_MATCH_RESOLUTION-DATA_PROTECTION_OFFICER"];
+        const string authorityValues = """
+            SELECT string_agg(code || ' ' || role_code || ' ' || transaction_type || ' ' || limit_value || ' ' || coalesce(currency, '-') || ' ' || delegation_allowed, '; ' ORDER BY code)
+            FROM workflow.cfg_delegation_and_approval_authority WHERE tenant_id = @t AND code = ANY (@c) AND record_status IN ('PUBLISHED', 'EFFECTIVE')
+            """;
+        var seeded = await fixture.Database.ScalarAsOwner<string>(authorityValues, ("t", seed.TenantId), ("c", removedAuthority));
+        seeded.ShouldNotBeNull("the seed makes both rows");
         // A tenant seeded before them: these rows never existed (the guard on approved versions is off for this one statement only).
         await fixture.Database.ExecuteAsOwner("""
             DO $$ BEGIN
               SET LOCAL session_replication_role = replica;
               DELETE FROM iam.cfg_role_function_assignments WHERE tenant_id = current_setting('insys.test_tenant')::uuid AND code = ANY (string_to_array(current_setting('insys.test_functions'), ','));
               DELETE FROM reporting.cfg_report_catalogue_and_access_rules WHERE tenant_id = current_setting('insys.test_tenant')::uuid AND code = ANY (string_to_array(current_setting('insys.test_reports'), ','));
+              DELETE FROM workflow.cfg_delegation_and_approval_authority WHERE tenant_id = current_setting('insys.test_tenant')::uuid AND code = ANY (string_to_array(current_setting('insys.test_authority'), ','));
             END $$
             """.Replace("current_setting('insys.test_tenant')", $"'{seed.TenantId}'").Replace("current_setting('insys.test_functions')", $"'{string.Join(',', removedFunctions)}'")
-            .Replace("current_setting('insys.test_reports')", $"'{string.Join(',', removedReports)}'"));
+            .Replace("current_setting('insys.test_reports')", $"'{string.Join(',', removedReports)}'")
+            .Replace("current_setting('insys.test_authority')", $"'{string.Join(',', removedAuthority)}'"));
+        var platform = new Persona((await fixture.Host()).StrictClientFor(DatabaseFixture.Operator, "seed-platform-1"));
         async Task<long> InForce(string table, string[] codes) => await fixture.Database.ScalarAsOwner<long>(
             $"SELECT count(*) FROM {table} WHERE tenant_id = @t AND code = ANY (@c) AND record_status IN ('APPROVED', 'ACTIVE', 'PUBLISHED', 'EFFECTIVE')", ("t", seed.TenantId), ("c", codes));
         (await InForce("iam.cfg_role_function_assignments", removedFunctions)).ShouldBe(0L);
@@ -299,6 +310,11 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
         (await seed.ReportsAccess(OftzaSeed.PreviewEnvironment, "compl01", "compl02", output, error)).ShouldBe(OftzaSeed.AccessDone, error.ToString());
         output.ToString().ShouldContain("role functions to add 4 (AUDITOR:REPORTS, OPERATIONS_ANALYST:REPORTS, OPERATIONS_ANALYST:REPORTS_EXPORT, OPERATIONS_ANALYST:REPORTS_RUN)");
         output.ToString().ShouldContain("catalogue rows to add 2 (LIFE_POLICIES, BROKER_COMMISSION)");
+        output.ToString().ShouldContain("approval authority to add 2 (PAYOUT_RETRY:FINANCE_MANAGER, PARTY_MATCH_RESOLUTION:DATA_PROTECTION_OFFICER)");
+        (await fixture.Database.ScalarAsOwner<string>(authorityValues, ("t", seed.TenantId), ("c", removedAuthority))).ShouldBe(seeded, "the same codes and values as the seed's");
+        (await Approvals("STATIC_DATA_T1", OftzaSeed.FirstAdministrator, OftzaSeed.SecondAdministrator)).ShouldBeGreaterThanOrEqualTo(3L, "the role functions' import and the two authority rows");
+        var check = new StringWriter();
+        (await UpgradeCheck.RunAndReport(platform, DatabaseFixture.Operator, check, TextWriter.Null)).ShouldBe(0, check.ToString());
         (await InForce("iam.cfg_role_function_assignments", removedFunctions)).ShouldBe(4L);
         (await InForce("reporting.cfg_report_catalogue_and_access_rules", removedReports)).ShouldBe(2L);
         // Maker-checker (SRS-002): the catalogue rows drafted by compl01 and approved by compl02, the role functions by the two administrators.
