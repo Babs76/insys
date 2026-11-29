@@ -91,6 +91,10 @@ public sealed partial class OftzaSeed(SeedContext context)
             ("GENERAL_OPEN_CLAIMS", "Open claims ageing (General)", true, operations),
             // Report 17: fraud investigations are compliance's and audit's only, not the analyst's, and not exported.
             ("FRAUD_CASES", "Fraud cases", false, ["COMPLIANCE_OFFICER", "AUDITOR"]),
+            // The Health batch (reports 9, 14, 15, 16 and 30): counts and amounts only; provider payments are finance's.
+            ("HEALTH_MEMBERSHIPS", "Health membership register", true, operations), ("HEALTH_CLAIMS_PAID", "Health claims, claimed against paid", true, operations),
+            ("HEALTH_PREAUTHS", "Health pre-authorisations", true, operations), ("HEALTH_CARE_MGMT", "Health care management", true, operations),
+            ("HEALTH_PROVIDER_PAY", "Health provider payments", true, finance),
         ];
     }
 

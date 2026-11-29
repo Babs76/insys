@@ -2,6 +2,15 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## Reports: the Health batch, reports 9, 14, 15, 16 and 30 (Ade, 28 November 2026; branch `reports-health`)
+- **Counts and amounts only:** no member, patient, dependant, diagnosis, condition, tariff or clinical detail (HLT-008); a provider is its code.
+- **`HEALTH_MEMBERSHIPS`** (9): memberships counted by scheme, product, plan and status. Parameters: `status` (CHOICE: PENDING, ACTIVE, SUSPENDED, TERMINATED), `product`.
+- **`HEALTH_CLAIMS_PAID`** (14): by provider and service month (MONTH): claims (INTEGER), claimed and paid (MONEY); reversed claims left out. Parameters: `servedFrom` (DATE, default year-start), `servedTo` (DATE, default today), `provider`.
+- **`HEALTH_PREAUTHS`** (15): by status and product: pre-authorisations (INTEGER), requested and authorised (MONEY, the membership's currency). Parameters: `status` (CHOICE), `product`.
+- **`HEALTH_CARE_MGMT`** (16): utilisation cases, complex cases, chronic registrations and referrals counted by kind, status and product. Parameters: `kind` (CHOICE: UTILISATION_CASE, COMPLEX_CASE, CHRONIC_REGISTRATION, REFERRAL), `product`.
+- **`HEALTH_PROVIDER_PAY`** (30): payment runs, statements, recoveries and credit notes: kind, reference, provider, status, date, currency, amount and balance (MONEY). Parameters: `kind` (CHOICE), `provider`. Only for a caller unrestricted by branch and product.
+- **Scope:** 9, 14, 15 and 16 over the membership's product and branch (F103). OFTZA's catalogue: 9 to 16 for the operations analyst, compliance officer and auditor; 30 for the finance manager, compliance officer and auditor.
+
 ## Reports: the claims framework batch, report 17 (Ade, 28 November 2026; branch `reports-claims`)
 - **`FRAUD_CASES`** (17): each fraud case: case number, line (LIFE, GENERAL), claim number, status, outcome, opened and concluded (DATE, the tenant's zone), indicators (INTEGER, a count; never the codes), product and branch (its claim's, from the register). Parameters: `line` (CHOICE), `status` (CHOICE: OPENED, INVESTIGATING, CONCLUDED). Scope: branch and product (F103) over the claim's; a case on a policy with no claim is only for an unrestricted caller. OFTZA's catalogue gives it to the compliance officer and the auditor only, not exported.
 - **Report 11 combined** isn't built: the register holds no status (OQ-209).
