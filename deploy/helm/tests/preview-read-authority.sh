@@ -41,6 +41,15 @@ if ! grep -q "fromJSON('\[\"upgrade-check\", \"read-authority\", " "$repo/.githu
   echo "FAIL: preview.yml doesn't offer read-authority with its confirm word"; exit 1
 fi
 
+# Line (e) names only the seed's oftza- accounts and the Preview's generic ones: its list is exactly PreviewAccounts.cs's usernames (run
+# 46282348898 named people's own demo accounts in a public log; 29 November 2026), and every other account is only counted.
+expected=$(sed -n '/PreviewAccounts =/,/^    \];/p' "$repo/tools/Insys.Seed/PreviewAccounts.cs" \
+  | grep -oE '\.\. Pair\("[a-z0-9]+"|\("[a-z0-9]+", ' | sed -E 's/^\.\. Pair\("([a-z0-9]+)"$/\101 \102/; s/^\("([a-z0-9]+)", $/\1/' | tr ' ' '\n' | sort)
+listed=$(grep -o "^SELECT '(e) .*" "$work/functions.sh" | grep -oE "= ANY \(ARRAY\[[^]]*\]\)" | head -n 1 | grep -oE "'[a-z0-9]+'" | tr -d "'" | sort)
+[ -n "$expected" ] && [ "$expected" = "$listed" ] || { echo "FAIL: read-authority's generic accounts differ from PreviewAccounts.cs: $(diff <(echo "$expected") <(echo "$listed") | grep '^[<>]' | tr '\n' ' ')"; exit 1; }
+[ "$(grep -o "^SELECT '(e) .*" "$work/functions.sh" | grep -o "= ANY (ARRAY\[" | wc -l)" = 2 ] || { echo "FAIL: line (e) doesn't use the same list to name and to count"; exit 1; }
+grep -q "^SELECT '(e) .*other accounts, not named: " "$work/functions.sh" || { echo "FAIL: line (e) doesn't count the other accounts"; exit 1; }
+
 # Whether SQL is read only: no statement that writes or changes the session's guard, both guards present, and only a ROLLBACK at the end.
 read_only() { # the SQL on stdin; prints why it isn't, and fails
   local sql

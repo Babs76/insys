@@ -112,5 +112,26 @@ expect keycloaks-own-theme fail "Sign-in theme" 5672cf9e keycloak member-portal 
 expect member-portal-misconfigured fail "Member portal" 5672cf9e insys insys-web 0
 expect a-segregation-conflict fail "Segregation conflicts" 5672cf9e insys member-portal 1
 expect a-role-without-reports fail "Reports menu" 5672cf9e insys member-portal 0 1
+# shellcheck disable=SC2016 # the line of preview.sh, as written
+# The sign-in page is asked for as the realm's clients require, with a PKCE challenge (S256), or Keycloak answers with a redirect (run 46285902669).
+sed -n '/^verify_theme()/,/^}/p' "$p" | grep -q 'code_challenge=$pkce_challenge&code_challenge_method=S256' || bad "the theme check asks for the sign-in page without PKCE"
+grep -qE '^  local page code pkce_challenge=[A-Za-z0-9_-]{43}$' "$p" || bad "the theme check's PKCE challenge isn't a 43-character base64url value"
+
+# Two checks in one run share the runner's tunnel: ssh -L runs once (run 46285902669: the second one's bind failed).
+sed -n '/^tunnel()/,/^}/p' "$p" > "$tmp/tunnel.sh"
+(
+  set -euo pipefail
+  RUNNER_TEMP=$(mktemp -d "$tmp/runner.XXXX"); key=k
+  fail() { echo "FAILED: $*"; exit 1; }
+  forwards() { echo forwards >> "$RUNNER_TEMP/calls"; }
+  address() { echo 192.0.2.10; }
+  ssh() { echo ssh >> "$RUNNER_TEMP/calls"; }
+  curl() { printf 200; }
+  # shellcheck disable=SC1091 # extracted at run time
+  . "$tmp/tunnel.sh"
+  tunnel; tunnel
+  [ "$(grep -c '^ssh$' "$RUNNER_TEMP/calls")" = 1 ] && [ "$(grep -c '^forwards$' "$RUNNER_TEMP/calls")" = 2 ]
+) || bad "a second tunnel in one run opened the runner's end again, or didn't remake the server's forwards"
+
 [ "$failures" -eq 0 ] || { echo "$failures failure(s)"; exit 1; }
 echo "verify: every case as expected"
