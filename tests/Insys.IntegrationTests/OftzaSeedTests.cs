@@ -314,7 +314,9 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
         (await fixture.Database.ScalarAsOwner<string>(authorityValues, ("t", seed.TenantId), ("c", removedAuthority))).ShouldBe(seeded, "the same codes and values as the seed's");
         (await Approvals("STATIC_DATA_T1", OftzaSeed.FirstAdministrator, OftzaSeed.SecondAdministrator)).ShouldBeGreaterThanOrEqualTo(3L, "the role functions' import and the two authority rows");
         var check = new StringWriter();
-        (await UpgradeCheck.RunAndReport(platform, DatabaseFixture.Operator, check, TextWriter.Null)).ShouldBe(0, check.ToString());
+        await UpgradeCheck.RunAndReport(platform, DatabaseFixture.Operator, check, TextWriter.Null);
+        // OFTZA's own line: the fixture's other tenants (TENA, TENB) have no approval authority of their own and are listed whatever this does.
+        check.ToString().ShouldContain($"{OftzaSeed.TenantCode} Active: none", Case.Sensitive, check.ToString());
         (await InForce("iam.cfg_role_function_assignments", removedFunctions)).ShouldBe(4L);
         (await InForce("reporting.cfg_report_catalogue_and_access_rules", removedReports)).ShouldBe(2L);
         // Maker-checker (SRS-002): the catalogue rows drafted by compl01 and approved by compl02, the role functions by the two administrators.

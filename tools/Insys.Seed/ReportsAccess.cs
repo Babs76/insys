@@ -242,7 +242,19 @@ public sealed partial class OftzaSeed
                 var menu = await persona.Send(HttpMethod.Get, "/api/v1/identity/me/menu");
                 var screen = menu.GetProperty("domains").EnumerateArray().SelectMany(d => d.GetProperty("subDomains").EnumerateArray())
                     .SelectMany(d => d.GetProperty("screens").EnumerateArray()).Any(x => x.GetProperty("functionCode").GetString() == "REPORTS");
-                var listed = (await persona.Send(HttpMethod.Get, "/api/v1/reports")).EnumerateArray().Select(r => r.GetProperty("code").GetString()!).Order(StringComparer.Ordinal).ToList();
+                List<string> listed;
+                try
+                {
+                    listed = [.. (await persona.Send(HttpMethod.Get, "/api/v1/reports")).EnumerateArray().Select(r => r.GetProperty("code").GetString()!).Order(StringComparer.Ordinal)];
+                }
+                catch (SeedRefusedException refused) when (refused.Message.Contains("FUNCTION_NOT_GRANTED", StringComparison.Ordinal))
+                {
+                    // The role doesn't hold REPORTS yet (verify run 46297316330, before reports-access): this role fails, the others are still read.
+                    all = false;
+                    output.WriteLine($"reports-menu: {role}: FAIL: Reports in the menu {(screen ? "yes" : "no")}; GET /reports refused: the role doesn't hold REPORTS");
+                    continue;
+                }
+
                 var expected = ReportCatalogue.Where(r => r.Roles.Contains(role, StringComparer.Ordinal)).Select(r => r.Code).Order(StringComparer.Ordinal).ToList();
                 var ok = screen && listed.SequenceEqual(expected, StringComparer.Ordinal);
                 all &= ok;
