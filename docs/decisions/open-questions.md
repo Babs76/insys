@@ -1768,5 +1768,6 @@ Raised by the read-scope sweep (`docs/reviews/read-scope-sweep.md`, at `06ecae1`
 
 ### OQ-208 Names a module's report can't read: the Life underwriter and the scheme's employer (30 November 2026)
 - **Built so, for the beta:** a report reads only its own module's schema (ADR-001). Report 2 (`LIFE_NEW_BUSINESS`) shows each underwriting case's underwriter by user id, as Life holds it; the name is Identity's. Report 4 (`LIFE_GROUP_SCHEMES`) leaves out the employer, a party whose name Party holds (`TODO(spec)` in Life's `Reports.cs`).
+- **Also (General batch):** report 13 (`GENERAL_ASSESSMENTS`) shows each assessment's assessor by party id, for the same reason; the assessor's name is Party's.
 - **Open for Ade:** show the names through each module's contracts per row (a lookup at run time), or keep them as they are. The same question as OQ-206 (d) for the claims register's policy number.
 
