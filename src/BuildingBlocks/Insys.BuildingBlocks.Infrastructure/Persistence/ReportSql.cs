@@ -60,7 +60,9 @@ public static class ReportSql
                 {
                     // By the column's database type, not the provider's default CLR type: a module's data source may map dates to another
                     // library's types (NodaTime), which would not serialise as yyyy-MM-dd.
-                    row[i] = reader.IsDBNull(i) ? null : reader.GetDataTypeName(i) switch
+                    // The type's name without its modifiers: Npgsql gives numeric(18,2) and character varying(30).
+                    var type = reader.GetDataTypeName(i) is var name && name.IndexOf('(', StringComparison.Ordinal) is var at and >= 0 ? name[..at] : reader.GetDataTypeName(i);
+                    row[i] = reader.IsDBNull(i) ? null : type switch
                     {
                         "date" => reader.GetFieldValue<DateOnly>(i),
                         "timestamp with time zone" => reader.GetFieldValue<DateTimeOffset>(i),
