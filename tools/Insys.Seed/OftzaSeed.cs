@@ -89,6 +89,8 @@ public sealed partial class OftzaSeed(SeedContext context)
             ("GENERAL_CONVERSION", "Quote conversion (General)", true, operations), ("GENERAL_ACCUMULATION", "Risk accumulation", true, operations),
             ("GENERAL_ASSESSMENTS", "Outstanding loss assessments (General)", true, operations),
             ("GENERAL_OPEN_CLAIMS", "Open claims ageing (General)", true, operations),
+            // Report 17: fraud investigations are compliance's and audit's only, not the analyst's, and not exported.
+            ("FRAUD_CASES", "Fraud cases", false, ["COMPLIANCE_OFFICER", "AUDITOR"]),
         ];
     }
 

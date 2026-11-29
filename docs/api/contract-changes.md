@@ -2,6 +2,10 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## Reports: the claims framework batch, report 17 (Ade, 28 November 2026; branch `reports-claims`)
+- **`FRAUD_CASES`** (17): each fraud case: case number, line (LIFE, GENERAL), claim number, status, outcome, opened and concluded (DATE, the tenant's zone), indicators (INTEGER, a count; never the codes), product and branch (its claim's, from the register). Parameters: `line` (CHOICE), `status` (CHOICE: OPENED, INVESTIGATING, CONCLUDED). Scope: branch and product (F103) over the claim's; a case on a policy with no claim is only for an unrestricted caller. OFTZA's catalogue gives it to the compliance officer and the auditor only, not exported.
+- **Report 11 combined** isn't built: the register holds no status (OQ-209).
+
 ## Reports: the General batch, reports 6, 8, 13 and 11's General part (Ade, 28 November 2026; branch `reports-general`)
 - **`GENERAL_CONVERSION`** (6, quote conversion): each quote version made in the period: quote number, version, product, quote status, quoted (DATE, the tenant's zone), currency, premium (MONEY), its proposal's status, the policy's number, channel, intermediary, branch. Parameters: `createdFrom` (DATE, default year-start) and `createdTo` (DATE, default today), `product`. Totals: counts of quotes, proposals and policies (the funnel), premium.
 - **`GENERAL_ACCUMULATION`** (8, risk accumulation): the latest exposure snapshot by zone and peril: zone, peril, as at (DATE), currency, sum insured (MONEY), the latest aggregation alert's limit (MONEY), the share it alerts at (PERCENT) and when it was raised (DATE). Parameters: `zone`, `peril`. Shown only to a caller unrestricted by branch and product, as the trial balance.
