@@ -108,6 +108,83 @@ public sealed partial class OftzaSeed
         }
     }
 
+    /// <summary>
+    /// The Preview's roles-sync (Ade, 29 November 2026, approving roles-diff run 46310569261's list of 191): every function OFTZA's roles lack against
+    /// their templates now, added in one import drafted by the first administrator and approved by the second (role function assignments are tier 1).
+    /// It adds only; a function a role holds beyond its template stays. It refuses unless the environment is Preview, the count to add is the one
+    /// approved (so a list that changed since is shown again first), and none of them is privileged (an assignment of a privileged role needs its own
+    /// approval, IAM-004); and it stops before any change when TENANT_ADMIN's STATIC_DATA_T1 authority isn't in force. Read back after.
+    /// </summary>
+    public async Task<int> RolesSync(string environment, int expected, TextWriter output, TextWriter error)
+    {
+        if (!string.Equals(environment, PreviewEnvironment, StringComparison.Ordinal))
+        {
+            error.WriteLine($"roles-sync: refused: the API's environment is '{environment}', not {PreviewEnvironment}; nothing was changed.");
+            return AccessRefused;
+        }
+
+        try
+        {
+            var differences = await RoleDifferences();
+            if (differences is null)
+            {
+                error.WriteLine($"roles-sync: refused: no tenant {TenantCode} here; nothing was changed.");
+                return AccessRefused;
+            }
+
+            var missing = differences.SelectMany(d => d.Missing.Select(f => (d.Role, Function: f, Privileged: d.Privileged.Contains(f))))
+                .OrderBy(m => $"{m.Role}:{m.Function}", StringComparer.Ordinal).ToList();
+            output.WriteLine($"roles-sync: {TenantCode}: functions to add {missing.Count} across {missing.Select(m => m.Role).Distinct().Count()} roles (approved: {expected})");
+            if (missing.Count == 0)
+            {
+                output.WriteLine("roles-sync: nothing to add; nothing was changed.");
+                return AccessDone;
+            }
+
+            if (missing.Count != expected)
+            {
+                error.WriteLine($"roles-sync: refused: {missing.Count} functions to add, not the {expected} approved; run roles-diff and have the list approved again. Nothing was changed.");
+                return AccessRefused;
+            }
+
+            if (missing.Where(m => m.Privileged).Select(m => $"{m.Role}:{m.Function}").ToList() is { Count: > 0 } privileged)
+            {
+                error.WriteLine($"roles-sync: refused: privileged functions to add ({string.Join(", ", privileged)}); not added this way. Nothing was changed.");
+                return AccessRefused;
+            }
+
+            var admin = context.Tenant(TenantId, FirstAdministrator);
+            if (!(await AuthorityInForce(admin)).Contains(("TENANT_ADMIN", "STATIC_DATA_T1")))
+            {
+                error.WriteLine("roles-sync: stopped before any change: TENANT_ADMIN has no STATIC_DATA_T1 authority in force (to approve the role functions).");
+                return AccessRefused;
+            }
+
+            (_maker, _checker) = (admin, context.Tenant(TenantId, SecondAdministrator));
+            await Import(RoleFunctionRoute, $"{missing[0].Role}:{missing[0].Function}", missing.Select(m => (object)new
+            {
+                roleCode = m.Role, functionCode = m.Function, code = $"{m.Role}:{m.Function}", changeReason = "Role functions from the role templates now (roles-diff run 46310569261)",
+            }).ToList(), TenantCode + ":roles-sync");
+            output.WriteLine($"roles-sync: functions added {missing.Count}, drafted by {FirstAdministrator}, approved by {SecondAdministrator}");
+
+            var after = (await RoleDifferences())!;
+            if (after.Where(d => d.Missing.Count > 0).Select(d => $"{d.Role} ({string.Join(", ", d.Missing)})").ToList() is { Count: > 0 } still)
+            {
+                error.WriteLine($"roles-sync: added but not in force: {string.Join("; ", still)}");
+                return AccessRefused;
+            }
+
+            output.WriteLine($"roles-sync: every OFTZA role holds its template's functions; {after.Sum(d => d.Extra.Count)} held beyond the template, left as they are.");
+            return AccessDone;
+        }
+        catch (Exception e) when (e is SeedRefusedException or SeedPendingTimeoutException or HttpRequestException or TaskCanceledException or JsonException
+                                      or InvalidOperationException or KeyNotFoundException)
+        {
+            error.WriteLine($"roles-sync: stopped: {e.Message}");
+            return AccessUnread;
+        }
+    }
+
     /// <summary>Each role's functions in force today, from its role function assignments.</summary>
     private static async Task<Dictionary<string, HashSet<string>>> RoleFunctionsInForce(Persona reader)
     {

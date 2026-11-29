@@ -91,6 +91,7 @@ case "$*" in
   *--upgrade-check*) echo "upgrade-check: clear" ;;
   *--segregation-conflicts*) echo "segregation-conflicts: OFTZA: none" ;;
   *--reports-access\ true*) echo "reports-access: every report function and catalogue row is in force." ;;
+  *--roles-sync\ true*) echo "roles-sync: every OFTZA role holds its template's functions; 0 held beyond the template, left as they are." ;;
   *--roles-diff\ true*) echo "roles-diff: OFTZA: 1 roles with a template, 0 functions to add, 0 held beyond the template (listed only, never removed); * privileged" ;;
   *--reports-menu\ true*) echo "reports-menu: AUDITOR: PASS: Reports in the menu yes; reports listed 9 of 9" ;;
   *) : ;;

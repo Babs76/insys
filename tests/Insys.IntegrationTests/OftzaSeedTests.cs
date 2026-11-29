@@ -350,5 +350,34 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
         menu.ToString().ShouldContain("reports-menu: FINANCE_MANAGER: PASS: Reports in the menu yes; reports listed 6 of 6");
         menu.ToString().ShouldContain("reports-menu: COMPLIANCE_OFFICER: PASS: Reports in the menu yes; reports listed 9 of 9");
         menu.ToString().ShouldContain("reports-menu: AUDITOR: PASS: Reports in the menu yes; reports listed 9 of 9");
+
+        // roles-sync (Ade, 29 November 2026): a role missing template functions, as the Preview's OFTZA was, gets them back in one import by the two
+        // administrators: the party match decision (PARTY_MATCH_RESOLUTION's checker) and a workflow function. Only the approved count is added.
+        string[] removedRoleFunctions = ["DATA_PROTECTION_OFFICER:PARTY_DECIDE_MATCH", "FINANCE_MANAGER:WORKFLOW_MY_TASKS"];
+        await fixture.Database.ExecuteAsOwner($"""
+            DO $$ BEGIN
+              SET LOCAL session_replication_role = replica;
+              DELETE FROM iam.cfg_role_function_assignments WHERE tenant_id = '{seed.TenantId}' AND code IN ('{string.Join("', '", removedRoleFunctions)}');
+            END $$
+            """);
+        (await InForce("iam.cfg_role_function_assignments", removedRoleFunctions)).ShouldBe(0L);
+        (await seed.RoleDifferences())!.Where(d => d.Missing.Count > 0).Select(d => $"{d.Role}: {string.Join(", ", d.Missing)}").ToList()
+            .ShouldBe(["DATA_PROTECTION_OFFICER: PARTY_DECIDE_MATCH", "FINANCE_MANAGER: WORKFLOW_MY_TASKS"]);
+        (await seed.RolesSync("Production", 2, TextWriter.Null, TextWriter.Null)).ShouldBe(OftzaSeed.AccessRefused);
+        var stale = new StringWriter();
+        (await seed.RolesSync(OftzaSeed.PreviewEnvironment, 3, TextWriter.Null, stale)).ShouldBe(OftzaSeed.AccessRefused, "only the approved count is added");
+        stale.ToString().ShouldContain("not the 3 approved");
+        (await InForce("iam.cfg_role_function_assignments", removedRoleFunctions)).ShouldBe(0L, "a refusal changes nothing");
+        var synced = new StringWriter();
+        var syncError = new StringWriter();
+        (await seed.RolesSync(OftzaSeed.PreviewEnvironment, 2, synced, syncError)).ShouldBe(OftzaSeed.AccessDone, syncError.ToString());
+        synced.ToString().ShouldContain($"functions added 2, drafted by {OftzaSeed.FirstAdministrator}, approved by {OftzaSeed.SecondAdministrator}");
+        (await InForce("iam.cfg_role_function_assignments", removedRoleFunctions)).ShouldBe(2L);
+        (await seed.RoleDifferences())!.Where(d => d.Missing.Count > 0).Select(d => d.Role).ShouldBeEmpty();
+        var afterSync = new StringWriter();
+        await UpgradeCheck.RunAndReport(platform, DatabaseFixture.Operator, afterSync, TextWriter.Null);
+        afterSync.ToString().ShouldContain($"{OftzaSeed.TenantCode} Active: none", Case.Sensitive, afterSync.ToString());
+        (await seed.RolesSync(OftzaSeed.PreviewEnvironment, 2, synced, TextWriter.Null)).ShouldBe(OftzaSeed.AccessDone);
+        synced.ToString().ShouldContain("nothing to add; nothing was changed.");
     }
 }

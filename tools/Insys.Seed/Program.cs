@@ -57,8 +57,11 @@ var reportsAccess = options.GetValueOrDefault("reports-access") == "true";
 var reportsMenu = options.GetValueOrDefault("reports-menu") == "true";
 // --roles-diff true: read only: for each OFTZA role with a template, what its template holds now that it lacks, and what it holds beyond (RolesDiff.cs).
 var rolesDiff = options.GetValueOrDefault("roles-diff") == "true";
+// --roles-sync true --environment <env> --expected <n>: the Preview's roles-sync (RolesDiff.cs): adds every function OFTZA's roles lack against their
+// templates, the approved count only; by impersonation, as reports-access.
+var rolesSync = options.GetValueOrDefault("roles-sync") == "true";
 var readOnly = upgradeCheck || segregationRead || reportsMenu || rolesDiff;
-var impersonate = readOnly || reportsAccess;
+var impersonate = readOnly || reportsAccess || rolesSync;
 var keycloak = options.TryGetValue("keycloak-url", out var keycloakUrl)
     ? new KeycloakSignIn(new HttpClient { BaseAddress = new Uri(keycloakUrl.TrimEnd('/') + "/") }, options.GetValueOrDefault("keycloak-realm", "insys"), options["keycloak-admin"],
         Environment.GetEnvironmentVariable("INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD") ?? throw new InvalidOperationException("Set INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD."),
@@ -172,6 +175,32 @@ if (readOnly)
             catch (Exception e) when (e is SeedRefusedException or HttpRequestException)
             {
                 Console.Error.WriteLine($"{(upgradeCheck ? "upgrade-check" : "segregation-conflicts")}: the impersonated session wasn't ended: {e.Message}");
+            }
+        }
+    }
+}
+
+if (rolesSync)
+{
+    var operatorId = Guid.Parse(options["operator-tenant"]);
+    var platform = As(operatorId, options["platform-1"]);
+    var sync = new OftzaSeed(new SeedContext(platform, platform, As, Settle, OwnRealm: keycloak is not null, Progress: line => Console.Error.WriteLine(line)));
+    try
+    {
+        return await sync.RolesSync(options.GetValueOrDefault("environment", ""), int.Parse(options.GetValueOrDefault("expected", "-1"), System.Globalization.CultureInfo.InvariantCulture),
+            Console.Out, Console.Error);
+    }
+    finally
+    {
+        if (keycloak is not null)
+        {
+            try
+            {
+                await keycloak.EndImpersonations();
+            }
+            catch (Exception e) when (e is SeedRefusedException or HttpRequestException)
+            {
+                Console.Error.WriteLine($"roles-sync: an impersonated session wasn't ended: {e.Message}");
             }
         }
     }
