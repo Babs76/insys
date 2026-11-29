@@ -2,6 +2,11 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## Reports: report 1, the Life policy register (`LIFE_POLICIES`; Ade, 28 November 2026; branch `report-life-policies`)
+- **`LIFE_POLICIES`** in `GET /reports`, run through the reports contract: each Life policy's number, product and version, status, inception and term end, branch, currency, premium frequency and intermediary code, ordered by policy number; a count total. No party's name or identifier.
+- **Parameters, all optional:** `status` (CHOICE: ISSUED, IN_FORCE, LAPSED, TERMINATED, PAID_UP, SURRENDERED, CLAIMED, MATURED), `product` (TEXT, a product code), `inceptionFrom` and `inceptionTo` (DATE, inclusive).
+- **Scope:** the caller's branch and product scope over the policy's product and organisation node (F103). Needs a catalogue row for the tenant, as every report.
+
 ## Reports: one contract for every report (Ade, 28 November 2026; branch `reports-framework`)
 - **`GET /reports`** (`ReportsList`, function `REPORTS`): the reports your tenant's catalogue gives your roles, each `ReportView`: `code`, `name`, `module`, `description`, `coverage` (such as "General and Life only"), `parameters` (`name`, `label`, `kind` DATE/MONTH/CHOICE/TEXT, `required`, `default` already resolved from the business date, `values` for a choice), `columns` (`name`, `label`, `kind` TEXT/CODE/INTEGER/DECIMAL/MONEY/PERCENT/DATE/MONTH, `currencyColumn` for money, `classification`), `totals` (`column`, `kind` SUM/COUNT), `exportAllowed`, `rowCap`.
 - **`POST /reports/{code}/runs`** (`ReportsRun`, `REPORTS_RUN`, `Idempotency-Key` required): body `{ "parameters": { "<name>": "<text>" } }`, missing ones take their defaults; dates `yyyy-MM-dd`, months `yyyy-MM`. `201` with `ReportRunInfo` (`id`, `reportCode`, `requestedBy`, `ranAt`, `businessDate`, `parameters` as resolved, `rowCount`). Synchronous. Refusals: `REPORT_TOO_LARGE` (422, `details.rowCap`: narrow the filters), `REPORT_PARAMETER_INVALID` (422), `REPORT_NOT_ALLOWED` (403), `404` for an unknown code.
