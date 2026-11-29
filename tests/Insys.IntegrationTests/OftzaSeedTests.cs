@@ -263,4 +263,63 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
 
         SampleParties.LuhnDigit("800101500908").ShouldBe('7', "a known valid example: 8001015009087");
     }
+
+    /// <summary>
+    /// The Preview's reports-access (Ade, 29 November 2026; OQ-206 (a)): for a tenant seeded before the report catalogue and the templates' report functions,
+    /// it adds only what's missing, through the API with a maker and a different checker; a second run adds nothing; it refuses another environment and the
+    /// same user as maker and checker; afterwards each of the four roles' accounts sees Reports in its menu and exactly its catalogue's reports.
+    /// </summary>
+    [Fact]
+    public async Task ReportsAccess_AddsOnlyWhatTheTenantLacks_ThroughMakerAndChecker_AndOnlyOnThePreview_OQ206()
+    {
+        var (seed, _) = await Run();
+        string[] removedFunctions = ["OPERATIONS_ANALYST:REPORTS", "OPERATIONS_ANALYST:REPORTS_RUN", "OPERATIONS_ANALYST:REPORTS_EXPORT", "AUDITOR:REPORTS"];
+        string[] removedReports = ["LIFE_POLICIES", "BROKER_COMMISSION"];
+        // A tenant seeded before them: these rows never existed (the guard on approved versions is off for this one statement only).
+        await fixture.Database.ExecuteAsOwner("""
+            DO $$ BEGIN
+              SET LOCAL session_replication_role = replica;
+              DELETE FROM iam.cfg_role_function_assignments WHERE tenant_id = current_setting('insys.test_tenant')::uuid AND code = ANY (string_to_array(current_setting('insys.test_functions'), ','));
+              DELETE FROM reporting.cfg_report_catalogue_and_access_rules WHERE tenant_id = current_setting('insys.test_tenant')::uuid AND code = ANY (string_to_array(current_setting('insys.test_reports'), ','));
+            END $$
+            """.Replace("current_setting('insys.test_tenant')", $"'{seed.TenantId}'").Replace("current_setting('insys.test_functions')", $"'{string.Join(',', removedFunctions)}'")
+            .Replace("current_setting('insys.test_reports')", $"'{string.Join(',', removedReports)}'"));
+        async Task<long> InForce(string table, string[] codes) => await fixture.Database.ScalarAsOwner<long>(
+            $"SELECT count(*) FROM {table} WHERE tenant_id = @t AND code = ANY (@c) AND record_status IN ('APPROVED', 'ACTIVE', 'PUBLISHED', 'EFFECTIVE')", ("t", seed.TenantId), ("c", codes));
+        (await InForce("iam.cfg_role_function_assignments", removedFunctions)).ShouldBe(0L);
+
+        var refused = new StringWriter();
+        (await seed.ReportsAccess("Production", "compl01", "compl02", TextWriter.Null, refused)).ShouldBe(OftzaSeed.AccessRefused);
+        refused.ToString().ShouldContain("not Preview");
+        (await seed.ReportsAccess(OftzaSeed.PreviewEnvironment, "compl01", "compl01", TextWriter.Null, TextWriter.Null)).ShouldBe(OftzaSeed.AccessRefused, "maker and checker are different users");
+        (await InForce("iam.cfg_role_function_assignments", removedFunctions)).ShouldBe(0L, "a refusal changes nothing");
+
+        var output = new StringWriter();
+        var error = new StringWriter();
+        (await seed.ReportsAccess(OftzaSeed.PreviewEnvironment, "compl01", "compl02", output, error)).ShouldBe(OftzaSeed.AccessDone, error.ToString());
+        output.ToString().ShouldContain($"role functions to add 4 ({string.Join(", ", removedFunctions)})");
+        output.ToString().ShouldContain("catalogue rows to add 2 (LIFE_POLICIES, BROKER_COMMISSION)");
+        (await InForce("iam.cfg_role_function_assignments", removedFunctions)).ShouldBe(4L);
+        (await InForce("reporting.cfg_report_catalogue_and_access_rules", removedReports)).ShouldBe(2L);
+        // Maker-checker (SRS-002): the catalogue rows drafted by compl01 and approved by compl02, the role functions by the two administrators.
+        async Task<long> Approvals(string type, string maker, string checker) => await fixture.Database.ScalarAsOwner<long>("""
+            SELECT count(*) FROM workflow.approval a
+            JOIN iam.user_account m ON m.tenant_id = a.tenant_id AND m.id = a.maker_id AND m.username = @maker
+            JOIN iam.user_account c ON c.tenant_id = a.tenant_id AND c.id = a.checker_id AND c.username = @checker
+            WHERE a.tenant_id = @t AND a.approval_type = @type
+            """, ("t", seed.TenantId), ("type", type), ("maker", maker), ("checker", checker));
+        (await Approvals("STATIC_DATA_T2", "compl01", "compl02")).ShouldBe(2L, "each catalogue row approved by a second compliance officer");
+        (await Approvals("STATIC_DATA_T1", OftzaSeed.FirstAdministrator, OftzaSeed.SecondAdministrator)).ShouldBeGreaterThanOrEqualTo(1L, "the role functions' import approved by the second administrator");
+
+        var again = new StringWriter();
+        (await seed.ReportsAccess(OftzaSeed.PreviewEnvironment, "compl01", "compl02", again, TextWriter.Null)).ShouldBe(OftzaSeed.AccessDone);
+        again.ToString().ShouldContain("nothing to add; nothing was changed.");
+
+        var menu = new StringWriter();
+        (await seed.ReportsMenu(OftzaSeed.ReportMenuUsers, menu, TextWriter.Null)).ShouldBe(OftzaSeed.AccessDone, menu.ToString());
+        menu.ToString().ShouldContain("reports-menu: OPERATIONS_ANALYST: PASS: Reports in the menu yes; reports listed 7 of 7");
+        menu.ToString().ShouldContain("reports-menu: FINANCE_MANAGER: PASS: Reports in the menu yes; reports listed 6 of 6");
+        menu.ToString().ShouldContain("reports-menu: COMPLIANCE_OFFICER: PASS: Reports in the menu yes; reports listed 9 of 9");
+        menu.ToString().ShouldContain("reports-menu: AUDITOR: PASS: Reports in the menu yes; reports listed 9 of 9");
+    }
 }

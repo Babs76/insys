@@ -66,6 +66,8 @@ case "$cmd" in
   *"openbao.sh init"*) echo '{"keys_base64":["sample-unseal-key-Zq81x"],"root_token":"sample-root-token-Zq81x"}' ;;
   *"openbao.sh configure"*) echo "sample-kms-token-Zq81x" ;;
   *"openbao.sh sealed"*) echo false ;;
+  # The API's deployment, so reports-access gets past its environment check to the secret read and the seed.
+  *"get deploy insys-api -o json"*) echo '{"spec":{"template":{"spec":{"containers":[{"name":"api","env":[{"name":"ASPNETCORE_ENVIRONMENT","value":"Preview"}]}]}}}}' ;;
   *) : ;;
 esac
 STUB
@@ -88,6 +90,8 @@ case "$*" in
   *--accounts\ true*) echo '{"accounts":[{"username":"sample01","password":"sample-account-password-Zq81x"}]}' ;;
   *--upgrade-check*) echo "upgrade-check: clear" ;;
   *--segregation-conflicts*) echo "segregation-conflicts: OFTZA: none" ;;
+  *--reports-access\ true*) echo "reports-access: every report function and catalogue row is in force." ;;
+  *--reports-menu\ true*) echo "reports-menu: AUDITOR: PASS: Reports in the menu yes; reports listed 9 of 9" ;;
   *) : ;;
 esac
 STUB

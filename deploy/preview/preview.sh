@@ -55,6 +55,8 @@
 #   secure-and-rollout  under one approval: keycloak-admin-signins, rotate-keycloak-admin, then the API restart onto this commit with its
 #                     rollout and /health/version confirmed; each step only after the one before passed, each result in the summary
 #   keycloak-events   Keycloak only: the master realm and insys store sign-in and admin events, with details, for 90 days (row 43)
+#   reports-access    OFTZA's report functions and report catalogue rows it lacks, through the API, a maker and a different checker for each; it
+#                     refuses unless the API's environment is Preview, and stops before any change if an approver's authority isn't in force
 #   console-image     the console's image only (Ade, 25 and 28 November 2026): deploy/insys-console set to the digest pinned in the chart's values,
 #                     with no Helm upgrade and no back-end image, chart, migration, seed, data, Keycloak or OpenBao change; it stops first if
 #                     the pinned image doesn't resolve with the pull credentials; then the console check, and if that fails the previous image is set back
@@ -1348,6 +1350,20 @@ verify_segregation() {
   echo "$report"
   [ "$code" = 0 ] && grep -q ': none$' <<<"$report"
 }
+# The four report roles' Preview accounts (ops01, finmgr01, compl01, audit01), read only through the API by impersonation as the segregation read does:
+# Reports in each menu, and GET /reports listing exactly the catalogue's reports for that role (tools/Insys.Seed --reports-menu; Ade, 29 November 2026).
+verify_reports_menu() {
+  local admin report code=0
+  admin=$(on_server "kubectl get secret insys-secrets -o jsonpath='{.data.keycloakAdminPassword}' | base64 -d")
+  mask "$admin"
+  tunnel >/dev/null
+  dotnet build tools/Insys.Seed -c Release -v q >/dev/null || { echo "building tools/Insys.Seed failed"; return 1; }
+  report=$(INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD="$admin" dotnet tools/Insys.Seed/bin/Release/net10.0/Insys.Seed.dll --reports-menu true --api http://127.0.0.1:18080 \
+    --keycloak-url http://127.0.0.1:18081 --keycloak-admin admin --operator-tenant "$operator_tenant" --platform-1 insys-admin 2>&1) || code=$?
+  on_server "pkill -f '^kubectl port-forward svc/insys-' || true"
+  echo "$report" | tr '\n' ' '
+  [ "$code" = 0 ]
+}
 verify() {
   local failed=0 out
   item() { # label, then the check; its output says what was found
@@ -1361,6 +1377,7 @@ verify() {
   item "Member portal" verify_app /member/ member-portal
   item "Row counts" verify_counts
   item "Segregation conflicts" verify_segregation
+  item "Reports menu" verify_reports_menu
   echo "OFTZA's authority for the five approval types new since ca1bf2b (read only): $(verify_authority)"
   [ "$failed" = 0 ] || fail "At least one check failed: see FAIL above. Nothing was changed."
   echo "Every check passed. Nothing was changed."
@@ -1488,6 +1505,33 @@ console_image() {
   fail "The console check failed; the previous image $previous is set back and rolled out."
 }
 
+# reports-access (confirm reports-access; Ade, 29 November 2026): OFTZA's report functions and report catalogue, only what it lacks, through the API with a
+# maker and a different checker for each change (tools/Insys.Seed --reports-access, ReportsAccess.cs): the role functions imported by oftza-admin-1 and
+# approved by oftza-admin-2, the catalogue rows drafted by compl01 and approved by compl02. It signs in by impersonation: no password or credential is
+# changed and no client enabled. It stops before any change unless the API's deployment says its environment is Preview, the tenant is OFTZA, and
+# each approver's static data authority (TENANT_ADMIN STATIC_DATA_T1, COMPLIANCE_OFFICER STATIC_DATA_T2) is in force. No database write of its own.
+reports_access() {
+  local environment admin report code=0
+  environment=$(on_server "kubectl get deploy insys-api -o json" | jq -r '[.spec.template.spec.containers[].env[]? | select(.name == "ASPNETCORE_ENVIRONMENT") | .value][0] // ""') \
+    || fail "Stopped before any change: deploy/insys-api couldn't be read."
+  [ "$environment" = Preview ] || fail "Stopped before any change: the API's environment is '$environment', not Preview."
+  echo "The API's environment: $environment"
+  admin=$(on_server "kubectl get secret insys-secrets -o jsonpath='{.data.keycloakAdminPassword}' | base64 -d")
+  mask "$admin"
+  tunnel >/dev/null
+  dotnet build tools/Insys.Seed -c Release -v q >/dev/null || fail "building tools/Insys.Seed failed; nothing was changed"
+  report=$(INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD="$admin" dotnet tools/Insys.Seed/bin/Release/net10.0/Insys.Seed.dll --reports-access true --environment "$environment" \
+    --api http://127.0.0.1:18080 --keycloak-url http://127.0.0.1:18081 --keycloak-admin admin --operator-tenant "$operator_tenant" --platform-1 insys-admin 2>&1) || code=$?
+  on_server "pkill -f '^kubectl port-forward svc/insys-' || true"
+  echo "$report"
+  if [ "$code" = 0 ]; then
+    summary "**reports-access:** $(grep '^reports-access: ' <<<"$report" | sed 's/^reports-access: //' | paste -sd ';' - | sed 's/;/; /g')"
+    return 0
+  fi
+  summary "**reports-access stopped** (exit $code): see the job log for what was missing or refused."
+  fail "reports-access stopped (exit $code)"
+}
+
 if [ "$action" = check ]; then
   check
   exit 0
@@ -1527,6 +1571,9 @@ case "$action" in
     ;;
   console-image)    # the console's image only: no Helm upgrade, back-end image, chart, migration, seed, data, Keycloak or OpenBao
     console_image
+    ;;
+  reports-access)   # OFTZA's missing report functions and catalogue rows, through the API, maker and checker; refuses unless the API is the Preview's
+    ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; reports_access
     ;;
   open-ssh)
     trap - EXIT

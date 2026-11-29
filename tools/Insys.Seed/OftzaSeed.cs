@@ -62,6 +62,29 @@ public sealed partial class OftzaSeed(SeedContext context)
         ("DISPUTE", "Complaint or ombud dispute (sample)"),
     ];
 
+    public const string ReportCatalogueRoute = "compliance/static/report-catalogue-and-access-rules";
+
+    /// <summary>
+    /// OFTZA's report catalogue (OQ-206 (a), Ade, 29 November 2026): each report wired into the framework and the roles that may run it. Export only
+    /// where the report holds no more than the dashboard shows. The operational registers are the analyst's, commission and the ledger finance's;
+    /// compliance and audit read all. The Preview's reports-access adds any row of it OFTZA lacks (ReportsAccess.cs).
+    /// </summary>
+    public static readonly IReadOnlyList<(string Code, string Name, bool Export, string[] Roles)> ReportCatalogue = BuildReportCatalogue();
+
+    private static (string, string, bool, string[])[] BuildReportCatalogue()
+    {
+        string[] all = ["OPERATIONS_ANALYST", "FINANCE_MANAGER", "COMPLIANCE_OFFICER", "AUDITOR"], finance = ["FINANCE_MANAGER", "COMPLIANCE_OFFICER", "AUDITOR"],
+            operations = ["OPERATIONS_ANALYST", "COMPLIANCE_OFFICER", "AUDITOR"];
+        return
+        [
+            ("RENEWALS", "Renewals and retention", true, all), ("CLAIMS_INCURRED", "Claims incurred by month", true, all),
+            ("WRITTEN_PREMIUM", "Written premium by month", true, all), ("TRIAL_BALANCE", "Trial balance", true, finance),
+            ("LIFE_POLICIES", "Life policy register", true, operations), ("GENERAL_POLICIES", "General policy register", true, operations),
+            ("CLAIMS_REGISTER", "Claims register", true, operations), ("ARREARS_AGEING", "Arrears ageing", true, all),
+            ("BROKER_COMMISSION", "Commission by broker", true, finance),
+        ];
+    }
+
     /// <summary>The portals' channels (BR-140, F005): each portal role's functions allowed on the channel of its Keycloak client.</summary>
     private static readonly (string Channel, string Audience, string Name, string ClientId, string Role)[] PortalChannels =
     [
@@ -769,13 +792,14 @@ public sealed partial class OftzaSeed(SeedContext context)
     }
 
     /// <summary>An import by the book (BR-016): all its lines drafted, submitted as one change, approved in Workflow by the checker, then put in force together.</summary>
-    private async Task Import(string route, string firstCode, IReadOnlyList<object> lines)
+    /// <param name="keyScope">The idempotency keys' scope: the tenant code for the seed; another for a later action (reports-access), so its first request is never a replay of the seed's.</param>
+    private async Task Import(string route, string firstCode, IReadOnlyList<object> lines, string keyScope = TenantCode)
     {
         var path = $"/api/v1/{route}";
         var first = $"{path}/{Uri.EscapeDataString(firstCode)}/versions";
         if ((await _maker.Send(HttpMethod.Get, first)).GetArrayLength() == 0)
         {
-            await _maker.Send(HttpMethod.Post, $"{path}/imports", new { fileRef = "oftza-seed", lines }, key: $"{TenantCode}:{route}:import:{firstCode}");
+            await _maker.Send(HttpMethod.Post, $"{path}/imports", new { fileRef = "oftza-seed", lines }, key: $"{keyScope}:{route}:import:{firstCode}");
         }
 
         for (var pass = 0; pass < 6; pass++)
@@ -888,21 +912,10 @@ public sealed partial class OftzaSeed(SeedContext context)
         }
         // Legal hold (Ade, 25 October 2026): the compliance officer approves a hold's release, so readiness's fallback below never gives LEGAL_HOLD_RELEASE to
         // the tenant administrator. Sample reasons (all invented, and marked so); a code is at most 15 characters (document.ref_legal_hold_reason_codes.code).
-        // OQ-206 (a), proposed 29 November 2026 for Ade's approval: the reports wired into the framework, in OFTZA's catalogue for the roles the
-        // proposal gives the report functions. Export only where the report holds no more than the dashboard shows.
-        // The beta registers (1, 5, 10, 21, 28) likewise: the operational registers for the analyst, commission for finance; compliance and audit read all.
-        string[] all = ["OPERATIONS_ANALYST", "FINANCE_MANAGER", "COMPLIANCE_OFFICER", "AUDITOR"], finance = ["FINANCE_MANAGER", "COMPLIANCE_OFFICER", "AUDITOR"],
-            operations = ["OPERATIONS_ANALYST", "COMPLIANCE_OFFICER", "AUDITOR"];
-        foreach (var (code, name, export, roles) in new[]
-                 {
-                     ("RENEWALS", "Renewals and retention", true, all), ("CLAIMS_INCURRED", "Claims incurred by month", true, all),
-                     ("WRITTEN_PREMIUM", "Written premium by month", true, all), ("TRIAL_BALANCE", "Trial balance", true, finance),
-                     ("LIFE_POLICIES", "Life policy register", true, operations), ("GENERAL_POLICIES", "General policy register", true, operations),
-                     ("CLAIMS_REGISTER", "Claims register", true, operations), ("ARREARS_AGEING", "Arrears ageing", true, all),
-                     ("BROKER_COMMISSION", "Commission by broker", true, finance),
-                 })
+        // OFTZA's report catalogue (OQ-206 (a), ReportCatalogue).
+        foreach (var (code, name, export, roles) in ReportCatalogue)
         {
-            await Static("compliance/static/report-catalogue-and-access-rules", code, new { reportCode = code, name, exportAllowed = export, roles });
+            await Static(ReportCatalogueRoute, code, new { reportCode = code, name, exportAllowed = export, roles });
         }
 
         await Static("workflow/static/delegation-and-approval-authority", "AUTH-LEGAL_HOLD_RELEASE-COMPLIANCE_OFFICER",
@@ -1016,7 +1029,7 @@ public sealed partial class OftzaSeed(SeedContext context)
     /// <summary>A static row by the book: a draft, submitted, approved by the checker, then put in force. A row already there is left as it is.</summary>
     private Task Static(string route, string code, object fields) => Static(_maker, _checker, route, code, fields);
 
-    private async Task Static(Persona maker, Persona checker, string route, string code, object fields)
+    private async Task Static(Persona maker, Persona checker, string route, string code, object fields, string keyScope = TenantCode)
     {
         var path = $"/api/v1/{route}";
         var row = $"{path}/{Uri.EscapeDataString(code)}/versions";
@@ -1025,7 +1038,7 @@ public sealed partial class OftzaSeed(SeedContext context)
             var body = JsonSerializer.SerializeToElement(fields, JsonSerializerOptions.Web).EnumerateObject().ToDictionary(p => p.Name, p => (object)p.Value);
             body["code"] = code;
             body["changeReason"] = Reason;
-            await maker.Send(HttpMethod.Post, path, body, key: $"{TenantCode}:{route}:{code}");
+            await maker.Send(HttpMethod.Post, path, body, key: $"{keyScope}:{route}:{code}");
         }
 
         // Each pass moves the newest version on from wherever an earlier run left it: draft, submitted, approved. A tier 3 row moves on by itself.

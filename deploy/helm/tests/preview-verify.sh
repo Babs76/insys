@@ -52,15 +52,15 @@ sed -n '/^verify_[a-z_]*()/,/^}/p;/^verify()/,/^}/p;/^mask() *{/p' "$p" > "$tmp/
 # shellcheck source=deploy/helm/tests/secret-output.sh disable=SC1091 # sourced at run time
 . "$repo/deploy/helm/tests/secret-output.sh"
 admin_sample=sample-admin-password-not-a-secret-7Qx
-for f in verify verify_console verify_app verify_theme verify_counts verify_authority verify_segregation; do grep -q "^$f()" "$tmp/functions.sh" || bad "$f not found"; done
+for f in verify verify_console verify_app verify_theme verify_counts verify_authority verify_segregation verify_reports_menu; do grep -q "^$f()" "$tmp/functions.sh" || bad "$f not found"; done
 mkdir -p "$tmp/repo/deploy/helm/insys" "$tmp/repo/deploy/preview"
 printf 'console:\n  image: ghcr.io/babs76/insys-console-web@sha256:5672cf9e\n' > "$tmp/repo/deploy/helm/insys/values.yaml"
 
-run() { # the scenario's settings: digest, theme, member client, conflicts
+run() { # the scenario's settings: digest, theme, member client, conflicts, reports menu (0 every role sees its reports)
   (
     set -euo pipefail
     here="$tmp/repo/deploy/preview"; PREVIEW_DOMAIN=preview.example; operator_tenant=x
-    digest=$1 theme=$2 member=$3 conflicts=$4
+    digest=$1 theme=$2 member=$3 conflicts=$4 menu=${5:-0}
     fail() { echo "FAILED: $*"; exit 1; }
     exec 9>&1   # the step's own output, as preview.sh opens it
     check_tls() { echo "both hosts: Let's Encrypt production, verified"; }
@@ -82,7 +82,13 @@ run() { # the scenario's settings: digest, theme, member client, conflicts
         *) printf '<html><body>app</body></html>\nHTTP 200' ;;
       esac
     }
-    dotnet() { case "$1" in build) return 0 ;; *) if [ "$conflicts" = 0 ]; then echo "segregation-conflicts: OFTZA: none"; else echo "segregation-conflicts: OFTZA: 1: SOD_PAYOUT_BATCH (A and B)"; fi ;; esac; }
+    dotnet() {
+      case "$1" in build) return 0 ;; esac
+      if [[ " $* " == *" --reports-menu true "* ]]; then
+        if [ "$menu" = 0 ]; then echo "reports-menu: AUDITOR: PASS: Reports in the menu yes; reports listed 9 of 9"; return 0; fi
+        echo "reports-menu: AUDITOR: FAIL: Reports in the menu no; reports listed 0 of 9"; return 1
+      fi
+      case "$1" in *) if [ "$conflicts" = 0 ]; then echo "segregation-conflicts: OFTZA: none"; else echo "segregation-conflicts: OFTZA: 1: SOD_PAYOUT_BATCH (A and B)"; fi ;; esac; }
     # shellcheck disable=SC1091 # extracted at run time
     . "$tmp/functions.sh"
     verify
@@ -105,5 +111,6 @@ expect another-console-image fail "Console image" 078c7f59 insys member-portal 0
 expect keycloaks-own-theme fail "Sign-in theme" 5672cf9e keycloak member-portal 0
 expect member-portal-misconfigured fail "Member portal" 5672cf9e insys insys-web 0
 expect a-segregation-conflict fail "Segregation conflicts" 5672cf9e insys member-portal 1
+expect a-role-without-reports fail "Reports menu" 5672cf9e insys member-portal 0 1
 [ "$failures" -eq 0 ] || { echo "$failures failure(s)"; exit 1; }
 echo "verify: every case as expected"

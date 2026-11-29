@@ -49,14 +49,21 @@ var upgradeCheck = options.GetValueOrDefault("upgrade-check") == "true";
 // --segregation-conflicts true: OFTZA's segregation-of-duties conflicts, read only through the API as its first administrator (SegregationRead.cs;
 // Ade, 28 November 2026), signing in by impersonation as the upgrade check does. Its report goes to stdout: rules and functions, never a user.
 var segregationRead = options.GetValueOrDefault("segregation-conflicts") == "true";
-var readOnly = upgradeCheck || segregationRead;
+// --reports-access true --environment <the API's ASPNETCORE_ENVIRONMENT>: the Preview's reports-access (ReportsAccess.cs; Ade, 29 November 2026). It adds
+// only the report functions and catalogue rows OFTZA lacks, through the API, a maker and a different checker for each; it refuses unless the environment
+// is Preview. In Keycloak it signs in by impersonation, as the upgrade check does: no password or other credential is changed, and no client is enabled.
+var reportsAccess = options.GetValueOrDefault("reports-access") == "true";
+// --reports-menu true: read only, for verify: each of the four report roles' Preview account sees Reports in its menu and its catalogue's reports.
+var reportsMenu = options.GetValueOrDefault("reports-menu") == "true";
+var readOnly = upgradeCheck || segregationRead || reportsMenu;
+var impersonate = readOnly || reportsAccess;
 var keycloak = options.TryGetValue("keycloak-url", out var keycloakUrl)
     ? new KeycloakSignIn(new HttpClient { BaseAddress = new Uri(keycloakUrl.TrimEnd('/') + "/") }, options.GetValueOrDefault("keycloak-realm", "insys"), options["keycloak-admin"],
         Environment.GetEnvironmentVariable("INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD") ?? throw new InvalidOperationException("Set INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD."),
-        KeycloakSignIn.ModeFor(readOnly))
+        KeycloakSignIn.ModeFor(impersonate))
     : null;
 foreach (var required in (keycloak is null ? new[] { "api", "signing-key", "issuer", "operator-tenant", "platform-1", "platform-2" } : ["api", "keycloak-admin", "operator-tenant", "platform-1", "platform-2"])
-             .Where(r => !readOnly || r != "platform-2"))
+             .Where(r => !impersonate || r != "platform-2"))
 {
     if (!options.ContainsKey(required))
     {
@@ -129,13 +136,20 @@ if (readOnly)
     try
     {
         var operatorId = Guid.Parse(options["operator-tenant"]);
+        if (reportsMenu)
+        {
+            var platform = As(operatorId, options["platform-1"]);
+            return await new OftzaSeed(new SeedContext(platform, platform, As, Settle, OwnRealm: keycloak is not null))
+                .ReportsMenu(OftzaSeed.ReportMenuUsers, Console.Out, Console.Error);
+        }
+
         return upgradeCheck
             ? await UpgradeCheck.RunAndReport(As(operatorId, options["platform-1"]), operatorId, Console.Out, Console.Error)
             : await SegregationRead.RunAndReport(As(operatorId, options["platform-1"]), tenant => As(tenant, OftzaSeed.FirstAdministrator), Console.Out, Console.Error);
     }
     catch (Exception e) when (e is SeedRefusedException or HttpRequestException)
     {
-        Console.Error.WriteLine($"{(upgradeCheck ? "upgrade-check" : "segregation-conflicts")}: unread: {e.Message}");   // Keycloak's answer, never the request
+        Console.Error.WriteLine($"{(upgradeCheck ? "upgrade-check" : reportsMenu ? "reports-menu" : "segregation-conflicts")}: unread: {e.Message}");   // Keycloak's answer, never the request
         return UpgradeCheck.Unread;
     }
     finally
@@ -150,6 +164,32 @@ if (readOnly)
             catch (Exception e) when (e is SeedRefusedException or HttpRequestException)
             {
                 Console.Error.WriteLine($"{(upgradeCheck ? "upgrade-check" : "segregation-conflicts")}: the impersonated session wasn't ended: {e.Message}");
+            }
+        }
+    }
+}
+
+if (reportsAccess)
+{
+    var operatorId = Guid.Parse(options["operator-tenant"]);
+    var platform = As(operatorId, options["platform-1"]);
+    var access = new OftzaSeed(new SeedContext(platform, platform, As, Settle, OwnRealm: keycloak is not null, Progress: line => Console.Error.WriteLine(line)));
+    try
+    {
+        return await access.ReportsAccess(options.GetValueOrDefault("environment", ""), options.GetValueOrDefault("compliance-maker", "compl01"),
+            options.GetValueOrDefault("compliance-checker", "compl02"), Console.Out, Console.Error);
+    }
+    finally
+    {
+        if (keycloak is not null)
+        {
+            try
+            {
+                await keycloak.EndImpersonations();
+            }
+            catch (Exception e) when (e is SeedRefusedException or HttpRequestException)
+            {
+                Console.Error.WriteLine($"reports-access: an impersonated session wasn't ended: {e.Message}");
             }
         }
     }
