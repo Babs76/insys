@@ -888,6 +888,18 @@ public sealed partial class OftzaSeed(SeedContext context)
         }
         // Legal hold (Ade, 25 October 2026): the compliance officer approves a hold's release, so readiness's fallback below never gives LEGAL_HOLD_RELEASE to
         // the tenant administrator. Sample reasons (all invented, and marked so); a code is at most 15 characters (document.ref_legal_hold_reason_codes.code).
+        // OQ-206 (a), proposed 29 November 2026 for Ade's approval: the reports wired into the framework, in OFTZA's catalogue for the roles the
+        // proposal gives the report functions. Export only where the report holds no more than the dashboard shows.
+        foreach (var (code, name, export) in new[] { ("RENEWALS", "Renewals and retention", true), ("CLAIMS_INCURRED", "Claims incurred by month", true),
+                     ("WRITTEN_PREMIUM", "Written premium by month", true), ("TRIAL_BALANCE", "Trial balance", true) })
+        {
+            await Static("compliance/static/report-catalogue-and-access-rules", code, new
+            {
+                reportCode = code, name, exportAllowed = export,
+                roles = code == "TRIAL_BALANCE" ? new[] { "FINANCE_MANAGER", "COMPLIANCE_OFFICER", "AUDITOR" } : new[] { "OPERATIONS_ANALYST", "FINANCE_MANAGER", "COMPLIANCE_OFFICER", "AUDITOR" },
+            });
+        }
+
         await Static("workflow/static/delegation-and-approval-authority", "AUTH-LEGAL_HOLD_RELEASE-COMPLIANCE_OFFICER",
             new { roleCode = "COMPLIANCE_OFFICER", transactionType = "LEGAL_HOLD_RELEASE", limitValue = 0m, delegationAllowed = false });
         foreach (var (reason, label) in LegalHoldReasons)
