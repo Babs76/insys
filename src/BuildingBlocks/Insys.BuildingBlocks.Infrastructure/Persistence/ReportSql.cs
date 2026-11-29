@@ -58,13 +58,16 @@ public static class ReportSql
                 var row = new object?[reader.FieldCount];
                 for (var i = 0; i < reader.FieldCount; i++)
                 {
-                    row[i] = reader.IsDBNull(i) ? null : reader.GetValue(i) switch
+                    // By the column's database type, not the provider's default CLR type: a module's data source may map dates to another
+                    // library's types (NodaTime), which would not serialise as yyyy-MM-dd.
+                    row[i] = reader.IsDBNull(i) ? null : reader.GetDataTypeName(i) switch
                     {
-                        DateTime date => DateOnly.FromDateTime(date),
-                        int n => (long)n,
-                        short n => (long)n,
-                        string text => text.Trim(),
-                        var other => other,
+                        "date" => reader.GetFieldValue<DateOnly>(i),
+                        "timestamp with time zone" => reader.GetFieldValue<DateTimeOffset>(i),
+                        "smallint" or "integer" or "bigint" => reader.GetFieldValue<long>(i),
+                        "numeric" => reader.GetFieldValue<decimal>(i),
+                        "boolean" => reader.GetFieldValue<bool>(i),
+                        _ => reader.GetFieldValue<string>(i).Trim(),
                     };
                 }
 
