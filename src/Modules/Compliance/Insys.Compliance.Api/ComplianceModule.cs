@@ -99,7 +99,7 @@ public sealed class ComplianceModule : IModule
 
         reports.MapGet("/runs/{id:guid}/export", async (Guid id, IDispatcher d, CancellationToken ct) =>
                 (await d.Send(new ExportReportResult(id), ct)).ToHttp(file => Results.File(file.Content, file.ContentType, file.FileName)))
-            .Produces(StatusCodes.Status200OK, contentType: "text/csv")
+            .Produces<string>(StatusCodes.Status200OK, "text/csv")
             .WithName("ReportsExport")
             .WithSummary("The CSV of one of your runs, while the catalogue allows the report's export; each download is audited")
             .WithDescription("A header of the column labels, then every row of the run, masked as the run was. REPORT_NOT_ALLOWED (403) when the catalogue doesn't allow its export.")
