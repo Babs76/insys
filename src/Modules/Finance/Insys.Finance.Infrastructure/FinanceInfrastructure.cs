@@ -124,6 +124,8 @@ public static class FinanceInfrastructure
                     open > 0 ? [] : [$"finance.accounting_period open on {context.Day:yyyy-MM-dd}"]),
             ];
         });
+        // Report 26 (Ade, 28 November 2026), run by the reports framework in Compliance.
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.TrialBalanceReport>();
         return services;
     }
 }

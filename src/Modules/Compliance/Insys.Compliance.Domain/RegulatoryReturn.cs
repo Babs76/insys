@@ -63,6 +63,15 @@ public static class ComplianceErrorCodes
     [ErrorCode(403, "error.compliance.report_not_allowed")]
     public const string ReportNotAllowed = "REPORT_NOT_ALLOWED";
 
+    /// <summary>A report run that would return more rows than the cap (Ade, 28 November 2026): refused, never cut short.</summary>
+    [ErrorCode(422, "error.compliance.report_too_large", Means = "The report would return more rows than one run may hold, so it wasn't run.",
+        Remedy = "Narrow the filters (a shorter period, one product or one branch) and run it again.")]
+    public const string ReportTooLarge = "REPORT_TOO_LARGE";
+
+    [ErrorCode(422, "error.compliance.report_parameter_invalid", Means = "A report parameter is missing, unknown or not in the form the report takes.",
+        Remedy = "Correct the parameter the message names, as the report's description in GET /reports gives it, and run it again.")]
+    public const string ReportParameterInvalid = "REPORT_PARAMETER_INVALID";
+
     [ErrorCode(409, "error.compliance.report_not_exported")]
     public const string ReportNotExported = "REPORT_NOT_EXPORTED";
 }

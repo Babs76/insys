@@ -59,6 +59,9 @@ public interface IComplianceRepository
     /// <summary>Report runs, newest first (GAP-047).</summary>
     Task<IReadOnlyList<ReportRunSummary>> Runs(string? reportCode, DateTimeOffset? from, DateTimeOffset? to, int limit, CancellationToken cancellationToken);
 
+    /// <summary>One user's report runs, newest first (the reports framework's past runs, Ade 28 November 2026).</summary>
+    Task<IReadOnlyList<ReportRun>> RunsBy(Guid requestedBy, string? reportCode, DateTimeOffset? from, DateTimeOffset? to, int limit, CancellationToken cancellationToken);
+
     void Add(RegulatoryReturn regulatoryReturn);
 
     void Add(ReportRun run);
@@ -478,6 +481,11 @@ internal static class ReportCsv
 {
     public static byte[] For(ReportRun run)
     {
+        if (StoredReportResult.Read(run) is { } table)
+        {
+            return ReportShaping.Csv(null, table);   // a run of the reports framework: its table, not metrics
+        }
+
         var parameters = Json.Parse(run.Parameters);
         var from = parameters.TryGetProperty("from", out var f) ? f.GetString() : null;
         var to = parameters.TryGetProperty("to", out var t) ? t.GetString() : null;

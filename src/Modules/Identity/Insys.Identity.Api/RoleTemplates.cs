@@ -139,6 +139,12 @@ public static class RoleTemplates
     private static readonly string[] CallbackScreens = ["PAYMENT_CALLBACK_ENDPOINTS", "COMMUNICATION_CALLBACK_ENDPOINTS"];
 
     /// <summary>
+    /// The reports framework's functions (Ade, 28 November 2026), in no template until Ade approves which roles hold them: a role template
+    /// change goes in its own pull request (OQ-206). A tenant grants them to its own roles meanwhile.
+    /// </summary>
+    public static readonly string[] ReportsPendingTemplates = ["REPORTS", "REPORTS_RUN", "REPORTS_EXPORT"];
+
+    /// <summary>
     /// Due diligence: evidence and deciding are split (addenda/role-templates.md, signed off by Ade, 21 November 2026). The
     /// screen and recording checks go with onboarding (the underwriters and the membership administrator capture the
     /// evidence, as does the compliance officer); reviewing hits, completing periodic reviews, overriding the risk class, FIC
@@ -289,7 +295,7 @@ public static class RoleTemplates
                     || (template.ActorType == Audiences.Staff && f.ProcessArea == ProcessAreas.MyWork))
                 && f.SubDomain != "AI_ASSIST" // In no template: a tenant grants AI Assist's functions itself (addendum §5).
                 && (!template.ScreensOnly || f.Kind == FunctionKind.Screen)
-                && !privileged.Contains(f.Code) && !excluded.Contains(f.Code))
+                && !privileged.Contains(f.Code) && !excluded.Contains(f.Code) && !ReportsPendingTemplates.Contains(f.Code))
             .Select(f => f.Code)
             .Concat(template.Extra ?? []).Concat(template.PrivilegedGrants ?? [])
             .ToHashSet(StringComparer.Ordinal);

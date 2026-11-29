@@ -75,6 +75,8 @@ public static class DistributionInfrastructure
         services.AddIntegrationEventHandler<PaymentFailed, CommissionPolicies, DistributionDbContext>(schema, "PaymentFailed"); // DE-008
         services.AddIntegrationEventHandler<StaticDataChangeApproved, IntermediaryStatusPolicy, DistributionDbContext>(schema, "IntermediaryStatus");
         services.AddSingleton<BuildingBlocks.Application.Context.IPortalRecordRelations, DistributionPortalRelations>(); // external-user access §2
+        // Report 28 (Ade, 28 November 2026), run by the reports framework in Compliance.
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.BrokerCommissionReport>();
         return services;
     }
 }

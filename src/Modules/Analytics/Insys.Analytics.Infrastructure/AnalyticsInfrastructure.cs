@@ -74,6 +74,10 @@ public static class AnalyticsInfrastructure
         services.AddIntegrationEventHandler<GeneralRetentionCaseClosed, ProjectionPolicies, AnalyticsDbContext>(schema, "GeneralRetentionCaseClosed");
         services.AddIntegrationEventHandler<GeneralRetentionOfferMade, ProjectionPolicies, AnalyticsDbContext>(schema, "GeneralRetentionOfferMade");
         services.AddIntegrationEventHandler<GeneralRetentionOfferAccepted, ProjectionPolicies, AnalyticsDbContext>(schema, "RetentionOfferAccepted");
+        // Reports 7, 18 and 20 (Ade, 28 November 2026), run by the reports framework in Compliance.
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.RenewalsReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.ClaimsIncurredReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.WrittenPremiumReport>();
         return services;
     }
 }

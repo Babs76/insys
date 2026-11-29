@@ -1890,6 +1890,22 @@
       "remedy": null
     },
     {
+      "code": "REPORT_PARAMETER_INVALID",
+      "httpStatus": 422,
+      "messageKey": "error.compliance.report_parameter_invalid",
+      "retryable": false,
+      "means": "A report parameter is missing, unknown or not in the form the report takes.",
+      "remedy": "Correct the parameter the message names, as the report's description in GET /reports gives it, and run it again."
+    },
+    {
+      "code": "REPORT_TOO_LARGE",
+      "httpStatus": 422,
+      "messageKey": "error.compliance.report_too_large",
+      "retryable": false,
+      "means": "The report would return more rows than one run may hold, so it wasn't run.",
+      "remedy": "Narrow the filters (a shorter period, one product or one branch) and run it again."
+    },
+    {
       "code": "RESERVE_BELOW_ZERO",
       "httpStatus": 422,
       "messageKey": "error.claims.reserve_below_zero",
