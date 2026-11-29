@@ -185,6 +185,126 @@ public sealed partial class OftzaSeed
         }
     }
 
+    /// <summary>The data-subject request functions DE-058 made the data protection officer's alone.</summary>
+    public static readonly string[] DataSubjectRequestFunctions =
+    [
+        "PARTY_APPROVE_DATA_SUBJECT_REQUEST", "PARTY_COMPLETE_DATA_SUBJECT_CORRECTION", "PARTY_CONFIRM_DATA_SUBJECT_IDENTITY", "PARTY_DATA_SUBJECT_REQUESTS",
+        "PARTY_EXECUTE_DATA_SUBJECT_DELETION", "PARTY_EXPORT_DATA_SUBJECT_REQUEST", "PARTY_RECEIVE_DATA_SUBJECT_REQUEST", "PARTY_REFUSE_DATA_SUBJECT_REQUEST",
+    ];
+
+    /// <summary>The roles roles-diff run 46310569261 found holding them beyond their templates.</summary>
+    public static readonly string[] DataSubjectRequestHolders =
+    [
+        "CLAIMS_HANDLER", "CLAIMS_MANAGER", "CUSTOMER_SERVICE_AGENT", "GENERAL_UNDERWRITER", "HEALTH_CLAIMS_ASSESSOR", "HEALTH_MEMBERSHIP_ADMINISTRATO", "LIFE_UNDERWRITER",
+    ];
+
+    /// <summary>
+    /// The Preview's roles-prune (Ade, 29 November 2026, DE-058): the eight data-subject request functions taken from the seven roles that hold them
+    /// beyond their templates, and from nothing else. Each is ended by a new version of its role function assignment that runs to the next business
+    /// day (a version ends after it starts), in one import drafted by the first administrator and approved by the second; the role holds it through
+    /// that day and not after. It lists the rows first, and refuses unless the environment is Preview, the rows are exactly the approved count, each
+    /// is one its role's template no longer has, and the data protection officer holds all eight (after roles-sync); it stops before any change
+    /// without TENANT_ADMIN's STATIC_DATA_T1 authority.
+    /// </summary>
+    public async Task<int> RolesPrune(string environment, int expected, TextWriter output, TextWriter error)
+    {
+        if (!string.Equals(environment, PreviewEnvironment, StringComparison.Ordinal))
+        {
+            error.WriteLine($"roles-prune: refused: the API's environment is '{environment}', not {PreviewEnvironment}; nothing was changed.");
+            return AccessRefused;
+        }
+
+        try
+        {
+            var differences = await RoleDifferences();
+            if (differences is null)
+            {
+                error.WriteLine($"roles-prune: refused: no tenant {TenantCode} here; nothing was changed.");
+                return AccessRefused;
+            }
+
+            var rows = differences.Where(d => DataSubjectRequestHolders.Contains(d.Role, StringComparer.Ordinal))
+                .SelectMany(d => d.Extra.Where(f => DataSubjectRequestFunctions.Contains(f, StringComparer.Ordinal)).Select(f => $"{d.Role}:{f}"))
+                .Order(StringComparer.Ordinal).ToList();
+            output.WriteLine($"roles-prune: {TenantCode}: data-subject request functions to end {rows.Count} (approved: {expected}){List(rows)}");
+            if (rows.Count == 0)
+            {
+                output.WriteLine("roles-prune: nothing to end; nothing was changed.");
+                return AccessDone;
+            }
+
+            if (rows.Count != expected)
+            {
+                error.WriteLine($"roles-prune: refused: {rows.Count} rows to end, not the {expected} approved; run roles-diff and have the list approved again. Nothing was changed.");
+                return AccessRefused;
+            }
+
+            var admin = context.Tenant(TenantId, FirstAdministrator);
+            var held = await RoleFunctionsInForce(admin);
+            if (!held.TryGetValue("DATA_PROTECTION_OFFICER", out var dpo) || DataSubjectRequestFunctions.Any(f => !dpo.Contains(f)))
+            {
+                error.WriteLine("roles-prune: refused: the data protection officer doesn't hold all eight data-subject request functions yet (run roles-sync first); nothing was changed.");
+                return AccessRefused;
+            }
+
+            if (!(await AuthorityInForce(admin)).Contains(("TENANT_ADMIN", "STATIC_DATA_T1")))
+            {
+                error.WriteLine("roles-prune: stopped before any change: TENANT_ADMIN has no STATIC_DATA_T1 authority in force (to approve the change).");
+                return AccessRefused;
+            }
+
+            var today = DateOnly.Parse((await admin.Send(HttpMethod.Get, "/api/v1/identity/me")).GetProperty("tenant").GetProperty("businessDate").GetString()!,
+                System.Globalization.CultureInfo.InvariantCulture);
+            (_maker, _checker) = (admin, context.Tenant(TenantId, SecondAdministrator));
+            await Import(RoleFunctionRoute, rows[0], rows.Select(r => (object)new
+            {
+                roleCode = r[..r.IndexOf(':', StringComparison.Ordinal)], functionCode = r[(r.IndexOf(':', StringComparison.Ordinal) + 1)..], code = r,
+                effectiveFrom = today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                effectiveTo = today.AddDays(1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                changeReason = "DE-058: data-subject requests are the data protection officer's alone",
+            }).ToList(), TenantCode + ":roles-prune", newVersions: true);
+
+            // Read back: every row now ends on the next business day.
+            var ending = await RoleFunctionEnds(admin);
+            var notEnding = rows.Where(r => !ending.TryGetValue(r, out var to) || to != today.AddDays(1)).ToList();
+            if (notEnding.Count > 0)
+            {
+                error.WriteLine($"roles-prune: approved but not ending on {today.AddDays(1):yyyy-MM-dd}: {string.Join(", ", notEnding)}");
+                return AccessRefused;
+            }
+
+            output.WriteLine($"roles-prune: rows ended {rows.Count}, drafted by {FirstAdministrator}, approved by {SecondAdministrator}: in force through {today:yyyy-MM-dd}, not from {today.AddDays(1):yyyy-MM-dd}");
+            return AccessDone;
+        }
+        catch (Exception e) when (e is SeedRefusedException or SeedPendingTimeoutException or HttpRequestException or TaskCanceledException or JsonException
+                                      or InvalidOperationException or KeyNotFoundException)
+        {
+            error.WriteLine($"roles-prune: stopped: {e.Message}");
+            return AccessUnread;
+        }
+    }
+
+    /// <summary>Each role function assignment in force today and its end date, by code.</summary>
+    private static async Task<Dictionary<string, DateOnly?>> RoleFunctionEnds(Persona reader)
+    {
+        var ends = new Dictionary<string, DateOnly?>(StringComparer.Ordinal);
+        string? cursor = null;
+        do
+        {
+            var page = await reader.Send(HttpMethod.Get, "/api/v1/identity/static/role-function-assignments?limit=200" + (cursor is null ? "" : "&cursor=" + Uri.EscapeDataString(cursor)));
+            foreach (var row in page.GetProperty("items").EnumerateArray())
+            {
+                ends[row.GetProperty("code").GetString()!] = row.TryGetProperty("effectiveTo", out var to) && to.ValueKind == JsonValueKind.String
+                    ? DateOnly.Parse(to.GetString()!, System.Globalization.CultureInfo.InvariantCulture) : null;
+            }
+
+            cursor = page.TryGetProperty("nextCursor", out var next) && next.ValueKind == JsonValueKind.String ? next.GetString() : null;
+        }
+        while (cursor is not null);
+
+        return ends;
+    }
+
     /// <summary>Each role's functions in force today, from its role function assignments.</summary>
     private static async Task<Dictionary<string, HashSet<string>>> RoleFunctionsInForce(Persona reader)
     {

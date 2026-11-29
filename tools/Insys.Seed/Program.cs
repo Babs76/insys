@@ -60,8 +60,11 @@ var rolesDiff = options.GetValueOrDefault("roles-diff") == "true";
 // --roles-sync true --environment <env> --expected <n>: the Preview's roles-sync (RolesDiff.cs): adds every function OFTZA's roles lack against their
 // templates, the approved count only; by impersonation, as reports-access.
 var rolesSync = options.GetValueOrDefault("roles-sync") == "true";
+// --roles-prune true --environment <env> --expected <n>: the Preview's roles-prune (RolesDiff.cs, DE-058): ends the data-subject request functions the
+// seven roles hold beyond their templates; by impersonation.
+var rolesPrune = options.GetValueOrDefault("roles-prune") == "true";
 var readOnly = upgradeCheck || segregationRead || reportsMenu || rolesDiff;
-var impersonate = readOnly || reportsAccess || rolesSync;
+var impersonate = readOnly || reportsAccess || rolesSync || rolesPrune;
 var keycloak = options.TryGetValue("keycloak-url", out var keycloakUrl)
     ? new KeycloakSignIn(new HttpClient { BaseAddress = new Uri(keycloakUrl.TrimEnd('/') + "/") }, options.GetValueOrDefault("keycloak-realm", "insys"), options["keycloak-admin"],
         Environment.GetEnvironmentVariable("INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD") ?? throw new InvalidOperationException("Set INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD."),
@@ -180,15 +183,18 @@ if (readOnly)
     }
 }
 
-if (rolesSync)
+if (rolesSync || rolesPrune)
 {
     var operatorId = Guid.Parse(options["operator-tenant"]);
     var platform = As(operatorId, options["platform-1"]);
     var sync = new OftzaSeed(new SeedContext(platform, platform, As, Settle, OwnRealm: keycloak is not null, Progress: line => Console.Error.WriteLine(line)));
     try
     {
-        return await sync.RolesSync(options.GetValueOrDefault("environment", ""), int.Parse(options.GetValueOrDefault("expected", "-1"), System.Globalization.CultureInfo.InvariantCulture),
-            Console.Out, Console.Error);
+        var environment = options.GetValueOrDefault("environment", "");
+        var expected = int.Parse(options.GetValueOrDefault("expected", "-1"), System.Globalization.CultureInfo.InvariantCulture);
+        return rolesPrune
+            ? await sync.RolesPrune(environment, expected, Console.Out, Console.Error)
+            : await sync.RolesSync(environment, expected, Console.Out, Console.Error);
     }
     finally
     {
@@ -200,7 +206,7 @@ if (rolesSync)
             }
             catch (Exception e) when (e is SeedRefusedException or HttpRequestException)
             {
-                Console.Error.WriteLine($"roles-sync: an impersonated session wasn't ended: {e.Message}");
+                Console.Error.WriteLine($"{(rolesPrune ? "roles-prune" : "roles-sync")}: an impersonated session wasn't ended: {e.Message}");
             }
         }
     }

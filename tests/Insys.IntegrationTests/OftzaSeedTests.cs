@@ -379,5 +379,38 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
         afterSync.ToString().ShouldContain($"{OftzaSeed.TenantCode} Active: none", Case.Sensitive, afterSync.ToString());
         (await seed.RolesSync(OftzaSeed.PreviewEnvironment, 2, synced, TextWriter.Null)).ShouldBe(OftzaSeed.AccessDone);
         synced.ToString().ShouldContain("nothing to add; nothing was changed.");
+
+        // roles-prune (Ade, 29 November 2026, DE-058): two data-subject request functions a role holds beyond its template, as seven of the Preview's
+        // OFTZA roles do, are ended by an approved new version running to the next business day; nothing else changes.
+        string[] heldBeyond = ["CLAIMS_HANDLER:PARTY_DATA_SUBJECT_REQUESTS", "LIFE_UNDERWRITER:PARTY_EXPORT_DATA_SUBJECT_REQUEST"];
+        foreach (var code in heldBeyond)
+        {
+            var (role, function) = (code[..code.IndexOf(':')], code[(code.IndexOf(':') + 1)..]);
+            await fixture.Database.ExecuteAsOwner($"""
+                DO $$ BEGIN
+                  SET LOCAL session_replication_role = replica;
+                  INSERT INTO iam.cfg_role_function_assignments
+                  SELECT (jsonb_populate_record(NULL::iam.cfg_role_function_assignments, to_jsonb(r) || jsonb_build_object('id', gen_random_uuid(), 'code', '{code}', 'role_code', '{role}', 'function_code', '{function}'))).*
+                  FROM iam.cfg_role_function_assignments r WHERE r.tenant_id = '{seed.TenantId}' AND r.code = 'DATA_PROTECTION_OFFICER:{function}' AND r.record_status IN ('PUBLISHED', 'EFFECTIVE') LIMIT 1;
+                END $$
+                """);
+        }
+
+        (await InForce("iam.cfg_role_function_assignments", heldBeyond)).ShouldBe(2L);
+        (await seed.RolesPrune("Production", 2, TextWriter.Null, TextWriter.Null)).ShouldBe(OftzaSeed.AccessRefused);
+        (await seed.RolesPrune(OftzaSeed.PreviewEnvironment, 56, TextWriter.Null, TextWriter.Null)).ShouldBe(OftzaSeed.AccessRefused, "only the approved count is ended");
+        var pruned = new StringWriter();
+        var pruneError = new StringWriter();
+        (await seed.RolesPrune(OftzaSeed.PreviewEnvironment, 2, pruned, pruneError)).ShouldBe(OftzaSeed.AccessDone, pruneError.ToString());
+        pruned.ToString().ShouldContain("data-subject request functions to end 2 (approved: 2) (CLAIMS_HANDLER:PARTY_DATA_SUBJECT_REQUESTS, LIFE_UNDERWRITER:PARTY_EXPORT_DATA_SUBJECT_REQUEST)");
+        pruned.ToString().ShouldContain($"rows ended 2, drafted by {OftzaSeed.FirstAdministrator}, approved by {OftzaSeed.SecondAdministrator}");
+        // Each now ends on the next business day: one version in force, from today to tomorrow.
+        (await fixture.Database.ScalarAsOwner<long>("""
+            SELECT count(*) FROM iam.cfg_role_function_assignments WHERE tenant_id = @t AND code = ANY (@c) AND record_status IN ('PUBLISHED', 'EFFECTIVE')
+              AND effective_to = effective_from + 1 AND effective_from <= current_date + 1
+            """, ("t", seed.TenantId), ("c", heldBeyond))).ShouldBe(2L);
+        (await Approvals("STATIC_DATA_T1", OftzaSeed.FirstAdministrator, OftzaSeed.SecondAdministrator)).ShouldBeGreaterThanOrEqualTo(5L, "the role functions, the authority, roles-sync and roles-prune");
+        // The data protection officer keeps all eight.
+        (await InForce("iam.cfg_role_function_assignments", [.. OftzaSeed.DataSubjectRequestFunctions.Select(f => $"DATA_PROTECTION_OFFICER:{f}")])).ShouldBe(8L);
     }
 }

@@ -57,6 +57,8 @@
 #   keycloak-events   Keycloak only: the master realm and insys store sign-in and admin events, with details, for 90 days (row 43)
 #   roles-sync        every function OFTZA's roles lack against their templates, the approved count only, drafted by one administrator and approved by
 #                     the other; adds only; refuses unless the API's environment is Preview
+#   roles-prune       DE-058: the data-subject request functions ended on the seven OFTZA roles holding them beyond their templates, the approved
+#                     count only, drafted by one administrator and approved by the other; refuses unless the API's environment is Preview
 #   roles-diff        read only: for each OFTZA role with a template, the functions its template holds now that it lacks, and those it holds beyond
 #                     its template (listed only)
 #   reports-access    OFTZA's report functions, report catalogue rows and new types' approval authority it lacks, through the API, a maker and a
@@ -1572,6 +1574,35 @@ roles_sync() {
   fail "roles-sync stopped (exit $code)"
 }
 
+# roles-prune (confirm roles-prune; Ade, 29 November 2026, DE-058): the eight data-subject request functions ended on the seven OFTZA roles that hold
+# them beyond their templates (roles-diff run 46310569261: 56 rows), and nothing else, by new versions of their role function assignments that end on
+# the next business day, in one import drafted by oftza-admin-1 and approved by oftza-admin-2 (tools/Insys.Seed --roles-prune). It lists the rows
+# first, and refuses unless the API says Preview, the count is the approved one, each row is one its template no longer has and the data
+# protection officer holds all eight (roles-sync first). By impersonation; no database write of its own.
+roles_prune_approved=56
+roles_prune() {
+  local environment admin report code=0
+  environment=$(on_server "kubectl get deploy insys-api -o json" | jq -r '[.spec.template.spec.containers[].env[]? | select(.name == "ASPNETCORE_ENVIRONMENT") | .value][0] // ""') \
+    || fail "Stopped before any change: deploy/insys-api couldn't be read."
+  [ "$environment" = Preview ] || fail "Stopped before any change: the API's environment is '$environment', not Preview."
+  echo "The API's environment: $environment"
+  admin=$(on_server "kubectl get secret insys-secrets -o jsonpath='{.data.keycloakAdminPassword}' | base64 -d")
+  mask "$admin"
+  tunnel >/dev/null
+  dotnet build tools/Insys.Seed -c Release -v q >/dev/null || fail "building tools/Insys.Seed failed; nothing was changed"
+  report=$(INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD="$admin" dotnet tools/Insys.Seed/bin/Release/net10.0/Insys.Seed.dll --roles-prune true --environment "$environment" \
+    --expected "$roles_prune_approved" --api http://127.0.0.1:18080 --keycloak-url http://127.0.0.1:18081 --keycloak-admin admin --operator-tenant "$operator_tenant" \
+    --platform-1 insys-admin 2>&1) || code=$?
+  on_server "pkill -f '^kubectl port-forward svc/insys-' || true"
+  echo "$report"
+  if [ "$code" = 0 ]; then
+    summary "**roles-prune:** $(grep '^roles-prune: ' <<<"$report" | sed 's/^roles-prune: //' | paste -sd ';' - | sed 's/;/; /g')"
+    return 0
+  fi
+  summary "**roles-prune stopped** (exit $code): see the job log for what was refused."
+  fail "roles-prune stopped (exit $code)"
+}
+
 # reports-access (confirm reports-access; Ade, 29 November 2026): OFTZA's report functions and report catalogue, only what it lacks, through the API with a
 # maker and a different checker for each change (tools/Insys.Seed --reports-access, ReportsAccess.cs): the role functions imported by oftza-admin-1 and
 # approved by oftza-admin-2, the catalogue rows drafted by compl01 and approved by compl02 (Ade's option (i), 29 November 2026), and the six
@@ -1643,6 +1674,9 @@ case "$action" in
     ;;
   roles-sync)       # OFTZA's roles' missing template functions, the approved count, maker and checker; refuses unless the API is the Preview's
     ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; roles_sync
+    ;;
+  roles-prune)      # DE-058: the data-subject request functions ended on the seven roles holding them beyond their templates, maker and checker
+    ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; roles_prune
     ;;
   roles-diff)       # read only: each OFTZA role against its template now, through the API
     ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; roles_diff

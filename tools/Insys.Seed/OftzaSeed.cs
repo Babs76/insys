@@ -793,11 +793,12 @@ public sealed partial class OftzaSeed(SeedContext context)
 
     /// <summary>An import by the book (BR-016): all its lines drafted, submitted as one change, approved in Workflow by the checker, then put in force together.</summary>
     /// <param name="keyScope">The idempotency keys' scope: the tenant code for the seed; another for a later action (reports-access), so its first request is never a replay of the seed's.</param>
-    private async Task Import(string route, string firstCode, IReadOnlyList<object> lines, string keyScope = TenantCode)
+    /// <param name="newVersions">The lines are new versions of codes that exist (roles-prune's end-dated versions): posted even though the first has versions.</param>
+    private async Task Import(string route, string firstCode, IReadOnlyList<object> lines, string keyScope = TenantCode, bool newVersions = false)
     {
         var path = $"/api/v1/{route}";
         var first = $"{path}/{Uri.EscapeDataString(firstCode)}/versions";
-        if ((await _maker.Send(HttpMethod.Get, first)).GetArrayLength() == 0)
+        if (newVersions || (await _maker.Send(HttpMethod.Get, first)).GetArrayLength() == 0)
         {
             await _maker.Send(HttpMethod.Post, $"{path}/imports", new { fileRef = "oftza-seed", lines }, key: $"{keyScope}:{route}:import:{firstCode}");
         }

@@ -35,9 +35,9 @@ on:
       action:
         description: What to do
         type: choice
-        options: [check, diagnose, provision, upgrade, api-rollout, upgrade-check, read-authority, verify, console-image, reports-access, roles-diff, roles-sync, keycloak-admin-signins, keycloak-events, rotate-keycloak-admin, secure-and-rollout, open-ssh, backup, restore, os-update, reboot, keycloak-theme, keycloak-theme-revert, rotate-ssh-key, reset, rotate-passwords, destroy]
+        options: [check, diagnose, provision, upgrade, api-rollout, upgrade-check, read-authority, verify, console-image, reports-access, roles-diff, roles-sync, roles-prune, keycloak-admin-signins, keycloak-events, rotate-keycloak-admin, secure-and-rollout, open-ssh, backup, restore, os-update, reboot, keycloak-theme, keycloak-theme-revert, rotate-ssh-key, reset, rotate-passwords, destroy]
       confirm:
-        description: For upgrade-check, read-authority, verify, console-image, reports-access, roles-diff, roles-sync, api-rollout, keycloak-admin-signins, keycloak-events, rotate-keycloak-admin, secure-and-rollout, restore, os-update, reboot, keycloak-theme, keycloak-theme-revert, rotate-ssh-key, reset, rotate-passwords and destroy, type the action's name
+        description: For upgrade-check, read-authority, verify, console-image, reports-access, roles-diff, roles-sync, roles-prune, api-rollout, keycloak-admin-signins, keycloak-events, rotate-keycloak-admin, secure-and-rollout, restore, os-update, reboot, keycloak-theme, keycloak-theme-revert, rotate-ssh-key, reset, rotate-passwords and destroy, type the action's name
         default: ""
       ssh_from:
         description: For open-ssh and restore, the address to allow (your own IP)
@@ -78,7 +78,7 @@ jobs:
       PREVIEW_BACKUP_DAY: ${{ inputs.backup_day }}
     steps:
       - name: Confirmation
-        if: contains(fromJSON('["upgrade-check", "read-authority", "verify", "console-image", "reports-access", "roles-diff", "roles-sync", "api-rollout", "keycloak-admin-signins", "keycloak-events", "rotate-keycloak-admin", "secure-and-rollout", "restore", "os-update", "reboot", "keycloak-theme", "keycloak-theme-revert", "rotate-ssh-key", "reset", "rotate-passwords", "destroy"]'), inputs.action) && inputs.confirm != inputs.action
+        if: contains(fromJSON('["upgrade-check", "read-authority", "verify", "console-image", "reports-access", "roles-diff", "roles-sync", "roles-prune", "api-rollout", "keycloak-admin-signins", "keycloak-events", "rotate-keycloak-admin", "secure-and-rollout", "restore", "os-update", "reboot", "keycloak-theme", "keycloak-theme-revert", "rotate-ssh-key", "reset", "rotate-passwords", "destroy"]'), inputs.action) && inputs.confirm != inputs.action
         run: |
           echo "::error::Type the action's name in confirm to ${{ inputs.action }}."
           exit 1
