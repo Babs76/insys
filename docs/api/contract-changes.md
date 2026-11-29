@@ -2,6 +2,11 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## Reports: report 10, the claims register (`CLAIMS_REGISTER`; Ade, 28 November 2026; branch `report-claims-register`)
+- **`CLAIMS_REGISTER`** in `GET /reports`: every registered claim across Life, General and Health, in registration order: claim number, line (LIFE, GENERAL or HEALTH), policy (the policy's reference: the register holds no policy number, OQ-206 (d)), product, branch, and the date registered in the tenant's time zone; total: a count.
+- **Parameters, all optional:** `line` (CHOICE: LIFE, GENERAL, HEALTH), `product` (TEXT), `registeredFrom` and `registeredTo` (DATE, inclusive).
+- **Scope:** branch and product (F103) over the registration's product and node, as the register's own list.
+
 ## Reports: report 28, commission by broker (`BROKER_COMMISSION`; Ade, 28 November 2026; branch `report-broker-commission`)
 - **`BROKER_COMMISSION`** in `GET /reports`: one row per commission entitlement due in the period, ordered by intermediary and due date: intermediary code, legal name (the register row in force on the business date; empty when there is none), product, source, due date, currency, earned (the entitlement's amount), its status, clawed back, recovery still owed (amount less recovered), and the period and status of the statement it is on; totals: a count, and earned, clawed back and recovery owed per currency.
 - **Parameters:** `dueFrom` (DATE, default year-start) and `dueTo` (DATE, default today), on the due date, inclusive; `intermediary` (TEXT, optional); `status` (CHOICE, optional: ACCRUED, PAYABLE, PAID, CLAWED_BACK).
