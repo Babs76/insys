@@ -1388,7 +1388,7 @@ admin_signins() {
 }
 
 # keycloak-events (confirm keycloak-events; Ade, 28 November 2026; IAM-006, register row 43): the master realm and the tenant realm insys
-# store sign-in events and admin events with their details, every type, for 90 days until the audit retention period (row 20) is decided,
+# store sign-in events and admin events with their details, their event types as Keycloak has them, for 90 days until the audit retention period (row 20) is decided,
 # so a later check can see past sign-ins, not only live sessions. deploy/keycloak/realm-events.sh on the server, the admin password on its
 # stdin from insys-secrets; it changes only those settings, keeps each realm's listeners, and reads them back. A new realm gets them from
 # the realm file. Nothing else changes.
