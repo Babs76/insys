@@ -1576,7 +1576,8 @@ roles_sync() {
 
 # roles-prune (confirm roles-prune; Ade, 29 November 2026, DE-058): the eight data-subject request functions ended on the seven OFTZA roles that hold
 # them beyond their templates (roles-diff run 46310569261: 56 rows), and nothing else, by new versions of their role function assignments that end on
-# the next business day, in one import drafted by oftza-admin-1 and approved by oftza-admin-2 (tools/Insys.Seed --roles-prune). It lists the rows
+# the next business day, each its own change drafted by oftza-admin-1 and approved by oftza-admin-2, as an import makes only new codes
+# (tools/Insys.Seed --roles-prune). It lists the rows
 # first, and refuses unless the API says Preview, the count is the approved one, each row is one its template no longer has and the data
 # protection officer holds all eight (roles-sync first). By impersonation; no database write of its own.
 roles_prune_approved=56

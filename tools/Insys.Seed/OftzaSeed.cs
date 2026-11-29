@@ -793,12 +793,11 @@ public sealed partial class OftzaSeed(SeedContext context)
 
     /// <summary>An import by the book (BR-016): all its lines drafted, submitted as one change, approved in Workflow by the checker, then put in force together.</summary>
     /// <param name="keyScope">The idempotency keys' scope: the tenant code for the seed; another for a later action (reports-access), so its first request is never a replay of the seed's.</param>
-    /// <param name="newVersions">The lines are new versions of codes that exist (roles-prune's end-dated versions): posted even though the first has versions.</param>
-    private async Task Import(string route, string firstCode, IReadOnlyList<object> lines, string keyScope = TenantCode, bool newVersions = false)
+    private async Task Import(string route, string firstCode, IReadOnlyList<object> lines, string keyScope = TenantCode)
     {
         var path = $"/api/v1/{route}";
         var first = $"{path}/{Uri.EscapeDataString(firstCode)}/versions";
-        if (newVersions || (await _maker.Send(HttpMethod.Get, first)).GetArrayLength() == 0)
+        if ((await _maker.Send(HttpMethod.Get, first)).GetArrayLength() == 0)
         {
             await _maker.Send(HttpMethod.Post, $"{path}/imports", new { fileRef = "oftza-seed", lines }, key: $"{keyScope}:{route}:import:{firstCode}");
         }
@@ -1030,15 +1029,17 @@ public sealed partial class OftzaSeed(SeedContext context)
     /// <summary>A static row by the book: a draft, submitted, approved by the checker, then put in force. A row already there is left as it is.</summary>
     private Task Static(string route, string code, object fields) => Static(_maker, _checker, route, code, fields);
 
-    private async Task Static(Persona maker, Persona checker, string route, string code, object fields, string keyScope = TenantCode)
+    /// <param name="newVersion">The code exists and this is its next version (roles-prune's end-dated version): drafted even though versions exist.</param>
+    private async Task Static(Persona maker, Persona checker, string route, string code, object fields, string keyScope = TenantCode, bool newVersion = false,
+        string reason = Reason)
     {
         var path = $"/api/v1/{route}";
         var row = $"{path}/{Uri.EscapeDataString(code)}/versions";
-        if (!await maker.Exists(row) || (await maker.Send(HttpMethod.Get, row)).GetArrayLength() == 0)
+        if (newVersion || !await maker.Exists(row) || (await maker.Send(HttpMethod.Get, row)).GetArrayLength() == 0)
         {
             var body = JsonSerializer.SerializeToElement(fields, JsonSerializerOptions.Web).EnumerateObject().ToDictionary(p => p.Name, p => (object)p.Value);
             body["code"] = code;
-            body["changeReason"] = Reason;
+            body["changeReason"] = reason;
             await maker.Send(HttpMethod.Post, path, body, key: $"{keyScope}:{route}:{code}");
         }
 

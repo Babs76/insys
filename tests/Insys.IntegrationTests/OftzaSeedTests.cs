@@ -409,7 +409,7 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
             SELECT count(*) FROM iam.cfg_role_function_assignments WHERE tenant_id = @t AND code = ANY (@c) AND record_status IN ('PUBLISHED', 'EFFECTIVE')
               AND effective_to = effective_from + 1 AND effective_from <= current_date + 1
             """, ("t", seed.TenantId), ("c", heldBeyond))).ShouldBe(2L);
-        (await Approvals("STATIC_DATA_T1", OftzaSeed.FirstAdministrator, OftzaSeed.SecondAdministrator)).ShouldBeGreaterThanOrEqualTo(5L, "the role functions, the authority, roles-sync and roles-prune");
+        (await Approvals("STATIC_DATA_T1", OftzaSeed.FirstAdministrator, OftzaSeed.SecondAdministrator)).ShouldBeGreaterThanOrEqualTo(6L, "the role functions, the two authority rows, roles-sync and roles-prune's two");
         // The data protection officer keeps all eight.
         (await InForce("iam.cfg_role_function_assignments", [.. OftzaSeed.DataSubjectRequestFunctions.Select(f => $"DATA_PROTECTION_OFFICER:{f}")])).ShouldBe(8L);
     }

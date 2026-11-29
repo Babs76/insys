@@ -201,7 +201,8 @@ public sealed partial class OftzaSeed
     /// <summary>
     /// The Preview's roles-prune (Ade, 29 November 2026, DE-058): the eight data-subject request functions taken from the seven roles that hold them
     /// beyond their templates, and from nothing else. Each is ended by a new version of its role function assignment that runs to the next business
-    /// day (a version ends after it starts), in one import drafted by the first administrator and approved by the second; the role holds it through
+    /// day (a version ends after it starts), each its own change drafted by the first administrator and approved by the second (an import makes only
+/// new codes); the role holds it through
     /// that day and not after. It lists the rows first, and refuses unless the environment is Preview, the rows are exactly the approved count, each
     /// is one its role's template no longer has, and the data protection officer holds all eight (after roles-sync); it stops before any change
     /// without TENANT_ADMIN's STATIC_DATA_T1 authority.
@@ -255,14 +256,19 @@ public sealed partial class OftzaSeed
 
             var today = DateOnly.Parse((await admin.Send(HttpMethod.Get, "/api/v1/identity/me")).GetProperty("tenant").GetProperty("businessDate").GetString()!,
                 System.Globalization.CultureInfo.InvariantCulture);
-            (_maker, _checker) = (admin, context.Tenant(TenantId, SecondAdministrator));
-            await Import(RoleFunctionRoute, rows[0], rows.Select(r => (object)new
+            // One new version per row: an import makes only new codes (STATIC_IMPORT_REJECTED: "change existing codes through a new version"), so each
+            // row is its own change, drafted by the first administrator and approved by the second.
+            var second = context.Tenant(TenantId, SecondAdministrator);
+            foreach (var r in rows)
             {
-                roleCode = r[..r.IndexOf(':', StringComparison.Ordinal)], functionCode = r[(r.IndexOf(':', StringComparison.Ordinal) + 1)..], code = r,
-                effectiveFrom = today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-                effectiveTo = today.AddDays(1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-                changeReason = "DE-058: data-subject requests are the data protection officer's alone",
-            }).ToList(), TenantCode + ":roles-prune", newVersions: true);
+                var colon = r.IndexOf(':', StringComparison.Ordinal);
+                await Static(admin, second, RoleFunctionRoute, r, new
+                {
+                    roleCode = r[..colon], functionCode = r[(colon + 1)..],
+                    effectiveFrom = today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                    effectiveTo = today.AddDays(1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                }, TenantCode + ":roles-prune", newVersion: true, reason: "DE-058: data-subject requests are the data protection officer's alone");
+            }
 
             // Read back: every row now ends on the next business day.
             var ending = await RoleFunctionEnds(admin);
