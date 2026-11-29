@@ -82,6 +82,9 @@ public sealed partial class OftzaSeed(SeedContext context)
             ("LIFE_POLICIES", "Life policy register", true, operations), ("GENERAL_POLICIES", "General policy register", true, operations),
             ("CLAIMS_REGISTER", "Claims register", true, operations), ("ARREARS_AGEING", "Arrears ageing", true, all),
             ("BROKER_COMMISSION", "Commission by broker", true, finance),
+            // The Life batch (reports 2, 3, 4 and 12; Ade, 28 November 2026): registers and claims, the analyst's, compliance's and audit's.
+            ("LIFE_NEW_BUSINESS", "Life new business pipeline", true, operations), ("LIFE_POLICY_LOANS", "Life policy loans", true, operations),
+            ("LIFE_GROUP_SCHEMES", "Group schemes register", true, operations), ("LIFE_CLAIMS", "Life claims by type", true, operations),
         ];
     }
 

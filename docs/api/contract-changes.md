@@ -2,6 +2,13 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## Reports: the Life batch, reports 2, 3, 4 and 12 (Ade, 28 November 2026; branch `reports-life`)
+- **`LIFE_NEW_BUSINESS`** (2): each proposal: proposal number, product, status, channel, intermediary, submitted (DATE, the tenant's zone), currency, quoted premium (MONEY), underwriting status, underwriter (the user id; OQ-208), branch. Parameters, optional: `status` (CHOICE: DRAFT, QUOTED, SUBMITTED, IN_UNDERWRITING, ACCEPTED, DECLINED, POSTPONED, WITHDRAWN, CONVERTED), `caseStatus` (CHOICE: OPEN, AWAITING_EVIDENCE, IN_ASSESSMENT, REFERRED, DECIDED), `product`. Totals: count, quoted premium per currency.
+- **`LIFE_POLICY_LOANS`** (3): loan number, policy number, product, status, issued (DATE), currency, principal and balance (MONEY), branch. Parameters: `status` (CHOICE: ACTIVE, REPAID, OFFSET), `policy` (TEXT). Totals: count, principal, balance.
+- **`LIFE_GROUP_SCHEMES`** (4): scheme number, product, scheme type, status, start, renewal, members today (INTEGER), currency, their cover (MONEY), branch; no employer (OQ-208). Parameters: `status` (CHOICE: SET_UP, ACTIVE, TERMINATED), `product`. Totals: count, members, cover.
+- **`LIFE_CLAIMS`** (12): claim number, policy number, product, claim type, status, notified (DATE, the tenant's zone), decision, currency, claimed, approved and paid (MONEY), branch; no cause, party or medical detail. Parameters: `claimType` (TEXT), `status` (CHOICE: NOTIFIED, REGISTERED, IN_ASSESSMENT, APPROVED, DECLINED, SETTLED, CLOSED), `product`. Totals: count, claimed, approved, paid.
+- **Scope:** branch and product (F103) on each, over the record's (or its policy's) product and node. OFTZA's catalogue gives all four to the operations analyst, the compliance officer and the auditor.
+
 ## Reports: report 10, the claims register (`CLAIMS_REGISTER`; Ade, 28 November 2026; branch `report-claims-register`)
 - **`CLAIMS_REGISTER`** in `GET /reports`: every registered claim across Life, General and Health, in registration order: claim number, line (LIFE, GENERAL or HEALTH), policy (the policy's reference: the register holds no policy number, OQ-206 (d)), product, branch, and the date registered in the tenant's time zone; total: a count.
 - **Parameters, all optional:** `line` (CHOICE: LIFE, GENERAL, HEALTH), `product` (TEXT), `registeredFrom` and `registeredTo` (DATE, inclusive).
