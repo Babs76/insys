@@ -36,6 +36,9 @@ public static class CompliancePermissions
     public const string ReturnApprove = "regulatory_return.approve";
     public const string ReportRead = "report.read";
     public const string ReportCreate = "report.create";
+
+    /// <summary>Download a report run's CSV, where the tenant's catalogue also allows the report's export (Ade, 28 November 2026).</summary>
+    public const string ReportExport = "report.export";
 }
 
 /// <summary>A return approved by a compliance officer was submitted to its regulator.</summary>

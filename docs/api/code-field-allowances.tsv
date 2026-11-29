@@ -39,6 +39,7 @@ core	CommunicationsPortalNotificationView.typeCode	to declare
 core	CommunicationsPreferenceView.typeCode	to declare
 core	CompliancePrepareReturn.periodCode	to declare
 core	CompliancePrepareReturn.returnCode	to declare
+core	ComplianceReportRunInfo.reportCode	a code of GET /reports (the reports the modules declare), as ReportView.code gives it
 core	ComplianceReportRunSummary.reportCode	to declare
 core	ComplianceReportRunView.reportCode	to declare
 core	ComplianceReturnView.periodCode	to declare

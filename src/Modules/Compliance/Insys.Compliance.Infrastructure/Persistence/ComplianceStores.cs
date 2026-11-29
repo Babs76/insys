@@ -90,6 +90,27 @@ internal sealed class ComplianceRepository(ComplianceDbContext db) : ICompliance
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<ReportRun>> RunsBy(Guid requestedBy, string? reportCode, DateTimeOffset? from, DateTimeOffset? to, int limit, CancellationToken cancellationToken)
+    {
+        var query = db.Runs.AsNoTracking().Where(r => r.RequestedBy == requestedBy);
+        if (reportCode is not null)
+        {
+            query = query.Where(r => r.ReportCode == reportCode);
+        }
+
+        if (from is { } after)
+        {
+            query = query.Where(r => EF.Property<DateTimeOffset>(r, "CreatedAt") >= after);
+        }
+
+        if (to is { } before)
+        {
+            query = query.Where(r => EF.Property<DateTimeOffset>(r, "CreatedAt") < before);
+        }
+
+        return await query.OrderByDescending(r => EF.Property<DateTimeOffset>(r, "CreatedAt")).ThenByDescending(r => r.Id).Take(limit).ToListAsync(cancellationToken);
+    }
+
     public void Add(RegulatoryReturn regulatoryReturn) => db.Returns.Add(regulatoryReturn);
 
     public void Add(ReportRun run) => db.Runs.Add(run);

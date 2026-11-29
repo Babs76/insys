@@ -41,6 +41,9 @@ namespace Insys.Compliance.Api;
 
 public sealed record ReturnReasonRequest(string? Reason);
 
+/// <summary>A report run's parameters by name, as text (dates yyyy-MM-dd, months yyyy-MM); missing ones take their defaults.</summary>
+public sealed record ReportRunRequest(IReadOnlyDictionary<string, string>? Parameters);
+
 /// <summary>
 /// The Compliance and Reporting module (§24): regulatory returns prepared from the ledger and the projections, reviewed,
 /// approved by a compliance officer and submitted through the regulator adapter; and operational reports under the
@@ -58,6 +61,49 @@ public sealed class ComplianceModule : IModule
     {
         ComplianceStaticDataEndpoints.MapStaticData(api);
         var compliance = api.MapGroup("/compliance").WithTags(Name);
+
+        // The reports framework (Ade, 28 November 2026): one contract for every report the modules declare, so the front end builds one screen.
+        var reports = api.MapGroup("/reports").WithTags("Reports");
+        reports.MapGet("", async (IDispatcher d, CancellationToken ct) => (await d.Query(new ListReports(), ct)).ToHttp(Results.Ok))
+            .Produces<IReadOnlyList<ReportView>>(StatusCodes.Status200OK)
+            .WithName("ReportsList")
+            .WithSummary("The reports you may run: each with its parameters (defaults resolved from the business date), columns, totals and whether it may be exported")
+            .WithDescription("A report is listed when your tenant's report catalogue has it in force and you hold one of its roles. Money is totalled per currency; "
+                + "a PERSONAL column's values are masked (OQ-206). Branch and product scope (F103) applies to every run.")
+            .RequirePermission(CompliancePermissions.ReportRead);
+
+        reports.MapPost("/{code}/runs", async (string code, ReportRunRequest? r, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new RunCatalogueReport(code, r?.Parameters), ct)).ToHttp(view => Results.Created($"/api/v1/reports/runs/{view.Id}", view)))
+            .Produces<ReportRunInfo>(StatusCodes.Status201Created)
+            .RequireIdempotencyKey()
+            .WithName("ReportsRun")
+            .WithSummary("Run a report now, with its parameters by name (missing ones take their defaults); read its rows with GET /reports/runs/{id}")
+            .WithDescription("Synchronous, up to the row cap: a run that would return more rows is refused with REPORT_TOO_LARGE (422; details.rowCap) and nothing is kept. "
+                + "REPORT_PARAMETER_INVALID (422) names a missing, unknown or malformed parameter; REPORT_NOT_ALLOWED (403) when the catalogue doesn't give the report to your roles. Each run is audited.")
+            .RequirePermission(CompliancePermissions.ReportCreate);
+
+        reports.MapGet("/runs", async (string? reportCode, DateTimeOffset? from, DateTimeOffset? to, int? limit, IDispatcher d, CancellationToken ct) =>
+                (await d.Query(new ListMyReportRuns(reportCode, from, to, limit ?? 50), ct)).ToHttp(Results.Ok))
+            .Produces<IReadOnlyList<ReportRunInfo>>(StatusCodes.Status200OK)
+            .WithName("ReportsListRuns")
+            .WithSummary("Your past report runs, newest first: by report and by when they ran (from inclusive, to exclusive); limit 1 to 200, default 50")
+            .RequirePermission(CompliancePermissions.ReportRead);
+
+        reports.MapGet("/runs/{id:guid}", async (Guid id, int? offset, int? limit, IDispatcher d, CancellationToken ct) =>
+                (await d.Query(new GetReportResult(id, offset ?? 0, limit ?? 100), ct)).ToHttp(Results.Ok))
+            .Produces<ReportResultView>(StatusCodes.Status200OK)
+            .WithName("ReportsGetRun")
+            .WithSummary("A run's rows from offset (default 0), at most limit (1 to 500, default 100), with the totals over all its rows")
+            .WithDescription("A run is read only by who ran it; anyone else gets 404. Each row's values are in the order of columns; masked columns' values are null.")
+            .RequirePermission(CompliancePermissions.ReportRead);
+
+        reports.MapGet("/runs/{id:guid}/export", async (Guid id, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new ExportReportResult(id), ct)).ToHttp(file => Results.File(file.Content, file.ContentType, file.FileName)))
+            .Produces(StatusCodes.Status200OK, contentType: "text/csv")
+            .WithName("ReportsExport")
+            .WithSummary("The CSV of one of your runs, while the catalogue allows the report's export; each download is audited")
+            .WithDescription("A header of the column labels, then every row of the run, masked as the run was. REPORT_NOT_ALLOWED (403) when the catalogue doesn't allow its export.")
+            .RequirePermission(CompliancePermissions.ReportExport);
 
         compliance.MapPost("/returns", async (PrepareReturn r, IDispatcher d, HttpContext http, CancellationToken ct) =>
                 (await d.Send(r, ct)).ToHttp(view => Tagged(http, view, Results.Created($"/api/v1/compliance/returns/{view.Id}", view))))

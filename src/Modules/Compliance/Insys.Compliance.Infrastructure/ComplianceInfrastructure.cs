@@ -58,6 +58,10 @@ public static class ComplianceInfrastructure
         });
         services.AddScoped<IComplianceCodes, ComplianceCodes>();
         services.AddScoped<ReturnValues>();
+        // The reports framework (Ade, 28 November 2026): each module registers its IReport; the registry checks them, the catalogue grants them.
+        services.AddOptions<ReportOptions>().BindConfiguration("Reports");
+        services.AddScoped<ReportRegistry>();
+        services.AddScoped<ReportAccess>();
         services.AddIntegrationEventHandler<AccountingPeriodClosed, ReturnPolicies, ComplianceDbContext>(schema, "AccountingPeriodClosed");
         return services;
     }

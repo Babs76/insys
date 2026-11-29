@@ -45609,6 +45609,352 @@
         ]
       }
     },
+    "/api/v1/reports": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "The reports you may run: each with its parameters (defaults resolved from the business date), columns, totals and whether it may be exported",
+        "description": "A report is listed when your tenant\u0027s report catalogue has it in force and you hold one of its roles. Money is totalled per currency; a PERSONAL column\u0027s values are masked (OQ-206). Branch and product scope (F103) applies to every run.",
+        "operationId": "ReportsList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ComplianceReportView"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "report.read",
+        "x-function": [
+          "REPORTS"
+        ]
+      }
+    },
+    "/api/v1/reports/{code}/runs": {
+      "post": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Run a report now, with its parameters by name (missing ones take their defaults); read its rows with GET /reports/runs/{id}",
+        "description": "Synchronous, up to the row cap: a run that would return more rows is refused with REPORT_TOO_LARGE (422; details.rowCap) and nothing is kept. REPORT_PARAMETER_INVALID (422) names a missing, unknown or malformed parameter; REPORT_NOT_ALLOWED (403) when the catalogue doesn\u0027t give the report to your roles. Each run is audited.",
+        "operationId": "ReportsRun",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique key for this operation. A retry with the same key returns the original response.",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ComplianceReportRunRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplianceReportRunInfo"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "report.create",
+        "x-function": [
+          "REPORTS_RUN"
+        ]
+      }
+    },
+    "/api/v1/reports/runs": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Your past report runs, newest first: by report and by when they ran (from inclusive, to exclusive); limit 1 to 200, default 50",
+        "operationId": "ReportsListRuns",
+        "parameters": [
+          {
+            "name": "reportCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ComplianceReportRunInfo"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "report.read",
+        "x-function": [
+          "REPORTS"
+        ]
+      }
+    },
+    "/api/v1/reports/runs/{id}": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "A run\u0027s rows from offset (default 0), at most limit (1 to 500, default 100), with the totals over all its rows",
+        "description": "A run is read only by who ran it; anyone else gets 404. Each row\u0027s values are in the order of columns; masked columns\u0027 values are null.",
+        "operationId": "ReportsGetRun",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplianceReportResultView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "report.read",
+        "x-function": [
+          "REPORTS"
+        ]
+      }
+    },
+    "/api/v1/reports/runs/{id}/export": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "The CSV of one of your runs, while the catalogue allows the report\u0027s export; each download is audited",
+        "description": "A header of the column labels, then every row of the run, masked as the run was. REPORT_NOT_ALLOWED (403) when the catalogue doesn\u0027t allow its export.",
+        "operationId": "ReportsExport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "report.export",
+        "x-function": [
+          "REPORTS_EXPORT"
+        ]
+      }
+    },
     "/api/v1/assist/settings": {
       "get": {
         "tags": [
@@ -57476,6 +57822,219 @@
           }
         }
       },
+      "ComplianceReportColumnView": {
+        "required": [
+          "name",
+          "label",
+          "kind",
+          "currencyColumn",
+          "classification"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "TEXT",
+              "CODE",
+              "INTEGER",
+              "DECIMAL",
+              "MONEY",
+              "PERCENT",
+              "DATE",
+              "MONTH"
+            ],
+            "type": "string"
+          },
+          "currencyColumn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "classification": {
+            "enum": [
+              "PUBLIC",
+              "INTERNAL",
+              "CONFIDENTIAL",
+              "PERSONAL"
+            ],
+            "type": "string"
+          }
+        }
+      },
+      "ComplianceReportParameterView": {
+        "required": [
+          "name",
+          "label",
+          "kind",
+          "required",
+          "default",
+          "values"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "DATE",
+              "MONTH",
+              "CHOICE",
+              "TEXT"
+            ],
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "default": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "values": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ComplianceReportResultView": {
+        "required": [
+          "run",
+          "columns",
+          "rows",
+          "offset",
+          "limit",
+          "totals",
+          "masked"
+        ],
+        "type": "object",
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/ComplianceReportRunInfo"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComplianceReportColumnView"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array"
+            }
+          },
+          "offset": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "limit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "totals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComplianceReportTotalValue"
+            }
+          },
+          "masked": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ComplianceReportRunInfo": {
+        "required": [
+          "id",
+          "reportCode",
+          "requestedBy",
+          "ranAt",
+          "businessDate",
+          "parameters",
+          "rowCount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reportCode": {
+            "type": "string"
+          },
+          "requestedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ranAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "businessDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "parameters": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "rowCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "ComplianceReportRunRequest": {
+        "required": [
+          "parameters"
+        ],
+        "type": "object",
+        "properties": {
+          "parameters": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "ComplianceReportRunSummary": {
         "required": [
           "id",
@@ -57559,6 +58118,124 @@
           },
           "exported": {
             "type": "boolean"
+          }
+        }
+      },
+      "ComplianceReportTotalValue": {
+        "required": [
+          "column",
+          "kind",
+          "currency",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "column": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "SUM",
+              "COUNT"
+            ],
+            "type": "string"
+          },
+          "currency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "value": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "ComplianceReportTotalView": {
+        "required": [
+          "column",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "column": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "SUM",
+              "COUNT"
+            ],
+            "type": "string"
+          }
+        }
+      },
+      "ComplianceReportView": {
+        "required": [
+          "code",
+          "name",
+          "module",
+          "description",
+          "coverage",
+          "parameters",
+          "columns",
+          "totals",
+          "exportAllowed",
+          "rowCap"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "module": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "coverage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "parameters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComplianceReportParameterView"
+            }
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComplianceReportColumnView"
+            }
+          },
+          "totals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ComplianceReportTotalView"
+            }
+          },
+          "exportAllowed": {
+            "type": "boolean"
+          },
+          "rowCap": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -86381,6 +87058,9 @@
     },
     {
       "name": "Compliance"
+    },
+    {
+      "name": "Reports"
     },
     {
       "name": "Assist"
