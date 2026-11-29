@@ -75,3 +75,55 @@ internal sealed class ArrearsAgeingReport([FromKeyedServices(BillingDbContext.Sc
         }, cancellationToken);
     }
 }
+
+/// <summary>
+/// Report 23 (Ade, 28 November 2026): refunds by status, from billing.refund_request: each refund with its billing account, status, reason code, the
+/// date requested (the tenant's time zone), the amount and whether a retry is pending. No payer, bank detail or failure text. Scope as arrears ageing:
+/// the account's premium schedules' product and branch (F103).
+/// </summary>
+internal sealed class RefundsReport([FromKeyedServices(BillingDbContext.SchemaName)] NpgsqlDataSource dataSource, IExecutionContext execution, TenantTimeZones zones) : IReport
+{
+    public static readonly string[] Statuses = ["REQUESTED", "APPROVED", "REJECTED", "PAID", "PAYMENT_FAILED", "CANCELLED"];
+
+    public ReportDescriptor Descriptor { get; } = new("REFUNDS", "Refunds", "Billing",
+        "Refunds by status, with their billing account, reason, the date requested and the amount; optionally of one status, requested from and to dates.",
+        [
+            new("status", "Status", ReportParameterKind.Choice, false, Values: Statuses), new("requestedFrom", "Requested from", ReportParameterKind.Date, false),
+            new("requestedTo", "Requested to", ReportParameterKind.Date, false),
+        ],
+        [
+            new("accountNumber", "Account number", ReportColumnKind.Code), new("status", "Status", ReportColumnKind.Code), new("reason", "Reason", ReportColumnKind.Code),
+            new("requestedOn", "Requested", ReportColumnKind.Date), new("currency", "Currency", ReportColumnKind.Code), new("amount", "Amount", ReportColumnKind.Money, "currency"),
+            new("retryPending", "Retry pending", ReportColumnKind.Code),
+        ],
+        [new("accountNumber", ReportTotalKind.Count), new("amount", ReportTotalKind.Sum)]);
+
+    public Task<ReportRows> Run(ReportQuery query, CancellationToken cancellationToken)
+    {
+        var scopeCommand = new NpgsqlCommand();
+        var predicate = ScopeSql.Predicate(execution.CurrentScope, "s.product_code", "s.org_node_code", scopeCommand);
+        var scope = predicate == "true" ? "true"
+            : $"EXISTS (SELECT 1 FROM billing.premium_schedule s WHERE s.tenant_id = r.tenant_id AND s.billing_account_id = r.billing_account_id AND {predicate})";
+        return ReportSql.Rows(dataSource, query, $"""
+            SELECT a.account_number, r.status, r.reason_code, (r.created_at AT TIME ZONE @zone)::date, r.currency, r.amount, CASE WHEN r.retry_pending THEN 'YES' ELSE 'NO' END
+            FROM billing.refund_request r JOIN billing.billing_account a ON a.tenant_id = r.tenant_id AND a.id = r.billing_account_id
+            WHERE r.tenant_id = @t AND {scope} AND (@status::text IS NULL OR r.status = @status)
+              AND (@from::date IS NULL OR (r.created_at AT TIME ZONE @zone)::date >= @from) AND (@to::date IS NULL OR (r.created_at AT TIME ZONE @zone)::date <= @to)
+            ORDER BY r.created_at DESC, a.account_number LIMIT @max
+            """, command =>
+        {
+            foreach (NpgsqlParameter p in scopeCommand.Parameters)
+            {
+                command.Parameters.Add(new NpgsqlParameter(p.ParameterName, p.NpgsqlDbType) { Value = p.Value });
+            }
+
+            command.Parameters.Add(new NpgsqlParameter("status", NpgsqlDbType.Text) { Value = (object?)query.Parameters.GetValueOrDefault("status") ?? DBNull.Value });
+            command.Parameters.Add(new NpgsqlParameter("from", NpgsqlDbType.Date)
+                { Value = query.Parameters.GetValueOrDefault("requestedFrom") is { } f ? DateOnly.Parse(f, System.Globalization.CultureInfo.InvariantCulture) : DBNull.Value });
+            command.Parameters.Add(new NpgsqlParameter("to", NpgsqlDbType.Date)
+                { Value = query.Parameters.GetValueOrDefault("requestedTo") is { } t ? DateOnly.Parse(t, System.Globalization.CultureInfo.InvariantCulture) : DBNull.Value });
+            command.Parameters.Add(new NpgsqlParameter("zone", NpgsqlDbType.Text) { Value = zones.For(query.TenantId).Id });
+        }, cancellationToken);
+    }
+}
+
