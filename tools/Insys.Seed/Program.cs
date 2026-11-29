@@ -55,7 +55,9 @@ var segregationRead = options.GetValueOrDefault("segregation-conflicts") == "tru
 var reportsAccess = options.GetValueOrDefault("reports-access") == "true";
 // --reports-menu true: read only, for verify: each of the four report roles' Preview account sees Reports in its menu and its catalogue's reports.
 var reportsMenu = options.GetValueOrDefault("reports-menu") == "true";
-var readOnly = upgradeCheck || segregationRead || reportsMenu;
+// --roles-diff true: read only: for each OFTZA role with a template, what its template holds now that it lacks, and what it holds beyond (RolesDiff.cs).
+var rolesDiff = options.GetValueOrDefault("roles-diff") == "true";
+var readOnly = upgradeCheck || segregationRead || reportsMenu || rolesDiff;
 var impersonate = readOnly || reportsAccess;
 var keycloak = options.TryGetValue("keycloak-url", out var keycloakUrl)
     ? new KeycloakSignIn(new HttpClient { BaseAddress = new Uri(keycloakUrl.TrimEnd('/') + "/") }, options.GetValueOrDefault("keycloak-realm", "insys"), options["keycloak-admin"],
@@ -136,6 +138,12 @@ if (readOnly)
     try
     {
         var operatorId = Guid.Parse(options["operator-tenant"]);
+        if (rolesDiff)
+        {
+            var platform = As(operatorId, options["platform-1"]);
+            return await new OftzaSeed(new SeedContext(platform, platform, As, Settle, OwnRealm: keycloak is not null)).RolesDiff(Console.Out, Console.Error);
+        }
+
         if (reportsMenu)
         {
             var platform = As(operatorId, options["platform-1"]);
@@ -149,7 +157,7 @@ if (readOnly)
     }
     catch (Exception e) when (e is SeedRefusedException or HttpRequestException)
     {
-        Console.Error.WriteLine($"{(upgradeCheck ? "upgrade-check" : reportsMenu ? "reports-menu" : "segregation-conflicts")}: unread: {e.Message}");   // Keycloak's answer, never the request
+        Console.Error.WriteLine($"{(upgradeCheck ? "upgrade-check" : reportsMenu ? "reports-menu" : rolesDiff ? "roles-diff" : "segregation-conflicts")}: unread: {e.Message}");   // Keycloak's answer, never the request
         return UpgradeCheck.Unread;
     }
     finally

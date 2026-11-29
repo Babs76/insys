@@ -299,6 +299,15 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
             $"SELECT count(*) FROM {table} WHERE tenant_id = @t AND code = ANY (@c) AND record_status IN ('APPROVED', 'ACTIVE', 'PUBLISHED', 'EFFECTIVE')", ("t", seed.TenantId), ("c", codes));
         (await InForce("iam.cfg_role_function_assignments", removedFunctions)).ShouldBe(0L);
 
+        // roles-diff (read only): exactly the removed functions are what the roles lack against their templates now; nothing beyond them anywhere,
+        // so its rules are the seed's own (a freshly seeded role is its template).
+        var before = (await seed.RoleDifferences())!;
+        before.Where(d => d.Missing.Count > 0).Select(d => $"{d.Role}: {string.Join(", ", d.Missing)}").ToList()
+            .ShouldBe(["AUDITOR: REPORTS", "OPERATIONS_ANALYST: REPORTS, REPORTS_EXPORT, REPORTS_RUN"]);
+        before.Where(d => d.Extra.Count > 0).Select(d => $"{d.Role}: {string.Join(", ", d.Extra)}").ShouldBeEmpty();
+        before.Select(d => d.Role).ShouldContain("DATA_PROTECTION_OFFICER");
+        before.Select(d => d.Role).ShouldContain("TENANT_ADMIN");
+
         var refused = new StringWriter();
         (await seed.ReportsAccess("Production", "compl01", "compl02", TextWriter.Null, refused)).ShouldBe(OftzaSeed.AccessRefused);
         refused.ToString().ShouldContain("not Preview");
@@ -328,6 +337,8 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
             """, ("t", seed.TenantId), ("type", type), ("maker", maker), ("checker", checker));
         (await Approvals("STATIC_DATA_T2", "compl01", "compl02")).ShouldBe(2L, "each catalogue row approved by a second compliance officer");
         (await Approvals("STATIC_DATA_T1", OftzaSeed.FirstAdministrator, OftzaSeed.SecondAdministrator)).ShouldBeGreaterThanOrEqualTo(1L, "the role functions' import approved by the second administrator");
+
+        (await seed.RoleDifferences())!.Where(d => d.Missing.Count > 0 || d.Extra.Count > 0).Select(d => d.Role).ShouldBeEmpty("every role is its template again");
 
         var again = new StringWriter();
         (await seed.ReportsAccess(OftzaSeed.PreviewEnvironment, "compl01", "compl02", again, TextWriter.Null)).ShouldBe(OftzaSeed.AccessDone);

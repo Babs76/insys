@@ -55,6 +55,8 @@
 #   secure-and-rollout  under one approval: keycloak-admin-signins, rotate-keycloak-admin, then the API restart onto this commit with its
 #                     rollout and /health/version confirmed; each step only after the one before passed, each result in the summary
 #   keycloak-events   Keycloak only: the master realm and insys store sign-in and admin events, with details, for 90 days (row 43)
+#   roles-diff        read only: for each OFTZA role with a template, the functions its template holds now that it lacks, and those it holds beyond
+#                     its template (listed only)
 #   reports-access    OFTZA's report functions, report catalogue rows and new types' approval authority it lacks, through the API, a maker and a
 #                     different checker for each; it refuses unless the API's environment is Preview, and stops before any change if an
 #                     approver's authority isn't in force
@@ -1521,6 +1523,24 @@ console_image() {
   fail "The console check failed; the previous image $previous is set back and rolled out."
 }
 
+# roles-diff (confirm roles-diff; Ade, 29 November 2026): read only. OFTZA's roles are copies of the role templates made at its seeding (24 November
+# 2026) and templates changed since: for each OFTZA role with a template, the functions its template holds now that the role lacks, and those the
+# role holds that its template no longer has (listed only, never removed). Through the API by impersonation, as the segregation read: no write,
+# no credential or client changed (tools/Insys.Seed --roles-diff, RolesDiff.cs). Codes only.
+roles_diff() {
+  local admin report code=0
+  admin=$(on_server "kubectl get secret insys-secrets -o jsonpath='{.data.keycloakAdminPassword}' | base64 -d")
+  mask "$admin"
+  tunnel >/dev/null
+  dotnet build tools/Insys.Seed -c Release -v q >/dev/null || fail "building tools/Insys.Seed failed; nothing was read"
+  report=$(INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD="$admin" dotnet tools/Insys.Seed/bin/Release/net10.0/Insys.Seed.dll --roles-diff true --api http://127.0.0.1:18080 \
+    --keycloak-url http://127.0.0.1:18081 --keycloak-admin admin --operator-tenant "$operator_tenant" --platform-1 insys-admin 2>&1) || code=$?
+  on_server "pkill -f '^kubectl port-forward svc/insys-' || true"
+  echo "$report"
+  [ "$code" = 0 ] || fail "roles-diff couldn't read OFTZA's roles (exit $code); nothing was changed"
+  summary "**roles-diff** (read only): $(grep '^roles-diff: OFTZA: ' <<<"$report" | sed 's/^roles-diff: //'). See the job log for each role. Nothing was changed."
+}
+
 # reports-access (confirm reports-access; Ade, 29 November 2026): OFTZA's report functions and report catalogue, only what it lacks, through the API with a
 # maker and a different checker for each change (tools/Insys.Seed --reports-access, ReportsAccess.cs): the role functions imported by oftza-admin-1 and
 # approved by oftza-admin-2, the catalogue rows drafted by compl01 and approved by compl02 (Ade's option (i), 29 November 2026), and the six
@@ -1589,6 +1609,9 @@ case "$action" in
     ;;
   console-image)    # the console's image only: no Helm upgrade, back-end image, chart, migration, seed, data, Keycloak or OpenBao
     console_image
+    ;;
+  roles-diff)       # read only: each OFTZA role against its template now, through the API
+    ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; roles_diff
     ;;
   reports-access)   # OFTZA's missing report functions and catalogue rows, through the API, maker and checker; refuses unless the API is the Preview's
     ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; reports_access
