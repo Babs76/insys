@@ -139,10 +139,13 @@ public static class RoleTemplates
     private static readonly string[] CallbackScreens = ["PAYMENT_CALLBACK_ENDPOINTS", "COMMUNICATION_CALLBACK_ENDPOINTS"];
 
     /// <summary>
-    /// The reports framework's functions (Ade, 28 November 2026), in no template until Ade approves which roles hold them: a role template
-    /// change goes in its own pull request (OQ-206). A tenant grants them to its own roles meanwhile.
+    /// The reports framework's functions (OQ-206 (a), proposed 29 November 2026, for Ade's approval): the Operations analyst holds all three
+    /// through its Analytics sub-domain; the compliance officer and the finance manager run and export; the auditor reads and runs, not exports.
+    /// Which reports each may run is still the tenant's catalogue.
     /// </summary>
-    public static readonly string[] ReportsPendingTemplates = ["REPORTS", "REPORTS_RUN", "REPORTS_EXPORT"];
+    private static readonly string[] Reporting = ["REPORTS", "REPORTS_RUN", "REPORTS_EXPORT"];
+
+    public static readonly string[] ReportsPendingTemplates = [];
 
     /// <summary>
     /// Due diligence: evidence and deciding are split (addenda/role-templates.md, signed off by Ade, 21 November 2026). The
@@ -228,7 +231,7 @@ public static class RoleTemplates
             ["BILLING", "PAYMENTS", "FINANCE", "HEALTH_PROVIDER_PAYMENTS", "CONFIG_BILLING", "CONFIG_PAYMENTS", "CONFIG_FINANCE"],
             Excluded: ["PAYMENTS_BUILD_BATCH", .. CallbackScreens],
             // DE-021: the screens the records it approves open on (commission statements, claim payment instructions, a redress's case), read only.
-            Extra: [.. Approving, "PARTY_BANK_ACCOUNTS", "PARTY_BANK_ACCOUNT_VERIFY", "COMMISSION_STATEMENTS", "CLAIM_PAYMENT_INSTRUCTIONS", "SERVICE_COMPLAINTS"],
+            Extra: [.. Approving, "PARTY_BANK_ACCOUNTS", "PARTY_BANK_ACCOUNT_VERIFY", "COMMISSION_STATEMENTS", "CLAIM_PAYMENT_INSTRUCTIONS", "SERVICE_COMPLAINTS", .. Reporting],
             PrivilegedGrants: ["TENANT_SWITCH_OFF_MONEY_JOBS", "PAYMENTS_REVERSE"],
             Approves: ["STATIC_DATA_T1", "STATIC_DATA_T2", "REFUND", "CLAIM_PAYMENT", "PAYOUT_RELEASE", "PERIOD_REOPEN", "PROVIDER_PAYMENT_RUN", "COMMISSION_STATEMENT", "BANK_ACCOUNT_VERIFICATION", "CASE_REDRESS",
                 "UNKNOWN_PAYMENT_RESOLUTION", "PAYOUT_RETRY", "COMMISSION_CLAWBACK_INVOICE", "CREDIT_NOTE", "DEAD_LETTER_DISCARD", // DE-008, OQ-062 (Ade, 24 November 2026)
@@ -242,7 +245,7 @@ public static class RoleTemplates
             ["REGULATORY_REPORTING", "RISK_LIMITS", "CONSENT_PREFERENCES", "AUDIT", "CONFIG_COMPLIANCE", "CUSTOMER_SERVICE", "CONFIG_PARTY", "CONFIG_AUDIT"], // DE-005
             // DE-019: the documents screen, read only, where a document's legal holds show and a hold's release approval opens, and the record holds screen.
             // OQ-201: the disclosure setting's switch, which brings its screen, and its approval.
-            Extra: ["PARTY_SEARCH_LOG", .. DueDiligenceAll, .. Approving, AiDraftProvenance, "DOCUMENTS", "DOCUMENTS_RECORD_HOLDS", ChangeDisclosureSetting], // DE-019: record holds, read only
+            Extra: ["PARTY_SEARCH_LOG", .. DueDiligenceAll, .. Approving, AiDraftProvenance, "DOCUMENTS", "DOCUMENTS_RECORD_HOLDS", ChangeDisclosureSetting, .. Reporting], // DE-019: record holds, read only
             PrivilegedGrants: ["CASE_DECIDE_APPEAL", "PARTY_UNBLOCK_DUE_DILIGENCE"],
             Approves: ["STATIC_DATA_T1", "STATIC_DATA_T2", "LEGAL_HOLD_RELEASE", "DUE_DILIGENCE_RISK_OVERRIDE", "DUE_DILIGENCE_UNBLOCK", "DISCLOSURE_SETTING_CHANGE"]),
         new("DATA_PROTECTION_OFFICER", "Data protection officer", "STAFF",
@@ -263,7 +266,7 @@ public static class RoleTemplates
             PrivilegedGrants: ["PAYMENTS_ISSUE_CALLBACK_ENDPOINT", "PAYMENTS_REVOKE_CALLBACK_ENDPOINT", "COMMUNICATIONS_ISSUE_CALLBACK_ENDPOINT",
                 "COMMUNICATIONS_REVOKE_CALLBACK_ENDPOINT", "DISCARD_PARKED_DELIVERY", "DISCARD_MESSAGE"], Approves: ["STATIC_DATA_T1", "STATIC_DATA_T2"]),
         new("AUDITOR", "Auditor (read only)", "STAFF", "Every staff screen except medical information and the party search log; no actions, except reading an AI-1 draft's provenance report", ["*"],
-            Excluded: SensitiveReadScreens, ScreensOnly: true, Extra: [AiDraftProvenance]),
+            Excluded: SensitiveReadScreens, ScreensOnly: true, Extra: [AiDraftProvenance, "REPORTS_RUN"]),
         new("HEALTH_AUDITOR", "Health auditor (read only)", "STAFF", "Medical information and the party search log, read only (HLT-008)",
             ["HEALTH_MEDICAL_CLAIMS", "HEALTH_ACCESS_TO_CARE", "HEALTH_FRAUD_UTILISATION", "AUDIT"], Extra: ["PARTY_SEARCH_LOG"], ScreensOnly: true),
         new("BROKER", "Broker (portal)", "BROKER", "The broker portal", ["BROKER_PORTAL"]),
