@@ -2,6 +2,11 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## Reports: report 21, arrears ageing (`ARREARS_AGEING`; Ade, 28 November 2026; branch `report-arrears-ageing`)
+- **`ARREARS_AGEING`** in `GET /reports`: every billing account in arrears across the book, the most days overdue first: account number, age band (the case's bucket), days and amount overdue, currency, next action and the case's status; totals: a count, and the amount overdue per currency.
+- **Parameters:** `status` (CHOICE OPEN or CLEARED, default OPEN), `ageBand` (TEXT, optional, a bucket code).
+- **Scope:** an account is in the caller's scope when one of its premium schedules is (F103), as Billing's account list decides.
+
 ## Reports: report 5, the General policy register (`GENERAL_POLICIES`; Ade, 28 November 2026; branch `report-general-policies`)
 - **`GENERAL_POLICIES`** in `GET /reports`: each General policy's number, product and version, status, period start and end, annual premium and currency, branch, channel and intermediary code, ordered by policy number; totals: a count, and annual premium per currency. No party's name or identifier.
 - **Parameters, all optional:** `status` (CHOICE: ISSUED, IN_FORCE, CANCELLED, EXPIRED, RENEWED), `product` (TEXT), `periodStartFrom` and `periodStartTo` (DATE, inclusive).

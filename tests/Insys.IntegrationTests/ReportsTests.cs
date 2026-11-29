@@ -42,7 +42,7 @@ namespace Insys.IntegrationTests;
 /// <summary>Every report the modules declare, in code order: a new report adds its code here, so the list can't drift.</summary>
 public static class ReportCodes
 {
-    public static readonly string[] All = ["CLAIMS_INCURRED", "GENERAL_POLICIES", "LIFE_POLICIES", "RENEWALS", "TRIAL_BALANCE", "WRITTEN_PREMIUM"];
+    public static readonly string[] All = ["ARREARS_AGEING", "CLAIMS_INCURRED", "GENERAL_POLICIES", "LIFE_POLICIES", "RENEWALS", "TRIAL_BALANCE", "WRITTEN_PREMIUM"];
 }
 
 public sealed class ReportsTests(DatabaseFixture fixture) : IClassFixture<DatabaseFixture>, IAsyncLifetime
