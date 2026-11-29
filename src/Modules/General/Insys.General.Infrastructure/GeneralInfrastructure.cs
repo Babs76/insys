@@ -181,6 +181,8 @@ public static class GeneralInfrastructure
             return [BuildingBlocks.Application.ReadinessResult.Of("DOMAIN_REFERENCE_DATA", "DOMAIN_CODES",
                 "Each domain the tenant sets up has its own reference data: Life claim and benefit types, General cancellation reasons, grace rules and short-period scales, Health plans", missing)];
         });
+        // Report 5 (Ade, 28 November 2026), run by the reports framework in Compliance.
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.GeneralPolicyRegisterReport>();
         return services;
     }
 }

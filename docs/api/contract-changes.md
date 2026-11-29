@@ -2,6 +2,11 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## Reports: report 5, the General policy register (`GENERAL_POLICIES`; Ade, 28 November 2026; branch `report-general-policies`)
+- **`GENERAL_POLICIES`** in `GET /reports`: each General policy's number, product and version, status, period start and end, annual premium and currency, branch, channel and intermediary code, ordered by policy number; totals: a count, and annual premium per currency. No party's name or identifier.
+- **Parameters, all optional:** `status` (CHOICE: ISSUED, IN_FORCE, CANCELLED, EXPIRED, RENEWED), `product` (TEXT), `periodStartFrom` and `periodStartTo` (DATE, inclusive).
+- **Scope:** F103 over the policy's product and organisation node.
+
 ## Reports: report 1, the Life policy register (`LIFE_POLICIES`; Ade, 28 November 2026; branch `report-life-policies`)
 - **`LIFE_POLICIES`** in `GET /reports`, run through the reports contract: each Life policy's number, product and version, status, inception and term end, branch, currency, premium frequency and intermediary code, ordered by policy number; a count total. No party's name or identifier.
 - **Parameters, all optional:** `status` (CHOICE: ISSUED, IN_FORCE, LAPSED, TERMINATED, PAID_UP, SURRENDERED, CLAIMED, MATURED), `product` (TEXT, a product code), `inceptionFrom` and `inceptionTo` (DATE, inclusive).
