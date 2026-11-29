@@ -30,8 +30,9 @@ using Insys.Compliance.Contracts;
 namespace Insys.IntegrationTests;
 
 /// <summary>
-/// Report 28, commission by broker (Ade, 28 November 2026), through the reports framework: per intermediary and currency, the entitlements
-/// due in the period, earned, still to pay, paid, clawed back and recoveries still owed; commission is outside branch scope (OQ-174).
+/// Report 28, commission by broker (Ade, 28 November 2026), through the reports framework: each entitlement due in the period, by
+/// intermediary and due date, with what it earned, its clawback, the recovery still owed and its statement; commission is outside branch
+/// scope (OQ-174).
 /// </summary>
 public sealed class BrokerCommissionReportTests(DatabaseFixture fixture) : IClassFixture<DatabaseFixture>, IAsyncLifetime
 {
@@ -51,6 +52,9 @@ public sealed class BrokerCommissionReportTests(DatabaseFixture fixture) : IClas
                 INSERT INTO commission.mst_intermediary_register (tenant_id, code, version, effective_from, record_status, created_by, intermediary_code, type, legal_name,
                                                                   licence_numbers, status, hierarchy_node)
                 VALUES (@t, 'RPT-BC-1', 1, DATE '2020-01-01', 'ACTIVE', 'seed', 'RPT-BC-1', 'BROKER', 'Report Broker One', '["FSP-1"]', 'ACTIVE', 'ROOT');
+                INSERT INTO commission.commission_statement (tenant_id, id, row_version, created_at, created_by, updated_at, updated_by, intermediary_code, period_code, currency,
+                                                             gross_amount, tax_amount, net_amount, status)
+                VALUES (@t, @s, 1, now(), 'seed', now(), 'seed', 'RPT-BC-1', '2026-03', 'ZAR', 50.00, 0, 50.00, 'PAID');
                 WITH entitlements (key, code, amount, currency, status, due) AS (VALUES
                     (1, 'RPT-BC-1', 100.00, 'ZAR', 'PAYABLE', DATE '2026-03-01'), (2, 'RPT-BC-1', 50.00, 'ZAR', 'PAID', DATE '2026-04-01'),
                     (3, 'RPT-BC-1', 30.00, 'ZAR', 'CLAWED_BACK', DATE '2026-05-01'), (4, 'RPT-BC-1', 999.00, 'ZAR', 'PAID', DATE '2025-12-01'),
@@ -58,9 +62,9 @@ public sealed class BrokerCommissionReportTests(DatabaseFixture fixture) : IClas
                 made AS (
                     INSERT INTO commission.commission_entitlement (tenant_id, id, row_version, created_at, created_by, updated_at, updated_by, intermediary_code, source_type,
                                                                    source_id, policy_ref, plan_code, plan_version, basis_amount, rate, amount, currency, status, product_code,
-                                                                   source_domain, due_date)
+                                                                   source_domain, due_date, statement_id)
                     SELECT @t, gen_random_uuid(), 1, now(), 'seed', now(), 'seed', code, 'INVOICE', gen_random_uuid(), gen_random_uuid(), 'PLAN-10', 1, amount * 10, 10,
-                           amount, currency, status, 'RPT-BC-P', 'GENERAL', due
+                           amount, currency, status, 'RPT-BC-P', 'GENERAL', due, CASE WHEN key = 2 THEN @s END
                     FROM entitlements RETURNING id, intermediary_code, policy_ref, currency, amount, status),
                 clawed AS (
                     INSERT INTO commission.clawback (tenant_id, id, created_at, created_by, entitlement_id, reason, amount)
@@ -69,7 +73,7 @@ public sealed class BrokerCommissionReportTests(DatabaseFixture fixture) : IClas
                                                             policy_ref, currency, reason, amount, recovered_amount, on_statement_amount)
                 SELECT @t, gen_random_uuid(), 1, now(), 'seed', now(), 'seed', m.id, m.intermediary_code, m.policy_ref, m.currency, 'CANCELLATION', m.amount, 10.00, 0
                 FROM made m JOIN clawed c ON c.entitlement_id = m.id;
-                """, ("t", Tenant), ("r", role));
+                """, ("t", Tenant), ("r", role), ("s", Guid.CreateVersion7()));
             return role;
         });
     }
@@ -89,23 +93,31 @@ public sealed class BrokerCommissionReportTests(DatabaseFixture fixture) : IClas
             .Select(r => string.Join('|', r.EnumerateArray().Select(v => v.ValueKind == System.Text.Json.JsonValueKind.Null ? "-" : v.ToString())))];
 
     [Fact]
-    public async Task EachBrokerAndCurrency_ShowsEarned_ToPay_Paid_ClawedBack_AndRecoveriesOwed_ForThePeriod()
+    public async Task EachEntitlementInThePeriod_ShowsItsBroker_DueDate_Earned_Clawback_RecoveryOwed_AndStatement()
     {
+        const string one = "RPT-BC-1|Report Broker One|RPT-BC-P|INVOICE";
         Rows(await Result(new { dueFrom = "2026-01-01", dueTo = "2026-12-31" })).ShouldBe([
-            "RPT-BC-1|Report Broker One|USD|1|20.00|20.00|0|0|0",
-            "RPT-BC-1|Report Broker One|ZAR|3|180.00|100.00|50.00|30.00|20.00",
-            "RPT-BC-2|-|ZAR|1|40.00|40.00|0|0|0",
-        ], "one row per intermediary and currency; an intermediary with no register row has no name");
+            $"{one}|2026-02-01|USD|20.00|ACCRUED|-|-|-|-",
+            $"{one}|2026-03-01|ZAR|100.00|PAYABLE|-|-|-|-",
+            $"{one}|2026-04-01|ZAR|50.00|PAID|-|-|2026-03|PAID",
+            $"{one}|2026-05-01|ZAR|30.00|CLAWED_BACK|30.00|20.00|-|-",
+            "RPT-BC-2|-|RPT-BC-P|INVOICE|2026-06-01|ZAR|40.00|ACCRUED|-|-|-|-",
+        ], "by intermediary and due date; an intermediary with no register row has no name");
     }
 
     [Fact]
-    public async Task TheIntermediaryFilter_AndThePeriod_NarrowTheRows_AndTotalsArePerCurrency()
+    public async Task TheIntermediary_Status_AndPeriodFilters_NarrowTheRows_AndTotalsArePerCurrency()
     {
         var result = await Result(new { dueFrom = "2025-01-01", dueTo = "2026-12-31", intermediary = "RPT-BC-1" });
-        Rows(result).Count.ShouldBe(2);
         result.GetProperty("rows").EnumerateArray().Select(r => r[0].GetString()).Distinct().ShouldBe(["RPT-BC-1"]);
-        result.GetProperty("totals").EnumerateArray().Where(t => t.GetProperty("column").GetString() == "earned")
-            .ToDictionary(t => t.GetProperty("currency").GetString()!, t => t.GetProperty("value").GetDecimal())
-            .ShouldBe(new Dictionary<string, decimal> { ["USD"] = 20.00m, ["ZAR"] = 1179.00m }, "the 2025 entitlement is in this period");
+        Totals(result, "earned").ShouldBe(new Dictionary<string, decimal> { ["USD"] = 20.00m, ["ZAR"] = 1179.00m }, "the 2025 entitlement is in this period");
+        Totals(result, "clawedBack")["ZAR"].ShouldBe(30.00m);
+        Totals(result, "recoveryOwed")["ZAR"].ShouldBe(20.00m);
+        Rows(await Result(new { dueFrom = "2025-01-01", dueTo = "2026-12-31", intermediary = "RPT-BC-1", status = "PAID" }))
+            .Select(r => r.Split('|')[4]).ShouldBe(["2025-12-01", "2026-04-01"]);
     }
+
+    private static Dictionary<string, decimal> Totals(System.Text.Json.JsonElement result, string column) =>
+        result.GetProperty("totals").EnumerateArray().Where(t => t.GetProperty("column").GetString() == column)
+            .ToDictionary(t => t.GetProperty("currency").GetString()!, t => t.GetProperty("value").GetDecimal());
 }

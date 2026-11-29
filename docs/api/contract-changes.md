@@ -3,8 +3,8 @@
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
 ## Reports: report 28, commission by broker (`BROKER_COMMISSION`; Ade, 28 November 2026; branch `report-broker-commission`)
-- **`BROKER_COMMISSION`** in `GET /reports`: one row per intermediary and currency for the commission entitlements due in the period: intermediary code, legal name (the register row in force on the business date; empty when there is none), currency, entitlements, earned (every entitlement), to pay (ACCRUED or PAYABLE), paid (PAID), clawed back (the clawbacks raised on them) and recoveries owed (amount less recovered); ordered by intermediary and currency; totals per currency.
-- **Parameters:** `dueFrom` (DATE, default year-start) and `dueTo` (DATE, default today), on the entitlement's due date, inclusive; `intermediary` (TEXT, optional).
+- **`BROKER_COMMISSION`** in `GET /reports`: one row per commission entitlement due in the period, ordered by intermediary and due date: intermediary code, legal name (the register row in force on the business date; empty when there is none), product, source, due date, currency, earned (the entitlement's amount), its status, clawed back, recovery still owed (amount less recovered), and the period and status of the statement it is on; totals: a count, and earned, clawed back and recovery owed per currency.
+- **Parameters:** `dueFrom` (DATE, default year-start) and `dueTo` (DATE, default today), on the due date, inclusive; `intermediary` (TEXT, optional); `status` (CHOICE, optional: ACCRUED, PAYABLE, PAID, CLAWED_BACK).
 - **Scope:** all branches: commission is outside branch scope (OQ-174), as Distribution's own reads are. Who may run it is the tenant's catalogue.
 
 ## Reports: report 21, arrears ageing (`ARREARS_AGEING`; Ade, 28 November 2026; branch `report-arrears-ageing`)
