@@ -39,6 +39,12 @@ namespace Insys.IntegrationTests;
 /// with totals per currency, by its requester only; its CSV export is audited and follows the catalogue; branch and product scope (F103)
 /// applies to every run.
 /// </summary>
+/// <summary>Every report the modules declare, in code order: a new report adds its code here, so the list can't drift.</summary>
+public static class ReportCodes
+{
+    public static readonly string[] All = ["ARREARS_AGEING", "BROKER_COMMISSION", "CLAIMS_INCURRED", "CLAIMS_REGISTER", "GENERAL_POLICIES", "LIFE_POLICIES", "RENEWALS", "TRIAL_BALANCE", "WRITTEN_PREMIUM"];
+}
+
 public sealed class ReportsTests(DatabaseFixture fixture) : IClassFixture<DatabaseFixture>, IAsyncLifetime
 {
     private static readonly Guid Tenant = DatabaseFixture.TenantB;
@@ -211,7 +217,7 @@ public sealed class ReportsTests(DatabaseFixture fixture) : IClassFixture<Databa
         using var scope = _factory.Services.CreateScope();
         var reports = scope.ServiceProvider.GetServices<IReport>().ToList();
         Should.NotThrow(() => ReportDescriptors.Check(reports.Select(r => r.Descriptor)));
-        reports.Select(r => r.Descriptor.Code).Order().ShouldBe(["CLAIMS_INCURRED", "RENEWALS", "TRIAL_BALANCE", "WRITTEN_PREMIUM"]);
+        reports.Select(r => r.Descriptor.Code).Order().ShouldBe(ReportCodes.All);
         foreach (var code in new[] { "CLAIMS_INCURRED", "RENEWALS", "TRIAL_BALANCE" })
         {
             var run = await Run(_analyst, code);

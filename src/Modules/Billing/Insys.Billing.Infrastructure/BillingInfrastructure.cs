@@ -112,6 +112,8 @@ public static class BillingInfrastructure
             return [BuildingBlocks.Application.ReadinessResult.Of("PAYMENTS_AND_DISTRIBUTION", "COLLECTION_METHODS",
                 "Collection methods, billing frequencies, document numbering and ageing buckets covering every day to the last action", AgeingCoverage.Gaps(buckets))];
         });
+        // Report 21 (Ade, 28 November 2026), run by the reports framework in Compliance.
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.ArrearsAgeingReport>();
         return services;
     }
 }

@@ -2,6 +2,31 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## Reports: report 10, the claims register (`CLAIMS_REGISTER`; Ade, 28 November 2026; branch `report-claims-register`)
+- **`CLAIMS_REGISTER`** in `GET /reports`: every registered claim across Life, General and Health, in registration order: claim number, line (LIFE, GENERAL or HEALTH), policy (the policy's reference: the register holds no policy number, OQ-206 (d)), product, branch, and the date registered in the tenant's time zone; total: a count.
+- **Parameters, all optional:** `line` (CHOICE: LIFE, GENERAL, HEALTH), `product` (TEXT), `registeredFrom` and `registeredTo` (DATE, inclusive).
+- **Scope:** branch and product (F103) over the registration's product and node, as the register's own list.
+
+## Reports: report 28, commission by broker (`BROKER_COMMISSION`; Ade, 28 November 2026; branch `report-broker-commission`)
+- **`BROKER_COMMISSION`** in `GET /reports`: one row per commission entitlement due in the period, ordered by intermediary and due date: intermediary code, legal name (the register row in force on the business date; empty when there is none), product, source, due date, currency, earned (the entitlement's amount), its status, clawed back, recovery still owed (amount less recovered), and the period and status of the statement it is on; totals: a count, and earned, clawed back and recovery owed per currency.
+- **Parameters:** `dueFrom` (DATE, default year-start) and `dueTo` (DATE, default today), on the due date, inclusive; `intermediary` (TEXT, optional); `status` (CHOICE, optional: ACCRUED, PAYABLE, PAID, CLAWED_BACK).
+- **Scope:** all branches: commission is outside branch scope (OQ-174), as Distribution's own reads are. Who may run it is the tenant's catalogue.
+
+## Reports: report 21, arrears ageing (`ARREARS_AGEING`; Ade, 28 November 2026; branch `report-arrears-ageing`)
+- **`ARREARS_AGEING`** in `GET /reports`: every billing account in arrears across the book, the most days overdue first: account number, age band (the case's bucket), days and amount overdue, currency, next action and the case's status; totals: a count, and the amount overdue per currency.
+- **Parameters:** `status` (CHOICE OPEN or CLEARED, default OPEN), `ageBand` (TEXT, optional, a bucket code).
+- **Scope:** an account is in the caller's scope when one of its premium schedules is (F103), as Billing's account list decides.
+
+## Reports: report 5, the General policy register (`GENERAL_POLICIES`; Ade, 28 November 2026; branch `report-general-policies`)
+- **`GENERAL_POLICIES`** in `GET /reports`: each General policy's number, product and version, status, period start and end, annual premium and currency, branch, channel and intermediary code, ordered by policy number; totals: a count, and annual premium per currency. No party's name or identifier.
+- **Parameters, all optional:** `status` (CHOICE: ISSUED, IN_FORCE, CANCELLED, EXPIRED, RENEWED), `product` (TEXT), `periodStartFrom` and `periodStartTo` (DATE, inclusive).
+- **Scope:** F103 over the policy's product and organisation node.
+
+## Reports: report 1, the Life policy register (`LIFE_POLICIES`; Ade, 28 November 2026; branch `report-life-policies`)
+- **`LIFE_POLICIES`** in `GET /reports`, run through the reports contract: each Life policy's number, product and version, status, inception and term end, branch, currency, premium frequency and intermediary code, ordered by policy number; a count total. No party's name or identifier.
+- **Parameters, all optional:** `status` (CHOICE: ISSUED, IN_FORCE, LAPSED, TERMINATED, PAID_UP, SURRENDERED, CLAIMED, MATURED), `product` (TEXT, a product code), `inceptionFrom` and `inceptionTo` (DATE, inclusive).
+- **Scope:** the caller's branch and product scope over the policy's product and organisation node (F103). Needs a catalogue row for the tenant, as every report.
+
 ## Reports: one contract for every report (Ade, 28 November 2026; branch `reports-framework`)
 - **`GET /reports`** (`ReportsList`, function `REPORTS`): the reports your tenant's catalogue gives your roles, each `ReportView`: `code`, `name`, `module`, `description`, `coverage` (such as "General and Life only"), `parameters` (`name`, `label`, `kind` DATE/MONTH/CHOICE/TEXT, `required`, `default` already resolved from the business date, `values` for a choice), `columns` (`name`, `label`, `kind` TEXT/CODE/INTEGER/DECIMAL/MONEY/PERCENT/DATE/MONTH, `currencyColumn` for money, `classification`), `totals` (`column`, `kind` SUM/COUNT), `exportAllowed`, `rowCap`.
 - **`POST /reports/{code}/runs`** (`ReportsRun`, `REPORTS_RUN`, `Idempotency-Key` required): body `{ "parameters": { "<name>": "<text>" } }`, missing ones take their defaults; dates `yyyy-MM-dd`, months `yyyy-MM`. `201` with `ReportRunInfo` (`id`, `reportCode`, `requestedBy`, `ranAt`, `businessDate`, `parameters` as resolved, `rowCount`). Synchronous. Refusals: `REPORT_TOO_LARGE` (422, `details.rowCap`: narrow the filters), `REPORT_PARAMETER_INVALID` (422), `REPORT_NOT_ALLOWED` (403), `404` for an unknown code.
