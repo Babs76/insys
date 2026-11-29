@@ -106,6 +106,7 @@ public sealed partial class OftzaSeed
                 }
             }
 
+            missingFunctions = [.. missingFunctions.OrderBy(m => $"{m.Role}:{m.Function}", StringComparer.Ordinal)];   // a fixed order in the report
             var compliance = context.Tenant(TenantId, complianceMaker);
             var catalogue = await InForceCodes(compliance, ReportCatalogueRoute);
             var missingReports = ReportCatalogue.Where(r => !catalogue.Contains(r.Code)).ToList();

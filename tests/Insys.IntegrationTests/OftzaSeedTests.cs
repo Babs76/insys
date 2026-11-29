@@ -297,7 +297,7 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
         var output = new StringWriter();
         var error = new StringWriter();
         (await seed.ReportsAccess(OftzaSeed.PreviewEnvironment, "compl01", "compl02", output, error)).ShouldBe(OftzaSeed.AccessDone, error.ToString());
-        output.ToString().ShouldContain($"role functions to add 4 ({string.Join(", ", removedFunctions)})");
+        output.ToString().ShouldContain("role functions to add 4 (AUDITOR:REPORTS, OPERATIONS_ANALYST:REPORTS, OPERATIONS_ANALYST:REPORTS_EXPORT, OPERATIONS_ANALYST:REPORTS_RUN)");
         output.ToString().ShouldContain("catalogue rows to add 2 (LIFE_POLICIES, BROKER_COMMISSION)");
         (await InForce("iam.cfg_role_function_assignments", removedFunctions)).ShouldBe(4L);
         (await InForce("reporting.cfg_report_catalogue_and_access_rules", removedReports)).ShouldBe(2L);
