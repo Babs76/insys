@@ -63,7 +63,8 @@
 #                     its template (listed only)
 #   reports-access    OFTZA's report functions, report catalogue rows and new types' approval authority it lacks, through the API, a maker and a
 #                     different checker for each; it refuses unless the API's environment is Preview, and stops before any change if an
-#                     approver's authority isn't in force
+#                     approver's authority isn't in force; the demo roles get the report functions, and the catalogue rows they're missing
+#                     from are widened to them by a new version (Ade, 30 November 2026)
 #   console-image     the console's image only (Ade, 25 and 28 November 2026): deploy/insys-console set to the digest pinned in the chart's values,
 #                     with no Helm upgrade and no back-end image, chart, migration, seed, data, Keycloak or OpenBao change; it stops first if
 #                     the pinned image doesn't resolve with the pull credentials; then the console check, and if that fails the previous image is set back
@@ -1611,6 +1612,10 @@ roles_prune() {
 # oftza-admin-1 and approved by oftza-admin-2. It signs in by impersonation: no password or credential is
 # changed and no client enabled. It stops before any change unless the API's deployment says its environment is Preview, the tenant is OFTZA, and
 # each approver's static data authority (TENANT_ADMIN STATIC_DATA_T1, COMPLIANCE_OFFICER STATIC_DATA_T2) is in force. No database write of its own.
+# The demo roles (Ade, 30 November 2026): DEMO_MAKER and DEMO_CHECKER, where OFTZA has them, get the report functions in the same import, and every
+# catalogue row in force that doesn't list them yet (all but the fraud cases, OQ-211) gets a new version from today with them added, drafted by compl01
+# and approved by compl02. It then prints the accounts holding each demo role (the generic ones by name, any other counted) and, as demouser01 and
+# demouser02 where they are active, their Reports menu.
 reports_access() {
   local environment admin report code=0
   environment=$(on_server "kubectl get deploy insys-api -o json" | jq -r '[.spec.template.spec.containers[].env[]? | select(.name == "ASPNETCORE_ENVIRONMENT") | .value][0] // ""') \

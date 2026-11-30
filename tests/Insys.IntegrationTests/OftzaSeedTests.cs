@@ -352,6 +352,45 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
         menu.ToString().ShouldContain($"reports-menu: COMPLIANCE_OFFICER: PASS: Reports in the menu yes; reports listed {Listed("COMPLIANCE_OFFICER")} of {Listed("COMPLIANCE_OFFICER")}");
         menu.ToString().ShouldContain($"reports-menu: AUDITOR: PASS: Reports in the menu yes; reports listed {Listed("AUDITOR")} of {Listed("AUDITOR")}");
 
+        // The demo roles (Ade, 30 November 2026): the demo accounts see Reports. Roles made before the report functions lack them, and catalogue rows
+        // made before lack the demo roles: reports-access adds the functions in the administrators' import and widens each row by a new version from
+        // today, drafted by one compliance officer and approved by another, the rest of the row unchanged.
+        string[] removedDemo = ["DEMO_CHECKER:REPORTS", "DEMO_MAKER:REPORTS_EXPORT"];
+        string[] narrowed = ["RENEWALS", "TRIAL_BALANCE"];
+        (await InForce("iam.cfg_role_function_assignments", removedDemo)).ShouldBe(2L, "the seed's demo roles take the report functions from the templates");
+        await fixture.Database.ExecuteAsOwner($"""
+            DO $$ BEGIN
+              SET LOCAL session_replication_role = replica;
+              DELETE FROM iam.cfg_role_function_assignments WHERE tenant_id = '{seed.TenantId}' AND code IN ('{string.Join("', '", removedDemo)}');
+              UPDATE reporting.cfg_report_catalogue_and_access_rules SET roles = array_remove(array_remove(roles, 'DEMO_MAKER'), 'DEMO_CHECKER'), effective_from = '2026-01-01'
+              WHERE tenant_id = '{seed.TenantId}' AND code IN ('{string.Join("', '", narrowed)}') AND record_status IN ('PUBLISHED', 'EFFECTIVE');
+            END $$
+            """);
+        var t2Before = await Approvals("STATIC_DATA_T2", "compl01", "compl02");
+        var demo = new StringWriter();
+        var demoError = new StringWriter();
+        (await seed.ReportsAccess(OftzaSeed.PreviewEnvironment, "compl01", "compl02", demo, demoError)).ShouldBe(OftzaSeed.AccessDone, demoError + " " + demo);
+        demo.ToString().ShouldContain("role functions to add 2 (DEMO_CHECKER:REPORTS, DEMO_MAKER:REPORTS_EXPORT); catalogue rows to add 0;");
+        demo.ToString().ShouldContain("catalogue rows to widen to the demo roles 2 (RENEWALS, TRIAL_BALANCE)");
+        (await InForce("iam.cfg_role_function_assignments", removedDemo)).ShouldBe(2L);
+        (await fixture.Database.ScalarAsOwner<long>("""
+            SELECT count(*) FROM reporting.cfg_report_catalogue_and_access_rules WHERE tenant_id = @t AND code = ANY (@c) AND record_status IN ('PUBLISHED', 'EFFECTIVE')
+              AND effective_to IS NULL AND version = 2 AND roles @> ARRAY['DEMO_MAKER', 'DEMO_CHECKER']::text[] AND roles @> ARRAY['FINANCE_MANAGER', 'AUDITOR']::text[]
+            """, ("t", seed.TenantId), ("c", narrowed))).ShouldBe(2L, "each widened by its next version, the other roles kept");
+        (await Approvals("STATIC_DATA_T2", "compl01", "compl02")).ShouldBe(t2Before + 2, "each widened row approved by a second compliance officer");
+        demo.ToString().ShouldContain("reports-access: DEMO_MAKER: accounts holding it 1 (");
+        demo.ToString().ShouldContain("demouser01 (");
+        demo.ToString().ShouldContain("reports-access: DEMO_CHECKER: accounts holding it 1 (");
+        demo.ToString().ShouldContain("demouser02 (");
+        var demoMenu = new StringWriter();
+        (await seed.ReportsMenu(OftzaSeed.DemoMenuUsers, demoMenu, TextWriter.Null)).ShouldBe(OftzaSeed.AccessDone, demoMenu.ToString());
+        demoMenu.ToString().ShouldContain($"reports-menu: DEMO_MAKER: PASS: Reports in the menu yes; reports listed {Listed("DEMO_MAKER")} of {Listed("DEMO_MAKER")}");
+        demoMenu.ToString().ShouldContain($"reports-menu: DEMO_CHECKER: PASS: Reports in the menu yes; reports listed {Listed("DEMO_CHECKER")} of {Listed("DEMO_CHECKER")}");
+        Listed("DEMO_MAKER").ShouldBe(OftzaSeed.ReportCatalogue.Count - 1, "every report but the fraud cases");
+        var demoAgain = new StringWriter();
+        (await seed.ReportsAccess(OftzaSeed.PreviewEnvironment, "compl01", "compl02", demoAgain, TextWriter.Null)).ShouldBe(OftzaSeed.AccessDone);
+        demoAgain.ToString().ShouldContain("nothing to add; nothing was changed.");
+
         // roles-sync (Ade, 29 November 2026): a role missing template functions, as the Preview's OFTZA was, gets them back in one import by the two
         // administrators: the party match decision (PARTY_MATCH_RESOLUTION's checker) and a workflow function. Only the approved count is added.
         string[] removedRoleFunctions = ["DATA_PROTECTION_OFFICER:PARTY_DECIDE_MATCH", "FINANCE_MANAGER:WORKFLOW_MY_TASKS"];

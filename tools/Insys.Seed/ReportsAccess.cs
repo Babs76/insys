@@ -54,6 +54,17 @@ public sealed partial class OftzaSeed
     public static readonly string[] ReportFunctions = ["REPORTS", "REPORTS_RUN", "REPORTS_EXPORT"];
 
     /// <summary>
+    /// The demo roles (OftzaSeedDemo; Ade, 30 November 2026): no template, so they take the report functions the report roles' templates hold, where the
+    /// tenant has them, and the catalogue's rows that list them.
+    /// </summary>
+    public static readonly string[] DemoReportRoles = [DemoMaker, DemoChecker];
+
+    /// <summary>The demo accounts' Reports menu, read after reports-access as the demo roles' generic accounts (PreviewAccounts).</summary>
+    public static readonly (string Role, string User)[] DemoMenuUsers = [(DemoMaker, "demouser01"), (DemoChecker, "demouser02")];
+
+    private const string DemoKeyScope = TenantCode + ":reports-access-demo";
+
+    /// <summary>
     /// The approval authority OFTZA lacks for the types new since it was seeded (the upgrade check of upgrade run 46268296711; Ade, 29 November 2026):
     /// the same codes and values as the seed's (OftzaSeed.cs), so a later reset makes the same rows; delegation never allowed.
     /// </summary>
@@ -105,6 +116,7 @@ public sealed partial class OftzaSeed
             // What the templates hold now, against what OFTZA's roles hold.
             var held = await InForceCodes(admin, RoleFunctionRoute);
             var missingFunctions = new List<(string Role, string Function)>();
+            var available = new SortedSet<string>(StringComparer.Ordinal);
             foreach (var role in ReportRoles)
             {
                 var template = await context.PlatformMaker.Send(HttpMethod.Get, $"/api/v1/identity/role-templates/{role}?tenantId={TenantId}");
@@ -112,6 +124,7 @@ public sealed partial class OftzaSeed
                              .Where(f => !f.TryGetProperty("available", out var a) || a.ValueKind != JsonValueKind.False)
                              .Select(f => f.GetProperty("code").GetString()!).Where(f => ReportFunctions.Contains(f, StringComparer.Ordinal)))
                 {
+                    available.Add(function);
                     if (!held.Contains($"{role}:{function}"))
                     {
                         missingFunctions.Add((role, function));
@@ -119,19 +132,30 @@ public sealed partial class OftzaSeed
                 }
             }
 
+            // The demo roles, where the tenant has them (made only with the Preview's accounts): every report function a report role's template holds.
+            var tenantRoles = await InForceCodes(admin, "identity/static/roles-and-permission-sets");
+            var demoRoles = DemoReportRoles.Where(tenantRoles.Contains).ToList();
+            missingFunctions.AddRange(demoRoles.SelectMany(role => available.Where(f => !held.Contains($"{role}:{f}")).Select(f => (role, f))));
+
             missingFunctions = [.. missingFunctions.OrderBy(m => $"{m.Role}:{m.Function}", StringComparer.Ordinal)];   // a fixed order in the report
             var compliance = context.Tenant(TenantId, complianceMaker);
             var catalogue = await InForceCodes(compliance, ReportCatalogueRoute);
             var missingReports = ReportCatalogue.Where(r => !catalogue.Contains(r.Code)).ToList();
+            // Rows in force that don't yet list a demo role the catalogue gives them: widened by a new version from today, the rest of the row unchanged.
+            var inForceRows = demoRoles.Count == 0 ? [] : await CatalogueInForce(compliance);
+            var widen = ReportCatalogue.Where(r => inForceRows.ContainsKey(r.Code))
+                .Select(r => (r.Code, Add: r.Roles.Where(demoRoles.Contains).Where(d => !inForceRows[r.Code].Roles.Contains(d, StringComparer.Ordinal)).ToList()))
+                .Where(w => w.Add.Count > 0).ToList();
             var authority = await AuthorityInForce(admin);
             var missingAuthority = UpgradeAuthority.Where(a => !authority.Contains((a.Role, a.Type))).ToList();
             output.WriteLine($"reports-access: {TenantCode}: role functions to add {missingFunctions.Count}{List(missingFunctions.Select(m => $"{m.Role}:{m.Function}"))}; "
                 + $"catalogue rows to add {missingReports.Count}{List(missingReports.Select(r => r.Code))}; "
-                + $"approval authority to add {missingAuthority.Count}{List(missingAuthority.Select(a => $"{a.Type}:{a.Role}"))}");
-            if (missingFunctions.Count == 0 && missingReports.Count == 0 && missingAuthority.Count == 0)
+                + $"approval authority to add {missingAuthority.Count}{List(missingAuthority.Select(a => $"{a.Type}:{a.Role}"))}; "
+                + $"catalogue rows to widen to the demo roles {widen.Count}{List(widen.Select(w => w.Code))}");
+            if (missingFunctions.Count == 0 && missingReports.Count == 0 && missingAuthority.Count == 0 && widen.Count == 0)
             {
                 output.WriteLine("reports-access: nothing to add; nothing was changed.");
-                return AccessDone;
+                return await DemoReportsSeen(admin, demoRoles, output, error);
             }
 
             // Each approver's authority in force, before any change: a change no one can approve would wait for ever (WFL-004).
@@ -141,7 +165,7 @@ public sealed partial class OftzaSeed
                 lacking.Add("TENANT_ADMIN has no STATIC_DATA_T1 authority in force (to approve the role functions and the approval authority)");
             }
 
-            if (missingReports.Count > 0 && !authority.Contains(("COMPLIANCE_OFFICER", "STATIC_DATA_T2")))
+            if ((missingReports.Count > 0 || widen.Count > 0) && !authority.Contains(("COMPLIANCE_OFFICER", "STATIC_DATA_T2")))
             {
                 lacking.Add("COMPLIANCE_OFFICER has no STATIC_DATA_T2 authority in force (to approve the catalogue rows)");
             }
@@ -192,6 +216,21 @@ public sealed partial class OftzaSeed
                 output.WriteLine($"reports-access: catalogue rows added {missingReports.Count}, approved by a second compliance officer");
             }
 
+            if (widen.Count > 0)
+            {
+                var today = DateOnly.Parse((await admin.Send(HttpMethod.Get, "/api/v1/identity/me")).GetProperty("tenant").GetProperty("businessDate").GetString()!,
+                    System.Globalization.CultureInfo.InvariantCulture).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                foreach (var (code, add) in widen)
+                {
+                    var row = inForceRows[code];
+                    await Static(compliance, checker, ReportCatalogueRoute, code,
+                        new { reportCode = code, name = row.Name, exportAllowed = row.Export, roles = row.Roles.Concat(add).ToArray(), effectiveFrom = today },
+                        DemoKeyScope, newVersion: true, reason: "The demo roles see Reports (Ade, 30 November 2026)");
+                }
+
+                output.WriteLine($"reports-access: catalogue rows widened to the demo roles {widen.Count}, from {today}, approved by a second compliance officer");
+            }
+
             // Read back: every role's report functions and every catalogue row in force now.
             var heldAfter = await InForceCodes(admin, RoleFunctionRoute);
             var catalogueAfter = await InForceCodes(compliance, ReportCatalogueRoute);
@@ -199,6 +238,12 @@ public sealed partial class OftzaSeed
             var notInForce = missingFunctions.Select(m => $"{m.Role}:{m.Function}").Where(c => !heldAfter.Contains(c))
                 .Concat(missingReports.Select(r => r.Code).Where(c => !catalogueAfter.Contains(c)))
                 .Concat(missingAuthority.Where(a => !authorityAfter.Contains((a.Role, a.Type))).Select(a => $"{a.Type}:{a.Role}")).ToList();
+            if (widen.Count > 0)
+            {
+                var rowsAfter = await CatalogueInForce(compliance);
+                notInForce.AddRange(widen.Where(w => !rowsAfter.TryGetValue(w.Code, out var r) || w.Add.Any(d => !r.Roles.Contains(d, StringComparer.Ordinal)))
+                    .Select(w => $"{w.Code} (demo roles)"));
+            }
             if (notInForce.Count > 0)
             {
                 error.WriteLine($"reports-access: added but not in force: {string.Join(", ", notInForce)}");
@@ -206,7 +251,7 @@ public sealed partial class OftzaSeed
             }
 
             output.WriteLine("reports-access: every report function, catalogue row and approval authority row is in force.");
-            return AccessDone;
+            return await DemoReportsSeen(admin, demoRoles, output, error);
         }
         catch (Exception e) when (e is SeedRefusedException or SeedPendingTimeoutException or HttpRequestException or TaskCanceledException or JsonException
                                       or InvalidOperationException or KeyNotFoundException)
@@ -278,6 +323,72 @@ public sealed partial class OftzaSeed
     }
 
     /// <summary>The codes of an entity's rows in force today, every page.</summary>
+    /// <summary>
+    /// Who can see Reports through the demo roles: the active accounts holding each (the generic ones by name, any other only counted, as read-authority
+    /// does), then the Reports menu and the reports listed as demouser01 and demouser02, where they exist.
+    /// </summary>
+    private async Task<int> DemoReportsSeen(Persona admin, IReadOnlyList<string> demoRoles, TextWriter output, TextWriter error)
+    {
+        if (demoRoles.Count == 0)
+        {
+            output.WriteLine("reports-access: no demo roles here; nothing to read for them.");
+            return AccessDone;
+        }
+
+        var generic = PreviewAccounts.Select(a => a.Username).ToHashSet(StringComparer.Ordinal);
+        var holders = demoRoles.ToDictionary(r => r, _ => new List<(string User, string Status)>(), StringComparer.Ordinal);
+        string? cursor = null;
+        do
+        {
+            var page = await admin.Send(HttpMethod.Get, "/api/v1/identity/users?limit=200" + (cursor is null ? "" : "&cursor=" + Uri.EscapeDataString(cursor)));
+            foreach (var user in page.GetProperty("items").EnumerateArray())
+            {
+                foreach (var role in user.GetProperty("roleAssignments").EnumerateArray()
+                             .Where(a => a.GetProperty("status").GetString() == "Active").Select(a => a.GetProperty("roleCode").GetString()!).Where(holders.ContainsKey).Distinct())
+                {
+                    holders[role].Add((user.GetProperty("username").GetString()!, user.GetProperty("status").GetString()!));
+                }
+            }
+
+            cursor = page.TryGetProperty("nextCursor", out var next) && next.ValueKind == JsonValueKind.String ? next.GetString() : null;
+        }
+        while (cursor is not null);
+
+        foreach (var (role, users) in holders)
+        {
+            // An account that isn't Active yet (invited, its authenticator set up at first sign-in) sees Reports once it signs in.
+            var statuses = string.Join(", ", users.GroupBy(u => u.Status).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key} {g.Count()}"));
+            var named = users.Where(u => generic.Contains(u.User)).OrderBy(u => u.User, StringComparer.Ordinal).Select(u => $"{u.User} ({u.Status})").ToList();
+            output.WriteLine($"reports-access: {role}: accounts holding it {users.Count}{(users.Count == 0 ? "" : $" ({statuses})")}: "
+                + (named.Count == 0 ? "no generic account" : string.Join(", ", named)) + (users.Count > named.Count ? $", and {users.Count - named.Count} other" : ""));
+        }
+
+        // The menu as each demo role's generic account, where it is Active (an account not yet signed in can't be acted as).
+        var menuUsers = DemoMenuUsers.Where(u => holders.TryGetValue(u.Role, out var users) && users.Contains((u.User, "Active"))).ToList();
+        return menuUsers.Count == 0 ? AccessDone : await ReportsMenu(menuUsers, output, error);
+    }
+
+    /// <summary>Each catalogue row in force today, by code: its name, export and roles.</summary>
+    private static async Task<Dictionary<string, (string Name, bool Export, string[] Roles)>> CatalogueInForce(Persona reader)
+    {
+        var rows = new Dictionary<string, (string, bool, string[])>(StringComparer.Ordinal);
+        string? cursor = null;
+        do
+        {
+            var page = await reader.Send(HttpMethod.Get, $"/api/v1/{ReportCatalogueRoute}?limit=200" + (cursor is null ? "" : "&cursor=" + Uri.EscapeDataString(cursor)));
+            foreach (var row in page.GetProperty("items").EnumerateArray())
+            {
+                rows[row.GetProperty("code").GetString()!] = (row.GetProperty("name").GetString()!, row.GetProperty("exportAllowed").GetBoolean(),
+                    [.. row.GetProperty("roles").EnumerateArray().Select(r => r.GetString()!)]);
+            }
+
+            cursor = page.TryGetProperty("nextCursor", out var next) && next.ValueKind == JsonValueKind.String ? next.GetString() : null;
+        }
+        while (cursor is not null);
+
+        return rows;
+    }
+
     private static async Task<HashSet<string>> InForceCodes(Persona reader, string route)
     {
         var codes = new HashSet<string>(StringComparer.Ordinal);

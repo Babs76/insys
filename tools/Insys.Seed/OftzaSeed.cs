@@ -73,8 +73,10 @@ public sealed partial class OftzaSeed(SeedContext context)
 
     private static (string, string, bool, string[])[] BuildReportCatalogue()
     {
-        string[] all = ["OPERATIONS_ANALYST", "FINANCE_MANAGER", "COMPLIANCE_OFFICER", "AUDITOR"], finance = ["FINANCE_MANAGER", "COMPLIANCE_OFFICER", "AUDITOR"],
-            operations = ["OPERATIONS_ANALYST", "COMPLIANCE_OFFICER", "AUDITOR"];
+        // The two demo roles (OftzaSeedDemo) on every report but the fraud cases (Ade, 30 November 2026: the demo accounts see Reports; OQ-211).
+        string[] all = ["OPERATIONS_ANALYST", "FINANCE_MANAGER", "COMPLIANCE_OFFICER", "AUDITOR", DemoMaker, DemoChecker],
+            finance = ["FINANCE_MANAGER", "COMPLIANCE_OFFICER", "AUDITOR", DemoMaker, DemoChecker],
+            operations = ["OPERATIONS_ANALYST", "COMPLIANCE_OFFICER", "AUDITOR", DemoMaker, DemoChecker];
         return
         [
             ("RENEWALS", "Renewals and retention", true, all), ("CLAIMS_INCURRED", "Claims incurred by month", true, all),
