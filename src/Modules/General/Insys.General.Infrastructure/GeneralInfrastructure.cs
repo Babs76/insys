@@ -183,6 +183,10 @@ public static class GeneralInfrastructure
         });
         // Report 5 (Ade, 28 November 2026), run by the reports framework in Compliance.
         services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.GeneralPolicyRegisterReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.GeneralQuoteConversionReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.GeneralRiskAccumulationReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.GeneralLossAssessmentsReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.GeneralOpenClaimsAgeingReport>();
         return services;
     }
 }

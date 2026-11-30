@@ -344,12 +344,13 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
         (await seed.ReportsAccess(OftzaSeed.PreviewEnvironment, "compl01", "compl02", again, TextWriter.Null)).ShouldBe(OftzaSeed.AccessDone);
         again.ToString().ShouldContain("nothing to add; nothing was changed.");
 
+        static int Listed(string role) => OftzaSeed.ReportCatalogue.Count(r => r.Roles.Contains(role));
         var menu = new StringWriter();
         (await seed.ReportsMenu(OftzaSeed.ReportMenuUsers, menu, TextWriter.Null)).ShouldBe(OftzaSeed.AccessDone, menu.ToString());
-        menu.ToString().ShouldContain("reports-menu: OPERATIONS_ANALYST: PASS: Reports in the menu yes; reports listed 7 of 7");
-        menu.ToString().ShouldContain("reports-menu: FINANCE_MANAGER: PASS: Reports in the menu yes; reports listed 6 of 6");
-        menu.ToString().ShouldContain("reports-menu: COMPLIANCE_OFFICER: PASS: Reports in the menu yes; reports listed 9 of 9");
-        menu.ToString().ShouldContain("reports-menu: AUDITOR: PASS: Reports in the menu yes; reports listed 9 of 9");
+        menu.ToString().ShouldContain($"reports-menu: OPERATIONS_ANALYST: PASS: Reports in the menu yes; reports listed {Listed("OPERATIONS_ANALYST")} of {Listed("OPERATIONS_ANALYST")}");
+        menu.ToString().ShouldContain($"reports-menu: FINANCE_MANAGER: PASS: Reports in the menu yes; reports listed {Listed("FINANCE_MANAGER")} of {Listed("FINANCE_MANAGER")}");
+        menu.ToString().ShouldContain($"reports-menu: COMPLIANCE_OFFICER: PASS: Reports in the menu yes; reports listed {Listed("COMPLIANCE_OFFICER")} of {Listed("COMPLIANCE_OFFICER")}");
+        menu.ToString().ShouldContain($"reports-menu: AUDITOR: PASS: Reports in the menu yes; reports listed {Listed("AUDITOR")} of {Listed("AUDITOR")}");
 
         // roles-sync (Ade, 29 November 2026): a role missing template functions, as the Preview's OFTZA was, gets them back in one import by the two
         // administrators: the party match decision (PARTY_MATCH_RESOLUTION's checker) and a workflow function. Only the approved count is added.

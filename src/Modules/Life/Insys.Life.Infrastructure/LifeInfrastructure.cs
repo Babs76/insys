@@ -142,6 +142,10 @@ public static class LifeInfrastructure
         });
         // Report 1 (Ade, 28 November 2026), run by the reports framework in Compliance.
         services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.LifePolicyRegisterReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.LifeNewBusinessReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.LifePolicyLoansReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.LifeGroupSchemesReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.LifeClaimsByTypeReport>();
         return services;
     }
 }

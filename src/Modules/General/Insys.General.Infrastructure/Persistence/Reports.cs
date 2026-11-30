@@ -86,3 +86,207 @@ internal sealed class GeneralPolicyRegisterReport([FromKeyedServices(GeneralDbCo
         }, cancellationToken);
     }
 }
+
+/// <summary>Shared parameter plumbing for General's reports.</summary>
+internal static class GeneralReportParameters
+{
+    public static void Text(NpgsqlCommand command, string name, ReportQuery query, string parameter) =>
+        command.Parameters.Add(new NpgsqlParameter(name, NpgsqlDbType.Text) { Value = (object?)query.Parameters.GetValueOrDefault(parameter) ?? DBNull.Value });
+
+    public static void Date(NpgsqlCommand command, string name, ReportQuery query, string parameter) =>
+        command.Parameters.Add(new NpgsqlParameter(name, NpgsqlDbType.Date)
+            { Value = query.Parameters.GetValueOrDefault(parameter) is { } d ? DateOnly.Parse(d, System.Globalization.CultureInfo.InvariantCulture) : DBNull.Value });
+
+    public static void Scope(NpgsqlCommand command, NpgsqlCommand scope)
+    {
+        foreach (NpgsqlParameter p in scope.Parameters)
+        {
+            command.Parameters.Add(new NpgsqlParameter(p.ParameterName, p.NpgsqlDbType) { Value = p.Value });
+        }
+    }
+
+    /// <summary>The age bands of the ageing reports: 0 to 30 days, 31 to 60, 61 to 90, over 90.</summary>
+    public const string AgeBand = "CASE WHEN {0} <= 30 THEN '0-30' WHEN {0} <= 60 THEN '31-60' WHEN {0} <= 90 THEN '61-90' ELSE '90+' END";
+}
+
+/// <summary>
+/// Report 6 (Ade, 28 November 2026): quote conversion (General), from general.quote, its proposal and the policy issued from it: each quote version
+/// created in the period (the tenant's time zone) with its status and premium, its proposal's status and its policy's number. The count totals give
+/// the funnel: quotes, then proposals, then policies. Scope over the quote's product and branch (F103). No party's name or identifier.
+/// </summary>
+internal sealed class GeneralQuoteConversionReport([FromKeyedServices(GeneralDbContext.SchemaName)] NpgsqlDataSource dataSource, IExecutionContext execution, TenantTimeZones zones)
+    : IReport
+{
+    public ReportDescriptor Descriptor { get; } = new("GENERAL_CONVERSION", "Quote conversion (General)", "General",
+        "General quotes made in the period, each with its proposal and the policy issued from it; the totals count quotes, proposals and policies.",
+        [
+            new("createdFrom", "Quoted from", ReportParameterKind.Date, true, "year-start"), new("createdTo", "Quoted to", ReportParameterKind.Date, true, "today"),
+            new("product", "Product", ReportParameterKind.Text, false),
+        ],
+        [
+            new("quoteNumber", "Quote number", ReportColumnKind.Code), new("quoteVersion", "Version", ReportColumnKind.Integer), new("product", "Product", ReportColumnKind.Code),
+            new("quoteStatus", "Quote status", ReportColumnKind.Code), new("quotedOn", "Quoted", ReportColumnKind.Date), new("currency", "Currency", ReportColumnKind.Code),
+            new("premium", "Premium", ReportColumnKind.Money, "currency"), new("proposalStatus", "Proposal status", ReportColumnKind.Code),
+            new("policyNumber", "Policy number", ReportColumnKind.Code), new("channel", "Channel", ReportColumnKind.Code),
+            new("intermediary", "Intermediary", ReportColumnKind.Code), new("branch", "Branch", ReportColumnKind.Code),
+        ],
+        [new("quoteNumber", ReportTotalKind.Count), new("proposalStatus", ReportTotalKind.Count), new("policyNumber", ReportTotalKind.Count), new("premium", ReportTotalKind.Sum)]);
+
+    public Task<ReportRows> Run(ReportQuery query, CancellationToken cancellationToken)
+    {
+        var scopeCommand = new NpgsqlCommand();
+        var scope = ScopeSql.Predicate(execution.CurrentScope, "q.product_code", "q.org_node_code", scopeCommand);
+        return ReportSql.Rows(dataSource, query, $"""
+            SELECT q.quote_number, q.quote_version, q.product_code, q.status, (q.created_at AT TIME ZONE @zone)::date, q.currency, q.premium,
+                   (SELECT pr.status FROM general.proposal pr WHERE pr.tenant_id = q.tenant_id AND pr.quote_id = q.id ORDER BY pr.created_at DESC LIMIT 1),
+                   (SELECT p.policy_number FROM general.policy p WHERE p.tenant_id = q.tenant_id AND p.quote_id = q.id ORDER BY p.created_at LIMIT 1),
+                   q.channel_code, q.intermediary_code, q.org_node_code
+            FROM general.quote q
+            WHERE q.tenant_id = @t AND {scope}
+              AND (q.created_at AT TIME ZONE @zone)::date BETWEEN @from AND @to AND (@product::text IS NULL OR q.product_code = @product)
+            ORDER BY q.quote_number, q.quote_version LIMIT @max
+            """, command =>
+        {
+            GeneralReportParameters.Scope(command, scopeCommand);
+            GeneralReportParameters.Date(command, "from", query, "createdFrom");
+            GeneralReportParameters.Date(command, "to", query, "createdTo");
+            GeneralReportParameters.Text(command, "product", query, "product");
+            command.Parameters.Add(new NpgsqlParameter("zone", NpgsqlDbType.Text) { Value = zones.For(query.TenantId).Id });
+        }, cancellationToken);
+    }
+}
+
+/// <summary>
+/// Report 8 (Ade, 28 November 2026): risk accumulation, from general.exposure_snapshot and general.aggregation_alert: the latest snapshot's sum insured per
+/// zone and peril, with the latest aggregation alert for it (its limit, the share it alerts at and when it was raised). Neither has a product or branch,
+/// so, as the trial balance, its rows are only for a caller unrestricted by branch and product (F103).
+/// </summary>
+internal sealed class GeneralRiskAccumulationReport([FromKeyedServices(GeneralDbContext.SchemaName)] NpgsqlDataSource dataSource, IExecutionContext execution) : IReport
+{
+    public ReportDescriptor Descriptor { get; } = new("GENERAL_ACCUMULATION", "Risk accumulation", "General",
+        "The latest exposure snapshot's sum insured by zone and peril, with the latest aggregation alert for each; optionally of one zone or peril.",
+        [new("zone", "Zone", ReportParameterKind.Text, false), new("peril", "Peril", ReportParameterKind.Text, false)],
+        [
+            new("zone", "Zone", ReportColumnKind.Code), new("peril", "Peril", ReportColumnKind.Code), new("asAt", "As at", ReportColumnKind.Date),
+            new("currency", "Currency", ReportColumnKind.Code), new("sumInsured", "Sum insured", ReportColumnKind.Money, "currency"),
+            new("limit", "Alert limit", ReportColumnKind.Money, "currency"), new("alertAt", "Alerts at", ReportColumnKind.Percent),
+            new("alertRaisedOn", "Alert raised", ReportColumnKind.Date),
+        ],
+        [new("zone", ReportTotalKind.Count), new("sumInsured", ReportTotalKind.Sum)],
+        "The whole book's exposure: shown only to a caller unrestricted by branch and product");
+
+    public Task<ReportRows> Run(ReportQuery query, CancellationToken cancellationToken)
+    {
+        if (!execution.CurrentScope.IsUnrestricted)
+        {
+            return Task.FromResult(new ReportRows([]));
+        }
+
+        return ReportSql.Rows(dataSource, query, """
+            SELECT e.zone, e.peril_code, e.as_at, e.currency, e.sum_insured, a.max_exposure, a.alert_at_pct / 100.0, a.raised_at::date
+            FROM general.exposure_snapshot e
+            LEFT JOIN LATERAL (SELECT x.max_exposure, x.alert_at_pct, x.raised_at FROM general.aggregation_alert x
+                               WHERE x.tenant_id = e.tenant_id AND x.zone = e.zone AND x.peril_code = e.peril_code ORDER BY x.raised_at DESC LIMIT 1) a ON true
+            WHERE e.tenant_id = @t AND e.as_at = (SELECT max(s.as_at) FROM general.exposure_snapshot s WHERE s.tenant_id = @t)
+              AND (@zone::text IS NULL OR e.zone = @zone) AND (@peril::text IS NULL OR e.peril_code = @peril)
+            ORDER BY e.zone, e.peril_code LIMIT @max
+            """, command =>
+        {
+            GeneralReportParameters.Text(command, "zone", query, "zone");
+            GeneralReportParameters.Text(command, "peril", query, "peril");
+        }, cancellationToken);
+    }
+}
+
+/// <summary>
+/// Report 13 (Ade, 28 November 2026): outstanding loss assessments (General), from general.loss_assessment and its claim: each assessment not yet
+/// accepted, by assessor and status, with the days since it was assigned and the amount assessed so far. TODO(spec): the assessor is shown by party id;
+/// the name is Party's (OQ-208). Scope over the claim's product and branch (F103).
+/// </summary>
+internal sealed class GeneralLossAssessmentsReport([FromKeyedServices(GeneralDbContext.SchemaName)] NpgsqlDataSource dataSource, IExecutionContext execution, TenantTimeZones zones)
+    : IReport
+{
+    public static readonly string[] Statuses = ["ASSIGNED", "IN_PROGRESS", "REPORTED"];
+
+    public ReportDescriptor Descriptor { get; } = new("GENERAL_ASSESSMENTS", "Outstanding loss assessments (General)", "General",
+        "General loss assessments not yet accepted, by assessor and status, with the days since assigned and the amount assessed so far.",
+        [new("status", "Status", ReportParameterKind.Choice, false, Values: Statuses), new("product", "Product", ReportParameterKind.Text, false)],
+        [
+            new("assessor", "Assessor (party id)", ReportColumnKind.Code), new("status", "Status", ReportColumnKind.Code), new("claimNumber", "Claim number", ReportColumnKind.Code),
+            new("product", "Product", ReportColumnKind.Code), new("assignedOn", "Assigned", ReportColumnKind.Date), new("daysOpen", "Days open", ReportColumnKind.Integer),
+            new("currency", "Currency", ReportColumnKind.Code), new("assessed", "Assessed", ReportColumnKind.Money, "currency"), new("branch", "Branch", ReportColumnKind.Code),
+        ],
+        [new("claimNumber", ReportTotalKind.Count), new("assessed", ReportTotalKind.Sum)]);
+
+    public Task<ReportRows> Run(ReportQuery query, CancellationToken cancellationToken)
+    {
+        var scopeCommand = new NpgsqlCommand();
+        var scope = ScopeSql.Predicate(execution.CurrentScope, "c.product_code", "c.org_node_code", scopeCommand);
+        return ReportSql.Rows(dataSource, query, $"""
+            SELECT a.assessor_party_id::text, a.status, c.claim_number, c.product_code, (a.created_at AT TIME ZONE @zone)::date,
+                   (@day - (a.created_at AT TIME ZONE @zone)::date)::int, a.currency, a.assessed_amount, c.org_node_code
+            FROM general.loss_assessment a
+            JOIN general.claim c ON c.tenant_id = a.tenant_id AND c.id = a.claim_id
+            WHERE a.tenant_id = @t AND {scope} AND a.status IN ('ASSIGNED', 'IN_PROGRESS', 'REPORTED')
+              AND (@status::text IS NULL OR a.status = @status) AND (@product::text IS NULL OR c.product_code = @product)
+            ORDER BY a.assessor_party_id, a.status, c.claim_number LIMIT @max
+            """, command =>
+        {
+            GeneralReportParameters.Scope(command, scopeCommand);
+            GeneralReportParameters.Text(command, "status", query, "status");
+            GeneralReportParameters.Text(command, "product", query, "product");
+            command.Parameters.Add(new NpgsqlParameter("zone", NpgsqlDbType.Text) { Value = zones.For(query.TenantId).Id });
+            command.Parameters.Add(new NpgsqlParameter("day", NpgsqlDbType.Date) { Value = query.BusinessDate });
+        }, cancellationToken);
+    }
+}
+
+/// <summary>
+/// Report 11, General's part (Ade, 28 November 2026): open claims ageing (General), from general.claim: each claim not settled, closed or declined, with
+/// its status, the date notified (the tenant's time zone), the days since and its age band (0-30, 31-60, 61-90, 90+). Scope over the claim's product and
+/// branch (F103). No party, cause or description.
+/// </summary>
+internal sealed class GeneralOpenClaimsAgeingReport([FromKeyedServices(GeneralDbContext.SchemaName)] NpgsqlDataSource dataSource, IExecutionContext execution, TenantTimeZones zones)
+    : IReport
+{
+    public static readonly string[] OpenStatuses = ["FIRST_NOTIFICATION", "REGISTERED", "UNDER_ASSESSMENT", "APPROVED", "REOPENED"];
+    public static readonly string[] Bands = ["0-30", "31-60", "61-90", "90+"];
+
+    public ReportDescriptor Descriptor { get; } = new("GENERAL_OPEN_CLAIMS", "Open claims ageing (General)", "General",
+        "General claims still open, by status and days since notified, in age bands; optionally of one status, band or product.",
+        [
+            new("status", "Status", ReportParameterKind.Choice, false, Values: OpenStatuses), new("band", "Age band", ReportParameterKind.Choice, false, Values: Bands),
+            new("product", "Product", ReportParameterKind.Text, false),
+        ],
+        [
+            new("claimNumber", "Claim number", ReportColumnKind.Code), new("product", "Product", ReportColumnKind.Code), new("status", "Status", ReportColumnKind.Code),
+            new("notifiedOn", "Notified", ReportColumnKind.Date), new("daysOpen", "Days open", ReportColumnKind.Integer), new("band", "Age band", ReportColumnKind.Code),
+            new("branch", "Branch", ReportColumnKind.Code),
+        ],
+        [new("claimNumber", ReportTotalKind.Count)]);
+
+    public Task<ReportRows> Run(ReportQuery query, CancellationToken cancellationToken)
+    {
+        var scopeCommand = new NpgsqlCommand();
+        var scope = ScopeSql.Predicate(execution.CurrentScope, "c.product_code", "c.org_node_code", scopeCommand);
+        const string days = "(@day - (c.notified_at AT TIME ZONE @zone)::date)";
+        var band = string.Format(System.Globalization.CultureInfo.InvariantCulture, GeneralReportParameters.AgeBand, days);
+        return ReportSql.Rows(dataSource, query, $"""
+            SELECT c.claim_number, c.product_code, c.status, (c.notified_at AT TIME ZONE @zone)::date, {days}::int, {band}, c.org_node_code
+            FROM general.claim c
+            WHERE c.tenant_id = @t AND {scope} AND c.status IN ('FIRST_NOTIFICATION', 'REGISTERED', 'UNDER_ASSESSMENT', 'APPROVED', 'REOPENED')
+              AND (@status::text IS NULL OR c.status = @status) AND (@product::text IS NULL OR c.product_code = @product)
+              AND (@band::text IS NULL OR {band} = @band)
+            ORDER BY {days} DESC, c.claim_number LIMIT @max
+            """, command =>
+        {
+            GeneralReportParameters.Scope(command, scopeCommand);
+            GeneralReportParameters.Text(command, "status", query, "status");
+            GeneralReportParameters.Text(command, "band", query, "band");
+            GeneralReportParameters.Text(command, "product", query, "product");
+            command.Parameters.Add(new NpgsqlParameter("zone", NpgsqlDbType.Text) { Value = zones.For(query.TenantId).Id });
+            command.Parameters.Add(new NpgsqlParameter("day", NpgsqlDbType.Date) { Value = query.BusinessDate });
+        }, cancellationToken);
+    }
+}
+
