@@ -1047,13 +1047,19 @@ public sealed partial class OftzaSeed(SeedContext context)
         for (var pass = 0; pass < 6; pass++)
         {
             await context.Settle();
-            var state = (await maker.Send(HttpMethod.Get, row))[0];
+            var state = Newest(await maker.Send(HttpMethod.Get, row));
             var version = $"{row}/{state.GetProperty("version").GetInt32()}";
             var etag = $"\"{state.GetProperty("rowVersion").GetInt64()}\"";
             switch (state.GetProperty("recordStatus").GetString())
             {
                 case "DRAFT":
                     await maker.Send(HttpMethod.Post, $"{version}/submit", ifMatch: etag, idempotent: false);
+                    break;
+                case "SUBMITTED" or "PENDING_APPROVAL" when newVersion:
+                    // A later version (roles-prune): decided in Workflow by its change request, as an import's is (the version route's approve found
+                    // nothing for it in the integration test).
+                    await Approve(checker, state.GetProperty("changeRequestId").GetGuid(), $"approving {route}/{code} version {state.GetProperty("version").GetInt32()}",
+                        async () => Newest(await maker.Send(HttpMethod.Get, row)).GetProperty("recordStatus").GetString() is "SUBMITTED" or "PENDING_APPROVAL");
                     break;
                 case "SUBMITTED" or "PENDING_APPROVAL":
                     await Until($"approving {route}/{code} version {state.GetProperty("version").GetInt32()}", async () =>
@@ -1066,7 +1072,7 @@ public sealed partial class OftzaSeed(SeedContext context)
                         catch (SeedRefusedException refused) when (refused.Status == HttpStatusCode.NotFound)
                         {
                             // Not recorded yet, or decided meanwhile (an earlier run's approval): the row says which.
-                            return (await maker.Send(HttpMethod.Get, row))[0].GetProperty("recordStatus").GetString() is not ("SUBMITTED" or "PENDING_APPROVAL");
+                            return Newest(await maker.Send(HttpMethod.Get, row)).GetProperty("recordStatus").GetString() is not ("SUBMITTED" or "PENDING_APPROVAL");
                         }
                     });
                     break;
@@ -1078,4 +1084,8 @@ public sealed partial class OftzaSeed(SeedContext context)
             }
         }
     }
+
+    /// <summary>A code's newest version: the versions list is oldest first (StaticDataService.Versions orders by version), and a code that already has
+    /// versions moves on by its newest (roles-prune's end-dated version; before, the seed's codes had one version only).</summary>
+    private static JsonElement Newest(JsonElement versions) => versions[versions.GetArrayLength() - 1];
 }

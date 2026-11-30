@@ -380,17 +380,20 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
         (await seed.RolesSync(OftzaSeed.PreviewEnvironment, 2, synced, TextWriter.Null)).ShouldBe(OftzaSeed.AccessDone);
         synced.ToString().ShouldContain("nothing to add; nothing was changed.");
 
-        // roles-prune (Ade, 29 November 2026, DE-058): two data-subject request functions a role holds beyond its template, as seven of the Preview's
-        // OFTZA roles do, are ended by an approved new version running to the next business day; nothing else changes.
+        // roles-prune (Ade, 29 November 2026, DE-058): two data-subject request functions a role holds beyond its template since before today, as seven
+        // of the Preview's OFTZA roles have since 24 November, are ended by an approved new version running to the next business day; nothing else changes.
         string[] heldBeyond = ["CLAIMS_HANDLER:PARTY_DATA_SUBJECT_REQUESTS", "LIFE_UNDERWRITER:PARTY_EXPORT_DATA_SUBJECT_REQUEST"];
         foreach (var code in heldBeyond)
         {
             var (role, function) = (code[..code.IndexOf(':')], code[(code.IndexOf(':') + 1)..]);
+            // A time-ordered id from before the run, as the API gives every version it makes (StaticDataService): the approval closes this version and
+            // approves the next in one save, and EF orders the two updates by id, so a random id sorting after the new version's would overlap them.
+            var earlier = Guid.CreateVersion7(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
             await fixture.Database.ExecuteAsOwner($"""
                 DO $$ BEGIN
                   SET LOCAL session_replication_role = replica;
                   INSERT INTO iam.cfg_role_function_assignments
-                  SELECT (jsonb_populate_record(NULL::iam.cfg_role_function_assignments, to_jsonb(r) || jsonb_build_object('id', gen_random_uuid(), 'code', '{code}', 'role_code', '{role}', 'function_code', '{function}'))).*
+                  SELECT (jsonb_populate_record(NULL::iam.cfg_role_function_assignments, to_jsonb(r) || jsonb_build_object('id', '{earlier}', 'code', '{code}', 'role_code', '{role}', 'function_code', '{function}', 'effective_from', '2026-01-01', 'version', 1))).*
                   FROM iam.cfg_role_function_assignments r WHERE r.tenant_id = '{seed.TenantId}' AND r.code = 'DATA_PROTECTION_OFFICER:{function}' AND r.record_status IN ('PUBLISHED', 'EFFECTIVE') LIMIT 1;
                 END $$
                 """);
