@@ -1,6 +1,6 @@
 # Plan: making `Babs76/insys` private (Ade, 30 November 2026; before 11 December)
 
-Status: **plan for Ade, nothing changed.** Sources were read on 30 November 2026.
+Status: **plan for Ade, nothing changed. Ade, 1 December 2026: after 11 December.** Sources were read on 30 November 2026.
 - **Read:** only github.com/pricing; this session's network blocks docs.github.com.
 - **Unconfirmed, and marked so:** the per-minute rate and some plan details.
 
@@ -45,6 +45,21 @@ Status: **plan for Ade, nothing changed.** Sources were read on 30 November 2026
 - **Costs:** a security key if Ade has none, and runs leave Actions, so logs are local. Sessions still prepare and check; Ade runs.
 - **Fits with:** `insys` going private on the current plan, provided environment secrets work for private repositories on it. The pricing page says "Public repositories" for Free and "Included" for Team, so Ade's plan needs confirming.
 
+## Option 4 (Ade, 1 December 2026): a self-hosted runner for CI, with option 3 for the Preview
+- **What:** a dedicated server, separate from the Preview server, runs GitHub's self-hosted runner for `ci`, `deployment-smoke`, `full-seed`, `assist-eval` and `cloud-tests`. The Preview's actions stay on Ade's machine with the hardware key (option 3), so the CI runner holds no Preview credential.
+- **Cost:** no GitHub-hosted per-minute charge for those workflows; the server's monthly rent instead.
+  - **Not confirmed here:** GitHub announced a small per-minute platform charge for self-hosted runners, and I can't read docs.github.com to check whether, or when, it applies.
+  - **Not looked up:** the server's price. Ade's Preview already rents from Hetzner.
+- **Sizing:** from the 14 days measured, CI used about 13,400 job-minutes a day, about 9 jobs running at any moment on average, more at merge time. Each integration and end-to-end job starts its own PostgreSQL container.
+  - **Suggested start:** a server with 16 or more cores and 64 GB of memory, running 6 to 8 runners at once.
+  - **The trade-off:** runs would take longer than on GitHub's parallel fleet. The CI's shard counts would be set to the runner count.
+- **Security:**
+  - **Only after the repository is private.** A self-hosted runner on a public repository runs code from anyone's pull request.
+  - **Runners:** each is ephemeral (one job, then a clean start, GitHub's `--ephemeral` registration) and runs as an unprivileged user with Docker. The server is updated and firewalled like the Preview server.
+  - **Secrets:** none of the deployment secrets are on it.
+- **Changes:** `runs-on:` in the five workflows, with a label for the new runners; the runner's set-up as a script in `deploy/`; and a note in `docs/handover-backend.md`. GitHub-hosted runners stay as the fallback if the server is down: one line to switch back.
+- **What it doesn't change:** the Preview's approval. That's option 3's hardware key.
+
 ## Actions cost once private
 Measured from the Actions API for 16 to 30 November (14 days plus 1.5 hours): 590 runs and 11,863 jobs, all on `ubuntu-latest`. Each job is rounded up to the minute.
 
@@ -78,10 +93,11 @@ The lever is the CI itself: a self-hosted runner, or full integration runs only 
 - **Cloud sessions:** they clone through the Claude GitHub App, which must cover `insys` once private. `insys-console` is already private and works, so it probably does. Check in the first session after the switch.
 - **Not affected:** Pages off, no forks, no branch protection. Rulesets couldn't be read; the proxy refused.
 
-## Steps for option 3, once Ade decides
+## Steps for options 3 and 4, after 11 December
 1. Ade confirms the plan supports environment secrets for private repositories.
 2. A key is generated on the hardware key and installed on the server. The old key is removed from GitHub and the server.
 3. `preview.sh` gets a local mode: the same actions, the lock and the run record, run from Ade's machine.
 4. The console's `BACKEND_ORIGIN` secret and the laptop mirror get a read-only token.
 5. Ade makes the repository private.
 6. The first cloud session after that checks it can still clone `insys`.
+7. Option 4: rent the CI server, install ephemeral runners, move the five workflows' `runs-on:` to it, and keep GitHub-hosted runners as the fallback.
