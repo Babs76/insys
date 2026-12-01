@@ -89,6 +89,18 @@ public sealed partial class OftzaSeed(SeedContext context)
             ("GENERAL_CONVERSION", "Quote conversion (General)", true, operations), ("GENERAL_ACCUMULATION", "Risk accumulation", true, operations),
             ("GENERAL_ASSESSMENTS", "Outstanding loss assessments (General)", true, operations),
             ("GENERAL_OPEN_CLAIMS", "Open claims ageing (General)", true, operations),
+            // Report 17: fraud investigations are compliance's and audit's only, not the analyst's, and not exported.
+            ("FRAUD_CASES", "Fraud cases", false, ["COMPLIANCE_OFFICER", "AUDITOR"]),
+            // The Health batch (reports 9, 14, 15, 16 and 30): counts and amounts only; provider payments are finance's.
+            ("HEALTH_MEMBERSHIPS", "Health membership register", true, operations), ("HEALTH_CLAIMS_PAID", "Health claims, claimed against paid", true, operations),
+            ("HEALTH_PREAUTHS", "Health pre-authorisations", true, operations), ("HEALTH_CARE_MGMT", "Health care management", true, operations),
+            ("HEALTH_PROVIDER_PAY", "Health provider payments", true, finance),
+            // The Billing and Payments batch (reports 22 to 25): money, finance's.
+            ("COLLECTIONS", "Collections", true, finance), ("REFUNDS", "Refunds", true, finance), ("PAYOUTS", "Payouts", true, finance),
+            ("RECON_EXCEPTIONS", "Bank reconciliation exceptions", true, finance),
+            // Finance (27), Reinsurance (19, 29) and Analytics (31): the ledger and the treaties finance's; the loss ratio everyone's who sees claims and premium.
+            ("JOURNALS", "Journals and posting exceptions", true, finance), ("RE_RECOVERIES", "Reinsurance recoveries on claims", true, finance),
+            ("RE_CESSIONS", "Reinsurance cessions", true, finance), ("LOSS_RATIO", "Loss ratio by product and month", true, all),
         ];
     }
 

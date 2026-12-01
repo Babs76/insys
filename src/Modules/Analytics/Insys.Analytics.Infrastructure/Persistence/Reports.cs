@@ -144,3 +144,33 @@ internal sealed class WrittenPremiumReport([FromKeyedServices(AnalyticsDbContext
         GROUP BY 1, product_code, branch_code, channel_code, trim(currency) ORDER BY 1, product_code, branch_code, channel_code, trim(currency) LIMIT @max
         """;
 }
+
+/// <summary>
+/// Report 31 (Ade, 28 November 2026): the loss ratio by product and month, claims incurred divided by written premium in the same currency, from the
+/// two facts of reports 18 and 20, each in the caller's scope (F103). Empty where nothing was written. General and Life only; earned premium comes later,
+/// so this is incurred over written, as labelled.
+/// </summary>
+internal sealed class LossRatioReport([FromKeyedServices(AnalyticsDbContext.SchemaName)] NpgsqlDataSource dataSource, IExecutionContext execution)
+    : AnalyticsReport(dataSource, execution)
+{
+    public override ReportDescriptor Descriptor { get; } = new("LOSS_RATIO", "Loss ratio by product and month", "Analytics",
+        "Claims incurred divided by written premium, by month, product and currency (incurred over written; earned premium comes later).", Months,
+        [
+            new("month", "Month", ReportColumnKind.Month), new("product", "Product", ReportColumnKind.Code), new("currency", "Currency", ReportColumnKind.Code),
+            new("incurred", "Incurred", ReportColumnKind.Money, "currency"), new("writtenPremium", "Written premium", ReportColumnKind.Money, "currency"),
+            new("lossRatio", "Loss ratio", ReportColumnKind.Percent),
+        ],
+        [new("incurred", ReportTotalKind.Sum), new("writtenPremium", ReportTotalKind.Sum)], "General and Life only");
+
+    protected override string Sql(string scope) => $"""
+        SELECT coalesce(i.month, w.month), coalesce(i.product_code, w.product_code), coalesce(i.currency, w.currency), coalesce(i.incurred, 0), coalesce(w.written, 0),
+               CASE WHEN coalesce(w.written, 0) = 0 THEN NULL ELSE round(coalesce(i.incurred, 0) / w.written, 4) END
+        FROM (SELECT month_key AS month, product_code, trim(currency) AS currency, sum(incurred) AS incurred FROM analytics.fact_claims_incurred
+              WHERE tenant_id = @t AND month_key BETWEEN @fromMonth AND @toMonth AND {scope} GROUP BY 1, 2, 3) i
+        FULL JOIN (SELECT to_char(date_key, 'YYYY-MM') AS month, product_code, trim(currency) AS currency, sum(written_premium) AS written FROM analytics.fact_written_premium
+                   WHERE tenant_id = @t AND to_char(date_key, 'YYYY-MM') BETWEEN @fromMonth AND @toMonth AND {scope} GROUP BY 1, 2, 3) w
+          ON w.month = i.month AND w.product_code = i.product_code AND w.currency = i.currency
+        ORDER BY 1, 2, 3 LIMIT @max
+        """;
+}
+

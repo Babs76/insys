@@ -57,6 +57,9 @@ public static class ReinsuranceInfrastructure
         BuildingBlocks.Infrastructure.Readiness.ReadinessRegistration.AddStaticReadiness(services, Persistence.ReinsuranceDbContext.SchemaName, ReinsuranceStaticData.Descriptors,
             new BuildingBlocks.Infrastructure.Readiness.StaticCheck("REINSURANCE", "TREATIES", "reinsurance.cfg_treaty_definitions", "Treaties and cession rules, or no reinsurance recorded with a reason"),
             new BuildingBlocks.Infrastructure.Readiness.StaticCheck("REINSURANCE", "TREATIES", "reinsurance.cfg_cession_rules", "Treaties and cession rules, or no reinsurance recorded with a reason"));
+        // The Reinsurance batch of the reports framework (Ade, 28 November 2026).
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.ReinsuranceRecoveriesReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.ReinsuranceCessionsReport>();
         return services;
     }
 }

@@ -66,3 +66,47 @@ internal sealed class TrialBalanceReport([FromKeyedServices(FinanceDbContext.Sch
             """, command => command.Parameters.Add(new NpgsqlParameter("period", NpgsqlDbType.Text) { Value = query.Parameters["period"] }), cancellationToken);
     }
 }
+
+/// <summary>
+/// Report 27 (Ade, 28 November 2026): journals and posting exceptions, from finance.journal and finance.posting_exception: journals counted by period,
+/// status and source, and posting exceptions by the month raised, status and event type, with the oldest's date. Never an exception's error text, which
+/// can carry the event's data. The ledger, so, as the trial balance, only for a caller unrestricted by branch and product (F103).
+/// </summary>
+internal sealed class JournalsAndExceptionsReport([FromKeyedServices(FinanceDbContext.SchemaName)] NpgsqlDataSource dataSource, IExecutionContext execution) : IReport
+{
+    public static readonly string[] Kinds = ["JOURNAL", "POSTING_EXCEPTION"];
+
+    public ReportDescriptor Descriptor { get; } = new("JOURNALS", "Journals and posting exceptions", "Finance",
+        "Journals by accounting period, status and source, and posting exceptions by month, status and event type; optionally of one kind or period.",
+        [new("kind", "Kind", ReportParameterKind.Choice, false, Values: Kinds), new("period", "Period", ReportParameterKind.Text, false)],
+        [
+            new("kind", "Kind", ReportColumnKind.Code), new("period", "Period", ReportColumnKind.Code), new("status", "Status", ReportColumnKind.Code),
+            new("source", "Source or event type", ReportColumnKind.Code), new("count", "Count", ReportColumnKind.Integer), new("oldest", "Oldest", ReportColumnKind.Date),
+        ],
+        [new("count", ReportTotalKind.Sum)],
+        "The whole ledger: shown only to a caller unrestricted by branch and product");
+
+    public Task<ReportRows> Run(ReportQuery query, CancellationToken cancellationToken)
+    {
+        if (!execution.CurrentScope.IsUnrestricted)
+        {
+            return Task.FromResult(new ReportRows([]));
+        }
+
+        return ReportSql.Rows(dataSource, query, """
+            SELECT * FROM (
+              SELECT 'JOURNAL' AS kind, j.period_code AS period, j.status, j.source_domain AS source, count(*)::int AS n, min(j.accounting_date) AS oldest
+              FROM finance.journal j WHERE j.tenant_id = @t GROUP BY j.period_code, j.status, j.source_domain
+              UNION ALL
+              SELECT 'POSTING_EXCEPTION', to_char(e.created_at, 'YYYY-MM'), e.status, e.event_type, count(*)::int, min(e.created_at)::date
+              FROM finance.posting_exception e WHERE e.tenant_id = @t GROUP BY to_char(e.created_at, 'YYYY-MM'), e.status, e.event_type) x
+            WHERE (@kind::text IS NULL OR x.kind = @kind) AND (@period::text IS NULL OR x.period = @period)
+            ORDER BY x.kind, x.period, x.status, x.source LIMIT @max
+            """, command =>
+        {
+            command.Parameters.Add(new NpgsqlParameter("kind", NpgsqlDbType.Text) { Value = (object?)query.Parameters.GetValueOrDefault("kind") ?? DBNull.Value });
+            command.Parameters.Add(new NpgsqlParameter("period", NpgsqlDbType.Text) { Value = (object?)query.Parameters.GetValueOrDefault("period") ?? DBNull.Value });
+        }, cancellationToken);
+    }
+}
+

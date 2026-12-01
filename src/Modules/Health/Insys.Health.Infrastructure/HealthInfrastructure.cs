@@ -231,6 +231,12 @@ public static class HealthInfrastructure
             return [BuildingBlocks.Application.ReadinessResult.Of("DOMAIN_REFERENCE_DATA", "DOMAIN_CODES",
                 "Each domain the tenant sets up has its own reference data: Life claim and benefit types, General cancellation reasons, Health plans, service types and contribution grace", missing)];
         });
+        // The Health batch of the reports framework (Ade, 28 November 2026): counts and amounts only.
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.HealthMembershipRegisterReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.HealthClaimsPaidReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.HealthPreauthorisationsReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.HealthCareManagementReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.HealthProviderPaymentsReport>();
         return services;
     }
 }
