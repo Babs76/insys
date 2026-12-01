@@ -1223,13 +1223,14 @@ keycloak_theme_revert() {
   fi
 }
 
-# What the upgrade replaces (Ade, 27 and 28 November 2026). The Preview runs 9fd4bb1, from secure-and-rollout run 46190665250 (28 November
-# 2026: the API restart onto it; before it, ca1bf2b's API on a database at V0162). Before anything changes, this prints what is running and
+# What the upgrade replaces (Ade, 27 and 28 November 2026). The Preview runs 9bbf34d, from upgrade run 46268296711 (29 November 2026: its chart
+# deployed 9bbf34d's API, then the run stopped at its upgrade check; no migration since V0162). Before it, 9fd4bb1, from secure-and-rollout run
+# 46190665250 (28 November 2026), which upgrade run 46602781233 (1 December 2026) still expected and stopped on. Before anything changes, this prints what is running and
 # stops unless the server shows the release's:
 #   - the database's applied migrations are exactly V0001 to V$release_migration, each with this checkout's checksum (DBA-017);
 #   - every ready API pod reports release_commit at GET /health/version on its management port (8081, inside the cluster only). Every
 #     image since 0bc420e serves it; this replaced the assembly fingerprint the older images needed (api-fingerprint.py, removed).
-release_commit=9fd4bb1608d2bc88b190b18fc2fea46bcfbdcd28
+release_commit=9bbf34d9f75259892c4c49cd85d5ee59c730b868
 release_name=${release_commit:0:7}
 release_migration=162
 upgrade_counts() { echo "Counts after the upgrade: $(counts)"; }
