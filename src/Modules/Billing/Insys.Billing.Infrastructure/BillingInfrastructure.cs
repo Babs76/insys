@@ -114,6 +114,7 @@ public static class BillingInfrastructure
         });
         // Report 21 (Ade, 28 November 2026), run by the reports framework in Compliance.
         services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.ArrearsAgeingReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.RefundsReport>();
         return services;
     }
 }
