@@ -77,11 +77,11 @@ ingress:
   apiPath: /        # /api/ where the API shares its host with the console (ADR-027).
   annotations: {}   # The ingress controller's own, such as Traefik's certificate resolver; none by default.
 
-# The front end's four apps, from its published image, pinned by digest (ADR-027, BR-132). This digest: the console's ec80ca8, proven in live run 1UQWA7 (83 of 83) against the back end's 8cd4fb9; its app code is the same as 26c9ba5's bb6f2099, with the report screens (29 November 2026). Off here, as it needs its host
+# The front end's four apps, from its published image, pinned by digest (ADR-027, BR-132). This digest: the console's a1b52fc, with the demo banner (#119) and the party code lists (#120); its live run 4NTUXD passed 91 of 91 against the back end's ee4fbbb, and da130c1 changes no API the console calls (Ade, 1 December 2026). Off here, as it needs its host
 # (ingress.host, with ingress.apiPath /api/) and Keycloak's https issuer (authentication.authority); the INSYS Preview turns it on.
 console:
   enabled: false
-  image: ghcr.io/babs76/insys-console-web@sha256:f3f799f55e69a7084794b032d42aea2a33c1c0cd538ae7728256d4328c98db2b
+  image: ghcr.io/babs76/insys-console-web@sha256:7517f49982f6a3e6060c9bdb2f3d8f8582853bf586390fe8a327537e62d40a88
   replicas: 1          # Static files: as many as you like. Only the API is one instance (ADR-006).
   pullSecret: ""       # A docker-registry secret for ghcr.io, made in the cluster: the package is private. Never in these values.
   environmentName: ""  # Shown in the apps' top bar, except "production".
