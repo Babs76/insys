@@ -126,6 +126,7 @@ public static class FinanceInfrastructure
         });
         // Report 26 (Ade, 28 November 2026), run by the reports framework in Compliance.
         services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.TrialBalanceReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.JournalsAndExceptionsReport>();
         return services;
     }
 }
