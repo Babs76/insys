@@ -931,6 +931,57 @@ public sealed class StaticDataTests(DatabaseFixture fixture) : IClassFixture<Dat
         new { code, scope = "PRIVILEGED", frequency = "P3M", reviewerRole = "AUDITOR", changeReason = "Test schedule" };
 
     // ADR-026: a role holds functions, so its definition carries no permissions; its default product scope stands in as a field to check.
+    /// <summary>
+    /// OQ-210 (Ade, 1 December 2026): approving a code's next version closes the version in force first, whatever the two rows' ids. Version 1 is
+    /// given an id that sorts after any time-ordered one, as a row loaded outside the API might have: with one save, EF ordered the new version's
+    /// update first and the no-overlap constraint refused it (23P01, roles-prune's test, 30 November 2026).
+    /// </summary>
+    [Fact]
+    public async Task ANextVersion_IsApproved_WhateverItsPredecessorsId_OQ210()
+    {
+        var maker = _factory.ClientFor(DatabaseFixture.TenantA, "maker-a");
+        var checker = _factory.ClientFor(DatabaseFixture.TenantA, "checker-a");
+        const string code = "NEXT_VERSION_ROLE";
+        var created = await maker.Send(HttpMethod.Post, Roles, Role(code), idempotent: true);
+        created.StatusCode.ShouldBe(HttpStatusCode.Created);
+        (await maker.Send(HttpMethod.Post, $"{Roles}/{code}/versions/1/submit", ifMatch: created.ETag())).StatusCode.ShouldBe(HttpStatusCode.OK);
+        await _factory.DrainOutbox();
+        (await checker.Send(HttpMethod.Post, $"{Roles}/{code}/versions/1/approve")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        await _factory.DrainOutbox();
+        var approved = (await (await maker.GetAsync($"{Roles}/{code}/versions")).Json())[0];
+        (await maker.Send(HttpMethod.Post, $"{Roles}/{code}/versions/1/activate", ifMatch: $"\"{approved.GetProperty("rowVersion").GetInt64()}\""))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        // Version 1 from the start of the year, with an id after any time-ordered one (the guard on approved versions is off for this statement only).
+        await fixture.Database.ExecuteAsOwner($"""
+            DO $$ BEGIN
+              SET LOCAL session_replication_role = replica;
+              UPDATE iam.cfg_roles_and_permission_sets SET id = 'ffffffff-ffff-4fff-bfff-ffffffffffff', effective_from = '2026-01-01'
+              WHERE tenant_id = '{DatabaseFixture.TenantA}' AND code = '{code}' AND version = 1;
+            END $$
+            """);
+
+        // Tomorrow by UTC: never before the tenant's business date (Johannesburg is two hours ahead), so never a backdated change.
+        var today = await fixture.Database.ScalarAsOwner<DateOnly>("SELECT current_date + 1");
+        var next = await maker.Send(HttpMethod.Post, Roles,
+            new { code, roleCode = code, scopeProducts = new[] { "LIFE-TERM", "LIFE-FUNERAL" }, effectiveFrom = today.ToString("yyyy-MM-dd"), changeReason = "Next version" },
+            idempotent: true);
+        next.StatusCode.ShouldBe(HttpStatusCode.Created, await next.Content.ReadAsStringAsync());
+        (await next.Json()).GetProperty("version").GetInt32().ShouldBe(2);
+        (await maker.Send(HttpMethod.Post, $"{Roles}/{code}/versions/2/submit", ifMatch: next.ETag())).StatusCode.ShouldBe(HttpStatusCode.OK);
+        await _factory.DrainOutbox();
+        (await checker.Send(HttpMethod.Post, $"{Roles}/{code}/versions/2/approve")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        await _factory.DrainOutbox();
+
+        (await fixture.Database.ScalarAsOwner<string>(
+            "SELECT string_agg(version || ' ' || record_status || ' ' || effective_from || ' ' || coalesce(effective_to::text, '-'), '; ' ORDER BY version) FROM iam.cfg_roles_and_permission_sets WHERE tenant_id = @t AND code = @c",
+            ("t", DatabaseFixture.TenantA), ("c", code)))
+            .ShouldBe($"1 PUBLISHED 2026-01-01 {today:yyyy-MM-dd}; 2 APPROVED {today:yyyy-MM-dd} -", "version 1 closed at version 2's start, version 2 approved");
+        (await fixture.Database.ScalarAsOwner<long>(
+            "SELECT count(*) FROM integration.parked_delivery WHERE tenant_id = @t AND status IN ('PARKED', 'FAILING', 'RETRYING', 'DEAD_LETTERED')",
+            ("t", DatabaseFixture.TenantA))).ShouldBe(0L, "the approval was applied, not left failing");
+    }
+
     private static object Role(string code) => new { code, roleCode = code, scopeProducts = new[] { "LIFE-TERM" }, changeReason = "Test role" };
 
     private static object Policy(string code, int lockoutAttempts = 5) =>

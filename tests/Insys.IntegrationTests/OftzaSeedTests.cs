@@ -386,7 +386,7 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
         (await seed.ReportsMenu(OftzaSeed.DemoMenuUsers, demoMenu, TextWriter.Null)).ShouldBe(OftzaSeed.AccessDone, demoMenu.ToString());
         demoMenu.ToString().ShouldContain($"reports-menu: DEMO_MAKER: PASS: Reports in the menu yes; reports listed {Listed("DEMO_MAKER")} of {Listed("DEMO_MAKER")}");
         demoMenu.ToString().ShouldContain($"reports-menu: DEMO_CHECKER: PASS: Reports in the menu yes; reports listed {Listed("DEMO_CHECKER")} of {Listed("DEMO_CHECKER")}");
-        Listed("DEMO_MAKER").ShouldBe(OftzaSeed.ReportCatalogue.Count - 1, "every report but the fraud cases");
+        Listed("DEMO_MAKER").ShouldBe(OftzaSeed.ReportCatalogue.Count, "every report, the fraud cases too (OQ-211)");
         var demoAgain = new StringWriter();
         (await seed.ReportsAccess(OftzaSeed.PreviewEnvironment, "compl01", "compl02", demoAgain, TextWriter.Null)).ShouldBe(OftzaSeed.AccessDone);
         demoAgain.ToString().ShouldContain("nothing to add; nothing was changed.");

@@ -532,6 +532,10 @@ public sealed class StaticDataService<TDbContext>(
                 && (previous.EffectiveTo is null || previous.EffectiveTo > entity.EffectiveFrom))
             {
                 previous.EffectiveTo = entity.EffectiveFrom;
+                // OQ-210 (Ade, 1 December 2026): the version in force is closed in its own statement before the new one counts as approved.
+                // The no-overlap constraint is checked row by row, and EF orders the updates of one save by key, so relying on the save would
+                // depend on the two rows' ids sorting in time. Both statements are in the same transaction (the consumer's, or the one below).
+                await db.SaveChangesAsync(cancellationToken);
             }
 
             entity.RecordStatus = descriptor.Lifecycle.Approved;
