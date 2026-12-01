@@ -1,6 +1,6 @@
 # Proposal: a tenant's roles against the current role templates (OQ-207)
 
-Status: **proposal for Ade, not built** (1 December 2026). The Preview's operator tooling (`roles-diff`, `roles-sync`, `roles-prune`) stays as it is; this is the product feature production needs instead of it.
+Status: **proposal for Ade, not built** (1 December 2026). Ade, 1 December 2026: after 11 December. The Preview's operator tooling (`roles-diff`, `roles-sync`, `roles-prune`) stays as it is; this is the product feature production needs instead of it.
 
 ## The problem
 A tenant's roles are copies of the role templates made when the tenant was set up. A role and its template share a code (`iam.cfg_roles_and_permission_sets.role_code`), and a role's functions are rows of `iam.cfg_role_function_assignments`. Nothing records which version of the template a role was copied from, so a later template change reaches only tenants made after it.

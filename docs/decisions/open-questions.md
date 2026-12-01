@@ -1766,6 +1766,7 @@ Raised by the read-scope sweep (`docs/reviews/read-scope-sweep.md`, at `06ecae1`
 - **On the Preview, now:** `roles-diff` (read only) and `roles-sync` (the approved count, one import, maker and checker), Preview only. They are operator tooling for the sample tenant, not a product feature.
 - **Open for Ade, after 11 December: production needs a tenant administrator feature** that shows each role's differences from the current templates (what the template adds, what the role holds beyond it) and applies a chosen set with maker-checker, as any role change is. Questions for then: whether a template change is announced to tenants; whether removals are offered as well as additions, and with what approval; how a tenant's own changes to a templated role are kept apart from the template's; and whether the upgrade check should name the role function a type's checker lacks, not only the type. Report only; nothing is built for it now.
 - **Proposed (1 December 2026):** `docs/specs/addenda/role-template-drift.md`: a differences read per role, applying a chosen set through the existing Tier 1 import and end-dated versions (no new approval type), deviations kept on purpose, a template revision per role, a My work item when a template changes, and an upgrade check naming the function. Five questions for Ade there; nothing built.
+- **Decided, Ade, 1 December 2026: after 11 December.**
 
 ### OQ-208 Names a module's report can't read: the Life underwriter and the scheme's employer (30 November 2026)
 - **Built so, for the beta:** a report reads only its own module's schema (ADR-001). Report 2 (`LIFE_NEW_BUSINESS`) shows each underwriting case's underwriter by user id, as Life holds it; the name is Identity's. Report 4 (`LIFE_GROUP_SCHEMES`) leaves out the employer, a party whose name Party holds (`TODO(spec)` in Life's `Reports.cs`).
@@ -1781,6 +1782,7 @@ Raised by the read-scope sweep (`docs/reviews/read-scope-sweep.md`, at `06ecae1`
   - **General:** `GeneralClaimRegistered` and `GeneralClaimApproved` mean open; `GeneralClaimDeclined`, `GeneralClaimSettled` and `GeneralClaimClosed` mean closed. `Reopened` has no event, so General would publish a new `GeneralClaimReopened`, a contract change.
   - **Health:** `MedicalClaimSubmitted` and `MedicalClaimAdjudicated` mean open; `MedicalClaimSettled` and `MedicalClaimRejected` mean closed. `MedicalClaimReversed` needs a rule.
   - **The report:** `CLAIMS_OPEN_AGEING` over every line, by age band from the date registered, counts and claim numbers only, no amounts or medical detail.
+- **Decided, Ade, 1 December 2026: after the beta.** The rest of this entry stays as the proposal for then.
 - **What it needs from Ade, so it isn't built:**
   - (i) now or after the beta, as (d) was;
   - (ii) what open means: a settled General claim not yet closed counts as closed here, and a reversed Health claim is undecided;
