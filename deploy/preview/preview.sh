@@ -1613,7 +1613,7 @@ roles_prune() {
 # changed and no client enabled. It stops before any change unless the API's deployment says its environment is Preview, the tenant is OFTZA, and
 # each approver's static data authority (TENANT_ADMIN STATIC_DATA_T1, COMPLIANCE_OFFICER STATIC_DATA_T2) is in force. No database write of its own.
 # The demo roles (Ade, 30 November 2026): DEMO_MAKER and DEMO_CHECKER, where OFTZA has them, get the report functions in the same import, and every
-# catalogue row in force that doesn't list them yet (all but the fraud cases, OQ-211) gets a new version from today with them added, drafted by compl01
+# catalogue row in force that doesn't list them yet (every report, the fraud cases too, OQ-211) gets a new version from today with them added, drafted by compl01
 # and approved by compl02. It then prints the accounts holding each demo role (the generic ones by name, any other counted) and, as demouser01 and
 # demouser02 where they are active, their Reports menu.
 reports_access() {
