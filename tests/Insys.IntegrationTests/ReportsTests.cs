@@ -134,7 +134,7 @@ public sealed class ReportsTests(DatabaseFixture fixture) : IClassFixture<Databa
 
         await fixture.Database.SeedStatic(Tenant, "tenant.cfg_locale_defaults", "EFFECTIVE", "LOCALE-FR", Today.AddDays(-30), ("tenant", "B"), ("base_currency", "XOF"),
             ("languages", new[] { "en", "fr" }), ("default_language", "en"), ("time_zone", "Africa/Dakar"), ("country", "SN"));
-        await fixture.Database.ExecuteAsOwner("""
+        await fixture.Database.CorrectAsOwnerPastTheGuard("""
             UPDATE reporting.cfg_report_catalogue_and_access_rules SET labels = '{"fr": "Renouvellements et fidélisation"}'::jsonb
              WHERE tenant_id = @t AND report_code = 'RENEWALS'
             """, ("t", Tenant));
