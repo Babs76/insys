@@ -66,15 +66,16 @@ public static class FunctionCatalogueSeed
 
             """);
 
+        var translations = CatalogueTranslations.Load();
         Table(s, "iam.ref_business_domains", ["domain_code", "icon"], BusinessTaxonomy.Domains.Select(d =>
-            new Row(d.Code, d.Label, d.Order, [Text(d.Code), Text(d.Icon)])));
+            new Row(d.Code, translations.Labels("domain:" + d.Code, d.Label), d.Order, [Text(d.Code), Text(d.Icon)])));
         Table(s, "iam.ref_business_sub_domains", ["sub_domain_code", "domain_code", "icon"],
             BusinessTaxonomy.SubDomains(functions.Select(f => f.Function.SubDomain)).Select(d =>
-                new Row(d.Code, d.Label, d.Order, [Text(d.Code), Text(d.DomainCode), Text(d.Icon)])));
+                new Row(d.Code, translations.Labels("sub-domain:" + d.Code, d.Label), d.Order, [Text(d.Code), Text(d.DomainCode), Text(d.Icon)])));
         Table(s, "iam.ref_function_catalogue",
             ["function_code", "sub_domain_code", "process_area", "interaction_type", "function_kind", "parent_function_code", "audiences", "route_key",
              "required_permissions", "required_feature", "privileged", "allowed_while_onboarding"],
-            functions.Select(f => new Row(f.Function.Code, Label(f.Function), f.Order,
+            functions.Select(f => new Row(f.Function.Code, translations.Labels("function:" + f.Function.Code, Label(f.Function)), f.Order,
             [
                 Text(f.Function.Code), Text(f.Function.SubDomain), Text(f.Function.ProcessArea), Text(f.Function.InteractionType),
                 Text(f.Function.Kind.ToString().ToUpperInvariant()), Text(f.Function.Parent), Array(f.Function.Audiences), Text(f.Function.RouteKey),
@@ -82,10 +83,12 @@ public static class FunctionCatalogueSeed
             ])));
 
         s.Append("SELECT iam.adopt_function_catalogue();\n");
+        translations.ThrowIfUnused();
         return s.ToString();
     }
 
-    private sealed record Row(string Code, string Label, int Order, IReadOnlyList<string> Values);
+    /// <summary>A row: its code, its labels by language (English first, then each translation of that English), its order and its other columns.</summary>
+    private sealed record Row(string Code, IReadOnlyDictionary<string, string> Labels, int Order, IReadOnlyList<string> Values);
 
     private static void Table(StringBuilder s, string table, IReadOnlyList<string> columns, IEnumerable<Row> rows)
     {
@@ -98,7 +101,7 @@ public static class FunctionCatalogueSeed
         s.Append($"CREATE TEMP TABLE {temp} AS SELECT code, labels, sort_order, {all} FROM {table} WITH NO DATA;\n");
         s.Append($"INSERT INTO {temp} (code, labels, sort_order, {all}) VALUES\n");
         s.Append(string.Join(",\n", rows.Select(r =>
-            $"  ({Text(r.Code)}, {Text(JsonSerializer.Serialize(new Dictionary<string, string> { ["en"] = r.Label }))}::jsonb, {r.Order}, {string.Join(", ", r.Values)})")));
+            $"  ({Text(r.Code)}, {Text(JsonSerializer.Serialize(r.Labels))}::jsonb, {r.Order}, {string.Join(", ", r.Values)})")));
         s.Append(";\n");
         s.Append($"""
             UPDATE {table} c
