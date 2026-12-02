@@ -87,6 +87,11 @@ public sealed partial class TimeSourceTests
             (new Regex(@"'migration', now\(\), 'migration'"), "Stamps the seeded rows' created_at at release"),
             (new Regex(@"effective_from < current_date|ELSE current_date END"), "Versions the catalogue on the release's date, run by the migrator with no application running (ADR-026 §7)"),
         ],
+        ["db/migrations/R__error_message_translations.sql"] =
+        [
+            (new Regex(@"'migration', now\(\), 'migration'"), "Stamps the translated titles' created_at at release"),
+            (new Regex(@"effective_from < current_date|ELSE current_date END"), "Versions the translated error titles on the release's date, run by the migrator with no application running (French plan 3c)"),
+        ],
     };
 
     [GeneratedRegex(@"^db/migrations/V\d{4}__[^/]+\.sql$")]

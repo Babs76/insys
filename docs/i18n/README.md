@@ -3,6 +3,8 @@
 English is the code's own and stays the default. Each other language has a folder here, with one reviewable file per source of text:
 
 - `fr/function-catalogue.json`: the menu's labels (domains, sub-domains and functions). `tests/Insys.Testing/CatalogueTranslations.cs` merges it into `db/migrations/R__function_catalogue.sql` when the catalogue is regenerated (`INSYS_UPDATE_SNAPSHOTS=1 dotnet test --project tests/Insys.IntegrationTests --filter "FullyQualifiedName~.FunctionCatalogueTests."`).
+- `fr/error-messages.json`: the error responses' titles, one per code. `tests/Insys.Testing/ErrorMessageTranslations.cs` generates `db/migrations/R__error_message_translations.sql` from it (global message catalogue rows); details stay English, marked `detailLanguage: "en"`.
+- `fr/terms-from-3c.md`: terms chosen while drafting 3c, for the glossary.
 - `fr/sample-data.json`: the sample tenant's code names (OFTZA's General code lists and the report names). The seed (`tools/Insys.Seed/SampleTranslations.cs`, the file embedded) adds only their `fr` labels; on the Preview, step 5 applies them through maker-checker.
 - `fr/glossary.json`: the shared French insurance terms, drafted by the front end and kept here (to come).
 

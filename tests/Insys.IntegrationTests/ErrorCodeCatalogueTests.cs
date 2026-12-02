@@ -48,6 +48,29 @@ public sealed class ErrorCodeCatalogueTests(DatabaseFixture fixture) : IClassFix
             "Error codes in code changed. Run with INSYS_UPDATE_SNAPSHOTS=1 and commit db/migrations/R__error_code_catalogue.sql.");
     }
 
+    /// <summary>
+    /// French plan 3c (Ade, 2 December 2026): the error titles in other languages are generated from docs/i18n/&lt;language&gt;/error-messages.json, each
+    /// checked against the code's English meaning now, and loaded as global message catalogue rows.
+    /// </summary>
+    [Fact]
+    public async Task TheTranslatedErrorTitles_AreGeneratedFromTheReviewableFiles()
+    {
+        var expected = ErrorMessageTranslations.Generate();
+        if (Environment.GetEnvironmentVariable("INSYS_UPDATE_SNAPSHOTS") == "1")
+        {
+            await File.WriteAllTextAsync(ErrorMessageTranslations.FilePath, expected);
+        }
+
+        File.Exists(ErrorMessageTranslations.FilePath).ShouldBeTrue("Run the tests once with INSYS_UPDATE_SNAPSHOTS=1 to generate it.");
+        (await File.ReadAllTextAsync(ErrorMessageTranslations.FilePath)).ShouldBe(expected,
+            "Translations or error codes changed. Run with INSYS_UPDATE_SNAPSHOTS=1 and commit db/migrations/R__error_message_translations.sql.");
+        var codes = ErrorCodeSeed.Entries().Count;
+        (await fixture.Database.ScalarAsOwner<long>("""
+            SELECT count(*) FROM channel.ref_ui_label_and_translation_bundles
+             WHERE tenant_id IS NULL AND language = 'fr' AND record_status = 'ACTIVE' AND effective_to IS NULL
+            """)).ShouldBe(codes, "every error code has a French title");
+    }
+
     /// <summary>docs/api/error-codes.json, the codes with their wording for the front end (Ade, 18 November), is generated from the same constants.</summary>
     [Fact]
     public async Task TheFrontEndsErrorList_IsGeneratedFromTheCodeConstants_WithTheirWording()

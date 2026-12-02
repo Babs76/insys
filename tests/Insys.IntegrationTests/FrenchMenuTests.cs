@@ -90,6 +90,29 @@ public sealed class FrenchMenuTests(DatabaseFixture fixture) : IClassFixture<Dat
         }
     }
 
+    /// <summary>French plan 3c: an error's title is in French for a French request where the tenant has French; English, and its code, are unchanged.</summary>
+    [Fact]
+    public async Task AnErrorsTitle_IsInFrench_WhereTheTenantHasFrench_AndEnglishAndTheCodeAreUnchanged()
+    {
+        await fixture.Database.UserWithPermissions(French, "errors-fr", Insys.BuildingBlocks.Api.StaticData.StaticDataPermissions.Read);
+        async Task<(HttpStatusCode Status, string? Code, string? Title, string? Language)> Missing(string language)
+        {
+            var client = _factory.ClientFor(French, "errors-fr");
+            client.DefaultRequestHeaders.TryAddWithoutValidation("Accept-Language", language);
+            var response = await client.GetAsync("/api/v1/billing/static/billing-frequencies/NO-SUCH-FREQUENCY");
+            var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+            return (response.StatusCode, problem.GetProperty("code").GetString(), problem.GetProperty("title").GetString(), response.Content.Headers.ContentLanguage.SingleOrDefault());
+        }
+
+        var french = await Missing("fr");
+        (french.Status, french.Code, french.Language).ShouldBe((HttpStatusCode.NotFound, "NOT_FOUND", "fr"));
+        var file = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(RepositoryPaths.Root, "docs", "i18n", "fr", "error-messages.json"))).RootElement;
+        french.Title.ShouldBe(file.GetProperty("entries").GetProperty("NOT_FOUND").GetProperty("fr").GetString());
+        var english = await Missing("en");
+        (english.Status, english.Code, english.Title, english.Language)
+            .ShouldBe((HttpStatusCode.NotFound, "NOT_FOUND", "The record wasn't found, or you aren't allowed to see it.", "en"), "the catalogue's English meaning, as before");
+    }
+
     private async Task<(string? Domain, string? SubDomain, string? Screen)> Workflow(Guid tenant, string subject, string language)
     {
         var client = _factory.ClientFor(tenant, subject);
