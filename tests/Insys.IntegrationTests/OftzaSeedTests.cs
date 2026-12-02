@@ -296,8 +296,8 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
             """);
         async Task<string?> Locale() => await fixture.Database.ScalarAsOwner<string>("""
             SELECT array_to_string(languages, ',') || ' default ' || default_language FROM tenant.cfg_locale_defaults
-             WHERE tenant_id = @t AND record_status IN ('APPROVED', 'ACTIVE', 'PUBLISHED', 'EFFECTIVE') AND effective_from <= current_date AND (effective_to IS NULL OR effective_to > current_date)
-            """, ("t", seed.TenantId));
+             WHERE tenant_id = @t AND record_status IN ('APPROVED', 'ACTIVE', 'PUBLISHED', 'EFFECTIVE') ORDER BY version DESC LIMIT 1
+            """, ("t", seed.TenantId));   // the newest approved version: a freshly seeded tenant's starts today, so the change starts tomorrow
         (await Locale()).ShouldBe("en,af,zu,xh default en");
 
         Task<long> Approvals(string type, string maker, string checker) => fixture.Database.ScalarAsOwner<long>("""
@@ -325,7 +325,7 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
         (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM refdata.ref_languages WHERE tenant_id IS NULL AND code = 'fr'")).ShouldBeGreaterThan(0L);
         (await fixture.Database.ScalarAsOwner<string>("""
             SELECT labels ->> 'fr' FROM reporting.cfg_report_catalogue_and_access_rules
-             WHERE tenant_id = @t AND code = 'RENEWALS' AND effective_from <= current_date AND (effective_to IS NULL OR effective_to > current_date) AND record_status IN ('APPROVED', 'ACTIVE', 'PUBLISHED', 'EFFECTIVE')
+             WHERE tenant_id = @t AND code = 'RENEWALS' AND record_status IN ('APPROVED', 'ACTIVE', 'PUBLISHED', 'EFFECTIVE') ORDER BY version DESC LIMIT 1
             """, ("t", seed.TenantId))).ShouldBe("Renouvellements et fidélisation");
         (await AdminApprovals() - adminApprovals).ShouldBe(1L, "the locale defaults, drafted and approved by the two administrators");
         (await ComplianceApprovals() - complianceApprovals).ShouldBe(OftzaSeed.ReportCatalogue.Count, "each report name, approved by a second compliance officer");
