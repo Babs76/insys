@@ -481,3 +481,4 @@ INSYS_TEST_PG="Host=…;Username=postgres;Database=postgres" dotnet test   # or 
 INSYS_UPDATE_OPENAPI=1 dotnet test             # accept intended API contract changes (docs/api/openapi-*.json)
 INSYS_UPDATE_SNAPSHOTS=1 dotnet test           # regenerate the error code seed after adding [ErrorCode] constants
 ```
+| French 3a: the menu's labels (Ade, 2 December 2026) | `docs/i18n/fr/function-catalogue.json`: 154 AI-drafted French labels (`draft-ai`), every domain and sub-domain and the functions of Home, Inbox (Workflow), Reports and General's quote, policy and claim, merged into the generated function catalogue beside the unchanged English; a stale translation fails generation. `FrenchMenuTests` | In review |

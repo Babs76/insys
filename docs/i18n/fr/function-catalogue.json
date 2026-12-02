@@ -1,0 +1,777 @@
+{
+  "language": "fr",
+  "status": "draft-ai",
+  "about": "French labels for the function catalogue's menu: every domain and sub-domain, and the functions of the demo journeys (Home, Inbox, Reports, and General's quote, policy and claim). AI-drafted on 2 December 2026, to be reviewed by a professional insurance translator in January 2027 (Ade, 2 December 2026). Each entry keeps the English it translates: when the English changes, the generator refuses the stale French until it is reviewed again. Terms follow docs/i18n/fr/glossary.json once it is agreed.",
+  "entries": {
+    "domain:CLAIMS": {
+      "en": "Claims framework",
+      "fr": "Cadre des sinistres",
+      "status": "draft-ai"
+    },
+    "domain:COMPLIANCE": {
+      "en": "Compliance & risk",
+      "fr": "Conformité et risques",
+      "status": "draft-ai"
+    },
+    "domain:CONFIGURATION": {
+      "en": "Configuration",
+      "fr": "Paramétrage",
+      "status": "draft-ai"
+    },
+    "domain:CUSTOMERS": {
+      "en": "Customers",
+      "fr": "Clients",
+      "status": "draft-ai"
+    },
+    "domain:DISTRIBUTION": {
+      "en": "Distribution",
+      "fr": "Distribution",
+      "status": "draft-ai"
+    },
+    "domain:GENERAL": {
+      "en": "General insurance",
+      "fr": "Assurance IARD",
+      "status": "draft-ai"
+    },
+    "domain:HEALTH": {
+      "en": "Health insurance",
+      "fr": "Assurance santé",
+      "status": "draft-ai"
+    },
+    "domain:LIFE": {
+      "en": "Life insurance",
+      "fr": "Assurance vie",
+      "status": "draft-ai"
+    },
+    "domain:MONEY": {
+      "en": "Money",
+      "fr": "Finances",
+      "status": "draft-ai"
+    },
+    "domain:OPERATIONS": {
+      "en": "Operations",
+      "fr": "Opérations",
+      "status": "draft-ai"
+    },
+    "domain:PLATFORM": {
+      "en": "Platform",
+      "fr": "Plateforme",
+      "status": "draft-ai"
+    },
+    "domain:PORTALS": {
+      "en": "Portals",
+      "fr": "Portails",
+      "status": "draft-ai"
+    },
+    "domain:PRODUCTS": {
+      "en": "Products & pricing",
+      "fr": "Produits et tarification",
+      "status": "draft-ai"
+    },
+    "domain:SERVICE": {
+      "en": "Service & communications",
+      "fr": "Service et communications",
+      "status": "draft-ai"
+    },
+    "function:ANALYTICS_DASHBOARD": {
+      "en": "Dashboard",
+      "fr": "Tableau de bord",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_ACCEPT_PROPOSAL": {
+      "en": "Accept proposal",
+      "fr": "Accepter la proposition",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_ADD_CLAIM_PARTY": {
+      "en": "Add claim party",
+      "fr": "Ajouter un intervenant au sinistre",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_APPOINT_ASSESSOR": {
+      "en": "Appoint assessor",
+      "fr": "Désigner un expert",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_ASSESSMENTS": {
+      "en": "Assessments",
+      "fr": "Expertises",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_ASSESSMENT_ACCEPT": {
+      "en": "Assessment accept",
+      "fr": "Accepter l'expertise",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_ASSESSMENT_REQUEST_FURTHER_WORK": {
+      "en": "Assessment request further work",
+      "fr": "Demander un complément d'expertise",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_ASSESSMENT_START": {
+      "en": "Assessment start",
+      "fr": "Commencer l'expertise",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_CANCEL_POLICY": {
+      "en": "Cancel policy",
+      "fr": "Résilier le contrat",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_CLAIMS": {
+      "en": "Claims",
+      "fr": "Sinistres",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_CLAIM_CLOSE": {
+      "en": "Close claim",
+      "fr": "Clôturer le sinistre",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_CLAIM_REOPEN": {
+      "en": "Reopen claim",
+      "fr": "Rouvrir le sinistre",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_CREATE_QUOTE": {
+      "en": "Create quote",
+      "fr": "Créer un devis",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_DAILY_JOBS": {
+      "en": "Daily jobs",
+      "fr": "Traitements quotidiens",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_DECIDE_REFERRAL": {
+      "en": "Decide referral",
+      "fr": "Statuer sur la demande de décision",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_DECLINE_CLAIM": {
+      "en": "Decline claim",
+      "fr": "Refuser le sinistre",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_DRAFT_ENDORSEMENT": {
+      "en": "Draft endorsement",
+      "fr": "Préparer un avenant",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_ENDORSEMENTS": {
+      "en": "Endorsements",
+      "fr": "Avenants",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_EVENT_PROCESSING": {
+      "en": "Event processing",
+      "fr": "Traitement des événements",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_ISSUE_POLICY": {
+      "en": "Issue policy",
+      "fr": "Émettre le contrat",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_MIGRATE_POLICIES": {
+      "en": "Migrate policies",
+      "fr": "Migrer des contrats",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_NOTIFY_LOSS": {
+      "en": "Notify loss",
+      "fr": "Déclarer un sinistre",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_OPEN_RECOVERY": {
+      "en": "Open recovery",
+      "fr": "Ouvrir un recours",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_POLICIES": {
+      "en": "Policies",
+      "fr": "Contrats",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_PROPOSALS": {
+      "en": "Proposals",
+      "fr": "Propositions d'assurance",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_QUOTES": {
+      "en": "Quotes",
+      "fr": "Devis",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_QUOTE_ACCEPT": {
+      "en": "Quote accept",
+      "fr": "Accepter le devis",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_QUOTE_ISSUE": {
+      "en": "Quote issue",
+      "fr": "Émettre le devis",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_QUOTE_REJECT": {
+      "en": "Reject quote",
+      "fr": "Refuser le devis",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_RECORD_ESTIMATE": {
+      "en": "Record estimate",
+      "fr": "Enregistrer l'évaluation",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_REFER_QUOTE": {
+      "en": "Refer quote",
+      "fr": "Soumettre le devis pour décision",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_REGISTER_CLAIM": {
+      "en": "Register claim",
+      "fr": "Enregistrer le sinistre",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_REINSTATE_POLICY": {
+      "en": "Reinstate policy",
+      "fr": "Remettre en vigueur le contrat",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_RENEW_POLICY": {
+      "en": "Renew policy",
+      "fr": "Renouveler le contrat",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_REQUEST_SETTLEMENT": {
+      "en": "Request settlement",
+      "fr": "Demander le règlement",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_SUBMIT_ENDORSEMENT": {
+      "en": "Submit endorsement",
+      "fr": "Soumettre l'avenant",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_SUBMIT_PROPOSAL": {
+      "en": "Submit proposal",
+      "fr": "Soumettre la proposition",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_SUBMIT_REPORT": {
+      "en": "Submit report",
+      "fr": "Soumettre le rapport",
+      "status": "draft-ai"
+    },
+    "function:REPORTS": {
+      "en": "Reports",
+      "fr": "Rapports",
+      "status": "draft-ai"
+    },
+    "function:REPORTS_EXPORT": {
+      "en": "Reports export",
+      "fr": "Exporter un rapport",
+      "status": "draft-ai"
+    },
+    "function:REPORTS_RUN": {
+      "en": "Reports run",
+      "fr": "Exécuter un rapport",
+      "status": "draft-ai"
+    },
+    "function:WORKFLOW_ADD_CASE_NOTE": {
+      "en": "Add case note",
+      "fr": "Ajouter une note au dossier",
+      "status": "draft-ai"
+    },
+    "function:WORKFLOW_APPROVALS": {
+      "en": "Approvals",
+      "fr": "Validations",
+      "status": "draft-ai"
+    },
+    "function:WORKFLOW_APPROVE": {
+      "en": "Approve",
+      "fr": "Valider",
+      "status": "draft-ai"
+    },
+    "function:WORKFLOW_ASSIGN_TASK": {
+      "en": "Assign task",
+      "fr": "Attribuer la tâche",
+      "status": "draft-ai"
+    },
+    "function:WORKFLOW_CANCEL_PROCESS": {
+      "en": "Cancel process",
+      "fr": "Annuler le processus",
+      "status": "draft-ai"
+    },
+    "function:WORKFLOW_CLAIM_MY_TASK": {
+      "en": "Claim my task",
+      "fr": "Prendre la tâche",
+      "status": "draft-ai"
+    },
+    "function:WORKFLOW_COMPLETE_MY_TASK": {
+      "en": "Complete my task",
+      "fr": "Terminer ma tâche",
+      "status": "draft-ai"
+    },
+    "function:WORKFLOW_COMPLETE_TASK": {
+      "en": "Complete task",
+      "fr": "Terminer la tâche",
+      "status": "draft-ai"
+    },
+    "function:WORKFLOW_ESCALATE_TASK": {
+      "en": "Escalate task",
+      "fr": "Faire remonter la tâche",
+      "status": "draft-ai"
+    },
+    "function:WORKFLOW_MY_REQUESTS": {
+      "en": "My requests",
+      "fr": "Mes demandes",
+      "status": "draft-ai"
+    },
+    "function:WORKFLOW_MY_TASKS": {
+      "en": "My tasks",
+      "fr": "Mes tâches",
+      "status": "draft-ai"
+    },
+    "function:WORKFLOW_PROCESSES": {
+      "en": "Processes",
+      "fr": "Processus",
+      "status": "draft-ai"
+    },
+    "function:WORKFLOW_REJECT": {
+      "en": "Reject",
+      "fr": "Rejeter",
+      "status": "draft-ai"
+    },
+    "function:WORKFLOW_RESUME_PROCESS": {
+      "en": "Resume process",
+      "fr": "Reprendre le processus",
+      "status": "draft-ai"
+    },
+    "function:WORKFLOW_START_PROCESS": {
+      "en": "Start process",
+      "fr": "Lancer un processus",
+      "status": "draft-ai"
+    },
+    "function:WORKFLOW_SUSPEND_PROCESS": {
+      "en": "Suspend process",
+      "fr": "Suspendre le processus",
+      "status": "draft-ai"
+    },
+    "function:WORKFLOW_TASKS": {
+      "en": "Tasks",
+      "fr": "Tâches",
+      "status": "draft-ai"
+    },
+    "function:WORKFLOW_WITHDRAW_MY_REQUEST": {
+      "en": "Withdraw my request",
+      "fr": "Retirer ma demande",
+      "status": "draft-ai"
+    },
+    "sub-domain:AI_ASSIST": {
+      "en": "AI Assist",
+      "fr": "Assistant IA",
+      "status": "draft-ai"
+    },
+    "sub-domain:ANALYTICS": {
+      "en": "Analytics",
+      "fr": "Analyses",
+      "status": "draft-ai"
+    },
+    "sub-domain:AUDIT": {
+      "en": "Audit",
+      "fr": "Audit",
+      "status": "draft-ai"
+    },
+    "sub-domain:BILLING": {
+      "en": "Billing",
+      "fr": "Facturation",
+      "status": "draft-ai"
+    },
+    "sub-domain:BROKER_PORTAL": {
+      "en": "Broker portal",
+      "fr": "Portail courtier",
+      "status": "draft-ai"
+    },
+    "sub-domain:CHANNELS": {
+      "en": "Channels",
+      "fr": "Canaux",
+      "status": "draft-ai"
+    },
+    "sub-domain:CLAIM_FINANCIALS": {
+      "en": "Claim Financials",
+      "fr": "Finances des sinistres",
+      "status": "draft-ai"
+    },
+    "sub-domain:CLAIM_REGISTER": {
+      "en": "Claim Register",
+      "fr": "Registre des sinistres",
+      "status": "draft-ai"
+    },
+    "sub-domain:COMMISSION": {
+      "en": "Commission",
+      "fr": "Commissions",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_ANALYTICS": {
+      "en": "Analytics",
+      "fr": "Analyses",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_AUDIT": {
+      "en": "Audit",
+      "fr": "Audit",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_BILLING": {
+      "en": "Billing",
+      "fr": "Facturation",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_CLAIMS_FRAMEWORK": {
+      "en": "Claims framework",
+      "fr": "Cadre des sinistres",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_COMMUNICATIONS": {
+      "en": "Communications",
+      "fr": "Communications",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_COMPLIANCE": {
+      "en": "Compliance",
+      "fr": "Conformité",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_DISTRIBUTION": {
+      "en": "Distribution",
+      "fr": "Distribution",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_DOCUMENTS": {
+      "en": "Documents",
+      "fr": "Documents",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_FINANCE": {
+      "en": "Finance",
+      "fr": "Comptabilité",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_GENERAL": {
+      "en": "General",
+      "fr": "IARD",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_HEALTH": {
+      "en": "Health",
+      "fr": "Santé",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_IDENTITY": {
+      "en": "Identity",
+      "fr": "Identités",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_INTEGRATION": {
+      "en": "Integration",
+      "fr": "Intégration",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_LIFE": {
+      "en": "Life",
+      "fr": "Vie",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_PARTY": {
+      "en": "Party",
+      "fr": "Tiers",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_PAYMENTS": {
+      "en": "Payments",
+      "fr": "Paiements",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_PRODUCT_FACTORY": {
+      "en": "Product factory",
+      "fr": "Fabrique de produits",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_RATING": {
+      "en": "Rating",
+      "fr": "Tarification",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_REINSURANCE": {
+      "en": "Reinsurance",
+      "fr": "Réassurance",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_RULES": {
+      "en": "Rules",
+      "fr": "Règles",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_STATIC_DATA": {
+      "en": "Static data",
+      "fr": "Données de référence",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_TENANCY": {
+      "en": "Tenancy",
+      "fr": "Organisations",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONFIG_WORKFLOW": {
+      "en": "Workflow",
+      "fr": "Flux de travail",
+      "status": "draft-ai"
+    },
+    "sub-domain:CONSENT_PREFERENCES": {
+      "en": "Consent & Preferences",
+      "fr": "Consentements et préférences",
+      "status": "draft-ai"
+    },
+    "sub-domain:CUSTOMER_PORTAL": {
+      "en": "Customer portal",
+      "fr": "Portail client",
+      "status": "draft-ai"
+    },
+    "sub-domain:CUSTOMER_SERVICE": {
+      "en": "Customer Service",
+      "fr": "Service client",
+      "status": "draft-ai"
+    },
+    "sub-domain:DATA_PROTECTION": {
+      "en": "Data Protection",
+      "fr": "Protection des données",
+      "status": "draft-ai"
+    },
+    "sub-domain:DISCLOSURES_FRAUD": {
+      "en": "Disclosures & Fraud Investigation",
+      "fr": "Informations obligatoires et enquêtes de fraude",
+      "status": "draft-ai"
+    },
+    "sub-domain:DISPUTES_APPEALS": {
+      "en": "Disputes & Appeals",
+      "fr": "Litiges et recours",
+      "status": "draft-ai"
+    },
+    "sub-domain:DOCUMENTS": {
+      "en": "Documents",
+      "fr": "Documents",
+      "status": "draft-ai"
+    },
+    "sub-domain:DUE_DILIGENCE": {
+      "en": "Due Diligence",
+      "fr": "Vigilance (KYC)",
+      "status": "draft-ai"
+    },
+    "sub-domain:FINANCE": {
+      "en": "Finance",
+      "fr": "Comptabilité",
+      "status": "draft-ai"
+    },
+    "sub-domain:FRAUD_SCREENING": {
+      "en": "Fraud Screening",
+      "fr": "Détection de la fraude",
+      "status": "draft-ai"
+    },
+    "sub-domain:GENERAL_CLAIMS": {
+      "en": "General Claims",
+      "fr": "Sinistres IARD",
+      "status": "draft-ai"
+    },
+    "sub-domain:GENERAL_POLICY_ADMIN": {
+      "en": "Policy Administration",
+      "fr": "Gestion des contrats",
+      "status": "draft-ai"
+    },
+    "sub-domain:GENERAL_QUOTATION": {
+      "en": "Quotation",
+      "fr": "Cotation",
+      "status": "draft-ai"
+    },
+    "sub-domain:GENERAL_RECOVERIES": {
+      "en": "Recoveries",
+      "fr": "Recours",
+      "status": "draft-ai"
+    },
+    "sub-domain:GENERAL_RENEWALS": {
+      "en": "Renewals",
+      "fr": "Renouvellements",
+      "status": "draft-ai"
+    },
+    "sub-domain:GENERAL_RISK_OBJECTS": {
+      "en": "Risk Objects",
+      "fr": "Objets de risque",
+      "status": "draft-ai"
+    },
+    "sub-domain:HEALTH_ACCESS_TO_CARE": {
+      "en": "Access to Care",
+      "fr": "Accès aux soins",
+      "status": "draft-ai"
+    },
+    "sub-domain:HEALTH_CARE_PROGRAMMES": {
+      "en": "Care Programmes",
+      "fr": "Programmes de soins",
+      "status": "draft-ai"
+    },
+    "sub-domain:HEALTH_FRAUD_UTILISATION": {
+      "en": "Fraud & Utilisation",
+      "fr": "Fraude et consommation",
+      "status": "draft-ai"
+    },
+    "sub-domain:HEALTH_MEDICAL_CLAIMS": {
+      "en": "Medical Claims",
+      "fr": "Demandes de remboursement",
+      "status": "draft-ai"
+    },
+    "sub-domain:HEALTH_MEMBERSHIP": {
+      "en": "Membership",
+      "fr": "Adhésions",
+      "status": "draft-ai"
+    },
+    "sub-domain:HEALTH_PHARMACY": {
+      "en": "Pharmacy & Medication",
+      "fr": "Pharmacie et médicaments",
+      "status": "draft-ai"
+    },
+    "sub-domain:HEALTH_PROVIDER_MANAGEMENT": {
+      "en": "Provider Management",
+      "fr": "Gestion des prestataires",
+      "status": "draft-ai"
+    },
+    "sub-domain:HEALTH_PROVIDER_PAYMENTS": {
+      "en": "Provider Payments",
+      "fr": "Paiements aux prestataires",
+      "status": "draft-ai"
+    },
+    "sub-domain:HEALTH_SCHEMES_PLANS": {
+      "en": "Schemes & Plans",
+      "fr": "Régimes et formules",
+      "status": "draft-ai"
+    },
+    "sub-domain:IDENTITY_ACCESS": {
+      "en": "Identity & Access",
+      "fr": "Identités et accès",
+      "status": "draft-ai"
+    },
+    "sub-domain:INTEGRATION_OPERATIONS": {
+      "en": "Integration Operations",
+      "fr": "Opérations d'intégration",
+      "status": "draft-ai"
+    },
+    "sub-domain:INTERMEDIARIES": {
+      "en": "Intermediaries",
+      "fr": "Intermédiaires",
+      "status": "draft-ai"
+    },
+    "sub-domain:LIFE_CLAIMS": {
+      "en": "Life Claims",
+      "fr": "Sinistres vie",
+      "status": "draft-ai"
+    },
+    "sub-domain:LIFE_GROUP_SCHEMES": {
+      "en": "Group Schemes",
+      "fr": "Contrats collectifs",
+      "status": "draft-ai"
+    },
+    "sub-domain:LIFE_NEW_BUSINESS": {
+      "en": "New Business",
+      "fr": "Affaires nouvelles",
+      "status": "draft-ai"
+    },
+    "sub-domain:LIFE_POLICY_ADMIN": {
+      "en": "Policy Administration",
+      "fr": "Gestion des contrats",
+      "status": "draft-ai"
+    },
+    "sub-domain:LIFE_POLICY_VALUES": {
+      "en": "Policy Values",
+      "fr": "Valeurs des contrats",
+      "status": "draft-ai"
+    },
+    "sub-domain:LIFE_UNDERWRITING": {
+      "en": "Underwriting",
+      "fr": "Souscription",
+      "status": "draft-ai"
+    },
+    "sub-domain:LOCALISATION": {
+      "en": "Localisation",
+      "fr": "Localisation",
+      "status": "draft-ai"
+    },
+    "sub-domain:NOTIFICATIONS": {
+      "en": "Notifications",
+      "fr": "Notifications",
+      "status": "draft-ai"
+    },
+    "sub-domain:PARTIES": {
+      "en": "Parties",
+      "fr": "Tiers",
+      "status": "draft-ai"
+    },
+    "sub-domain:PAYMENTS": {
+      "en": "Payments",
+      "fr": "Paiements",
+      "status": "draft-ai"
+    },
+    "sub-domain:PRODUCT_FACTORY": {
+      "en": "Product Factory",
+      "fr": "Fabrique de produits",
+      "status": "draft-ai"
+    },
+    "sub-domain:PROVIDER_PORTAL": {
+      "en": "Provider portal",
+      "fr": "Portail prestataire",
+      "status": "draft-ai"
+    },
+    "sub-domain:RATING": {
+      "en": "Rating",
+      "fr": "Tarification",
+      "status": "draft-ai"
+    },
+    "sub-domain:REGULATORY_REPORTING": {
+      "en": "Regulatory Reporting",
+      "fr": "Déclarations réglementaires",
+      "status": "draft-ai"
+    },
+    "sub-domain:REINSURANCE": {
+      "en": "Reinsurance",
+      "fr": "Réassurance",
+      "status": "draft-ai"
+    },
+    "sub-domain:RISK_LIMITS": {
+      "en": "Risk Limits",
+      "fr": "Limites de risque",
+      "status": "draft-ai"
+    },
+    "sub-domain:RULES": {
+      "en": "Rules",
+      "fr": "Règles",
+      "status": "draft-ai"
+    },
+    "sub-domain:SOLVENCY": {
+      "en": "Solvency",
+      "fr": "Solvabilité",
+      "status": "draft-ai"
+    },
+    "sub-domain:STATIC_DATA": {
+      "en": "Static Data",
+      "fr": "Données de référence",
+      "status": "draft-ai"
+    },
+    "sub-domain:TENANTS": {
+      "en": "Tenants",
+      "fr": "Organisations",
+      "status": "draft-ai"
+    },
+    "sub-domain:WORKFLOW": {
+      "en": "Workflow",
+      "fr": "Flux de travail",
+      "status": "draft-ai"
+    }
+  }
+}
