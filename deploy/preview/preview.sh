@@ -1171,14 +1171,14 @@ theme_check_summary() { # the three checks' results, then every step
 
 # On any exit: the temporary user goes, and if insys is set but its check hasn't passed, the previous theme comes back with a restart; then
 # SSH closes.
-theme_exit() {
+theme_unwind() { # the theme's temporary files gone, and the login theme set back if its check didn't pass; SSH stays open
   theme_cleanup || true
   if [ "$theme_pending" = yes ]; then
     echo "Setting the login theme back to $(shown_theme "$theme_previous"), as the check didn't pass."
     theme_back || echo "::error::The login theme couldn't be set back to $(shown_theme "$theme_previous") with a restart: run keycloak-theme-revert now."
   fi
-  close_ssh
 }
+theme_exit() { theme_unwind; close_ssh; }
 
 keycloak_theme() {
   local at mounted
@@ -1487,7 +1487,7 @@ chain_step() { # number, what, then the command; prints and records PASS or FAIL
   # The step runs in a subshell as a plain command, never inside an if, || or &&, where bash ignores set -e for everything it calls (the
   # test caught a failed chart carrying on): so set -e stops it at its first failure, and only then is its status read.
   local n=$1 what=$2 status; shift 2
-  echo "== Step $n of 3: $what"
+  echo "== Step $n of ${chain_total:-3}: $what"
   set +e
   ( set -e; "$@" )
   status=$?
@@ -1508,6 +1508,30 @@ secure_and_rollout() {
   chain_step 3 "the API restarted onto $revision, its rollout and /health/version confirmed" api_restart
   [ "$step_ok" = yes ] || fail "step 3 stopped the run"
   summary "All three steps passed: admin's sign-ins were INSYS's own, its password is rotated, and the API serving is $revision."
+}
+
+# french-upgrade (Ade, 2 December 2026): the French plan onto the Preview under one approval, four steps, each only after the one before passed,
+# as secure-and-rollout. The French labels and error titles (R__function_catalogue.sql, R__error_message_translations.sql) and the API's
+# changes reach the Preview only through an upgrade; french-oftza and api-rollout alone don't bring them.
+#   1. upgrade to this commit: upgrade's own steps (the release check and backup first), so the API, the migrations and the pinned console;
+#   2. keycloak-theme from the theme vendored in this commit (the console's main, with messages_fr.properties; BR-168), with its check;
+#   3. french-oftza: OFTZA in English and French only, English the default, and its report names in French, maker and checker (Preview only);
+#   4. verify, read only.
+# The theme in the checkout is checked before anything changes. A stop changes nothing more; an upgrade that stopped at its upgrade check has
+# already deployed (as upgrade itself), and the summary says which step stopped.
+upgrade_steps() { running_release; backup_now; os_policy; cluster; images; pull_secret; chart; api_serves_revision; upgrade_counts; upgrade_check; check_tls; }
+theme_step() { trap theme_unwind EXIT; keycloak_theme; }   # its own subshell: a failed check sets the login theme back, SSH stays open
+french_upgrade() {
+  local n step_ok=no chain_total=4
+  chain_step 1 "upgrade to $revision (API, migrations and the pinned console), with its checks" upgrade_steps
+  [ "$step_ok" = yes ] || { for n in 2 3 4; do summary "Step $n: not run."; done; fail "step 1 stopped the run"; }
+  chain_step 2 "Keycloak's login theme from the console's commit $(cat "$theme_files/insys.commit"), with its check" theme_step
+  [ "$step_ok" = yes ] || { for n in 3 4; do summary "Step $n: not run."; done; fail "step 2 stopped the run"; }
+  chain_step 3 "french-oftza: OFTZA in English and French, its report names in French" french_oftza
+  [ "$step_ok" = yes ] || { summary "Step 4: not run."; fail "step 3 stopped the run"; }
+  chain_step 4 "verify (read only)" verify
+  [ "$step_ok" = yes ] || fail "step 4 stopped the run"
+  summary "All four steps passed: the Preview runs $revision with the pinned console, the login theme from the console's $(cat "$theme_files/insys.commit"), and OFTZA in English and French."
 }
 
 # console-image (Ade, 25 November 2026; on main 29 November 2026): only the console's image changes, to the digest pinned in
@@ -1741,6 +1765,10 @@ case "$action" in
     ;;
   reports-access)   # OFTZA's missing report functions and catalogue rows, through the API, maker and checker; refuses unless the API is the Preview's
     ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; reports_access
+    ;;
+  french-upgrade)   # upgrade, keycloak-theme, french-oftza, then verify, each only after the one before passed
+    theme_in_checkout
+    ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; french_upgrade
     ;;
   french-oftza)     # the console's pinned image (as console-image), then OFTZA in English and French only and its report names in French; Preview only
     console_image; french_oftza
