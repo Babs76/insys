@@ -40,7 +40,8 @@ namespace Insys.Identity.Infrastructure.Keycloak;
 /// <item>creates the Keycloak user (or links the one a retry finds, with the same username and tenant), records its id
 /// as the external subject and asks for the invitation, in the consumer's own transaction (INT-005);</item>
 /// <item>sends the invitation email as its own step;</item>
-/// <item>disables the Keycloak user and ends its sessions when the user is locked or disabled, and enables it again on unlock.</item>
+/// <item>disables the Keycloak user and ends its sessions when the user is locked or disabled, and enables it again on unlock;</item>
+/// <item>sets the Keycloak user's locale to the user's preferred language, or removes it when cleared (French plan step 2).</item>
 /// </list>
 /// Keycloak unreachable parks the delivery (KEYCLOAK_UNAVAILABLE); a username or email of another tenant's user parks it
 /// for the operator (KEYCLOAK_USER_CONFLICT); any other refusal retrying cannot fix (a 4xx) parks it with Keycloak's reason
@@ -52,7 +53,8 @@ public sealed class KeycloakProvisioning(IUserRepository users, IKeycloakAdmin k
     IIntegrationEventHandler<Contracts.UserIdentityRequested>,
     IIntegrationEventHandler<Contracts.UserInvitationRequested>,
     IIntegrationEventHandler<Contracts.UserDisabled>,
-    IIntegrationEventHandler<Contracts.UserReenabled>
+    IIntegrationEventHandler<Contracts.UserReenabled>,
+    IIntegrationEventHandler<Contracts.UserPreferredLanguageChanged>
 {
     public const string Realm = "insys";
 
@@ -131,6 +133,27 @@ public sealed class KeycloakProvisioning(IUserRepository users, IKeycloakAdmin k
 
     public Task Handle(Contracts.UserReenabled reenabled, EventEnvelope envelope, CancellationToken cancellationToken) =>
         SetEnabled(reenabled.UserId, true, cancellationToken);
+
+    /// <summary>
+    /// French plan step 2 (Ade, 2 December 2026): the Keycloak user's locale follows the preferred language, so the next sign-in page and the
+    /// console's ID token agree with INSYS. The language as it is now is applied, not the event's, so a late or replayed delivery can't undo a
+    /// later change. Only users of INSYS's own realm, once linked.
+    /// </summary>
+    public async Task Handle(Contracts.UserPreferredLanguageChanged changed, EventEnvelope envelope, CancellationToken cancellationToken)
+    {
+        if (await users.Get(changed.UserId, cancellationToken) is not { IdpCode: UserAccount.OwnRealm, ExternalSubject: { } subject } user)
+        {
+            return;
+        }
+
+        await Keycloak(async () =>
+        {
+            await keycloak.SetLocale(subject, user.PreferredLanguage, cancellationToken);
+            return true;
+        });
+        audit.Record(new AuditEntry("IDENTITY", "SetKeycloakLocale", nameof(UserAccount), user.Id.ToString(),
+            new Dictionary<string, string?> { ["realm"] = Realm, ["locale"] = user.PreferredLanguage }));
+    }
 
     /// <summary>The Keycloak username in the shared realm: the tenant code and the INSYS username, lower case (Keycloak keeps usernames in lower case).</summary>
     public static string Username(string tenantCode, string username) => $"{tenantCode}.{username}".ToLowerInvariant();

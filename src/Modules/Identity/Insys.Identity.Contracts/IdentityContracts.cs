@@ -63,6 +63,13 @@ public sealed record UserDisabled(Guid UserId) : IIntegrationEvent;
 [IntegrationEvent("iam.UserReenabled")]
 public sealed record UserReenabled(Guid UserId) : IIntegrationEvent;
 
+/// <summary>
+/// A user's preferred language changed (an ISO 639-1 code), or was cleared (null). Identity sets the Keycloak user's locale to it, so the next
+/// sign-in page and the console's ID token agree with INSYS (French plan step 2, Ade, 2 December 2026).
+/// </summary>
+[IntegrationEvent("iam.UserPreferredLanguageChanged")]
+public sealed record UserPreferredLanguageChanged(Guid UserId, string? Language) : IIntegrationEvent;
+
 /// <summary>A user of INSYS's own realm waits for its Keycloak user (keycloak-user-provisioning §4). Carries no personal data (INT-007).</summary>
 [IntegrationEvent("iam.UserIdentityRequested")]
 public sealed record UserIdentityRequested(Guid UserId) : IIntegrationEvent;

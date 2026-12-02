@@ -136,7 +136,7 @@ public sealed class IdentityModule : IModule
             .Produces(StatusCodes.Status204NoContent)
             .RequireIfMatch()
             .WithName("ChangeMyPreferredLanguage")
-            .WithSummary("Set or clear the signed-in user's preferred language (a language in the register)")
+            .WithSummary("Set or clear the signed-in user's preferred language (one of the tenant's languages)")
             .RequireSignedInUser();
 
         api.MapPost("/identity/users/display-names", async (DisplayNamesRequest request, IDispatcher dispatcher, CancellationToken ct) =>

@@ -83,7 +83,10 @@ public sealed record MeExternalSubject(SubjectKind Kind, Guid? PartyId, string? 
 
 public sealed record GetMe : IQuery<MeView>;
 
-/// <summary>The caller sets or clears their own preferred language (an ISO 639-1 code in the language register).</summary>
+/// <summary>
+/// The caller sets or clears their own preferred language: an ISO 639-1 code in the language register and one of the tenant's languages
+/// (French plan step 2, Ade, 2 December 2026: French is offered only where the tenant enables it).
+/// </summary>
 public sealed record ChangeMyPreferredLanguage(string? Language, long ExpectedVersion) : ICommand<long>, IVersionedCommand;
 
 public sealed class ChangeMyPreferredLanguageValidator : AbstractValidator<ChangeMyPreferredLanguage>
@@ -135,7 +138,8 @@ internal sealed class GetMeHandler(IUserRepository users, IRolePolicyReader role
     }
 }
 
-internal sealed class ChangeMyPreferredLanguageHandler(IUserRepository users, ILanguageRegister register, IExecutionContext execution, IBusinessDate businessDate, IAuditTrail audit)
+internal sealed class ChangeMyPreferredLanguageHandler(IUserRepository users, ILanguageRegister register, ILanguageSettings languages, ITenantContext tenant,
+    IExecutionContext execution, IBusinessDate businessDate, IClock clock, IAuditTrail audit)
     : ICommandHandler<ChangeMyPreferredLanguage, long>
 {
     public async Task<Result<long>> Handle(ChangeMyPreferredLanguage command, CancellationToken cancellationToken)
@@ -150,6 +154,11 @@ internal sealed class ChangeMyPreferredLanguageHandler(IUserRepository users, IL
             return Error.Validation(ErrorCodes.ValidationFailed, $"{language} is not a language in the register.");
         }
 
+        if (command.Language is { } chosen && !(await languages.For(tenant.RequireTenantId(), cancellationToken)).Supports(chosen))
+        {
+            return Error.Validation(ErrorCodes.ValidationFailed, $"{chosen} is not one of this tenant's languages.");
+        }
+
         var user = await Administrator.Load(users, userId, command.ExpectedVersion, cancellationToken);
         if (user.IsFailure)
         {
@@ -157,7 +166,7 @@ internal sealed class ChangeMyPreferredLanguageHandler(IUserRepository users, IL
         }
 
         audit.Record(new AuditEntry("IDENTITY", "ChangeMyPreferredLanguage", nameof(UserAccount), userId.ToString()));
-        var changed = user.Value.ChangePreferredLanguage(command.Language);
+        var changed = user.Value.ChangePreferredLanguage(command.Language, clock.UtcNow);
         return changed.IsFailure ? changed.Error : user.Value.RowVersion;
     }
 }
