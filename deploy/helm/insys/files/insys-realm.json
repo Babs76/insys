@@ -7,6 +7,12 @@
   "adminEventsDetailsEnabled": true,
   "displayName": "INSYS Core (local development)",
   "loginTheme": "insys",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "en",
+    "fr"
+  ],
+  "defaultLocale": "en",
   "sslRequired": "external",
   "registrationAllowed": false,
   "loginWithEmailAllowed": false,
@@ -113,6 +119,35 @@
           }
         }
       ]
+    },
+    {
+      "name": "console-locale",
+      "description": "The sign-in page language for the console (French plan, Ade, 2 December 2026): the locale claim in the ID token only, never the access token, which carries only sub and tenant_id (OQ-014).",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "locale",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "locale",
+            "claim.name": "locale",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "false",
+            "introspection.token.claim": "false",
+            "lightweight.claim": "false",
+            "multivalued": "false",
+            "aggregate.attrs": "false"
+          }
+        }
+      ]
     }
   ],
   "clients": [
@@ -154,7 +189,8 @@
       },
       "defaultClientScopes": [
         "basic",
-        "insys-api"
+        "insys-api",
+        "console-locale"
       ],
       "optionalClientScopes": []
     },
@@ -183,7 +219,8 @@
       },
       "defaultClientScopes": [
         "basic",
-        "insys-api"
+        "insys-api",
+        "console-locale"
       ],
       "optionalClientScopes": [],
       "authenticationFlowBindingOverrides": {
@@ -215,7 +252,8 @@
       },
       "defaultClientScopes": [
         "basic",
-        "insys-api"
+        "insys-api",
+        "console-locale"
       ],
       "optionalClientScopes": [],
       "authenticationFlowBindingOverrides": {
@@ -247,7 +285,8 @@
       },
       "defaultClientScopes": [
         "basic",
-        "insys-api"
+        "insys-api",
+        "console-locale"
       ],
       "optionalClientScopes": [],
       "authenticationFlowBindingOverrides": {

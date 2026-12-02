@@ -55,6 +55,8 @@
 #   secure-and-rollout  under one approval: keycloak-admin-signins, rotate-keycloak-admin, then the API restart onto this commit with its
 #                     rollout and /health/version confirmed; each step only after the one before passed, each result in the summary
 #   keycloak-events   Keycloak only: the master realm and insys store sign-in and admin events, with details, for 90 days (row 43)
+#   keycloak-locale   Keycloak only: the realm insys offers en and fr (en by default), and the console clients' ID tokens carry the sign-in
+#                     page's language (the console-locale scope), from the realm file; nothing else (French plan, Ade, 2 December 2026)
 #   roles-sync        every function OFTZA's roles lack against their templates, the approved count only, drafted by one administrator and approved by
 #                     the other; adds only; refuses unless the API's environment is Preview
 #   roles-prune       DE-058: the data-subject request functions ended on the seven OFTZA roles holding them beyond their templates, the approved
@@ -1443,6 +1445,22 @@ keycloak_events() {
   fail "setting Keycloak's events failed"
 }
 
+# keycloak-locale (confirm keycloak-locale; French plan step 1, Ade, 2 December 2026): the realm insys as its realm file has it for languages,
+# on the existing realm, which the chart's import never touches: internationalisation with en and fr, en by default, and the console-locale
+# scope (the locale claim in the ID token only) on the four console clients. deploy/keycloak/realm-locale.sh changes only those, reads them
+# back, and fails on a console-locale scope that differs from the file's rather than changing it. No user, theme, other client or the access
+# token's claims change. The master admin's password stays on the server, on the script's stdin.
+keycloak_locale() {
+  on_server "mkdir -p /root/insys-check && cat > /root/insys-check/realm-locale.sh && chmod 700 /root/insys-check/realm-locale.sh" < "$here/../keycloak/realm-locale.sh"
+  on_server "cat > /root/insys-check/insys-realm.json" < "$here/../helm/insys/files/insys-realm.json"
+  if on_server "kubectl get secret insys-secrets -o jsonpath='{.data.keycloakAdminPassword}' | base64 -d | /root/insys-check/realm-locale.sh insys insys /root/insys-check/insys-realm.json"; then
+    summary "**The sign-in page offers English and French** (English by default), and the console clients' ID tokens carry the language chosen there (console-locale). Nothing else changed."
+    return 0
+  fi
+  summary "**Setting the realm's languages failed:** see the job log for which setting."
+  fail "setting the realm's languages failed"
+}
+
 # rotate-keycloak-admin (confirm rotate-keycloak-admin; Ade, 28 November 2026): only the master realm admin's password changes, on the server
 # (deploy/keycloak/admin-rotate.sh): a new one made there, set on Keycloak, proved, admin's other sessions ended, then put in insys-secrets'
 # keycloakAdminPassword and proved again, so later runs sign in. The old one comes from insys-secrets on the script's stdin; neither value
@@ -1666,6 +1684,9 @@ case "$action" in
     ;;
   keycloak-events)  # Keycloak only: sign-in and admin events stored for 90 days in master and insys; nothing else
     ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; keycloak_events
+    ;;
+  keycloak-locale)  # Keycloak only: the realm insys offers en and fr, en by default, and the console-locale scope; nothing else
+    ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; keycloak_locale
     ;;
   keycloak-admin-signins)   # read only: the master realm admin's sign-ins and changes since verify run 46111295910, and the API serving
     ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; admin_signins

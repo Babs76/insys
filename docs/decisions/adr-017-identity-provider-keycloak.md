@@ -9,6 +9,7 @@
 - **Tokens carry `sub` and `tenant_id` only** (OQ-014, resolved in the Phase 0 review):
   - `tenant_id` comes from a protocol mapper on the API's client scope.
   - Roles, groups, email and profile are kept out of the access token, and permissions still come from IAM role assignments on every request.
+  - The rule is about the access token (Ade, 2 December 2026). The console clients' ID tokens also carry `locale`, the sign-in page's language (the `console-locale` scope); the API never accepts an ID token (its audience isn't `insys-core-api`).
 - **One realm for the platform.** Each user has a `tenant_id` attribute, mapped into the token by a User Attribute mapper. A user who works for two tenants has two Keycloak users, so each token names exactly one tenant (TEN-003).
 - **Clients:**
   - `insys-core-api`, a bearer-only resource server: this is the audience.
