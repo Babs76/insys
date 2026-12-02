@@ -78,6 +78,7 @@ public static class AnalyticsInfrastructure
         services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.RenewalsReport>();
         services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.ClaimsIncurredReport>();
         services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.WrittenPremiumReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.LossRatioReport>();
         return services;
     }
 }

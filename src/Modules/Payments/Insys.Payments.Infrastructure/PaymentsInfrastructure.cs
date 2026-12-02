@@ -129,6 +129,10 @@ public static class PaymentsInfrastructure
                     "A payment provider with status mappings, and a callback endpoint issued", provider),
             ];
         });
+        // The Payments part of the reports framework's Billing and Payments batch (Ade, 28 November 2026).
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.CollectionsReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.PayoutsReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.ReconciliationExceptionsReport>();
         return services;
     }
 }

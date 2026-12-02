@@ -1768,5 +1768,11 @@ Raised by the read-scope sweep (`docs/reviews/read-scope-sweep.md`, at `06ecae1`
 
 ### OQ-208 Names a module's report can't read: the Life underwriter and the scheme's employer (30 November 2026)
 - **Built so, for the beta:** a report reads only its own module's schema (ADR-001). Report 2 (`LIFE_NEW_BUSINESS`) shows each underwriting case's underwriter by user id, as Life holds it; the name is Identity's. Report 4 (`LIFE_GROUP_SCHEMES`) leaves out the employer, a party whose name Party holds (`TODO(spec)` in Life's `Reports.cs`).
+- **Also (General batch):** report 13 (`GENERAL_ASSESSMENTS`) shows each assessment's assessor by party id, for the same reason; the assessor's name is Party's.
 - **Open for Ade:** show the names through each module's contracts per row (a lookup at run time), or keep them as they are. The same question as OQ-206 (d) for the claims register's policy number.
+
+### OQ-209 Report 11 combined (open claims ageing over every line) can't be built from the claims framework's data (30 November 2026)
+- **What's missing:** the claims register (`claims.claim_register`) holds each claim's number, line, policy reference, product, branch and date registered, but not its status: a claim's status is its line's (`life.claim`, `general.claim`, Health's). A report reads only its own module's schema (ADR-001), so the framework can't tell which claims are open.
+- **Built instead:** General's part (`GENERAL_OPEN_CLAIMS`). Life and Health claims have their own statuses for the same report in their modules when wanted.
+- **Open for Ade:** (a) the lines give the register each claim's status as it changes (an event per status change, a register column), or (b) a per-row lookup through each line's contracts at run time. The same choice as OQ-206 (d) and OQ-208.
 

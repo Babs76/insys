@@ -82,6 +82,7 @@ public static class ClaimsFrameworkInfrastructure
             new BuildingBlocks.Infrastructure.Readiness.StaticCheck("DOMAIN_REFERENCE_DATA", "CLAIMS_SETUP", "claims.ref_reserve_types", "Claim numbering schemes and reserve types", null, GlobalRows: true));
         // Report 10 (Ade, 28 November 2026), run by the reports framework in Compliance.
         services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.ClaimsRegisterReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.FraudCasesReport>();
         return services;
     }
 }

@@ -85,3 +85,52 @@ internal sealed class ClaimsRegisterReport([FromKeyedServices(ClaimsFrameworkDbC
         }, cancellationToken);
     }
 }
+
+/// <summary>
+/// Report 17 (Ade, 28 November 2026): fraud cases by line and status, from claims.fraud_case: each case with its line, claim, status and outcome, the dates
+/// opened and concluded (the tenant's time zone) and how many indicators raised it. No investigator, indicator code, party or reason. The case's product
+/// and branch are its claim's in the register, and the caller's scope (F103) applies over them; a case raised on a policy with no claim has neither, so
+/// it is only for a caller unrestricted by branch and product.
+/// </summary>
+internal sealed class FraudCasesReport([FromKeyedServices(ClaimsFrameworkDbContext.SchemaName)] NpgsqlDataSource dataSource, IExecutionContext execution, TenantTimeZones zones) : IReport
+{
+    public static readonly string[] Lines = ["LIFE", "GENERAL"];
+    public static readonly string[] Statuses = ["OPENED", "INVESTIGATING", "CONCLUDED"];
+
+    public ReportDescriptor Descriptor { get; } = new("FRAUD_CASES", "Fraud cases", "Claims",
+        "Fraud cases by line and status, with their claim, outcome, the dates opened and concluded and how many indicators raised them.",
+        [new("line", "Line", ReportParameterKind.Choice, false, Values: Lines), new("status", "Status", ReportParameterKind.Choice, false, Values: Statuses)],
+        [
+            new("caseNumber", "Case number", ReportColumnKind.Code), new("line", "Line", ReportColumnKind.Code), new("claimNumber", "Claim number", ReportColumnKind.Code),
+            new("status", "Status", ReportColumnKind.Code), new("outcome", "Outcome", ReportColumnKind.Code), new("openedOn", "Opened", ReportColumnKind.Date),
+            new("concludedOn", "Concluded", ReportColumnKind.Date), new("indicators", "Indicators", ReportColumnKind.Integer),
+            new("product", "Product", ReportColumnKind.Code), new("branch", "Branch", ReportColumnKind.Code),
+        ],
+        [new("caseNumber", ReportTotalKind.Count)]);
+
+    public Task<ReportRows> Run(ReportQuery query, CancellationToken cancellationToken)
+    {
+        var scopeCommand = new NpgsqlCommand();
+        var scope = ScopeSql.Predicate(execution.CurrentScope, "r.product_code", "r.org_node_code", scopeCommand);
+        return ReportSql.Rows(dataSource, query, $"""
+            SELECT f.case_number, f.domain, f.claim_number, f.status, f.outcome, (f.created_at AT TIME ZONE @zone)::date, (f.concluded_at AT TIME ZONE @zone)::date,
+                   coalesce(cardinality(f.indicator_codes), 0), r.product_code, r.org_node_code
+            FROM claims.fraud_case f
+            LEFT JOIN claims.claim_register r ON r.tenant_id = f.tenant_id AND r.claim_number = f.claim_number
+            WHERE f.tenant_id = @t AND {scope}
+              AND (@line::text IS NULL OR f.domain = @line) AND (@status::text IS NULL OR f.status = @status)
+            ORDER BY f.domain, f.status, f.case_number LIMIT @max
+            """, command =>
+        {
+            foreach (NpgsqlParameter p in scopeCommand.Parameters)
+            {
+                command.Parameters.Add(new NpgsqlParameter(p.ParameterName, p.NpgsqlDbType) { Value = p.Value });
+            }
+
+            command.Parameters.Add(new NpgsqlParameter("line", NpgsqlDbType.Text) { Value = (object?)query.Parameters.GetValueOrDefault("line") ?? DBNull.Value });
+            command.Parameters.Add(new NpgsqlParameter("status", NpgsqlDbType.Text) { Value = (object?)query.Parameters.GetValueOrDefault("status") ?? DBNull.Value });
+            command.Parameters.Add(new NpgsqlParameter("zone", NpgsqlDbType.Text) { Value = zones.For(query.TenantId).Id });
+        }, cancellationToken);
+    }
+}
+
