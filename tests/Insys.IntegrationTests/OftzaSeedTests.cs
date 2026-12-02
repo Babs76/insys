@@ -100,8 +100,7 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
             """, ("t", seed.TenantId));
         reportNames.ShouldBe(OftzaSeed.ReportCatalogue.Count, "every report name has a French label, and no English one beside its name");
         SampleTranslations.Keys.Count.ShouldBe(9 + OftzaSeed.ReportCatalogue.Count, "the file covers the nine General code names and every report");
-        // The seed's own locale defaults, one version (french-oftza, which may have run first on this shared tenant, adds its own with fr).
-        (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM tenant.cfg_locale_defaults WHERE tenant_id = @t AND NOT ('fr' = ANY (languages))", ("t", seed.TenantId))).ShouldBe(1L);
+        (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM tenant.cfg_locale_defaults WHERE tenant_id = @t", ("t", seed.TenantId))).ShouldBe(1L);
 
         (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM iam.user_account WHERE tenant_id = @t AND username LIKE 'oftza-%'", ("t", seed.TenantId))).ShouldBeGreaterThan(15L, "a persona per role template");
         (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM iam.user_role_assignment WHERE tenant_id = @t AND role_code = 'TENANT_ADMIN'", ("t", seed.TenantId))).ShouldBe(4L, "the seed's two administrators, and the Preview's ADMIN01 and ADMIN02");
@@ -279,64 +278,6 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
     }
 
     /// <summary>
-    /// The Preview's french-oftza (French plan step 5; Ade, 2 December 2026): for a tenant seeded in English, Afrikaans, isiZulu and isiXhosa and
-    /// before its report names had French, it adds French to the register, makes the locale defaults English and French only (English the
-    /// default) by the two administrators, and gives every report name its French by two compliance officers; a second run changes nothing; it
-    /// refuses another environment and the same user as maker and checker.
-    /// </summary>
-    [Fact]
-    public async Task FrenchOftza_MakesTheTenantEnglishAndFrench_ThroughMakerAndChecker_AndOnlyOnThePreview()
-    {
-        var (seed, _) = await Run();
-        // As the Preview's OFTZA is: seeded before the report names had French (the guard on approved versions off for this one statement only).
-        await fixture.Database.ExecuteAsOwner($"""
-            DO $$ BEGIN
-              SET LOCAL session_replication_role = replica;
-              UPDATE reporting.cfg_report_catalogue_and_access_rules SET labels = labels - 'fr' WHERE tenant_id = '{seed.TenantId}';
-            END $$
-            """);
-        async Task<string?> Locale() => await fixture.Database.ScalarAsOwner<string>("""
-            SELECT array_to_string(languages, ',') || ' default ' || default_language FROM tenant.cfg_locale_defaults
-             WHERE tenant_id = @t AND record_status IN ('APPROVED', 'ACTIVE', 'PUBLISHED', 'EFFECTIVE') ORDER BY version DESC LIMIT 1
-            """, ("t", seed.TenantId));   // the newest approved version: a freshly seeded tenant's starts today, so the change starts tomorrow
-        (await Locale()).ShouldBe("en,af,zu,xh default en");
-
-        Task<long> Approvals(string type, string maker, string checker) => fixture.Database.ScalarAsOwner<long>("""
-            SELECT count(*) FROM workflow.approval a
-            JOIN iam.user_account m ON m.tenant_id = a.tenant_id AND m.id = a.maker_id AND m.username = @m
-            JOIN iam.user_account c ON c.tenant_id = a.tenant_id AND c.id = a.checker_id AND c.username = @c
-            WHERE a.tenant_id = @t AND a.approval_type = @type AND a.status = 'APPROVED'
-            """, ("t", seed.TenantId), ("type", type), ("m", maker), ("c", checker));
-        Task<long> AdminApprovals() => Approvals("STATIC_DATA_T1", OftzaSeed.FirstAdministrator, OftzaSeed.SecondAdministrator);
-        Task<long> ComplianceApprovals() => Approvals("STATIC_DATA_T2", "compl01", "compl02");
-        var (adminApprovals, complianceApprovals) = (await AdminApprovals(), await ComplianceApprovals());
-
-        var refused = new StringWriter();
-        (await seed.FrenchOftza("Production", "compl01", "compl02", TextWriter.Null, refused)).ShouldBe(OftzaSeed.AccessRefused);
-        refused.ToString().ShouldContain("not Preview");
-        (await seed.FrenchOftza(OftzaSeed.PreviewEnvironment, "compl01", "compl01", TextWriter.Null, TextWriter.Null)).ShouldBe(OftzaSeed.AccessRefused);
-        (await Locale()).ShouldBe("en,af,zu,xh default en", "a refusal changes nothing");
-
-        var output = new StringWriter();
-        var error = new StringWriter();
-        (await seed.FrenchOftza(OftzaSeed.PreviewEnvironment, "compl01", "compl02", output, error)).ShouldBe(OftzaSeed.AccessDone, error.ToString() + output);
-        output.ToString().ShouldContain($"report names to give French {OftzaSeed.ReportCatalogue.Count} of {OftzaSeed.ReportCatalogue.Count}");
-        output.ToString().ShouldContain("every report name has its French");
-        (await Locale()).ShouldBe("en,fr default en");
-        (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM refdata.ref_languages WHERE tenant_id IS NULL AND code = 'fr'")).ShouldBeGreaterThan(0L);
-        (await fixture.Database.ScalarAsOwner<string>("""
-            SELECT labels ->> 'fr' FROM reporting.cfg_report_catalogue_and_access_rules
-             WHERE tenant_id = @t AND code = 'RENEWALS' AND record_status IN ('APPROVED', 'ACTIVE', 'PUBLISHED', 'EFFECTIVE') ORDER BY version DESC LIMIT 1
-            """, ("t", seed.TenantId))).ShouldBe("Renouvellements et fidélisation");
-        (await AdminApprovals() - adminApprovals).ShouldBe(1L, "the locale defaults, drafted and approved by the two administrators");
-        (await ComplianceApprovals() - complianceApprovals).ShouldBe(OftzaSeed.ReportCatalogue.Count, "each report name, approved by a second compliance officer");
-
-        var again = new StringWriter();
-        (await seed.FrenchOftza(OftzaSeed.PreviewEnvironment, "compl01", "compl02", again, TextWriter.Null)).ShouldBe(OftzaSeed.AccessDone);
-        again.ToString().ShouldContain("nothing to change; nothing was changed.");
-    }
-
-    /// <summary>
     /// The Preview's reports-access (Ade, 29 November 2026; OQ-206 (a)): for a tenant seeded before the report catalogue and the templates' report functions,
     /// it adds only what's missing, through the API with a maker and a different checker; a second run adds nothing; it refuses another environment and the
     /// same user as maker and checker; afterwards each of the four roles' accounts sees Reports in its menu and exactly its catalogue's reports.
@@ -370,12 +311,6 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
         async Task<long> InForce(string table, string[] codes) => await fixture.Database.ScalarAsOwner<long>(
             $"SELECT count(*) FROM {table} WHERE tenant_id = @t AND code = ANY (@c) AND record_status IN ('APPROVED', 'ACTIVE', 'PUBLISHED', 'EFFECTIVE')", ("t", seed.TenantId), ("c", codes));
         (await InForce("iam.cfg_role_function_assignments", removedFunctions)).ShouldBe(0L);
-        Task<long> ComplianceApprovalCount() => fixture.Database.ScalarAsOwner<long>("""
-            SELECT count(*) FROM workflow.approval a
-            JOIN iam.user_account m ON m.tenant_id = a.tenant_id AND m.id = a.maker_id AND m.username = 'compl01'
-            JOIN iam.user_account c ON c.tenant_id = a.tenant_id AND c.id = a.checker_id AND c.username = 'compl02'
-            WHERE a.tenant_id = @t AND a.approval_type = 'STATIC_DATA_T2'
-            """, ("t", seed.TenantId));
 
         // roles-diff (read only): exactly the removed functions are what the roles lack against their templates now; nothing beyond them anywhere,
         // so its rules are the seed's own (a freshly seeded role is its template).
@@ -392,8 +327,6 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
         (await seed.ReportsAccess(OftzaSeed.PreviewEnvironment, "compl01", "compl01", TextWriter.Null, TextWriter.Null)).ShouldBe(OftzaSeed.AccessRefused, "maker and checker are different users");
         (await InForce("iam.cfg_role_function_assignments", removedFunctions)).ShouldBe(0L, "a refusal changes nothing");
 
-        // Counted from here: the fixture's tenant is shared, and other tests (french-oftza) add their own compliance approvals to it.
-        var complianceBefore = await ComplianceApprovalCount();
         var output = new StringWriter();
         var error = new StringWriter();
         (await seed.ReportsAccess(OftzaSeed.PreviewEnvironment, "compl01", "compl02", output, error)).ShouldBe(OftzaSeed.AccessDone, error.ToString());
@@ -415,7 +348,7 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
             JOIN iam.user_account c ON c.tenant_id = a.tenant_id AND c.id = a.checker_id AND c.username = @checker
             WHERE a.tenant_id = @t AND a.approval_type = @type
             """, ("t", seed.TenantId), ("type", type), ("maker", maker), ("checker", checker));
-        (await Approvals("STATIC_DATA_T2", "compl01", "compl02")).ShouldBe(complianceBefore + 2, "each catalogue row approved by a second compliance officer");
+        (await Approvals("STATIC_DATA_T2", "compl01", "compl02")).ShouldBe(2L, "each catalogue row approved by a second compliance officer");
         (await Approvals("STATIC_DATA_T1", OftzaSeed.FirstAdministrator, OftzaSeed.SecondAdministrator)).ShouldBeGreaterThanOrEqualTo(1L, "the role functions' import approved by the second administrator");
 
         (await seed.RoleDifferences())!.Where(d => d.Missing.Count > 0 || d.Extra.Count > 0).Select(d => d.Role).ShouldBeEmpty("every role is its template again");

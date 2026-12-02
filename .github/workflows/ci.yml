@@ -421,7 +421,7 @@ jobs:
           - group: 2
             classes: OftzaSeedResumeLaterTests
           - group: 3
-            classes: OftzaSeedTests OftzaSeedRestoreTests OftzaSeedWindowTests
+            classes: OftzaSeedTests OftzaSeedRestoreTests OftzaSeedWindowTests OftzaSeedFrenchTests
     name: seed (${{ matrix.group }} of 3)
     steps:
       - uses: actions/checkout@v5
@@ -438,7 +438,7 @@ jobs:
 
       - name: The seed's classes are the ones the shards leave out
         run: |
-          grouped=$(echo "OftzaSeedResumeTests OftzaSeedResumeLaterTests OftzaSeedTests OftzaSeedRestoreTests OftzaSeedWindowTests" | tr ' ' '\n' | sort)
+          grouped=$(echo "OftzaSeedResumeTests OftzaSeedResumeLaterTests OftzaSeedTests OftzaSeedRestoreTests OftzaSeedWindowTests OftzaSeedFrenchTests" | tr ' ' '\n' | sort)
           excluded=$(python3 -c "import runpy; print('\n'.join(sorted(runpy.run_path('tools/integration-shards.py', run_name='shards')['SEED'])))")
           if [ "$grouped" != "$excluded" ]; then echo "The seed jobs and the shards' SEED differ:"; diff <(echo "$grouped") <(echo "$excluded"); exit 1; fi
 
