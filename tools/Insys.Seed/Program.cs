@@ -53,6 +53,9 @@ var segregationRead = options.GetValueOrDefault("segregation-conflicts") == "tru
 // only the report functions and catalogue rows OFTZA lacks, through the API, a maker and a different checker for each; it refuses unless the environment
 // is Preview. In Keycloak it signs in by impersonation, as the upgrade check does: no password or other credential is changed, and no client is enabled.
 var reportsAccess = options.GetValueOrDefault("reports-access") == "true";
+// --french-oftza true --environment <env>: the Preview's french-oftza (FrenchOftza.cs, French plan step 5; Ade, 2 December 2026): OFTZA in English and
+// French only, English the default, and its report names in French, through the API, a maker and a different checker for each; by impersonation.
+var frenchOftza = options.GetValueOrDefault("french-oftza") == "true";
 // --reports-menu true: read only, for verify: each of the four report roles' Preview account sees Reports in its menu and its catalogue's reports.
 var reportsMenu = options.GetValueOrDefault("reports-menu") == "true";
 // --roles-diff true: read only: for each OFTZA role with a template, what its template holds now that it lacks, and what it holds beyond (RolesDiff.cs).
@@ -64,7 +67,7 @@ var rolesSync = options.GetValueOrDefault("roles-sync") == "true";
 // seven roles hold beyond their templates; by impersonation.
 var rolesPrune = options.GetValueOrDefault("roles-prune") == "true";
 var readOnly = upgradeCheck || segregationRead || reportsMenu || rolesDiff;
-var impersonate = readOnly || reportsAccess || rolesSync || rolesPrune;
+var impersonate = readOnly || reportsAccess || frenchOftza || rolesSync || rolesPrune;
 var keycloak = options.TryGetValue("keycloak-url", out var keycloakUrl)
     ? new KeycloakSignIn(new HttpClient { BaseAddress = new Uri(keycloakUrl.TrimEnd('/') + "/") }, options.GetValueOrDefault("keycloak-realm", "insys"), options["keycloak-admin"],
         Environment.GetEnvironmentVariable("INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD") ?? throw new InvalidOperationException("Set INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD."),
@@ -207,6 +210,32 @@ if (rolesSync || rolesPrune)
             catch (Exception e) when (e is SeedRefusedException or HttpRequestException)
             {
                 Console.Error.WriteLine($"{(rolesPrune ? "roles-prune" : "roles-sync")}: an impersonated session wasn't ended: {e.Message}");
+            }
+        }
+    }
+}
+
+if (frenchOftza)
+{
+    var operatorId = Guid.Parse(options["operator-tenant"]);
+    var platform = As(operatorId, options["platform-1"]);
+    var french = new OftzaSeed(new SeedContext(platform, platform, As, Settle, OwnRealm: keycloak is not null, Progress: line => Console.Error.WriteLine(line)));
+    try
+    {
+        return await french.FrenchOftza(options.GetValueOrDefault("environment", ""), options.GetValueOrDefault("compliance-maker", "compl01"),
+            options.GetValueOrDefault("compliance-checker", "compl02"), Console.Out, Console.Error);
+    }
+    finally
+    {
+        if (keycloak is not null)
+        {
+            try
+            {
+                await keycloak.EndImpersonations();
+            }
+            catch (Exception e) when (e is SeedRefusedException or HttpRequestException)
+            {
+                Console.Error.WriteLine($"french-oftza: an impersonated session wasn't ended: {e.Message}");
             }
         }
     }

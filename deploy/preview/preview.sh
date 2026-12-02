@@ -55,6 +55,7 @@
 #   secure-and-rollout  under one approval: keycloak-admin-signins, rotate-keycloak-admin, then the API restart onto this commit with its
 #                     rollout and /health/version confirmed; each step only after the one before passed, each result in the summary
 #   keycloak-events   Keycloak only: the master realm and insys store sign-in and admin events, with details, for 90 days (row 43)
+#   french-oftza      the console's pinned image, then OFTZA in English and French only, English the default, and its report names in French, maker and checker (French plan step 5)
 #   keycloak-locale   Keycloak only: the realm insys offers en and fr (en by default), and the console clients' ID tokens carry the sign-in
 #                     page's language (the console-locale scope), from the realm file; nothing else (French plan, Ade, 2 December 2026)
 #   roles-sync        every function OFTZA's roles lack against their templates, the approved count only, drafted by one administrator and approved by
@@ -1657,6 +1658,35 @@ reports_access() {
   fail "reports-access stopped (exit $code)"
 }
 
+# french-oftza (confirm french-oftza; French plan step 5, Ade, 2 December 2026): first the console's pinned image, as console-image does (Ade: the
+# console update and the language change land together; a console check that fails stops the run before any language change); then OFTZA in English and French only, English still the default
+# (Afrikaans, isiZulu and isiXhosa removed: no translations exist), and its report names in French, through the API as people would
+# (tools/Insys.Seed FrenchOftza.cs): French in the platform's language register; a new version of the locale defaults from today, drafted by
+# the first administrator and approved by the second; a new version of each report catalogue row lacking its French name, drafted by compl01
+# and approved by compl02. It stops before any change unless the API's deployment says its environment is Preview, the tenant is OFTZA, and
+# each approver's static data authority is in force. No database write of its own; a second run changes nothing.
+french_oftza() {
+  local environment admin report code=0
+  environment=$(on_server "kubectl get deploy insys-api -o json" | jq -r '[.spec.template.spec.containers[].env[]? | select(.name == "ASPNETCORE_ENVIRONMENT") | .value][0] // ""') \
+    || fail "Stopped before any change: deploy/insys-api couldn't be read."
+  [ "$environment" = Preview ] || fail "Stopped before any change: the API's environment is '$environment', not Preview."
+  echo "The API's environment: $environment"
+  admin=$(on_server "kubectl get secret insys-secrets -o jsonpath='{.data.keycloakAdminPassword}' | base64 -d")
+  mask "$admin"
+  tunnel >/dev/null
+  dotnet build tools/Insys.Seed -c Release -v q >/dev/null || fail "building tools/Insys.Seed failed; nothing was changed"
+  report=$(INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD="$admin" dotnet tools/Insys.Seed/bin/Release/net10.0/Insys.Seed.dll --french-oftza true --environment "$environment" \
+    --api http://127.0.0.1:18080 --keycloak-url http://127.0.0.1:18081 --keycloak-admin admin --operator-tenant "$operator_tenant" --platform-1 insys-admin 2>&1) || code=$?
+  on_server "pkill -f '^kubectl port-forward svc/insys-' || true"
+  echo "$report"
+  if [ "$code" = 0 ]; then
+    summary "**french-oftza:** $(grep '^french-oftza: ' <<<"$report" | sed 's/^french-oftza: //' | paste -sd ';' - | sed 's/;/; /g')"
+    return 0
+  fi
+  summary "**french-oftza stopped** (exit $code): see the job log for what was missing or refused."
+  fail "french-oftza stopped (exit $code)"
+}
+
 if [ "$action" = check ]; then
   check
   exit 0
@@ -1711,6 +1741,9 @@ case "$action" in
     ;;
   reports-access)   # OFTZA's missing report functions and catalogue rows, through the API, maker and checker; refuses unless the API is the Preview's
     ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; reports_access
+    ;;
+  french-oftza)     # the console's pinned image (as console-image), then OFTZA in English and French only and its report names in French; Preview only
+    console_image; french_oftza
     ;;
   open-ssh)
     trap - EXIT
