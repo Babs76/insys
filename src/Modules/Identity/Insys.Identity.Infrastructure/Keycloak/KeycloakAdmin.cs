@@ -28,6 +28,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.Options;
 
 namespace Insys.Identity.Infrastructure.Keycloak;
@@ -89,6 +90,12 @@ public interface IKeycloakAdmin
 
     /// <summary>Ends the user's sessions.</summary>
     Task Logout(string userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Sets the user's locale attribute (the sign-in page's language and the console's ID token claim), or removes it for null. Every other
+    /// attribute, tenant_id among them, is kept: the user is read and written back whole, as Keycloak replaces the attributes it is sent.
+    /// </summary>
+    Task SetLocale(string userId, string? locale, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -154,6 +161,31 @@ internal sealed class KeycloakAdmin(IHttpClientFactory clients, IOptions<Keycloa
     public async Task Logout(string userId, CancellationToken cancellationToken)
     {
         using var _ = await Send(HttpMethod.Post, $"{Admin}/users/{userId}/logout", null, cancellationToken);
+    }
+
+    public async Task SetLocale(string userId, string? locale, CancellationToken cancellationToken)
+    {
+        JsonObject user;
+        using (var read = await Send(HttpMethod.Get, $"{Admin}/users/{userId}", null, cancellationToken))
+        {
+            user = await read.Content.ReadFromJsonAsync<JsonObject>(cancellationToken) ?? throw new KeycloakUnavailableException("Keycloak returned no user.");
+        }
+
+        var attributes = user["attributes"] as JsonObject ?? [];
+        var current = attributes["locale"] is JsonArray { Count: > 0 } values ? values[0]?.GetValue<string>() : null;
+        if (string.Equals(current, locale, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        attributes.Remove("locale");
+        if (locale is not null)
+        {
+            attributes["locale"] = new JsonArray(locale);
+        }
+
+        user["attributes"] = attributes;
+        using var _ = await Send(HttpMethod.Put, $"{Admin}/users/{userId}", user, cancellationToken);
     }
 
     private async Task<HttpResponseMessage> Send(HttpMethod method, string url, object? body, CancellationToken cancellationToken)

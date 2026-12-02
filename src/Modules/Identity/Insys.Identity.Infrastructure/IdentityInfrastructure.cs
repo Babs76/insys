@@ -153,6 +153,8 @@ public static class IdentityInfrastructure
             "UserInvitationRequested");
         services.AddIntegrationEventHandler<Contracts.UserDisabled, Keycloak.KeycloakProvisioning, IdentityDbContext>(IdentityDbContext.SchemaName, "UserDisabled");
         services.AddIntegrationEventHandler<Contracts.UserReenabled, Keycloak.KeycloakProvisioning, IdentityDbContext>(IdentityDbContext.SchemaName, "UserReenabled");
+        services.AddIntegrationEventHandler<Contracts.UserPreferredLanguageChanged, Keycloak.KeycloakProvisioning, IdentityDbContext>(IdentityDbContext.SchemaName,
+            "UserPreferredLanguageChanged");
         return services;
     }
 }
