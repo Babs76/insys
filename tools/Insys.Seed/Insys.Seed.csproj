@@ -28,4 +28,8 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- The sample data's French code names (French plan 3b): reviewable in docs/i18n, read by SampleTranslations. -->
+    <EmbeddedResource Include="../../docs/i18n/fr/sample-data.json" LogicalName="i18n/fr/sample-data.json" />
+  </ItemGroup>
 </Project>

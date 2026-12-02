@@ -72,7 +72,9 @@ public interface IComplianceRepository
 public sealed record ReturnDefinition(string ReturnCode, string Regulator, JsonElement FieldMapping, string Frequency, int? SubmissionDays = null);
 
 /// <summary>A report in the catalogue (reporting.cfg_report_catalogue_and_access_rules).</summary>
-public sealed record ReportDefinition(string ReportCode, string Name, IReadOnlyList<string> Roles, bool ExportAllowed);
+/// <param name="Names">The catalogue row's labels by language (French plan 3b): a report's name in the request's language where the tenant has it.</param>
+public sealed record ReportDefinition(string ReportCode, string Name, IReadOnlyList<string> Roles, bool ExportAllowed,
+    IReadOnlyDictionary<string, string>? Names = null);
 
 public interface IComplianceCodes
 {
