@@ -47,7 +47,8 @@ public sealed partial class OftzaSeed
 {
     public static readonly string[] FrenchLanguages = ["en", "fr"];
 
-    private const string LanguagesRoute = "static-data/static/languages/global";
+    private const string LanguagesRoute = "static-data/static/languages/global";   // where the platform writes a global row, as the seed does
+    private const string LanguagesReadRoute = "static-data/static/languages";     // where it reads them
     private const string LocaleRoute = "tenancy/static/locale-defaults";
     private const string FrenchKeyScope = TenantCode + ":french-oftza";
 
@@ -88,7 +89,7 @@ public sealed partial class OftzaSeed
             var checker = context.Tenant(TenantId, complianceChecker);
 
             // What is there now.
-            var registered = (await InForceCodes(context.PlatformMaker, LanguagesRoute)).Contains("fr");
+            var registered = (await InForceCodes(context.PlatformMaker, LanguagesReadRoute)).Contains("fr");
             var locale = await LocaleInForce(admin);
             var languages = locale.GetProperty("languages").EnumerateArray().Select(l => l.GetString()!).ToList();
             var defaultLanguage = locale.GetProperty("defaultLanguage").GetString();
@@ -161,7 +162,7 @@ public sealed partial class OftzaSeed
             var languagesAfter = after.GetProperty("languages").EnumerateArray().Select(l => l.GetString()!).Order(StringComparer.Ordinal).ToList();
             var namesAfter = await CatalogueLabelsInForce(compliance);
             var problems = new List<string>();
-            if (!(await InForceCodes(context.PlatformMaker, LanguagesRoute)).Contains("fr"))
+            if (!(await InForceCodes(context.PlatformMaker, LanguagesReadRoute)).Contains("fr"))
             {
                 problems.Add("French isn't in the register");
             }
