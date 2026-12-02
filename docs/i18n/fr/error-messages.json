@@ -1,0 +1,1482 @@
+{
+  "language": "fr",
+  "status": "draft-ai",
+  "about": "French titles of the API's error responses (ProblemDetails), one per error code. en is the English it translates: the error catalogue's meaning, or null for a code that has none and is shown with its kind's generic title (the French is then that generic title in French). Details stay English, marked detailLanguage en. AI-drafted on 2 December 2026, for the professional insurance translator's review in January 2027 (Ade, 2 December 2026). tests/Insys.Testing/ErrorMessageTranslations.cs generates db/migrations/R__error_message_translations.sql from it, and refuses an entry whose English has changed.",
+  "entries": {
+    "ABOVE_APPROVED_AMOUNT": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "ACCESS_WINDOW_TOO_LONG": {
+      "en": "Privileged access is granted for a limited time, and the period asked for is longer than allowed.",
+      "fr": "L'accès à privilèges est accordé pour une durée limitée, et la période demandée dépasse la durée autorisée.",
+      "status": "draft-ai"
+    },
+    "ACCOUNT_HAS_OPEN_INVOICES": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "ACCOUNT_NOT_USABLE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "AGGREGATE_LIMIT_EXCEEDED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "ALTERATION_NOT_ALLOWED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "APPOINTMENT_LETTER_REQUIRED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "APPROVAL_AUTHORITY_EXCEEDED": {
+      "en": "The amount is above the limit of your approval authority.",
+      "fr": "Le montant dépasse la limite de votre pouvoir de validation.",
+      "status": "draft-ai"
+    },
+    "APPROVAL_AUTHORITY_MISSING": {
+      "en": "None of your roles has approval authority for this type of approval.",
+      "fr": "Aucun de vos rôles ne dispose du pouvoir de validation pour ce type de validation.",
+      "status": "draft-ai"
+    },
+    "APPROVAL_NOT_REQUESTER": {
+      "en": "Only the person who asked for this approval can withdraw it.",
+      "fr": "Seule la personne qui a demandé cette validation peut la retirer.",
+      "status": "draft-ai"
+    },
+    "APPROVAL_SUBJECT_CHANGED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "ARREARS_BUCKET_MISSING": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "ASSESSMENT_NOT_ACCEPTED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "ASSESSOR_NOT_ON_PANEL": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "ASSIST_CAP_REACHED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "ASSIST_CONFIRMATION_REQUIRED": {
+      "en": "Each document needs your confirmation that it holds no customer personal data before AI-1 reads it.",
+      "fr": "Vous devez confirmer, pour chaque document, qu'il ne contient aucune donnée personnelle de client avant que AI-1 ne le lise.",
+      "status": "draft-ai"
+    },
+    "ASSIST_CONFIRMATION_STALE": {
+      "en": "A document's content changed after you confirmed it, so the run didn't read it.",
+      "fr": "Le contenu d'un document a changé après votre confirmation ; l'exécution ne l'a donc pas lu.",
+      "status": "draft-ai"
+    },
+    "ASSIST_DOCUMENT_IDENTIFIERS": {
+      "en": "A document holds an obvious identifier, such as an email address, an ID number or a bank account number, so AI-1 refused it and sent nothing. The run lists the kind of identifier and the page.",
+      "fr": "Un document contient un identifiant évident, tel qu'une adresse e-mail, un numéro d'identité ou un numéro de compte bancaire ; AI-1 l'a donc refusé et n'a rien envoyé. L'exécution indique le type d'identifiant et la page.",
+      "status": "draft-ai"
+    },
+    "ASSIST_DOCUMENT_NOT_ALLOWED": {
+      "en": "A document isn't one AI-1 reads: a run takes 1 to 10 different documents, each a PDF, DOCX or XLSX file of at most 20 MB, filed under a category that holds no personal data.",
+      "fr": "Ce document ne fait pas partie de ceux que AI-1 lit : une exécution porte sur 1 à 10 documents différents, chacun au format PDF, DOCX ou XLSX, de 20 Mo au plus, et classé dans une catégorie qui ne contient aucune donnée personnelle.",
+      "status": "draft-ai"
+    },
+    "ASSIST_NOT_ENABLED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "ASSIST_NOT_UPLOADER": {
+      "en": "Only the user who uploaded a document can confirm it holds no customer personal data, and someone else uploaded this one.",
+      "fr": "Seul l'utilisateur qui a téléversé un document peut confirmer qu'il ne contient aucune donnée personnelle de client, et ce document a été téléversé par quelqu'un d'autre.",
+      "status": "draft-ai"
+    },
+    "ASSIST_OUTPUT_REJECTED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "ASSIST_PACK_CHANGED": {
+      "en": "The approval was for different content from the version as it now stands.",
+      "fr": "La validation portait sur un contenu différent de la version actuelle.",
+      "status": "draft-ai"
+    },
+    "ASSIST_PACK_NOT_APPROVED": {
+      "en": "A regulated value can come only from an overlay version that has been approved for your tenant, and this one hasn't been.",
+      "fr": "Une valeur réglementée ne peut provenir que d'une version de surcouche validée pour votre organisation, ce qui n'est pas le cas de celle-ci.",
+      "status": "draft-ai"
+    },
+    "ASSIST_PACK_NOT_NEWEST": {
+      "en": "Only a pack's newest version can be approved, so that a correction isn't overtaken by the version it corrects.",
+      "fr": "Seule la version la plus récente d'un pack peut être validée, afin qu'une correction ne soit pas supplantée par la version qu'elle corrige.",
+      "status": "draft-ai"
+    },
+    "ASSIST_REGION_NOT_SUPPORTED": {
+      "en": "The region your settings name for AI inference isn't one the AI provider can run in, so no explanation is asked for.",
+      "fr": "La région indiquée dans vos paramètres pour l'inférence IA ne fait pas partie de celles où le fournisseur d'IA peut fonctionner ; aucune explication n'a donc été demandée.",
+      "status": "draft-ai"
+    },
+    "ASSIST_RESIDENCY_MISMATCH": {
+      "en": "The AI provider said it answered from outside your tenant's inference region, so nothing it returned was used.",
+      "fr": "Le fournisseur d'IA a indiqué avoir répondu depuis l'extérieur de la région d'inférence de votre organisation ; rien de ce qu'il a renvoyé n'a donc été utilisé.",
+      "status": "draft-ai"
+    },
+    "ASSIST_RESIDENCY_NOT_SET": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "ASSIST_RUN_EXPIRED": {
+      "en": "The run waited more than an hour to start, so its confirmations are no longer relied on.",
+      "fr": "L'exécution a attendu plus d'une heure avant de démarrer ; ses confirmations ne sont donc plus prises en compte.",
+      "status": "draft-ai"
+    },
+    "ASSIST_RUN_NEEDS_REVIEW": {
+      "en": "A role that can start an AI product draft must also be able to review it.",
+      "fr": "Un rôle qui peut lancer un brouillon de produit par IA doit aussi pouvoir le revoir.",
+      "status": "draft-ai"
+    },
+    "ASSIST_RUN_STALLED": {
+      "en": "The run was interrupted part way and isn't resumed.",
+      "fr": "L'exécution a été interrompue en cours de route et ne sera pas reprise.",
+      "status": "draft-ai"
+    },
+    "ASSIST_SETUP_CHANGED": {
+      "en": "The setup changed while the AI pass ran: its answers changed or it was submitted, so nothing the pass found was recorded in it.",
+      "fr": "Le paramétrage a changé pendant le passage de l'IA : ses réponses ont été modifiées ou il a été soumis ; rien de ce que le passage a trouvé n'y a donc été enregistré.",
+      "status": "draft-ai"
+    },
+    "ASSIST_SETUP_NOT_READY": {
+      "en": "The setup can't be submitted yet: a value is missing or undecided, a regulated value isn't from an overlay approved for your tenant, or a table refuses a value.",
+      "fr": "Le paramétrage ne peut pas encore être soumis : une valeur manque ou n'est pas tranchée, une valeur réglementée ne provient pas d'une surcouche validée pour votre organisation, ou une table refuse une valeur.",
+      "status": "draft-ai"
+    },
+    "ASSIST_SETUP_PASS_OPEN": {
+      "en": "An AI pass is already queued or running on this setup, and a setup takes one pass at a time.",
+      "fr": "Un passage de l'IA est déjà en file d'attente ou en cours sur ce paramétrage, et un paramétrage n'accepte qu'un passage à la fois.",
+      "status": "draft-ai"
+    },
+    "ASSIST_SOURCE_TOO_LARGE": {
+      "en": "The documents hold more than AI-1 reads in one run: a file that expands too far, a sheet that is too large, or too much text in total.",
+      "fr": "Les documents contiennent plus que ce que AI-1 lit en une exécution : un fichier qui se décompresse trop, une feuille trop volumineuse ou trop de texte au total.",
+      "status": "draft-ai"
+    },
+    "ASSIST_SOURCE_UNREADABLE": {
+      "en": "A document couldn't be read: the file couldn't be opened, or none of its pages has text, such as a scanned image.",
+      "fr": "Un document n'a pas pu être lu : le fichier n'a pas pu être ouvert, ou aucune de ses pages ne contient de texte (par exemple une image numérisée).",
+      "status": "draft-ai"
+    },
+    "ASSIST_TENANT_LIVE": {
+      "en": "A tenant's own overlay is loaded only while the tenant is onboarding, and this one is live.",
+      "fr": "La surcouche propre à une organisation n'est chargée que pendant sa mise en service, et cette organisation est déjà en production.",
+      "status": "draft-ai"
+    },
+    "ASSIST_UNAVAILABLE": {
+      "en": null,
+      "fr": "Le service est momentanément indisponible.",
+      "status": "draft-ai"
+    },
+    "ASSIST_USER_CANNOT_ACT": {
+      "en": "The run stopped without writing anything, because you can no longer do what it does for you: your account or your roles changed after you started it.",
+      "fr": "L'exécution s'est arrêtée sans rien enregistrer, car vous ne pouvez plus effectuer ce qu'elle fait en votre nom : votre compte ou vos rôles ont changé après son lancement.",
+      "status": "draft-ai"
+    },
+    "ATTESTATION_NOT_ALLOWED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "ATTRIBUTE_SCHEMA_INVALID": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "AUTHORISATION_ABOVE_BENEFIT": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "BANK_ACCOUNT_NOT_PAYABLE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "BANK_ACCOUNT_SUBJECT_CHANGED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "BENEFICIARY_SHARES_INVALID": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "BENEFIT_LIMIT_EXCEEDED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "BILLING_CODE_NOT_IN_FORCE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "CALLBACK_REPLAYED": {
+      "en": "This callback was already received.",
+      "fr": "Ce rappel a déjà été reçu.",
+      "status": "draft-ai"
+    },
+    "CALLBACK_SIGNATURE_INVALID": {
+      "en": "A provider's callback wasn't accepted, as its signature, key, timestamp or token isn't valid.",
+      "fr": "Le rappel d'un fournisseur n'a pas été accepté, car sa signature, sa clé, son horodatage ou son jeton n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "CARE_CONSENT_REQUIRED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "CASE_CATEGORY_NOT_ALLOWED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "CASE_CATEGORY_REQUIRED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "CASE_CLOSED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "CASE_DECIDER_SAME_PERSON": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "CASE_LINK_NOT_ALLOWED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "CASE_REASONS_REQUIRED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "CASE_TIMELINE_NOT_EXTENDABLE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "CASE_TYPE_NOT_IN_FORCE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "CHANNEL_APPROVAL_REQUIRED": {
+      "en": "The channel requires an approval for this transaction, and the transaction has no approval step.",
+      "fr": "Le canal exige une validation pour cette opération, et l'opération ne comporte pas d'étape de validation.",
+      "status": "draft-ai"
+    },
+    "CHANNEL_NOT_ALLOWED": {
+      "en": "Your roles may not make this transaction, for this product, on this channel.",
+      "fr": "Vos rôles ne vous permettent pas d'effectuer cette opération, pour ce produit, sur ce canal.",
+      "status": "draft-ai"
+    },
+    "CHANNEL_NOT_ENABLED": {
+      "en": "The application you're using isn't on a channel your organisation has enabled for this.",
+      "fr": "L'application que vous utilisez n'appartient pas à un canal que votre organisation a activé pour cette opération.",
+      "status": "draft-ai"
+    },
+    "CLAIMANT_NOT_AUTHORISED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "CLAIMS_CODE_NOT_IN_FORCE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "CLAIM_DECLINE_REASON_INVALID": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "CLAIM_EVENT_DATE_IN_FUTURE": {
+      "en": "The claim's event date is after today's business date.",
+      "fr": "La date de survenance du sinistre est postérieure à la date d'exploitation du jour.",
+      "status": "draft-ai"
+    },
+    "CLAIM_NOT_REGISTERED": {
+      "en": null,
+      "fr": "La ressource est introuvable.",
+      "status": "draft-ai"
+    },
+    "CLAWBACK_INVOICE_NOT_DUE": {
+      "en": "The carried amount has not been owed long enough to invoice, and the intermediary is not terminated.",
+      "fr": "Le montant reporté n'est pas dû depuis assez longtemps pour être facturé, et l'intermédiaire n'a pas été radié.",
+      "status": "draft-ai"
+    },
+    "COMMISSION_NOTHING_TO_ACCRUE": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "COMMISSION_PLAN_NOT_APPLICABLE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "CONCURRENCY_CONFLICT": {
+      "en": "Someone else changed the record at the same moment.",
+      "fr": "Une autre personne a modifié l'enregistrement au même moment.",
+      "status": "draft-ai"
+    },
+    "CREDIT_EXCEEDS_INVOICE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "CREDIT_NOTE_INVALID": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "CURRENCY_MISMATCH": {
+      "en": "The amounts are in different currencies, which this action doesn't allow.",
+      "fr": "Les montants sont dans des devises différentes, ce que cette action ne permet pas.",
+      "status": "draft-ai"
+    },
+    "DATABASE_BUSY": {
+      "en": "The service is too busy to take the request just now.",
+      "fr": "Le service est trop sollicité pour traiter la demande pour le moment.",
+      "status": "draft-ai"
+    },
+    "DATABASE_RULE_VIOLATED": {
+      "en": "The change breaks a rule the records must always keep.",
+      "fr": "La modification enfreint une règle que les données doivent toujours respecter.",
+      "status": "draft-ai"
+    },
+    "DATA_MIGRATION_REQUIRED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "DD_IDENTITY_DOCUMENT_EXPIRED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "DECISION_RATIONALE_REQUIRED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "DEPENDANT_NOT_ELIGIBLE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "DISCLOSURE_BROKER_NOT_ALLOWED": {
+      "en": "In this organisation only the customer can acknowledge a notice; a broker can't record it for them.",
+      "fr": "Dans cette organisation, seul le client peut accuser réception d'une information obligatoire ; un courtier ne peut pas l'enregistrer à sa place.",
+      "status": "draft-ai"
+    },
+    "DISCLOSURE_REQUIRED": {
+      "en": "A mandatory notice hasn't been acknowledged at this point of the process.",
+      "fr": "Une information obligatoire n'a pas fait l'objet d'un accusé de réception à cette étape du processus.",
+      "status": "draft-ai"
+    },
+    "DOCUMENT_CODE_NOT_IN_FORCE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "DOCUMENT_CONTENT_MISMATCH": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "DOCUMENT_MERGE_FIELD_MISSING": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "DOCUMENT_ON_LEGAL_HOLD": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "DOCUMENT_PURPOSE_REQUIRED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "DOCUMENT_QUARANTINED": {
+      "en": "The uploaded file is held until a malware scan clears it, or it failed the scan.",
+      "fr": "Le fichier téléversé est retenu jusqu'à ce qu'une analyse antivirus le valide, ou il n'a pas passé cette analyse.",
+      "status": "draft-ai"
+    },
+    "DOCUMENT_RETENTION_NOT_ENDED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "DOCUMENT_ROLE_REQUIRED": {
+      "en": null,
+      "fr": "L'opération n'est pas autorisée.",
+      "status": "draft-ai"
+    },
+    "DOMAIN_VALIDATION_FAILED": {
+      "en": "The record doesn't pass the checks this step of the process requires.",
+      "fr": "L'enregistrement ne satisfait pas aux contrôles exigés à cette étape du processus.",
+      "status": "draft-ai"
+    },
+    "DUE_DILIGENCE_NOT_CLEARED": {
+      "en": "The party hasn't been cleared by customer due diligence for this step, so INSYS won't go on with it.",
+      "fr": "Le tiers n'a pas été validé par les contrôles de vigilance client pour cette étape ; INSYS ne peut donc pas poursuivre.",
+      "status": "draft-ai"
+    },
+    "DUE_DILIGENCE_NOT_UNDER_REVIEW": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "DUPLICATE_RECORD": {
+      "en": "A record with the same identifying values already exists.",
+      "fr": "Un enregistrement avec les mêmes valeurs d'identification existe déjà.",
+      "status": "draft-ai"
+    },
+    "ENDORSEMENT_CHANGE_INVALID": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "EVIDENCE_ALREADY_REQUESTED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "EXCHANGE_RATE_MISSING": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "EXPRESSION_EVALUATION_FAILED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "EXPRESSION_INVALID": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "EXTERNAL_USER_NOT_ALLOWED": {
+      "en": "Portal users can use only their own portal's functions.",
+      "fr": "Les utilisateurs d'un portail ne peuvent utiliser que les fonctions de leur propre portail.",
+      "status": "draft-ai"
+    },
+    "FEATURE_NOT_ENTITLED": {
+      "en": "Your organisation isn't entitled to the feature this action belongs to.",
+      "fr": "Votre organisation n'a pas droit à la fonctionnalité dont relève cette action.",
+      "status": "draft-ai"
+    },
+    "FORBIDDEN": {
+      "en": "You aren't allowed to do this.",
+      "fr": "Vous n'êtes pas autorisé à effectuer cette action.",
+      "status": "draft-ai"
+    },
+    "FUNCTION_DISABLED": {
+      "en": "This action is switched off for your organisation, or isn't available on the platform.",
+      "fr": "Cette action est désactivée pour votre organisation, ou n'est pas disponible sur la plateforme.",
+      "status": "draft-ai"
+    },
+    "FUNCTION_NOT_GRANTED": {
+      "en": "None of your roles in force grants this action.",
+      "fr": "Aucun de vos rôles en vigueur ne vous donne accès à cette action.",
+      "status": "draft-ai"
+    },
+    "GENERAL_CODE_NOT_IN_FORCE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "GENERAL_FREQUENCY_NOT_QUOTED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "GENERAL_LOSS_CODE_NOT_FOR_LINE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "GENERAL_RENEWAL_NOT_OFFERED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "GENERAL_RULE_NOT_SPECIFIED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "GENERAL_UW_AUTHORITY_EXCEEDED": {
+      "en": null,
+      "fr": "L'opération n'est pas autorisée.",
+      "status": "draft-ai"
+    },
+    "GL_EXPORT_OVERLAPS": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "GL_EXPORT_REFUSED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "GL_FORMAT_NOT_SUPPORTED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "GL_LAYOUT_NOT_IN_FORCE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "GOVERNANCE_CHANGE_PENDING": {
+      "en": "A change to how static data is approved is already waiting for a decision.",
+      "fr": "Une modification du mode de validation des données de référence est déjà en attente de décision.",
+      "status": "draft-ai"
+    },
+    "GROUP_MEMBER_NOT_ELIGIBLE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "HEALTH_CODE_NOT_IN_FORCE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "HEALTH_MEMBER_NOT_FOUND": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "HEALTH_PLAN_PRODUCT_INVALID": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "HEALTH_PRODUCT_NOT_AVAILABLE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "HEALTH_PURPOSE_REQUIRED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "HEALTH_RATIONALE_REQUIRED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "HEALTH_REASON_REQUIRED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "IDEMPOTENCY_IN_PROGRESS": {
+      "en": "The same request is still being processed.",
+      "fr": "La même demande est toujours en cours de traitement.",
+      "status": "draft-ai"
+    },
+    "IDEMPOTENCY_KEY_REQUIRED": {
+      "en": "The request was sent without the key that stops it being made twice.",
+      "fr": "La demande a été envoyée sans la clé qui empêche qu'elle soit traitée deux fois.",
+      "status": "draft-ai"
+    },
+    "IDEMPOTENCY_KEY_REUSED": {
+      "en": "The request's key was already used for a different request.",
+      "fr": "La clé de cette demande a déjà été utilisée pour une autre demande.",
+      "status": "draft-ai"
+    },
+    "IDEMPOTENCY_RESPONSE_NOT_KEPT": {
+      "en": "A repeat of a request whose answer showed a secret once: the secret isn't kept, so it can't be shown again.",
+      "fr": "Il s'agit de la répétition d'une demande dont la réponse affichait un secret une seule fois : ce secret n'est pas conservé et ne peut donc pas être affiché à nouveau.",
+      "status": "draft-ai"
+    },
+    "IDENTITY_NOT_LINKED": {
+      "en": "Your sign-in identity is still being set up.",
+      "fr": "Votre identité de connexion est encore en cours de configuration.",
+      "status": "draft-ai"
+    },
+    "INTERMEDIARY_NOT_PAYABLE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "INTERMEDIARY_NOT_PERMITTED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "INTERMEDIARY_SUSPENDED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "INTERMEDIARY_TRANSITION": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "INTERNAL_ERROR": {
+      "en": "Something went wrong inside INSYS, not with what you entered.",
+      "fr": "Un problème est survenu dans INSYS ; il ne vient pas de ce que vous avez saisi.",
+      "status": "draft-ai"
+    },
+    "INVALID_STATE_TRANSITION": {
+      "en": "The record isn't in a state that allows this action: it has already moved on, or hasn't reached the step yet.",
+      "fr": "L'enregistrement n'est pas dans un état qui permet cette action : il est déjà passé à une étape ultérieure, ou n'a pas encore atteint cette étape.",
+      "status": "draft-ai"
+    },
+    "INVOICE_IMMUTABLE": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "JOURNAL_ALREADY_REVERSED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "JOURNAL_UNBALANCED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "LIFE_APPROVAL_SUBJECT_CHANGED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "LIFE_AUTHORITY_MISSING": {
+      "en": null,
+      "fr": "L'opération n'est pas autorisée.",
+      "status": "draft-ai"
+    },
+    "LIFE_BANK_ACCOUNT_NOT_PAYABLE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "LIFE_BENEFIT_NOT_IN_PRODUCT": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "LIFE_CLAIM_ALREADY_OPEN": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "LIFE_CODE_NOT_IN_FORCE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "LIFE_EVENT_NOT_COVERED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "LIFE_FREE_COVER_BANDS_INVALID": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "LIFE_PAYEE_INVALID": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "LIFE_PRODUCT_NOT_AVAILABLE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "LIFE_RATING_MISMATCH": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "LIFE_RATIONALE_REQUIRED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "LIFE_REINSTATEMENT_REFUSED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "LIFE_RULE_NOT_EVALUABLE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "LIFE_VALUE_NOT_CONFIGURED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "LINK_SUBJECT_NOT_FOUND": {
+      "en": "The customer, intermediary or provider to link the user to isn't in force, or the intermediary isn't active and licensed.",
+      "fr": "Le client, l'intermédiaire ou le prestataire auquel lier l'utilisateur n'est pas en vigueur, ou l'intermédiaire n'est pas actif et agréé.",
+      "status": "draft-ai"
+    },
+    "LOADED_TERMS_NOT_RATED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "LOAN_EXCEEDS_CASH_VALUE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "LOAN_NOT_SUPPORTED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "LOSS_NOT_COVERED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "MAKER_CHECKER_SAME_PERSON": {
+      "en": "You made or requested this, and the same person can't also approve it.",
+      "fr": "Vous avez créé ou demandé cet élément ; une même personne ne peut pas aussi le valider.",
+      "status": "draft-ai"
+    },
+    "MEDICAL_CLAIM_INVALID": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "MEDICAL_CLAIM_PENDED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "MEMBER_NOT_COVERED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "MFA_REQUIRED": {
+      "en": "This role is privileged and needs the user to be enrolled for a second factor.",
+      "fr": "Ce rôle est à privilèges et exige que l'utilisateur soit inscrit à un second facteur d'authentification.",
+      "status": "draft-ai"
+    },
+    "NOMINATION_RULE_BREACHED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "NOTHING_TO_REVIEW": {
+      "en": "No role assignments fall in the scope of this access review.",
+      "fr": "Aucune attribution de rôle n'entre dans le périmètre de cette revue des accès.",
+      "status": "draft-ai"
+    },
+    "NOTHING_TO_SETTLE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "NOT_A_CASE_MANAGER": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "NOT_FOUND": {
+      "en": "The record wasn't found, or you aren't allowed to see it.",
+      "fr": "L'enregistrement est introuvable, ou vous n'êtes pas autorisé à le consulter.",
+      "status": "draft-ai"
+    },
+    "NOT_READY": {
+      "en": "The service is starting up.",
+      "fr": "Le service est en cours de démarrage.",
+      "status": "draft-ai"
+    },
+    "NOT_THE_CASE_MANAGER": {
+      "en": null,
+      "fr": "L'opération n'est pas autorisée.",
+      "status": "draft-ai"
+    },
+    "ONBOARDING_INCOMPLETE": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "ONBOARDING_STEP_NOT_READY": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "ONBOARDING_STEP_OUT_OF_ORDER": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "OPERATOR_TENANT_NOT_BUSINESS": {
+      "en": "The platform operator's organisation holds no business records, so this action isn't available there.",
+      "fr": "L'organisation de l'opérateur de la plateforme ne contient aucune donnée métier ; cette action n'y est donc pas disponible.",
+      "status": "draft-ai"
+    },
+    "OUTSIDE_POLICY_PERIOD": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "OUTSIDE_PRODUCT_LIMITS": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "OUT_OF_SCOPE": {
+      "en": "The record is outside the products or organisation units your role covers.",
+      "fr": "L'enregistrement se situe hors des produits ou des unités organisationnelles couverts par votre rôle.",
+      "status": "draft-ai"
+    },
+    "PARKED_DELIVERY_NOT_OPEN": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PARTY_ANONYMISATION_BLOCKED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PARTY_CODE_NOT_IN_FORCE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "PARTY_IDENTIFIER_INVALID": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "PARTY_IDENTIFIER_IN_USE": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PARTY_KIND_CANNOT_CHANGE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "PARTY_POSSIBLE_DUPLICATE": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PARTY_READ_ONLY": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PARTY_ROLE_ALREADY_HELD": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PAYEE_BANK_ACCOUNT_CHANGED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PAYMENT_CODE_NOT_IN_FORCE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "PAYMENT_NO_PROVIDER": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "PAYMENT_OVER_ALLOCATED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "PAYMENT_PROVIDER_NOT_ALLOWED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "PAYMENT_RESOLUTION_CHANGED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PAYMENT_RESOLUTION_PENDING": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PAYMENT_RETRY_PENDING": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PAYMENT_RUN_EMPTY": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PAYMENT_RUN_SUBJECT_CHANGED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PAYOUT_BATCH_CHANGED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PAYOUT_BATCH_EMPTY": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PERIOD_NOT_DEFINED": {
+      "en": null,
+      "fr": "La ressource est introuvable.",
+      "status": "draft-ai"
+    },
+    "PERIOD_NOT_OPEN": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PERIOD_REOPEN_PENDING": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PORTAL_MFA_REQUIRED": {
+      "en": "This portal needs a second factor, and your sign-in didn't include one.",
+      "fr": "Ce portail exige un second facteur d'authentification, et votre connexion n'en comportait pas.",
+      "status": "draft-ai"
+    },
+    "PORTAL_UNDER_REVIEW": {
+      "en": "The step waits on a review of the customer's details.",
+      "fr": "Cette étape est en attente d'une vérification des informations du client.",
+      "status": "draft-ai"
+    },
+    "POSTING_RULE_AMBIGUOUS": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "POSTING_RULE_NOT_FOUND": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "PRECONDITION_FAILED": {
+      "en": "The record changed after you opened it, so your change wasn't saved.",
+      "fr": "L'enregistrement a été modifié après son ouverture ; votre modification n'a donc pas été enregistrée.",
+      "status": "draft-ai"
+    },
+    "PRECONDITION_REQUIRED": {
+      "en": "The change needs the version of the record it's made on.",
+      "fr": "La modification doit indiquer la version de l'enregistrement sur laquelle elle porte.",
+      "status": "draft-ai"
+    },
+    "PREFERENCE_NOT_ALLOWED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "PREMIUM_ARREARS": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PREMIUM_SCHEDULE_EXISTS": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PROCESS_NOT_RUNNING": {
+      "en": "The process has already ended or hasn't started, so it can't move on.",
+      "fr": "Le processus est déjà terminé ou n'a pas commencé ; il ne peut donc pas avancer.",
+      "status": "draft-ai"
+    },
+    "PRODUCT_AI_REVIEW_INCOMPLETE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "PRODUCT_CODE_IN_USE": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PRODUCT_FAMILY_NOT_FOUND": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "PRODUCT_NOT_AVAILABLE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "PRODUCT_SIMULATION_REQUIRED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "PRODUCT_VALIDATION_FAILED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "PRODUCT_VERSION_IMMUTABLE": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PRODUCT_VERSION_IN_PROGRESS": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PRODUCT_VERSION_REFERENCED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PROPOSAL_FROZEN": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PROPOSAL_NOT_ELIGIBLE": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "PROVIDER_NOT_PAYABLE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "QUOTE_EXPIRED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "QUOTE_NOT_ACCEPTED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "RATE_LIMITED": {
+      "en": "Too many requests in a short time.",
+      "fr": "Trop de demandes ont été envoyées en peu de temps.",
+      "status": "draft-ai"
+    },
+    "RATING_CONFIG_INCOMPLETE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "RATING_INPUTS_DIFFER": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "RATING_INPUT_MISSING": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "RATING_MISMATCH": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "RATING_NO_TABLE_VALUE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "REFUND_ACCOUNT_NOT_PAYABLE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "REFUND_SUBJECT_CHANGED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "REINSTATEMENT_NOT_PERMITTED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "RENEWAL_NEEDS_RATING": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "REPAYMENT_EXCEEDS_BALANCE": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "REPORT_NOT_ALLOWED": {
+      "en": null,
+      "fr": "L'opération n'est pas autorisée.",
+      "status": "draft-ai"
+    },
+    "REPORT_NOT_EXPORTED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "REPORT_PARAMETER_INVALID": {
+      "en": "A report parameter is missing, unknown or not in the form the report takes.",
+      "fr": "Un paramètre du rapport est manquant, inconnu ou n'a pas le format attendu par le rapport.",
+      "status": "draft-ai"
+    },
+    "REPORT_TOO_LARGE": {
+      "en": "The report would return more rows than one run may hold, so it wasn't run.",
+      "fr": "Le rapport renverrait plus de lignes qu'une exécution ne peut en contenir ; il n'a donc pas été exécuté.",
+      "status": "draft-ai"
+    },
+    "RESERVE_BELOW_ZERO": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "RETENTION_OFFER_NOT_PERMITTED": {
+      "en": null,
+      "fr": "L'opération n'est pas autorisée.",
+      "status": "draft-ai"
+    },
+    "RETENTION_OFFER_USED_UP": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "RETURN_EXISTS": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "RETURN_MAPPING_INVALID": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "RETURN_SAME_PERSON": {
+      "en": null,
+      "fr": "L'opération n'est pas autorisée.",
+      "status": "draft-ai"
+    },
+    "REVIEW_INCOMPLETE": {
+      "en": "The review can't be completed while some of its items are neither confirmed nor revoked.",
+      "fr": "La revue ne peut pas être terminée tant que certains de ses éléments ne sont ni confirmés ni révoqués.",
+      "status": "draft-ai"
+    },
+    "RISK_ATTRIBUTES_INVALID": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "RI_BORDEREAU_EXISTS": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "RI_LAYOUT_FIELD_UNKNOWN": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "RI_NOTHING_CEDED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "RI_NOTHING_RECOVERABLE": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "RI_PERIOD_INVALID": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "RI_TREATY_NOT_SUPPORTED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "ROLE_ALREADY_ASSIGNED": {
+      "en": "The user already holds this role, or its assignment is waiting for approval.",
+      "fr": "L'utilisateur détient déjà ce rôle, ou son attribution est en attente de validation.",
+      "status": "draft-ai"
+    },
+    "ROLE_NOT_ASSIGNED": {
+      "en": "The user doesn't hold this role.",
+      "fr": "L'utilisateur ne détient pas ce rôle.",
+      "status": "draft-ai"
+    },
+    "ROLE_NOT_FOUND": {
+      "en": "The role has no version in force.",
+      "fr": "Le rôle n'a aucune version en vigueur.",
+      "status": "draft-ai"
+    },
+    "ROLE_SEGREGATION_OF_DUTIES": {
+      "en": "The role would hold two duties your organisation keeps apart, such as preparing and releasing the same payment, or would give a user holding it both through their other roles.",
+      "fr": "Le rôle cumulerait deux fonctions que votre organisation sépare, comme préparer et libérer un même paiement, ou les conférerait toutes deux à un utilisateur qui le détient, via ses autres rôles.",
+      "status": "draft-ai"
+    },
+    "RULESET_NOT_FOUND": {
+      "en": null,
+      "fr": "La ressource est introuvable.",
+      "status": "draft-ai"
+    },
+    "SEGREGATION_BASELINE_PROTECTED": {
+      "en": "This segregation-of-duties rule is part of the platform's baseline, which every organisation keeps in force as a block.",
+      "fr": "Cette règle de séparation des fonctions fait partie du socle de la plateforme, que chaque organisation maintient en vigueur en tant que blocage.",
+      "status": "draft-ai"
+    },
+    "SEGREGATION_OF_DUTIES": {
+      "en": "The role would give the user two duties your organisation keeps apart, such as preparing and releasing the same payment.",
+      "fr": "Le rôle donnerait à l'utilisateur deux fonctions que votre organisation sépare, comme préparer et libérer un même paiement.",
+      "status": "draft-ai"
+    },
+    "SEGREGATION_OF_DUTIES_BLOCKED": {
+      "en": "Your roles give you two duties your organisation keeps apart, such as preparing and releasing the same payment, so you can't do the release or verification part.",
+      "fr": "Vos rôles vous donnent deux fonctions que votre organisation sépare, comme préparer et libérer un même paiement ; vous ne pouvez donc pas effectuer la libération ou la vérification.",
+      "status": "draft-ai"
+    },
+    "SETTLEMENT_SUBJECT_CHANGED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "SETUP_TENANT_LIVE": {
+      "en": "A setup change set is abandoned only while the organisation is being onboarded, and this one is live.",
+      "fr": "Un lot de modifications de paramétrage ne peut être abandonné que pendant la mise en service de l'organisation, et celle-ci est déjà en production.",
+      "status": "draft-ai"
+    },
+    "STATEMENT_CARRY_ON_STATEMENT": {
+      "en": "Part of what this statement carries forward is on a later statement that is still awaiting approval or payment.",
+      "fr": "Une partie de ce que ce relevé reporte figure sur un relevé ultérieur encore en attente de validation ou de paiement.",
+      "status": "draft-ai"
+    },
+    "STATEMENT_CHANGED": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "STATEMENT_EMPTY": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "STATEMENT_NOT_DRAFT": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "STATIC_DRAFT_EXISTS": {
+      "en": "This code already has a version in progress.",
+      "fr": "Ce code a déjà une version en cours d'élaboration.",
+      "status": "draft-ai"
+    },
+    "STATIC_DRAFT_NOT_STALE": {
+      "en": "Someone else's draft can be discarded only once it has been left untouched for the organisation's number of days, and this one was changed more recently.",
+      "fr": "Le brouillon d'une autre personne ne peut être abandonné qu'après être resté inchangé pendant le nombre de jours fixé par l'organisation, et celui-ci a été modifié plus récemment.",
+      "status": "draft-ai"
+    },
+    "STATIC_IMPORT_REJECTED": {
+      "en": "Some lines of the import have errors, so nothing was saved.",
+      "fr": "Certaines lignes de l'import contiennent des erreurs ; rien n'a donc été enregistré.",
+      "status": "draft-ai"
+    },
+    "STATIC_MAKER_ONLY": {
+      "en": "Only the person who created the draft can change it, so who made the change stays known.",
+      "fr": "Seule la personne qui a créé le brouillon peut le modifier, afin que l'auteur de la modification reste connu.",
+      "status": "draft-ai"
+    },
+    "STATIC_RETROACTIVE_CHANGE": {
+      "en": "The new version would start before the version now in force starts.",
+      "fr": "La nouvelle version commencerait avant le début de la version actuellement en vigueur.",
+      "status": "draft-ai"
+    },
+    "STATIC_SCOPE_NOT_ALLOWED": {
+      "en": "The change is at a scope this table doesn't allow: some tables hold only an organisation's own rows, others only platform-wide rows.",
+      "fr": "La modification porte sur un périmètre que cette table n'autorise pas : certaines tables ne contiennent que les lignes propres à une organisation, d'autres uniquement des lignes valables pour toute la plateforme.",
+      "status": "draft-ai"
+    },
+    "STATIC_USER_REQUIRED": {
+      "en": "Static data changes are made by identified people, for maker-checker.",
+      "fr": "Les modifications des données de référence sont effectuées par des personnes identifiées, pour le double contrôle.",
+      "status": "draft-ai"
+    },
+    "SUBJECT_LINK_EXISTS": {
+      "en": "The user already has a portal link pending or in effect.",
+      "fr": "L'utilisateur a déjà un lien de portail en attente ou en vigueur.",
+      "status": "draft-ai"
+    },
+    "SUBJECT_LINK_NOT_FOUND": {
+      "en": "The user has no portal link pending or in effect.",
+      "fr": "L'utilisateur n'a aucun lien de portail en attente ou en vigueur.",
+      "status": "draft-ai"
+    },
+    "TASK_CLAIMED_BY_ANOTHER": {
+      "en": "Someone else has already taken this task.",
+      "fr": "Une autre personne a déjà pris cette tâche.",
+      "status": "draft-ai"
+    },
+    "TASK_CLOSED_BY_ITS_RECORD": {
+      "en": "This task closes by itself when its record does what the task asks; it can't be closed by hand.",
+      "fr": "Cette tâche se clôt d'elle-même lorsque son enregistrement accomplit ce qu'elle demande ; elle ne peut pas être clôturée manuellement.",
+      "status": "draft-ai"
+    },
+    "TASK_NOT_YOURS": {
+      "en": "This task isn't assigned to you, and isn't in a queue your roles serve.",
+      "fr": "Cette tâche ne vous est pas attribuée et ne se trouve pas dans une file d'attente traitée par vos rôles.",
+      "status": "draft-ai"
+    },
+    "TENANT_CODE_TAKEN": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "TENANT_CONTEXT_MISSING": {
+      "en": "The request didn't say which organisation it's for.",
+      "fr": "La demande n'indiquait pas l'organisation concernée.",
+      "status": "draft-ai"
+    },
+    "TENANT_HAS_USERS": {
+      "en": "The organisation already has users, so first administrators can't be set up again.",
+      "fr": "L'organisation a déjà des utilisateurs ; les premiers administrateurs ne peuvent donc pas être configurés à nouveau.",
+      "status": "draft-ai"
+    },
+    "TENANT_NOT_ACTIVE": {
+      "en": "Your organisation is still being set up, so business actions aren't open yet.",
+      "fr": "Votre organisation est encore en cours de configuration ; les opérations métier ne sont donc pas encore ouvertes.",
+      "status": "draft-ai"
+    },
+    "TENANT_NOT_ONBOARDING": {
+      "en": "First administrators are set up only while the organisation is being onboarded.",
+      "fr": "Les premiers administrateurs ne sont configurés que pendant la mise en service de l'organisation.",
+      "status": "draft-ai"
+    },
+    "TRANSITION_GUARD_FAILED": {
+      "en": "The condition for moving the process to that step doesn't hold yet.",
+      "fr": "La condition permettant de faire passer le processus à cette étape n'est pas encore remplie.",
+      "status": "draft-ai"
+    },
+    "TRANSITION_NOT_DEFINED": {
+      "en": "The process doesn't allow a move from its current step to the one asked for.",
+      "fr": "Le processus ne permet pas de passer de son étape actuelle à celle demandée.",
+      "status": "draft-ai"
+    },
+    "TYPED_REFERENCE_MISMATCH": {
+      "en": "The reference you typed isn't the one this step acts on, so nothing was done.",
+      "fr": "La référence que vous avez saisie n'est pas celle sur laquelle porte cette étape ; aucune action n'a donc été effectuée.",
+      "status": "draft-ai"
+    },
+    "UNAUTHENTICATED": {
+      "en": "You aren't signed in, or your sign-in has expired.",
+      "fr": "Vous n'êtes pas connecté, ou votre session a expiré.",
+      "status": "draft-ai"
+    },
+    "UNDERWRITING_DECISION_PENDING": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "UNDERWRITING_TERMS_REQUIRED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "USERNAME_TAKEN": {
+      "en": "The username is already in use.",
+      "fr": "Ce nom d'utilisateur est déjà utilisé.",
+      "status": "draft-ai"
+    },
+    "UW_EVIDENCE_OUTSTANDING": {
+      "en": null,
+      "fr": "La demande est en conflit avec l'état actuel.",
+      "status": "draft-ai"
+    },
+    "VALIDATION_FAILED": {
+      "en": "The request is missing a required value, or a value isn't in the form, range or state the action allows.",
+      "fr": "Il manque une valeur obligatoire dans la demande, ou une valeur n'a pas le format, ne se situe pas dans la plage ou n'est pas dans l'état que l'action autorise.",
+      "status": "draft-ai"
+    },
+    "VALUATION_BASIS_REQUIRED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "VALUATION_CURRENCY_REQUIRED": {
+      "en": null,
+      "fr": "La demande n'est pas valide.",
+      "status": "draft-ai"
+    },
+    "WORKFLOW_DEFINITION_INVALID": {
+      "en": "The process definition isn't valid, so the process can't be run.",
+      "fr": "La définition du processus n'est pas valide ; le processus ne peut donc pas être exécuté.",
+      "status": "draft-ai"
+    }
+  }
+}

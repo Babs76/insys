@@ -1,0 +1,67 @@
+# Terms chosen while drafting 3c (AI draft, 2 December 2026), for the shared glossary (docs/i18n/fr/glossary.json) once the front end's draft is agreed
+
+# New French terms chosen in fr3c (drafts, not reviewed)
+
+- access review → revue des accès
+- adjudicate (health claim) → instruire
+- aggregation (risk) → cumul
+- appeal → appel (to keep "recours" for recovery; note the existing DISPUTES_APPEALS label "Litiges et recours" clashes, suggest "Litiges et appels")
+- authorisation (health) → entente préalable
+- benefit accumulator → compteur de garanties
+- bordereau → bordereau
+- callback / callback endpoint → rappel / point de rappel
+- case (service, underwriting, fraud) → dossier
+- case manager → gestionnaire de cas
+- chronic registration → inscription en maladie chronique
+- claw back / clawback → reprendre la commission / reprise de commission
+- complaint → réclamation
+- credit note → avoir
+- data subject (request) → personne concernée (demande de la personne concernée)
+- dead letters → messages non distribuables
+- delivery (integration) → envoi; parked delivery → envoi en attente; parking → mise en attente
+- dependant (health) → ayant droit
+- disclosure (mandatory notice) → information obligatoire; acknowledge → accuser réception
+- enhanced due diligence → vigilance renforcée
+- enquiry → demande de renseignements
+- entitlement (commission) → droit à commission
+- evidence (claims, underwriting) → justificatif
+- exception (payments) → anomalie; posting exception → anomalie de comptabilisation
+- FIC report → déclaration à la CRF (FIC)
+- GL export → export vers le grand livre
+- legal hold → gel juridique
+- maker-checker → double contrôle
+- match (party duplicates) → correspondance
+- maturity / mature (life) → terme / constater le terme
+- member (group life) → adhérent
+- ombud → médiateur
+- onboarding (tenant) → mise en service; live → en production
+- overlay (AI assist) → surcouche; pack → pack
+- paid up (life) → mise en réduction
+- payment run (health) → cycle de paiement; cut off → arrêter
+- payout batch → lot de décaissement
+- pended claim → demande en suspens
+- period soft close → clôture provisoire de la période
+- policy loan → avance sur contrat
+- privileged access → accès à privilèges
+- provision (user) → créer
+- recovery (health provider overpayment) → récupération; reinsurance recovery → récupération de réassurance (distinct from IARD "recours")
+- redress → réparation
+- referral (health, to another provider) → orientation; referral (underwriting decision) → demande de décision (existing)
+- remittance (advice) → avis de paiement
+- reserve (claim) → provision
+- retention case → dossier de fidélisation
+- return (regulatory) → déclaration; tax return → déclaration fiscale
+- reverse (journal, payment, claim) → contrepasser
+- risk class → classe de risque
+- rule set → jeu de règles
+- salvage → sauvetage
+- schedule (billing) → échéancier
+- scheme (life group) → contrat collectif; scheme (health) → régime (existing)
+- screening hit → alerte de filtrage
+- segregation of duties → séparation des fonctions
+- smoke run → test de bon fonctionnement
+- statement (commission, provider) → relevé
+- subledger → comptabilité auxiliaire
+- utilisation (health) → consommation
+- written premium / claims incurred → primes émises / sinistres survenus
+- Static data permission pattern: "Approve X" → "Valider : X"; "Maintain X" → "Mettre à jour : X"; view screen → "X"

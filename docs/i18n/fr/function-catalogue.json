@@ -1,7 +1,7 @@
 {
   "language": "fr",
   "status": "draft-ai",
-  "about": "French labels for the function catalogue's menu: every domain and sub-domain, and the functions of the demo journeys (Home, Inbox, Reports, and General's quote, policy and claim). AI-drafted on 2 December 2026, to be reviewed by a professional insurance translator in January 2027 (Ade, 2 December 2026). Each entry keeps the English it translates: when the English changes, the generator refuses the stale French until it is reviewed again. Terms follow docs/i18n/fr/glossary.json once it is agreed.",
+  "about": "French labels for the function catalogue's menu: every domain, sub-domain and function (3a: the demo journeys first; 3c: the rest). AI-drafted on 2 December 2026, to be reviewed by a professional insurance translator in January 2027 (Ade, 2 December 2026). Each entry keeps the English it translates: when the English changes, the generator refuses the stale French until it is reviewed again. Terms follow docs/i18n/fr/glossary.json once it is agreed.",
   "entries": {
     "domain:CLAIMS": {
       "en": "Claims framework",
@@ -73,9 +73,929 @@
       "fr": "Service et communications",
       "status": "draft-ai"
     },
+    "function:ACTIVATE_TENANT": {
+      "en": "Activate tenant",
+      "fr": "Activer l'organisation",
+      "status": "draft-ai"
+    },
+    "function:ANALYTICS_CLAIMS_INCURRED": {
+      "en": "Claims incurred",
+      "fr": "Sinistres survenus",
+      "status": "draft-ai"
+    },
     "function:ANALYTICS_DASHBOARD": {
       "en": "Dashboard",
       "fr": "Tableau de bord",
+      "status": "draft-ai"
+    },
+    "function:ANALYTICS_EVENT_PROCESSING": {
+      "en": "Event processing",
+      "fr": "Traitement des événements",
+      "status": "draft-ai"
+    },
+    "function:ANALYTICS_PROJECTIONS": {
+      "en": "Projections",
+      "fr": "Projections",
+      "status": "draft-ai"
+    },
+    "function:ANALYTICS_REBUILD_PROJECTIONS": {
+      "en": "Rebuild projections",
+      "fr": "Reconstruire les projections",
+      "status": "draft-ai"
+    },
+    "function:ANALYTICS_WRITTEN_PREMIUM": {
+      "en": "Written premium",
+      "fr": "Primes émises",
+      "status": "draft-ai"
+    },
+    "function:APPROVE_ACCESS": {
+      "en": "Approve access",
+      "fr": "Valider l'accès",
+      "status": "draft-ai"
+    },
+    "function:APPROVE_SMOKE_RUN": {
+      "en": "Approve smoke run",
+      "fr": "Valider le test de bon fonctionnement",
+      "status": "draft-ai"
+    },
+    "function:ASSIGN_ROLE": {
+      "en": "Assign role",
+      "fr": "Attribuer un rôle",
+      "status": "draft-ai"
+    },
+    "function:ASSIST_EXPLAIN_PREMIUM": {
+      "en": "Assist explain premium",
+      "fr": "Expliquer la prime (assistant IA)",
+      "status": "draft-ai"
+    },
+    "function:ASSIST_EXPLAIN_REFUSAL": {
+      "en": "Assist explain refusal",
+      "fr": "Expliquer le refus (assistant IA)",
+      "status": "draft-ai"
+    },
+    "function:ASSIST_OVERLAY_APPROVE": {
+      "en": "Approve assist overlay",
+      "fr": "Validation des surcouches de l'assistant",
+      "status": "draft-ai"
+    },
+    "function:ASSIST_OVERLAY_APPROVE_TENANT": {
+      "en": "Assist overlay approve tenant",
+      "fr": "Validation des surcouches par organisation",
+      "status": "draft-ai"
+    },
+    "function:ASSIST_OVERLAY_MANAGE": {
+      "en": "Assist overlay manage",
+      "fr": "Gestion des surcouches de l'assistant",
+      "status": "draft-ai"
+    },
+    "function:ASSIST_PRODUCT_DRAFT_PROVENANCE": {
+      "en": "Assist product draft provenance",
+      "fr": "Consulter la provenance du brouillon de produit assisté",
+      "status": "draft-ai"
+    },
+    "function:ASSIST_PRODUCT_DRAFT_REVIEW": {
+      "en": "Review assist product draft",
+      "fr": "Revoir le brouillon de produit assisté",
+      "status": "draft-ai"
+    },
+    "function:ASSIST_PRODUCT_DRAFT_RUN": {
+      "en": "Assist product draft run",
+      "fr": "Lancer un brouillon de produit assisté",
+      "status": "draft-ai"
+    },
+    "function:ASSIST_SETTINGS_MANAGE": {
+      "en": "Assist settings manage",
+      "fr": "Paramètres de l'assistant IA",
+      "status": "draft-ai"
+    },
+    "function:ASSIST_TENANT_SETUP_RUN": {
+      "en": "Assist tenant setup run",
+      "fr": "Lancer le paramétrage assisté de l'organisation",
+      "status": "draft-ai"
+    },
+    "function:AUDIT_RECORD_HISTORY": {
+      "en": "Audit record history",
+      "fr": "Historique d'audit de l'enregistrement",
+      "status": "draft-ai"
+    },
+    "function:AUDIT_TRAIL": {
+      "en": "Audit trail",
+      "fr": "Piste d'audit",
+      "status": "draft-ai"
+    },
+    "function:BILLING_ACCOUNTS": {
+      "en": "Accounts",
+      "fr": "Comptes",
+      "status": "draft-ai"
+    },
+    "function:BILLING_AGE_ACCOUNT": {
+      "en": "Age account",
+      "fr": "Calculer l'antériorité du compte",
+      "status": "draft-ai"
+    },
+    "function:BILLING_AMEND_SCHEDULE": {
+      "en": "Amend schedule",
+      "fr": "Modifier l'échéancier",
+      "status": "draft-ai"
+    },
+    "function:BILLING_CANCEL_REFUND": {
+      "en": "Cancel refund",
+      "fr": "Annuler le remboursement",
+      "status": "draft-ai"
+    },
+    "function:BILLING_CLOSE_ACCOUNT": {
+      "en": "Close account",
+      "fr": "Clôturer le compte",
+      "status": "draft-ai"
+    },
+    "function:BILLING_CREATE_SCHEDULE": {
+      "en": "Create schedule",
+      "fr": "Créer un échéancier",
+      "status": "draft-ai"
+    },
+    "function:BILLING_DAILY_JOBS": {
+      "en": "Daily jobs",
+      "fr": "Traitements quotidiens",
+      "status": "draft-ai"
+    },
+    "function:BILLING_DASHBOARD": {
+      "en": "Dashboard",
+      "fr": "Tableau de bord",
+      "status": "draft-ai"
+    },
+    "function:BILLING_INVOICES": {
+      "en": "Invoices",
+      "fr": "Factures",
+      "status": "draft-ai"
+    },
+    "function:BILLING_ISSUE_INVOICES": {
+      "en": "Issue invoices",
+      "fr": "Émettre les factures",
+      "status": "draft-ai"
+    },
+    "function:BILLING_MIGRATE_OUTSTANDING_PREMIUMS": {
+      "en": "Migrate outstanding premiums",
+      "fr": "Migrer les primes restant dues",
+      "status": "draft-ai"
+    },
+    "function:BILLING_OPEN_ACCOUNT": {
+      "en": "Open account",
+      "fr": "Ouvrir un compte",
+      "status": "draft-ai"
+    },
+    "function:BILLING_RAISE_CREDIT_NOTE": {
+      "en": "Raise credit note",
+      "fr": "Établir un avoir",
+      "status": "draft-ai"
+    },
+    "function:BILLING_REFUNDS": {
+      "en": "Refunds",
+      "fr": "Remboursements",
+      "status": "draft-ai"
+    },
+    "function:BILLING_REQUEST_REFUND": {
+      "en": "Request refund",
+      "fr": "Demander un remboursement",
+      "status": "draft-ai"
+    },
+    "function:BILLING_RETRY_REFUND_PAYOUT": {
+      "en": "Retry refund payout",
+      "fr": "Relancer le décaissement du remboursement",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_ACKNOWLEDGE_DISCLOSURE": {
+      "en": "Acknowledge disclosure",
+      "fr": "Accuser réception de l'information",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_APPEAL_CASE": {
+      "en": "Appeal case",
+      "fr": "Faire appel",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_BILLING_INVOICES": {
+      "en": "Billing invoices",
+      "fr": "Factures",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_CASES": {
+      "en": "Cases",
+      "fr": "Dossiers",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_CASE_MESSAGE": {
+      "en": "Message",
+      "fr": "Envoyer un message",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_DISCLOSURES": {
+      "en": "Disclosures",
+      "fr": "Informations obligatoires",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_DISTRIBUTION_STATEMENTS": {
+      "en": "Distribution statements",
+      "fr": "Relevés de commissions",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_DOCUMENTS_CONTENT": {
+      "en": "Documents content",
+      "fr": "Contenu des documents",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_DOCUMENTS_LIST": {
+      "en": "Documents list",
+      "fr": "Liste des documents",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_GENERAL_ANSWER_RENEWAL": {
+      "en": "Answer renewal",
+      "fr": "Répondre au renouvellement",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_GENERAL_CLAIMS": {
+      "en": "General claims",
+      "fr": "Sinistres IARD",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_GENERAL_CREATE_QUOTE": {
+      "en": "Create quote",
+      "fr": "Créer un devis",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_GENERAL_POLICIES": {
+      "en": "General policies",
+      "fr": "Contrats IARD",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_GENERAL_QUOTES": {
+      "en": "General quotes",
+      "fr": "Devis IARD",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_GENERAL_REGISTER_RISK_OBJECT": {
+      "en": "Register risk object",
+      "fr": "Enregistrer un objet de risque",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_GENERAL_RENEWALS": {
+      "en": "General renewals",
+      "fr": "Renouvellements IARD",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_GENERAL_RISK_OBJECTS": {
+      "en": "General risk objects",
+      "fr": "Objets de risque IARD",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_LIFE_CLAIMS": {
+      "en": "Life claims",
+      "fr": "Sinistres vie",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_LIFE_POLICIES": {
+      "en": "Life policies",
+      "fr": "Contrats vie",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_PARTY_PARTIES": {
+      "en": "Party parties",
+      "fr": "Tiers",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_PARTY_REGISTER": {
+      "en": "Register",
+      "fr": "Enregistrer un tiers",
+      "status": "draft-ai"
+    },
+    "function:BROKER_PORTAL_RAISE_CASE": {
+      "en": "Raise case",
+      "fr": "Ouvrir un dossier",
+      "status": "draft-ai"
+    },
+    "function:CASE_ACKNOWLEDGE": {
+      "en": "Acknowledge",
+      "fr": "Accuser réception du dossier",
+      "status": "draft-ai"
+    },
+    "function:CASE_CLOSE": {
+      "en": "Close",
+      "fr": "Clôturer le dossier",
+      "status": "draft-ai"
+    },
+    "function:CASE_DECIDE": {
+      "en": "Decide",
+      "fr": "Statuer sur le dossier",
+      "status": "draft-ai"
+    },
+    "function:CASE_DECIDE_APPEAL": {
+      "en": "Decide appeal",
+      "fr": "Statuer sur l'appel",
+      "status": "draft-ai"
+    },
+    "function:CASE_ESCALATE": {
+      "en": "Escalate",
+      "fr": "Faire remonter le dossier",
+      "status": "draft-ai"
+    },
+    "function:CASE_EXTEND_TIMELINE": {
+      "en": "Extend timeline",
+      "fr": "Prolonger le délai",
+      "status": "draft-ai"
+    },
+    "function:CASE_LINK_RECORD": {
+      "en": "Link record",
+      "fr": "Lier un enregistrement",
+      "status": "draft-ai"
+    },
+    "function:CASE_RECORD_OMBUD_OUTCOME": {
+      "en": "Record ombud outcome",
+      "fr": "Enregistrer la décision du médiateur",
+      "status": "draft-ai"
+    },
+    "function:CASE_RECORD_REDRESS": {
+      "en": "Record redress",
+      "fr": "Enregistrer la réparation",
+      "status": "draft-ai"
+    },
+    "function:CASE_REFER_TO_OMBUD": {
+      "en": "Refer to ombud",
+      "fr": "Saisir le médiateur",
+      "status": "draft-ai"
+    },
+    "function:CASE_REGISTER": {
+      "en": "Register",
+      "fr": "Enregistrer un dossier",
+      "status": "draft-ai"
+    },
+    "function:CASE_REOPEN": {
+      "en": "Reopen",
+      "fr": "Rouvrir le dossier",
+      "status": "draft-ai"
+    },
+    "function:CASE_RETRY_REDRESS_PAYOUT": {
+      "en": "Retry redress payout",
+      "fr": "Relancer le décaissement de la réparation",
+      "status": "draft-ai"
+    },
+    "function:CASE_SHARE_WITH_BROKER": {
+      "en": "Share with broker",
+      "fr": "Partager avec le courtier",
+      "status": "draft-ai"
+    },
+    "function:CASE_TIMELINES": {
+      "en": "Timelines",
+      "fr": "Suivi des délais des dossiers",
+      "status": "draft-ai"
+    },
+    "function:CASE_UPDATE": {
+      "en": "Update",
+      "fr": "Mettre à jour le dossier",
+      "status": "draft-ai"
+    },
+    "function:CASE_WITHDRAW": {
+      "en": "Withdraw",
+      "fr": "Retirer le dossier",
+      "status": "draft-ai"
+    },
+    "function:CHANGE_DISCLOSURE_SETTING": {
+      "en": "Change disclosure setting",
+      "fr": "Modifier le paramètre des informations obligatoires",
+      "status": "draft-ai"
+    },
+    "function:CHANGE_ISOLATION_PROFILE": {
+      "en": "Change isolation profile",
+      "fr": "Modifier le profil d'isolation",
+      "status": "draft-ai"
+    },
+    "function:CHANGE_PARKING_SETTING": {
+      "en": "Change parking setting",
+      "fr": "Modifier le paramètre de mise en attente",
+      "status": "draft-ai"
+    },
+    "function:CLAIMS_ALLOCATE_NUMBER": {
+      "en": "Allocate number",
+      "fr": "Attribuer un numéro",
+      "status": "draft-ai"
+    },
+    "function:CLAIMS_DRAFT_INSTRUCTION": {
+      "en": "Draft instruction",
+      "fr": "Préparer un ordre de paiement",
+      "status": "draft-ai"
+    },
+    "function:CLAIMS_EVALUATE_FRAUD": {
+      "en": "Evaluate fraud",
+      "fr": "Évaluer le risque de fraude",
+      "status": "draft-ai"
+    },
+    "function:CLAIMS_MOVE_RESERVE": {
+      "en": "Move reserve",
+      "fr": "Ajuster la provision",
+      "status": "draft-ai"
+    },
+    "function:CLAIMS_RECORD_COMMUNICATION": {
+      "en": "Record communication",
+      "fr": "Enregistrer une communication",
+      "status": "draft-ai"
+    },
+    "function:CLAIMS_RECORD_EVIDENCE": {
+      "en": "Record evidence",
+      "fr": "Enregistrer un justificatif",
+      "status": "draft-ai"
+    },
+    "function:CLAIMS_REDIRECT_INSTRUCTION": {
+      "en": "Redirect instruction",
+      "fr": "Réorienter l'ordre de paiement",
+      "status": "draft-ai"
+    },
+    "function:CLAIMS_RELEASE_INSTRUCTION": {
+      "en": "Release instruction",
+      "fr": "Libérer l'ordre de paiement",
+      "status": "draft-ai"
+    },
+    "function:CLAIMS_REQUEST_EVIDENCE": {
+      "en": "Request evidence",
+      "fr": "Demander un justificatif",
+      "status": "draft-ai"
+    },
+    "function:CLAIMS_RETRY_INSTRUCTION": {
+      "en": "Retry instruction",
+      "fr": "Relancer l'ordre de paiement",
+      "status": "draft-ai"
+    },
+    "function:CLAIMS_SUBMIT_INSTRUCTION": {
+      "en": "Submit instruction",
+      "fr": "Soumettre l'ordre de paiement",
+      "status": "draft-ai"
+    },
+    "function:CLAIM_APPEALS": {
+      "en": "Claim appeals",
+      "fr": "Appels sur sinistres",
+      "status": "draft-ai"
+    },
+    "function:CLAIM_ASSIGN_FRAUD_INVESTIGATOR": {
+      "en": "Claim assign fraud investigator",
+      "fr": "Désigner un enquêteur fraude",
+      "status": "draft-ai"
+    },
+    "function:CLAIM_CONCLUDE_FRAUD_CASE": {
+      "en": "Claim conclude fraud case",
+      "fr": "Conclure le dossier de fraude",
+      "status": "draft-ai"
+    },
+    "function:CLAIM_DISPUTES": {
+      "en": "Claim disputes",
+      "fr": "Litiges sur sinistres",
+      "status": "draft-ai"
+    },
+    "function:CLAIM_FINANCIALS": {
+      "en": "Claim financials",
+      "fr": "Finances des sinistres",
+      "status": "draft-ai"
+    },
+    "function:CLAIM_FRAUD_CASES": {
+      "en": "Claim fraud cases",
+      "fr": "Dossiers de fraude",
+      "status": "draft-ai"
+    },
+    "function:CLAIM_OPEN_FRAUD_CASE": {
+      "en": "Claim open fraud case",
+      "fr": "Ouvrir un dossier de fraude",
+      "status": "draft-ai"
+    },
+    "function:CLAIM_PAYMENT_INSTRUCTIONS": {
+      "en": "Claim payment instructions",
+      "fr": "Ordres de paiement des sinistres",
+      "status": "draft-ai"
+    },
+    "function:CLAIM_REGISTER": {
+      "en": "Claim register",
+      "fr": "Registre des sinistres",
+      "status": "draft-ai"
+    },
+    "function:COMMISSION_ENTITLEMENTS": {
+      "en": "Entitlements",
+      "fr": "Droits à commission",
+      "status": "draft-ai"
+    },
+    "function:COMMISSION_PAYOUT_VIEW": {
+      "en": "View payout",
+      "fr": "Consulter le décaissement",
+      "status": "draft-ai"
+    },
+    "function:COMMISSION_STATEMENTS": {
+      "en": "Statements",
+      "fr": "Relevés de commissions",
+      "status": "draft-ai"
+    },
+    "function:COMMUNICATIONS_CALLBACK_CLIENT": {
+      "en": "Callback client",
+      "fr": "Transmettre un rappel (client technique)",
+      "status": "draft-ai"
+    },
+    "function:COMMUNICATIONS_EVENT_PROCESSING": {
+      "en": "Event processing",
+      "fr": "Traitement des événements",
+      "status": "draft-ai"
+    },
+    "function:COMMUNICATIONS_ISSUE_CALLBACK_ENDPOINT": {
+      "en": "Issue callback endpoint",
+      "fr": "Créer un point de rappel",
+      "status": "draft-ai"
+    },
+    "function:COMMUNICATIONS_REVOKE_CALLBACK_ENDPOINT": {
+      "en": "Revoke callback endpoint",
+      "fr": "Révoquer le point de rappel",
+      "status": "draft-ai"
+    },
+    "function:COMMUNICATIONS_SET_PREFERENCE": {
+      "en": "Set preference",
+      "fr": "Définir une préférence",
+      "status": "draft-ai"
+    },
+    "function:COMMUNICATION_CALLBACK_ENDPOINTS": {
+      "en": "Communication callback endpoints",
+      "fr": "Points de rappel des communications",
+      "status": "draft-ai"
+    },
+    "function:COMMUNICATION_NOTIFICATIONS": {
+      "en": "Communication notifications",
+      "fr": "Notifications",
+      "status": "draft-ai"
+    },
+    "function:COMMUNICATION_PREFERENCES": {
+      "en": "Communication preferences",
+      "fr": "Préférences de communication",
+      "status": "draft-ai"
+    },
+    "function:COMPLETE_ONBOARDING_STEP": {
+      "en": "Complete onboarding step",
+      "fr": "Terminer l'étape de mise en service",
+      "status": "draft-ai"
+    },
+    "function:COMPLETE_REVIEW": {
+      "en": "Complete review",
+      "fr": "Terminer la revue",
+      "status": "draft-ai"
+    },
+    "function:COMPLIANCE_ACCEPT_RETURN": {
+      "en": "Accept return",
+      "fr": "Accepter la déclaration",
+      "status": "draft-ai"
+    },
+    "function:COMPLIANCE_APPROVE_RETURN": {
+      "en": "Approve return",
+      "fr": "Valider la déclaration",
+      "status": "draft-ai"
+    },
+    "function:COMPLIANCE_CORRECT_RETURN": {
+      "en": "Correct return",
+      "fr": "Corriger la déclaration",
+      "status": "draft-ai"
+    },
+    "function:COMPLIANCE_EVENT_PROCESSING": {
+      "en": "Event processing",
+      "fr": "Traitement des événements",
+      "status": "draft-ai"
+    },
+    "function:COMPLIANCE_PREPARE_RETURN": {
+      "en": "Prepare return",
+      "fr": "Préparer la déclaration",
+      "status": "draft-ai"
+    },
+    "function:COMPLIANCE_REJECT_RETURN": {
+      "en": "Reject return",
+      "fr": "Rejeter la déclaration",
+      "status": "draft-ai"
+    },
+    "function:COMPLIANCE_REPORT_RUNS": {
+      "en": "Report runs",
+      "fr": "Exécutions de rapports",
+      "status": "draft-ai"
+    },
+    "function:COMPLIANCE_RETURNS": {
+      "en": "Returns",
+      "fr": "Déclarations",
+      "status": "draft-ai"
+    },
+    "function:COMPLIANCE_REVIEW_RETURN": {
+      "en": "Review return",
+      "fr": "Revoir la déclaration",
+      "status": "draft-ai"
+    },
+    "function:COMPLIANCE_RUN_REPORT": {
+      "en": "Run report",
+      "fr": "Exécuter un rapport",
+      "status": "draft-ai"
+    },
+    "function:COMPLIANCE_SUBMIT_RETURN": {
+      "en": "Submit return",
+      "fr": "Transmettre la déclaration",
+      "status": "draft-ai"
+    },
+    "function:CONFIRM_ACCESS": {
+      "en": "Confirm access",
+      "fr": "Confirmer l'accès",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_ACKNOWLEDGE_DISCLOSURE": {
+      "en": "Acknowledge disclosure",
+      "fr": "Accuser réception de l'information",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_APPEAL_CASE": {
+      "en": "Appeal case",
+      "fr": "Faire appel",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_BILLING_INVOICES": {
+      "en": "Billing invoices",
+      "fr": "Factures",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_CASES": {
+      "en": "Cases",
+      "fr": "Mes dossiers",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_CASE_MESSAGE": {
+      "en": "Message",
+      "fr": "Envoyer un message",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_COMMUNICATIONS_DEVICES": {
+      "en": "Communications devices",
+      "fr": "Appareils",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_COMMUNICATIONS_NOTIFICATIONS": {
+      "en": "Communications notifications",
+      "fr": "Notifications",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_COMMUNICATIONS_PREFERENCES": {
+      "en": "Communications preferences",
+      "fr": "Préférences de communication",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_COMMUNICATIONS_REGISTER_DEVICE": {
+      "en": "Register device",
+      "fr": "Enregistrer un appareil",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_COMMUNICATIONS_REVOKE_DEVICE": {
+      "en": "Revoke device",
+      "fr": "Révoquer l'appareil",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_COMMUNICATIONS_SET_PREFERENCE": {
+      "en": "Set preference",
+      "fr": "Définir une préférence",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_DATA_SUBJECT_REQUESTS": {
+      "en": "Data subject requests",
+      "fr": "Demandes relatives à mes données",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_DISCLOSURES": {
+      "en": "Disclosures",
+      "fr": "Informations obligatoires",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_DOCUMENTS_CONTENT": {
+      "en": "Documents content",
+      "fr": "Contenu des documents",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_DOCUMENTS_LIST": {
+      "en": "Documents list",
+      "fr": "Liste des documents",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_GENERAL_ANSWER_RENEWAL": {
+      "en": "Answer renewal",
+      "fr": "Répondre au renouvellement",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_GENERAL_CLAIMS": {
+      "en": "General claims",
+      "fr": "Sinistres IARD",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_GENERAL_NOTIFY_LOSS": {
+      "en": "Notify loss",
+      "fr": "Déclarer un sinistre",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_GENERAL_POLICIES": {
+      "en": "General policies",
+      "fr": "Contrats IARD",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_GENERAL_RENEWALS": {
+      "en": "General renewals",
+      "fr": "Renouvellements IARD",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_HEALTH_CHRONIC": {
+      "en": "Health chronic",
+      "fr": "Maladies chroniques",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_HEALTH_CLAIMS": {
+      "en": "Health claims",
+      "fr": "Demandes de remboursement",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_HEALTH_MEMBERSHIPS": {
+      "en": "Health memberships",
+      "fr": "Adhésions santé",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_LIFE_CLAIMS": {
+      "en": "Life claims",
+      "fr": "Sinistres vie",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_LIFE_POLICIES": {
+      "en": "Life policies",
+      "fr": "Contrats vie",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_RAISE_CASE": {
+      "en": "Raise case",
+      "fr": "Ouvrir un dossier",
+      "status": "draft-ai"
+    },
+    "function:CUSTOMER_PORTAL_RAISE_DATA_SUBJECT_REQUEST": {
+      "en": "Raise data subject request",
+      "fr": "Faire une demande relative à mes données",
+      "status": "draft-ai"
+    },
+    "function:DISABLE_USER": {
+      "en": "Disable user",
+      "fr": "Désactiver l'utilisateur",
+      "status": "draft-ai"
+    },
+    "function:DISCARD_MESSAGE": {
+      "en": "Discard message",
+      "fr": "Écarter le message",
+      "status": "draft-ai"
+    },
+    "function:DISCARD_PARKED_DELIVERY": {
+      "en": "Discard parked delivery",
+      "fr": "Écarter l'envoi en attente",
+      "status": "draft-ai"
+    },
+    "function:DISTRIBUTION_CLAW_BACK": {
+      "en": "Claw back",
+      "fr": "Reprendre la commission",
+      "status": "draft-ai"
+    },
+    "function:DISTRIBUTION_EVENT_PROCESSING": {
+      "en": "Event processing",
+      "fr": "Traitement des événements",
+      "status": "draft-ai"
+    },
+    "function:DISTRIBUTION_INVOICE_STATEMENT_CLAWBACK": {
+      "en": "Invoice statement clawback",
+      "fr": "Facturer la reprise de commission",
+      "status": "draft-ai"
+    },
+    "function:DISTRIBUTION_PREPARE_STATEMENT": {
+      "en": "Prepare statement",
+      "fr": "Préparer le relevé",
+      "status": "draft-ai"
+    },
+    "function:DISTRIBUTION_RETRY_STATEMENT_PAYOUT": {
+      "en": "Retry statement payout",
+      "fr": "Relancer le décaissement du relevé",
+      "status": "draft-ai"
+    },
+    "function:DOCUMENTS": {
+      "en": "Documents",
+      "fr": "Documents",
+      "status": "draft-ai"
+    },
+    "function:DOCUMENTS_DELIVER": {
+      "en": "Deliver",
+      "fr": "Envoyer le document",
+      "status": "draft-ai"
+    },
+    "function:DOCUMENTS_DISPOSE": {
+      "en": "Dispose",
+      "fr": "Détruire le document",
+      "status": "draft-ai"
+    },
+    "function:DOCUMENTS_GENERATE": {
+      "en": "Generate",
+      "fr": "Générer un document",
+      "status": "draft-ai"
+    },
+    "function:DOCUMENTS_PLACE_LEGAL_HOLD": {
+      "en": "Place legal hold",
+      "fr": "Placer sous gel juridique",
+      "status": "draft-ai"
+    },
+    "function:DOCUMENTS_RECORD_HOLDS": {
+      "en": "Record holds",
+      "fr": "Gels juridiques",
+      "status": "draft-ai"
+    },
+    "function:DOCUMENTS_RELEASE_LEGAL_HOLD": {
+      "en": "Release legal hold",
+      "fr": "Lever le gel juridique",
+      "status": "draft-ai"
+    },
+    "function:DOCUMENTS_STORE": {
+      "en": "Store",
+      "fr": "Archiver le document",
+      "status": "draft-ai"
+    },
+    "function:FINANCE_ACKNOWLEDGE_GL_EXPORT": {
+      "en": "Acknowledge GL export",
+      "fr": "Accuser réception de l'export vers le grand livre",
+      "status": "draft-ai"
+    },
+    "function:FINANCE_APPROVE_TAX_RETURN": {
+      "en": "Approve tax return",
+      "fr": "Valider la déclaration fiscale",
+      "status": "draft-ai"
+    },
+    "function:FINANCE_EXPORT_TO_GENERAL_LEDGER": {
+      "en": "Export to general ledger",
+      "fr": "Exporter vers le grand livre",
+      "status": "draft-ai"
+    },
+    "function:FINANCE_GL_EXPORTS": {
+      "en": "GL exports",
+      "fr": "Exports vers le grand livre",
+      "status": "draft-ai"
+    },
+    "function:FINANCE_JOURNALS": {
+      "en": "Journals",
+      "fr": "Écritures",
+      "status": "draft-ai"
+    },
+    "function:FINANCE_MIGRATE_OPENING_BALANCES": {
+      "en": "Migrate opening balances",
+      "fr": "Migrer les soldes d'ouverture",
+      "status": "draft-ai"
+    },
+    "function:FINANCE_PERIODS": {
+      "en": "Periods",
+      "fr": "Périodes comptables",
+      "status": "draft-ai"
+    },
+    "function:FINANCE_PERIOD_CLOSE": {
+      "en": "Close period",
+      "fr": "Clôturer la période",
+      "status": "draft-ai"
+    },
+    "function:FINANCE_PERIOD_OPEN": {
+      "en": "Period open",
+      "fr": "Ouvrir la période",
+      "status": "draft-ai"
+    },
+    "function:FINANCE_PERIOD_REQUEST_REOPEN": {
+      "en": "Reopen period request",
+      "fr": "Demander la réouverture de la période",
+      "status": "draft-ai"
+    },
+    "function:FINANCE_PERIOD_SOFT_CLOSE": {
+      "en": "Close period soft",
+      "fr": "Clôturer provisoirement la période",
+      "status": "draft-ai"
+    },
+    "function:FINANCE_POSTING_EXCEPTIONS": {
+      "en": "Posting exceptions",
+      "fr": "Anomalies de comptabilisation",
+      "status": "draft-ai"
+    },
+    "function:FINANCE_PREPARE_TAX_RETURN": {
+      "en": "Prepare tax return",
+      "fr": "Préparer la déclaration fiscale",
+      "status": "draft-ai"
+    },
+    "function:FINANCE_REJECT_TAX_RETURN": {
+      "en": "Reject tax return",
+      "fr": "Rejeter la déclaration fiscale",
+      "status": "draft-ai"
+    },
+    "function:FINANCE_RETRY_POSTING": {
+      "en": "Retry posting",
+      "fr": "Relancer la comptabilisation",
+      "status": "draft-ai"
+    },
+    "function:FINANCE_REVERSE_JOURNAL": {
+      "en": "Reverse journal",
+      "fr": "Contrepasser l'écriture",
+      "status": "draft-ai"
+    },
+    "function:FINANCE_TAX_RETURNS": {
+      "en": "Tax returns",
+      "fr": "Déclarations fiscales",
       "status": "draft-ai"
     },
     "function:GENERAL_ACCEPT_PROPOSAL": {
@@ -86,6 +1006,16 @@
     "function:GENERAL_ADD_CLAIM_PARTY": {
       "en": "Add claim party",
       "fr": "Ajouter un intervenant au sinistre",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_ADD_SALVAGE": {
+      "en": "Add salvage",
+      "fr": "Ajouter un sauvetage",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_AGGREGATION_ALERTS": {
+      "en": "Aggregation alerts",
+      "fr": "Alertes de cumul",
       "status": "draft-ai"
     },
     "function:GENERAL_APPOINT_ASSESSOR": {
@@ -118,6 +1048,11 @@
       "fr": "Résilier le contrat",
       "status": "draft-ai"
     },
+    "function:GENERAL_CHANGE_RISK_OBJECT_OWNER": {
+      "en": "Change risk object owner",
+      "fr": "Changer le propriétaire de l'objet de risque",
+      "status": "draft-ai"
+    },
     "function:GENERAL_CLAIMS": {
       "en": "Claims",
       "fr": "Sinistres",
@@ -143,14 +1078,29 @@
       "fr": "Traitements quotidiens",
       "status": "draft-ai"
     },
+    "function:GENERAL_DEACTIVATE_RISK_OBJECT": {
+      "en": "Deactivate risk object",
+      "fr": "Désactiver l'objet de risque",
+      "status": "draft-ai"
+    },
     "function:GENERAL_DECIDE_REFERRAL": {
       "en": "Decide referral",
       "fr": "Statuer sur la demande de décision",
       "status": "draft-ai"
     },
+    "function:GENERAL_DECIDE_RENEWAL": {
+      "en": "Decide renewal",
+      "fr": "Statuer sur le renouvellement",
+      "status": "draft-ai"
+    },
     "function:GENERAL_DECLINE_CLAIM": {
       "en": "Decline claim",
       "fr": "Refuser le sinistre",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_DISPOSE_SALVAGE": {
+      "en": "Dispose salvage",
+      "fr": "Céder le sauvetage",
       "status": "draft-ai"
     },
     "function:GENERAL_DRAFT_ENDORSEMENT": {
@@ -198,6 +1148,11 @@
       "fr": "Propositions d'assurance",
       "status": "draft-ai"
     },
+    "function:GENERAL_PROPOSE_NON_RENEWAL": {
+      "en": "Propose non renewal",
+      "fr": "Proposer le non-renouvellement",
+      "status": "draft-ai"
+    },
     "function:GENERAL_QUOTES": {
       "en": "Quotes",
       "fr": "Devis",
@@ -223,6 +1178,36 @@
       "fr": "Enregistrer l'évaluation",
       "status": "draft-ai"
     },
+    "function:GENERAL_RECORD_RECOVERY": {
+      "en": "Record recovery",
+      "fr": "Enregistrer un recours",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_RECORD_RENEWAL_ANSWER": {
+      "en": "Record renewal answer",
+      "fr": "Enregistrer la réponse au renouvellement",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_RECOVERIES": {
+      "en": "Recoveries",
+      "fr": "Recours",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_RECOVERY_CLOSE": {
+      "en": "Close recovery",
+      "fr": "Clôturer le recours",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_RECOVERY_SEND_DEMAND": {
+      "en": "Recovery send demand",
+      "fr": "Envoyer la mise en demeure",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_RECOVERY_WRITE_OFF": {
+      "en": "Recovery write off",
+      "fr": "Passer le recours en perte",
+      "status": "draft-ai"
+    },
     "function:GENERAL_REFER_QUOTE": {
       "en": "Refer quote",
       "fr": "Soumettre le devis pour décision",
@@ -233,9 +1218,19 @@
       "fr": "Enregistrer le sinistre",
       "status": "draft-ai"
     },
+    "function:GENERAL_REGISTER_RISK_OBJECT": {
+      "en": "Register risk object",
+      "fr": "Enregistrer un objet de risque",
+      "status": "draft-ai"
+    },
     "function:GENERAL_REINSTATE_POLICY": {
       "en": "Reinstate policy",
       "fr": "Remettre en vigueur le contrat",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_RENEWALS": {
+      "en": "Renewals",
+      "fr": "Renouvellements",
       "status": "draft-ai"
     },
     "function:GENERAL_RENEW_POLICY": {
@@ -246,6 +1241,21 @@
     "function:GENERAL_REQUEST_SETTLEMENT": {
       "en": "Request settlement",
       "fr": "Demander le règlement",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_RETENTION_CASES": {
+      "en": "Retention cases",
+      "fr": "Dossiers de fidélisation",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_REVALUE_RISK_OBJECT": {
+      "en": "Revalue risk object",
+      "fr": "Réévaluer l'objet de risque",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_RISK_OBJECTS": {
+      "en": "Risk objects",
+      "fr": "Objets de risque",
       "status": "draft-ai"
     },
     "function:GENERAL_SUBMIT_ENDORSEMENT": {
@@ -263,6 +1273,1361 @@
       "fr": "Soumettre le rapport",
       "status": "draft-ai"
     },
+    "function:GENERAL_UPDATE_RISK_ATTRIBUTES": {
+      "en": "Update risk attributes",
+      "fr": "Mettre à jour les caractéristiques du risque",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_WORK_RETENTION_CASE": {
+      "en": "Work retention case",
+      "fr": "Traiter le dossier de fidélisation",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_ADD_CARE_NOTE": {
+      "en": "Add care note",
+      "fr": "Ajouter une note de suivi des soins",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_ADD_DEPENDANT": {
+      "en": "Add dependant",
+      "fr": "Ajouter un ayant droit",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_ADJUDICATE_CLAIM": {
+      "en": "Adjudicate claim",
+      "fr": "Instruire la demande de remboursement",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_APPROVE_AUTHORISATION": {
+      "en": "Approve authorisation",
+      "fr": "Valider l'entente préalable",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_APPROVE_CHRONIC_REGISTRATION": {
+      "en": "Approve chronic registration",
+      "fr": "Valider l'inscription en maladie chronique",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_APPROVE_CLAIM": {
+      "en": "Approve claim",
+      "fr": "Valider la demande de remboursement",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_ASSIGN_CASE_MANAGER": {
+      "en": "Assign case manager",
+      "fr": "Désigner un gestionnaire de cas",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_BENEFIT_ACCUMULATORS": {
+      "en": "Benefit accumulators",
+      "fr": "Compteurs de garanties",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_CALCULATE_RUN": {
+      "en": "Calculate run",
+      "fr": "Calculer le cycle de paiement",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_CANCEL_AUTHORISATION": {
+      "en": "Cancel authorisation",
+      "fr": "Annuler l'entente préalable",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_CASE_MANAGER": {
+      "en": "Case manager",
+      "fr": "Agir en gestionnaire de cas",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_CHANGE_PLAN": {
+      "en": "Change plan",
+      "fr": "Changer de formule",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_CHECK_ELIGIBILITY": {
+      "en": "Check eligibility",
+      "fr": "Vérifier l'éligibilité",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_CHRONIC_REGISTRATIONS": {
+      "en": "Chronic registrations",
+      "fr": "Inscriptions en maladie chronique",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_CLAIMS": {
+      "en": "Claims",
+      "fr": "Demandes de remboursement",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_CLAIM_APPEALS": {
+      "en": "Claim appeals",
+      "fr": "Appels sur demandes de remboursement",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_CLOSE_COMPLEX_CASE": {
+      "en": "Close complex case",
+      "fr": "Clôturer le dossier complexe",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_COMPLEX_CASES": {
+      "en": "Complex cases",
+      "fr": "Dossiers complexes",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_CONCLUDE_FRAUD_CASE": {
+      "en": "Conclude fraud case",
+      "fr": "Conclure le dossier de fraude",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_CONCLUDE_UTILISATION_CASE": {
+      "en": "Conclude utilisation case",
+      "fr": "Conclure le dossier de consommation",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_CONFIRM_CONDITIONS_MET": {
+      "en": "Confirm conditions met",
+      "fr": "Confirmer que les conditions sont remplies",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_CREDIT_NOTES": {
+      "en": "Credit notes",
+      "fr": "Avoirs",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_CUT_OFF_RUN": {
+      "en": "Cut off run",
+      "fr": "Arrêter le cycle de paiement",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_DAILY_JOBS": {
+      "en": "Daily jobs",
+      "fr": "Traitements quotidiens",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_DECIDE_REFERRAL": {
+      "en": "Decide referral",
+      "fr": "Statuer sur l'orientation",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_DECLINE_CHRONIC_REGISTRATION": {
+      "en": "Decline chronic registration",
+      "fr": "Refuser l'inscription en maladie chronique",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_END_CHRONIC_REGISTRATION": {
+      "en": "End chronic registration",
+      "fr": "Mettre fin à l'inscription en maladie chronique",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_END_PROGRAMME_ENROLMENT": {
+      "en": "End programme enrolment",
+      "fr": "Mettre fin à l'inscription au programme",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_ENROL_IN_PROGRAMME": {
+      "en": "Enrol in programme",
+      "fr": "Inscrire à un programme",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_ENROL_MEMBER": {
+      "en": "Enrol member",
+      "fr": "Inscrire un adhérent",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_EVENT_PROCESSING": {
+      "en": "Event processing",
+      "fr": "Traitement des événements",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_FRAUD_CASES": {
+      "en": "Fraud cases",
+      "fr": "Dossiers de fraude",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_HOLD_COMPLEX_CASE": {
+      "en": "Hold complex case",
+      "fr": "Mettre en attente le dossier complexe",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_HOLD_RECOVERY": {
+      "en": "Hold recovery",
+      "fr": "Suspendre la récupération",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_IMPORT_PROVIDER_STATEMENT": {
+      "en": "Import provider statement",
+      "fr": "Importer un relevé de prestataire",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_INVESTIGATE_FRAUD_CASE": {
+      "en": "Investigate fraud case",
+      "fr": "Instruire le dossier de fraude",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_INVOICE_RECOVERY": {
+      "en": "Invoice recovery",
+      "fr": "Facturer la récupération",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_MEMBERSHIPS": {
+      "en": "Memberships",
+      "fr": "Adhésions",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_MEMBERSHIP_REINSTATE": {
+      "en": "Membership reinstate",
+      "fr": "Remettre en vigueur l'adhésion",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_MEMBERSHIP_SUSPEND": {
+      "en": "Suspend membership",
+      "fr": "Suspendre l'adhésion",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_MEMBERSHIP_TERMINATE": {
+      "en": "Membership terminate",
+      "fr": "Résilier l'adhésion",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_MIGRATE_MEMBERSHIPS": {
+      "en": "Migrate memberships",
+      "fr": "Migrer des adhésions",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_MODIFY_AUTHORISATION": {
+      "en": "Modify authorisation",
+      "fr": "Modifier l'entente préalable",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_OPEN_COMPLEX_CASE": {
+      "en": "Open complex case",
+      "fr": "Ouvrir un dossier complexe",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_OPEN_RUN": {
+      "en": "Open run",
+      "fr": "Ouvrir un cycle de paiement",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_OPEN_UTILISATION_CASE": {
+      "en": "Open utilisation case",
+      "fr": "Ouvrir un dossier de consommation",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_PAYMENT_RUNS": {
+      "en": "Payment runs",
+      "fr": "Cycles de paiement",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_PREAUTHORISATIONS": {
+      "en": "Preauthorisations",
+      "fr": "Ententes préalables",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_PROGRAMME_ENROLMENTS": {
+      "en": "Programme enrolments",
+      "fr": "Inscriptions aux programmes",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_PROPOSE_RECOVERY_FINDING": {
+      "en": "Propose recovery finding",
+      "fr": "Proposer un constat de récupération",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_PROVIDER_PERFORMANCE": {
+      "en": "Provider performance",
+      "fr": "Performance des prestataires",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_PROVIDER_STATEMENTS": {
+      "en": "Provider statements",
+      "fr": "Relevés des prestataires",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_READ_AUTHORISATION_CLINICAL": {
+      "en": "Read authorisation clinical",
+      "fr": "Consulter les données cliniques de l'entente préalable",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_READ_CHRONIC_CLINICAL": {
+      "en": "Read chronic clinical",
+      "fr": "Consulter les données cliniques de maladie chronique",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_READ_CLAIM_CLINICAL": {
+      "en": "Read claim clinical",
+      "fr": "Consulter les données cliniques de la demande",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_READ_COMPLEX_CASE_CLINICAL": {
+      "en": "Read complex case clinical",
+      "fr": "Consulter les données cliniques du dossier complexe",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_READ_PROGRAMME_CLINICAL": {
+      "en": "Read programme clinical",
+      "fr": "Consulter les données cliniques du programme",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_READ_REFERRAL_CLINICAL": {
+      "en": "Read referral clinical",
+      "fr": "Consulter les données cliniques de l'orientation",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_RECORD_CARE_PROGRESS": {
+      "en": "Record care progress",
+      "fr": "Enregistrer l'évolution des soins",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_RECORD_PROGRAMME_REVIEW": {
+      "en": "Record programme review",
+      "fr": "Enregistrer le bilan du programme",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_RECORD_PROVIDER_QUALITY_REVIEW": {
+      "en": "Record provider quality review",
+      "fr": "Enregistrer l'évaluation qualité du prestataire",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_RECORD_REFERRAL_CONSENT": {
+      "en": "Record referral consent",
+      "fr": "Enregistrer le consentement à l'orientation",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_RECORD_REFERRAL_VISIT": {
+      "en": "Record referral visit",
+      "fr": "Enregistrer la consultation d'orientation",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_RECOVERIES": {
+      "en": "Recoveries",
+      "fr": "Récupérations",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_REFERRALS": {
+      "en": "Referrals",
+      "fr": "Orientations",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_REGISTER_SCHEME": {
+      "en": "Register scheme",
+      "fr": "Enregistrer un régime",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_REISSUE_REMITTANCE": {
+      "en": "Reissue remittance",
+      "fr": "Réémettre l'avis de paiement",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_REJECT_AUTHORISATION": {
+      "en": "Reject authorisation",
+      "fr": "Rejeter l'entente préalable",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_REJECT_CLAIM": {
+      "en": "Reject claim",
+      "fr": "Rejeter la demande de remboursement",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_RELEASE_RUN": {
+      "en": "Release run",
+      "fr": "Libérer le cycle de paiement",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_REMITTANCES": {
+      "en": "Remittances",
+      "fr": "Avis de paiement",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_REMOVE_DEPENDANT": {
+      "en": "Remove dependant",
+      "fr": "Retirer un ayant droit",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_REQUEST_AUTHORISATION": {
+      "en": "Request authorisation",
+      "fr": "Demander une entente préalable",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_REQUEST_CHRONIC_REGISTRATION": {
+      "en": "Request chronic registration",
+      "fr": "Demander l'inscription en maladie chronique",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_REQUEST_REFERRAL": {
+      "en": "Request referral",
+      "fr": "Demander une orientation",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_RESOLVE_STATEMENT_LINE": {
+      "en": "Resolve statement line",
+      "fr": "Résoudre la ligne de relevé",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_RESUME_COMPLEX_CASE": {
+      "en": "Resume complex case",
+      "fr": "Reprendre le dossier complexe",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_REVERSE_CLAIM": {
+      "en": "Reverse claim",
+      "fr": "Contrepasser la demande de remboursement",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_REVERSE_RECOVERY": {
+      "en": "Reverse recovery",
+      "fr": "Contrepasser la récupération",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_REVIEW_AUTHORISATION": {
+      "en": "Review authorisation",
+      "fr": "Revoir l'entente préalable",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_REVIEW_PENDED_CLAIM": {
+      "en": "Review pended claim",
+      "fr": "Revoir la demande en suspens",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_REVIEW_UTILISATION_CASE": {
+      "en": "Review utilisation case",
+      "fr": "Revoir le dossier de consommation",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_SCHEMES": {
+      "en": "Schemes",
+      "fr": "Régimes",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_SCHEME_RENEW": {
+      "en": "Renew scheme",
+      "fr": "Renouveler le régime",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_SCHEME_TERMINATE": {
+      "en": "Scheme terminate",
+      "fr": "Résilier le régime",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_SET_CARE_PLAN": {
+      "en": "Set care plan",
+      "fr": "Définir le plan de soins",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_SUBMIT_CLAIM": {
+      "en": "Submit claim",
+      "fr": "Soumettre une demande de remboursement",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_SUBMIT_CREDIT_NOTE": {
+      "en": "Submit credit note",
+      "fr": "Soumettre un avoir",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_SUBMIT_PROVIDER_STATEMENT": {
+      "en": "Submit provider statement",
+      "fr": "Soumettre un relevé de prestataire",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_UTILISATION_CASES": {
+      "en": "Utilisation cases",
+      "fr": "Dossiers de consommation",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_VALIDATE_CLAIM": {
+      "en": "Validate claim",
+      "fr": "Contrôler la demande de remboursement",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_WITHDRAW_REFERRAL_CONSENT": {
+      "en": "Withdraw referral consent",
+      "fr": "Retirer le consentement à l'orientation",
+      "status": "draft-ai"
+    },
+    "function:HEALTH_WRITE_OFF_RECOVERY": {
+      "en": "Write off recovery",
+      "fr": "Passer la récupération en perte",
+      "status": "draft-ai"
+    },
+    "function:IDENTITY_ACCESS_REVIEWS": {
+      "en": "Access reviews",
+      "fr": "Revues des accès",
+      "status": "draft-ai"
+    },
+    "function:IDENTITY_END_SUBJECT_LINK": {
+      "en": "Link end subject",
+      "fr": "Mettre fin au lien avec le tiers",
+      "status": "draft-ai"
+    },
+    "function:IDENTITY_LINK_SUBJECT": {
+      "en": "Link subject",
+      "fr": "Lier à un tiers",
+      "status": "draft-ai"
+    },
+    "function:IDENTITY_PRIVILEGED_ACCESS": {
+      "en": "Privileged access",
+      "fr": "Accès à privilèges",
+      "status": "draft-ai"
+    },
+    "function:IDENTITY_ROLES": {
+      "en": "Roles",
+      "fr": "Rôles",
+      "status": "draft-ai"
+    },
+    "function:IDENTITY_ROLE_ASSIGNMENTS": {
+      "en": "Role assignments",
+      "fr": "Attributions de rôles",
+      "status": "draft-ai"
+    },
+    "function:IDENTITY_ROLE_TEMPLATES": {
+      "en": "Role templates",
+      "fr": "Modèles de rôles",
+      "status": "draft-ai"
+    },
+    "function:IDENTITY_TENANT_ADMINISTRATORS": {
+      "en": "Tenant administrators",
+      "fr": "Administrateurs de l'organisation",
+      "status": "draft-ai"
+    },
+    "function:IDENTITY_USERS": {
+      "en": "Users",
+      "fr": "Utilisateurs",
+      "status": "draft-ai"
+    },
+    "function:INTEGRATION_ACKNOWLEDGE_DISCLOSURE": {
+      "en": "Acknowledge disclosure",
+      "fr": "Accuser réception de l'information",
+      "status": "draft-ai"
+    },
+    "function:INTEGRATION_DEAD_LETTERS": {
+      "en": "Dead letters",
+      "fr": "Messages non distribuables",
+      "status": "draft-ai"
+    },
+    "function:INTEGRATION_DELIVERIES": {
+      "en": "Deliveries",
+      "fr": "Envois",
+      "status": "draft-ai"
+    },
+    "function:INTEGRATION_DISCLOSURES": {
+      "en": "Disclosures",
+      "fr": "Informations obligatoires",
+      "status": "draft-ai"
+    },
+    "function:INTEGRATION_DISCLOSURE_SETTING": {
+      "en": "Disclosure setting",
+      "fr": "Paramètre des informations obligatoires",
+      "status": "draft-ai"
+    },
+    "function:INTEGRATION_MIGRATION": {
+      "en": "Migration",
+      "fr": "Migration",
+      "status": "draft-ai"
+    },
+    "function:INTEGRATION_PARKED_DELIVERIES": {
+      "en": "Parked deliveries",
+      "fr": "Envois en attente",
+      "status": "draft-ai"
+    },
+    "function:INTEGRATION_PARKING_SETTING": {
+      "en": "Parking setting",
+      "fr": "Paramètre de mise en attente",
+      "status": "draft-ai"
+    },
+    "function:INTEGRATION_WEBHOOK_DELIVERIES": {
+      "en": "Webhook deliveries",
+      "fr": "Envois webhook",
+      "status": "draft-ai"
+    },
+    "function:INTERMEDIARIES": {
+      "en": "Intermediaries",
+      "fr": "Intermédiaires",
+      "status": "draft-ai"
+    },
+    "function:LIFE_ACCEPT_MEMBER_EVIDENCE": {
+      "en": "Accept member evidence",
+      "fr": "Accepter les justificatifs de l'adhérent",
+      "status": "draft-ai"
+    },
+    "function:LIFE_ALTER_POLICY": {
+      "en": "Alter policy",
+      "fr": "Modifier le contrat",
+      "status": "draft-ai"
+    },
+    "function:LIFE_APPROVE_CLAIM": {
+      "en": "Approve claim",
+      "fr": "Valider le sinistre",
+      "status": "draft-ai"
+    },
+    "function:LIFE_ASSESS_CLAIM": {
+      "en": "Assess claim",
+      "fr": "Instruire le sinistre",
+      "status": "draft-ai"
+    },
+    "function:LIFE_CAPTURE_PROPOSAL": {
+      "en": "Capture proposal",
+      "fr": "Saisir une proposition d'assurance",
+      "status": "draft-ai"
+    },
+    "function:LIFE_CASE_ANSWER_REFERRAL": {
+      "en": "Case answer referral",
+      "fr": "Répondre à la demande de décision",
+      "status": "draft-ai"
+    },
+    "function:LIFE_CASE_START_ASSESSMENT": {
+      "en": "Case start assessment",
+      "fr": "Commencer l'analyse du dossier",
+      "status": "draft-ai"
+    },
+    "function:LIFE_CHANGE_BENEFICIARIES": {
+      "en": "Change beneficiaries",
+      "fr": "Modifier les bénéficiaires",
+      "status": "draft-ai"
+    },
+    "function:LIFE_CHANGE_MEMBER": {
+      "en": "Change member",
+      "fr": "Modifier l'adhérent",
+      "status": "draft-ai"
+    },
+    "function:LIFE_CLAIMS": {
+      "en": "Claims",
+      "fr": "Sinistres vie",
+      "status": "draft-ai"
+    },
+    "function:LIFE_CLOSE_CLAIM": {
+      "en": "Close claim",
+      "fr": "Clôturer le sinistre",
+      "status": "draft-ai"
+    },
+    "function:LIFE_DAILY_JOBS": {
+      "en": "Daily jobs",
+      "fr": "Traitements quotidiens",
+      "status": "draft-ai"
+    },
+    "function:LIFE_DECIDE_CASE": {
+      "en": "Decide case",
+      "fr": "Statuer sur le dossier",
+      "status": "draft-ai"
+    },
+    "function:LIFE_DECLINE_CLAIM": {
+      "en": "Decline claim",
+      "fr": "Refuser le sinistre",
+      "status": "draft-ai"
+    },
+    "function:LIFE_ENROL_MEMBER": {
+      "en": "Enrol member",
+      "fr": "Inscrire un adhérent",
+      "status": "draft-ai"
+    },
+    "function:LIFE_EVENT_PROCESSING": {
+      "en": "Event processing",
+      "fr": "Traitement des événements",
+      "status": "draft-ai"
+    },
+    "function:LIFE_GROUP_SCHEMES": {
+      "en": "Group schemes",
+      "fr": "Contrats collectifs",
+      "status": "draft-ai"
+    },
+    "function:LIFE_ISSUE_LOAN": {
+      "en": "Issue loan",
+      "fr": "Accorder une avance",
+      "status": "draft-ai"
+    },
+    "function:LIFE_ISSUE_POLICY": {
+      "en": "Issue policy",
+      "fr": "Émettre le contrat",
+      "status": "draft-ai"
+    },
+    "function:LIFE_LOANS": {
+      "en": "Loans",
+      "fr": "Avances sur contrat",
+      "status": "draft-ai"
+    },
+    "function:LIFE_MIGRATE_POLICIES": {
+      "en": "Migrate policies",
+      "fr": "Migrer des contrats",
+      "status": "draft-ai"
+    },
+    "function:LIFE_NOTIFY_CLAIM": {
+      "en": "Notify claim",
+      "fr": "Déclarer un sinistre",
+      "status": "draft-ai"
+    },
+    "function:LIFE_POLICIES": {
+      "en": "Policies",
+      "fr": "Contrats",
+      "status": "draft-ai"
+    },
+    "function:LIFE_POLICY_MAKE_PAID_UP": {
+      "en": "Policy make paid up",
+      "fr": "Mettre le contrat en réduction",
+      "status": "draft-ai"
+    },
+    "function:LIFE_POLICY_MATURE": {
+      "en": "Policy mature",
+      "fr": "Constater le terme du contrat",
+      "status": "draft-ai"
+    },
+    "function:LIFE_POLICY_SURRENDER": {
+      "en": "Policy surrender",
+      "fr": "Racheter le contrat",
+      "status": "draft-ai"
+    },
+    "function:LIFE_PROPOSALS": {
+      "en": "Proposals",
+      "fr": "Propositions d'assurance",
+      "status": "draft-ai"
+    },
+    "function:LIFE_RECORD_EVIDENCE": {
+      "en": "Record evidence",
+      "fr": "Enregistrer un justificatif",
+      "status": "draft-ai"
+    },
+    "function:LIFE_REFER_CASE": {
+      "en": "Refer case",
+      "fr": "Soumettre le dossier pour décision",
+      "status": "draft-ai"
+    },
+    "function:LIFE_REGISTER_CLAIM": {
+      "en": "Register claim",
+      "fr": "Enregistrer le sinistre",
+      "status": "draft-ai"
+    },
+    "function:LIFE_REINSTATE_POLICY": {
+      "en": "Reinstate policy",
+      "fr": "Remettre en vigueur le contrat",
+      "status": "draft-ai"
+    },
+    "function:LIFE_REMOVE_MEMBER": {
+      "en": "Remove member",
+      "fr": "Retirer un adhérent",
+      "status": "draft-ai"
+    },
+    "function:LIFE_RENEW_SCHEME": {
+      "en": "Renew scheme",
+      "fr": "Renouveler le contrat collectif",
+      "status": "draft-ai"
+    },
+    "function:LIFE_REPAY_LOAN": {
+      "en": "Repay loan",
+      "fr": "Rembourser l'avance",
+      "status": "draft-ai"
+    },
+    "function:LIFE_REQUEST_EVIDENCE": {
+      "en": "Request evidence",
+      "fr": "Demander un justificatif",
+      "status": "draft-ai"
+    },
+    "function:LIFE_SET_UP_SCHEME": {
+      "en": "Set up scheme",
+      "fr": "Mettre en place un contrat collectif",
+      "status": "draft-ai"
+    },
+    "function:LIFE_SUBMIT_PROPOSAL": {
+      "en": "Submit proposal",
+      "fr": "Soumettre la proposition",
+      "status": "draft-ai"
+    },
+    "function:LIFE_TERMINATE_SCHEME": {
+      "en": "Terminate scheme",
+      "fr": "Résilier le contrat collectif",
+      "status": "draft-ai"
+    },
+    "function:LIFE_UNDERWRITING_CASES": {
+      "en": "Underwriting cases",
+      "fr": "Dossiers de souscription",
+      "status": "draft-ai"
+    },
+    "function:LIFE_WAIVE_EVIDENCE": {
+      "en": "Waive evidence",
+      "fr": "Dispenser du justificatif",
+      "status": "draft-ai"
+    },
+    "function:LIFE_WITHDRAW_PROPOSAL": {
+      "en": "Withdraw proposal",
+      "fr": "Retirer la proposition",
+      "status": "draft-ai"
+    },
+    "function:LOCK_USER": {
+      "en": "Lock user",
+      "fr": "Verrouiller l'utilisateur",
+      "status": "draft-ai"
+    },
+    "function:NOTIFICATION_SENDING": {
+      "en": "Notification sending",
+      "fr": "Envoi des notifications",
+      "status": "draft-ai"
+    },
+    "function:PARTIES": {
+      "en": "Parties",
+      "fr": "Tiers",
+      "status": "draft-ai"
+    },
+    "function:PARTY_ADD_ADDRESS": {
+      "en": "Add address",
+      "fr": "Ajouter une adresse",
+      "status": "draft-ai"
+    },
+    "function:PARTY_ADD_BANK_ACCOUNT": {
+      "en": "Add bank account",
+      "fr": "Ajouter un compte bancaire",
+      "status": "draft-ai"
+    },
+    "function:PARTY_ADD_CONTACT_POINT": {
+      "en": "Add contact point",
+      "fr": "Ajouter un moyen de contact",
+      "status": "draft-ai"
+    },
+    "function:PARTY_ADD_IDENTIFIER": {
+      "en": "Add identifier",
+      "fr": "Ajouter un identifiant",
+      "status": "draft-ai"
+    },
+    "function:PARTY_ANONYMISE": {
+      "en": "Anonymise",
+      "fr": "Anonymiser le tiers",
+      "status": "draft-ai"
+    },
+    "function:PARTY_APPROVE_DATA_SUBJECT_REQUEST": {
+      "en": "Approve data subject request",
+      "fr": "Valider la demande de la personne concernée",
+      "status": "draft-ai"
+    },
+    "function:PARTY_APPROVE_ENHANCED_DD": {
+      "en": "Approve enhanced dd",
+      "fr": "Valider la vigilance renforcée",
+      "status": "draft-ai"
+    },
+    "function:PARTY_APPROVE_EXPORT": {
+      "en": "Approve export",
+      "fr": "Valider l'export",
+      "status": "draft-ai"
+    },
+    "function:PARTY_ASSIGN_ROLE": {
+      "en": "Assign role",
+      "fr": "Attribuer un rôle au tiers",
+      "status": "draft-ai"
+    },
+    "function:PARTY_BANK_ACCOUNTS": {
+      "en": "Bank accounts",
+      "fr": "Comptes bancaires",
+      "status": "draft-ai"
+    },
+    "function:PARTY_BANK_ACCOUNT_VERIFY": {
+      "en": "Verify bank account",
+      "fr": "Vérifier le compte bancaire",
+      "status": "draft-ai"
+    },
+    "function:PARTY_BULK_JOBS": {
+      "en": "Bulk jobs",
+      "fr": "Traitements de masse",
+      "status": "draft-ai"
+    },
+    "function:PARTY_CHANGE_PREFERRED_LANGUAGE": {
+      "en": "Change preferred language",
+      "fr": "Changer la langue préférée",
+      "status": "draft-ai"
+    },
+    "function:PARTY_COMPLETE_DATA_SUBJECT_CORRECTION": {
+      "en": "Complete data subject correction",
+      "fr": "Terminer la rectification des données",
+      "status": "draft-ai"
+    },
+    "function:PARTY_COMPLETE_DUE_DILIGENCE_REVIEW": {
+      "en": "Complete due diligence review",
+      "fr": "Terminer la revue de vigilance",
+      "status": "draft-ai"
+    },
+    "function:PARTY_CONFIRM_DATA_SUBJECT_IDENTITY": {
+      "en": "Confirm data subject identity",
+      "fr": "Confirmer l'identité de la personne concernée",
+      "status": "draft-ai"
+    },
+    "function:PARTY_CONSENTS": {
+      "en": "Consents",
+      "fr": "Consentements",
+      "status": "draft-ai"
+    },
+    "function:PARTY_DATA_SUBJECT_REQUESTS": {
+      "en": "Data subject requests",
+      "fr": "Demandes des personnes concernées",
+      "status": "draft-ai"
+    },
+    "function:PARTY_DECIDE_MATCH": {
+      "en": "Decide match",
+      "fr": "Statuer sur la correspondance",
+      "status": "draft-ai"
+    },
+    "function:PARTY_DUE_DILIGENCE": {
+      "en": "Due diligence",
+      "fr": "Vigilance (KYC)",
+      "status": "draft-ai"
+    },
+    "function:PARTY_DUE_DILIGENCE_JOBS": {
+      "en": "Due diligence jobs",
+      "fr": "Traitements de vigilance",
+      "status": "draft-ai"
+    },
+    "function:PARTY_EXECUTE_DATA_SUBJECT_DELETION": {
+      "en": "Execute data subject deletion",
+      "fr": "Exécuter l'effacement des données",
+      "status": "draft-ai"
+    },
+    "function:PARTY_EXPORT_DATA_SUBJECT_REQUEST": {
+      "en": "Export data subject request",
+      "fr": "Exporter les données de la personne concernée",
+      "status": "draft-ai"
+    },
+    "function:PARTY_GRANT_CONSENT": {
+      "en": "Grant consent",
+      "fr": "Accorder le consentement",
+      "status": "draft-ai"
+    },
+    "function:PARTY_IMPORT_PARTIES": {
+      "en": "Import parties",
+      "fr": "Importer des tiers",
+      "status": "draft-ai"
+    },
+    "function:PARTY_MERGE_PARTIES": {
+      "en": "Merge parties",
+      "fr": "Fusionner des tiers",
+      "status": "draft-ai"
+    },
+    "function:PARTY_OVERRIDE_RISK_CLASS": {
+      "en": "Override risk class",
+      "fr": "Forcer la classe de risque",
+      "status": "draft-ai"
+    },
+    "function:PARTY_PLACE_SEARCH_LOG_HOLD": {
+      "en": "Place search log hold",
+      "fr": "Geler le journal des recherches",
+      "status": "draft-ai"
+    },
+    "function:PARTY_RECEIVE_DATA_SUBJECT_REQUEST": {
+      "en": "Receive data subject request",
+      "fr": "Recevoir une demande de personne concernée",
+      "status": "draft-ai"
+    },
+    "function:PARTY_RECORD_DEATH": {
+      "en": "Record death",
+      "fr": "Enregistrer le décès",
+      "status": "draft-ai"
+    },
+    "function:PARTY_RECORD_FIC_REPORT": {
+      "en": "Record FIC report",
+      "fr": "Enregistrer une déclaration à la CRF (FIC)",
+      "status": "draft-ai"
+    },
+    "function:PARTY_RECORD_RELATIONSHIP": {
+      "en": "Record relationship",
+      "fr": "Enregistrer une relation",
+      "status": "draft-ai"
+    },
+    "function:PARTY_REFUSE_DATA_SUBJECT_REQUEST": {
+      "en": "Refuse data subject request",
+      "fr": "Refuser la demande de la personne concernée",
+      "status": "draft-ai"
+    },
+    "function:PARTY_REGISTER_PARTY": {
+      "en": "Register party",
+      "fr": "Enregistrer un tiers",
+      "status": "draft-ai"
+    },
+    "function:PARTY_RELEASE_SEARCH_LOG_HOLD": {
+      "en": "Release search log hold",
+      "fr": "Lever le gel du journal des recherches",
+      "status": "draft-ai"
+    },
+    "function:PARTY_REQUEST_EXPORT": {
+      "en": "Request export",
+      "fr": "Demander un export",
+      "status": "draft-ai"
+    },
+    "function:PARTY_REQUEST_POLICY_EXPORT": {
+      "en": "Request policy export",
+      "fr": "Demander un export des contrats",
+      "status": "draft-ai"
+    },
+    "function:PARTY_RESOLVE_MATCH": {
+      "en": "Resolve match",
+      "fr": "Résoudre la correspondance",
+      "status": "draft-ai"
+    },
+    "function:PARTY_REVIEW_SCREENING_HIT": {
+      "en": "Review screening hit",
+      "fr": "Revoir l'alerte de filtrage",
+      "status": "draft-ai"
+    },
+    "function:PARTY_RUN_DUE_DILIGENCE_CHECK": {
+      "en": "Run due diligence check",
+      "fr": "Lancer un contrôle de vigilance",
+      "status": "draft-ai"
+    },
+    "function:PARTY_SEARCH_LOG": {
+      "en": "Search log",
+      "fr": "Journal des recherches",
+      "status": "draft-ai"
+    },
+    "function:PARTY_SEARCH_PARTIES": {
+      "en": "Search parties",
+      "fr": "Rechercher des tiers",
+      "status": "draft-ai"
+    },
+    "function:PARTY_UNBLOCK_DUE_DILIGENCE": {
+      "en": "Unblock due diligence",
+      "fr": "Débloquer la vigilance",
+      "status": "draft-ai"
+    },
+    "function:PARTY_UPDATE_INDIVIDUAL": {
+      "en": "Update individual",
+      "fr": "Mettre à jour la personne physique",
+      "status": "draft-ai"
+    },
+    "function:PARTY_UPDATE_ORGANISATION": {
+      "en": "Update organisation",
+      "fr": "Mettre à jour la personne morale",
+      "status": "draft-ai"
+    },
+    "function:PARTY_VERIFY_IDENTIFIER": {
+      "en": "Verify identifier",
+      "fr": "Vérifier l'identifiant",
+      "status": "draft-ai"
+    },
+    "function:PARTY_WITHDRAW_CONSENT": {
+      "en": "Withdraw consent",
+      "fr": "Retirer le consentement",
+      "status": "draft-ai"
+    },
+    "function:PAYMENTS": {
+      "en": "Payments",
+      "fr": "Paiements",
+      "status": "draft-ai"
+    },
+    "function:PAYMENTS_ALLOCATE": {
+      "en": "Allocate",
+      "fr": "Affecter le paiement",
+      "status": "draft-ai"
+    },
+    "function:PAYMENTS_ASSIGN_EXCEPTION": {
+      "en": "Assign exception",
+      "fr": "Attribuer l'anomalie",
+      "status": "draft-ai"
+    },
+    "function:PAYMENTS_BUILD_BATCH": {
+      "en": "Build batch",
+      "fr": "Constituer un lot",
+      "status": "draft-ai"
+    },
+    "function:PAYMENTS_CALLBACK_CLIENT": {
+      "en": "Callback client",
+      "fr": "Transmettre un rappel (client technique)",
+      "status": "draft-ai"
+    },
+    "function:PAYMENTS_DAILY_JOBS": {
+      "en": "Daily jobs",
+      "fr": "Traitements quotidiens",
+      "status": "draft-ai"
+    },
+    "function:PAYMENTS_IMPORT_STATEMENT": {
+      "en": "Import statement",
+      "fr": "Importer un relevé bancaire",
+      "status": "draft-ai"
+    },
+    "function:PAYMENTS_INITIATE": {
+      "en": "Initiate",
+      "fr": "Initier un paiement",
+      "status": "draft-ai"
+    },
+    "function:PAYMENTS_ISSUE_CALLBACK_ENDPOINT": {
+      "en": "Issue callback endpoint",
+      "fr": "Créer un point de rappel",
+      "status": "draft-ai"
+    },
+    "function:PAYMENTS_RELEASE_BATCH": {
+      "en": "Release batch",
+      "fr": "Libérer le lot",
+      "status": "draft-ai"
+    },
+    "function:PAYMENTS_RESOLVE_EXCEPTION": {
+      "en": "Resolve exception",
+      "fr": "Résoudre l'anomalie",
+      "status": "draft-ai"
+    },
+    "function:PAYMENTS_RESOLVE_UNKNOWN": {
+      "en": "Resolve unknown",
+      "fr": "Identifier un paiement inconnu",
+      "status": "draft-ai"
+    },
+    "function:PAYMENTS_REVERSE": {
+      "en": "Reverse",
+      "fr": "Contrepasser le paiement",
+      "status": "draft-ai"
+    },
+    "function:PAYMENTS_REVOKE_CALLBACK_ENDPOINT": {
+      "en": "Revoke callback endpoint",
+      "fr": "Révoquer le point de rappel",
+      "status": "draft-ai"
+    },
+    "function:PAYMENT_CALLBACK_ENDPOINTS": {
+      "en": "Payment callback endpoints",
+      "fr": "Points de rappel des paiements",
+      "status": "draft-ai"
+    },
+    "function:PAYMENT_DASHBOARD": {
+      "en": "Payment dashboard",
+      "fr": "Tableau de bord des paiements",
+      "status": "draft-ai"
+    },
+    "function:PAYMENT_PAYOUT_BATCHES": {
+      "en": "Payment payout batches",
+      "fr": "Lots de décaissement",
+      "status": "draft-ai"
+    },
+    "function:PAYMENT_RECONCILIATION": {
+      "en": "Payment reconciliation",
+      "fr": "Rapprochement des paiements",
+      "status": "draft-ai"
+    },
+    "function:PLATFORM_PARKED_DELIVERIES": {
+      "en": "Parked deliveries",
+      "fr": "Envois en attente",
+      "status": "draft-ai"
+    },
+    "function:PRODUCTS": {
+      "en": "Products",
+      "fr": "Produits",
+      "status": "draft-ai"
+    },
+    "function:PRODUCT_CREATE_DRAFT_VERSION": {
+      "en": "Create draft version",
+      "fr": "Créer une version brouillon",
+      "status": "draft-ai"
+    },
+    "function:PRODUCT_EDIT_CONFIGURATION": {
+      "en": "Edit configuration",
+      "fr": "Modifier le paramétrage",
+      "status": "draft-ai"
+    },
+    "function:PRODUCT_REGISTER_PRODUCT": {
+      "en": "Register product",
+      "fr": "Enregistrer un produit",
+      "status": "draft-ai"
+    },
+    "function:PRODUCT_RETIRE_VERSION": {
+      "en": "Retire version",
+      "fr": "Retirer la version de la commercialisation",
+      "status": "draft-ai"
+    },
+    "function:PRODUCT_RUN_SIMULATION": {
+      "en": "Run simulation",
+      "fr": "Lancer une simulation",
+      "status": "draft-ai"
+    },
+    "function:PRODUCT_SUBMIT_FOR_APPROVAL": {
+      "en": "Submit for approval",
+      "fr": "Soumettre pour validation",
+      "status": "draft-ai"
+    },
+    "function:PRODUCT_VALIDATE_VERSION": {
+      "en": "Validate version",
+      "fr": "Contrôler la version",
+      "status": "draft-ai"
+    },
+    "function:PRODUCT_WITHDRAW_VERSION": {
+      "en": "Withdraw version",
+      "fr": "Retirer la version",
+      "status": "draft-ai"
+    },
+    "function:PROVIDER_DISPUTES": {
+      "en": "Provider disputes",
+      "fr": "Litiges avec les prestataires",
+      "status": "draft-ai"
+    },
+    "function:PROVIDER_PORTAL_APPEAL_DISPUTE": {
+      "en": "Appeal dispute",
+      "fr": "Faire appel du litige",
+      "status": "draft-ai"
+    },
+    "function:PROVIDER_PORTAL_DISPUTES": {
+      "en": "Disputes",
+      "fr": "Litiges",
+      "status": "draft-ai"
+    },
+    "function:PROVIDER_PORTAL_DISPUTE_MESSAGE": {
+      "en": "Dispute message",
+      "fr": "Envoyer un message sur le litige",
+      "status": "draft-ai"
+    },
+    "function:PROVIDER_PORTAL_DOCUMENTS_CONTENT": {
+      "en": "Documents content",
+      "fr": "Contenu des documents",
+      "status": "draft-ai"
+    },
+    "function:PROVIDER_PORTAL_DOCUMENTS_LIST": {
+      "en": "Documents list",
+      "fr": "Liste des documents",
+      "status": "draft-ai"
+    },
+    "function:PROVIDER_PORTAL_HEALTH_CLAIMS": {
+      "en": "Health claims",
+      "fr": "Demandes de remboursement",
+      "status": "draft-ai"
+    },
+    "function:PROVIDER_PORTAL_HEALTH_CREDIT_NOTES": {
+      "en": "Health credit notes",
+      "fr": "Avoirs",
+      "status": "draft-ai"
+    },
+    "function:PROVIDER_PORTAL_HEALTH_PREAUTHORISATIONS": {
+      "en": "Health preauthorisations",
+      "fr": "Ententes préalables",
+      "status": "draft-ai"
+    },
+    "function:PROVIDER_PORTAL_HEALTH_READ_REFERRAL_CLINICAL": {
+      "en": "Read referral clinical",
+      "fr": "Consulter les données cliniques de l'orientation",
+      "status": "draft-ai"
+    },
+    "function:PROVIDER_PORTAL_HEALTH_RECOVERIES": {
+      "en": "Health recoveries",
+      "fr": "Récupérations",
+      "status": "draft-ai"
+    },
+    "function:PROVIDER_PORTAL_HEALTH_REFERRALS": {
+      "en": "Health referrals",
+      "fr": "Orientations",
+      "status": "draft-ai"
+    },
+    "function:PROVIDER_PORTAL_HEALTH_REMITTANCES": {
+      "en": "Health remittances",
+      "fr": "Avis de paiement",
+      "status": "draft-ai"
+    },
+    "function:PROVIDER_PORTAL_HEALTH_REQUEST_AUTHORISATION": {
+      "en": "Request authorisation",
+      "fr": "Demander une entente préalable",
+      "status": "draft-ai"
+    },
+    "function:PROVIDER_PORTAL_HEALTH_REQUEST_CHRONIC": {
+      "en": "Request chronic",
+      "fr": "Demander l'inscription en maladie chronique",
+      "status": "draft-ai"
+    },
+    "function:PROVIDER_PORTAL_HEALTH_REQUEST_REFERRAL": {
+      "en": "Request referral",
+      "fr": "Demander une orientation",
+      "status": "draft-ai"
+    },
+    "function:PROVIDER_PORTAL_HEALTH_SUBMIT_CLAIM": {
+      "en": "Submit claim",
+      "fr": "Soumettre une demande de remboursement",
+      "status": "draft-ai"
+    },
+    "function:PROVIDER_PORTAL_HEALTH_SUBMIT_CREDIT_NOTE": {
+      "en": "Submit credit note",
+      "fr": "Soumettre un avoir",
+      "status": "draft-ai"
+    },
+    "function:PROVIDER_PORTAL_RAISE_DISPUTE": {
+      "en": "Raise dispute",
+      "fr": "Ouvrir un litige",
+      "status": "draft-ai"
+    },
+    "function:PROVISION_TENANT_ADMINISTRATOR": {
+      "en": "Provision tenant administrator",
+      "fr": "Créer un administrateur de l'organisation",
+      "status": "draft-ai"
+    },
+    "function:PROVISION_USER": {
+      "en": "Provision user",
+      "fr": "Créer un utilisateur",
+      "status": "draft-ai"
+    },
+    "function:RATING_CALCULATE_PREMIUM": {
+      "en": "Calculate premium",
+      "fr": "Calculer la prime",
+      "status": "draft-ai"
+    },
+    "function:RATING_CALCULATIONS": {
+      "en": "Calculations",
+      "fr": "Calculs de tarification",
+      "status": "draft-ai"
+    },
+    "function:RATING_SIMULATE_PREMIUM": {
+      "en": "Simulate premium",
+      "fr": "Simuler la prime",
+      "status": "draft-ai"
+    },
+    "function:REACTIVATE_TENANT": {
+      "en": "Reactivate tenant",
+      "fr": "Réactiver l'organisation",
+      "status": "draft-ai"
+    },
+    "function:RECORD_SMOKE_RUN": {
+      "en": "Record smoke run",
+      "fr": "Enregistrer le test de bon fonctionnement",
+      "status": "draft-ai"
+    },
+    "function:REGISTER_TENANT": {
+      "en": "Register tenant",
+      "fr": "Enregistrer une organisation",
+      "status": "draft-ai"
+    },
+    "function:REINSURANCE_AGREE_BORDEREAU": {
+      "en": "Agree bordereau",
+      "fr": "Approuver le bordereau",
+      "status": "draft-ai"
+    },
+    "function:REINSURANCE_BILL_RECOVERY": {
+      "en": "Bill recovery",
+      "fr": "Facturer la récupération de réassurance",
+      "status": "draft-ai"
+    },
+    "function:REINSURANCE_BORDEREAUX": {
+      "en": "Bordereaux",
+      "fr": "Bordereaux",
+      "status": "draft-ai"
+    },
+    "function:REINSURANCE_CESSIONS": {
+      "en": "Cessions",
+      "fr": "Cessions",
+      "status": "draft-ai"
+    },
+    "function:REINSURANCE_EVENT_PROCESSING": {
+      "en": "Event processing",
+      "fr": "Traitement des événements",
+      "status": "draft-ai"
+    },
+    "function:REINSURANCE_PREPARE_BORDEREAU": {
+      "en": "Prepare bordereau",
+      "fr": "Préparer le bordereau",
+      "status": "draft-ai"
+    },
+    "function:REINSURANCE_RECOVERIES": {
+      "en": "Recoveries",
+      "fr": "Récupérations de réassurance",
+      "status": "draft-ai"
+    },
+    "function:REINSURANCE_SEND_BORDEREAU": {
+      "en": "Send bordereau",
+      "fr": "Envoyer le bordereau",
+      "status": "draft-ai"
+    },
+    "function:REINSURANCE_SETTLE_RECOVERY": {
+      "en": "Settle recovery",
+      "fr": "Régler la récupération de réassurance",
+      "status": "draft-ai"
+    },
+    "function:REJECT_ACCESS": {
+      "en": "Reject access",
+      "fr": "Rejeter l'accès",
+      "status": "draft-ai"
+    },
+    "function:REPLAY_MESSAGE": {
+      "en": "Replay message",
+      "fr": "Rejouer le message",
+      "status": "draft-ai"
+    },
     "function:REPORTS": {
       "en": "Reports",
       "fr": "Rapports",
@@ -276,6 +2641,1066 @@
     "function:REPORTS_RUN": {
       "en": "Reports run",
       "fr": "Exécuter un rapport",
+      "status": "draft-ai"
+    },
+    "function:REQUEST_ACCESS": {
+      "en": "Request access",
+      "fr": "Demander un accès",
+      "status": "draft-ai"
+    },
+    "function:REQUEST_ADDITIONAL_ADMINISTRATOR": {
+      "en": "Request additional administrator",
+      "fr": "Demander un administrateur supplémentaire",
+      "status": "draft-ai"
+    },
+    "function:RESEND_INVITATION": {
+      "en": "Resend invitation",
+      "fr": "Renvoyer l'invitation",
+      "status": "draft-ai"
+    },
+    "function:RETRY_ADMINISTRATOR_IDENTITY": {
+      "en": "Retry administrator identity",
+      "fr": "Relancer la création de l'identité de l'administrateur",
+      "status": "draft-ai"
+    },
+    "function:RETRY_PARKED_DELIVERIES_FOR_CODE": {
+      "en": "Retry parked deliveries for code",
+      "fr": "Relancer les envois en attente pour ce code",
+      "status": "draft-ai"
+    },
+    "function:RETRY_PARKED_DELIVERY": {
+      "en": "Retry parked delivery",
+      "fr": "Relancer l'envoi en attente",
+      "status": "draft-ai"
+    },
+    "function:RETRY_WEBHOOK_DELIVERY": {
+      "en": "Retry webhook delivery",
+      "fr": "Relancer l'envoi webhook",
+      "status": "draft-ai"
+    },
+    "function:REVOKE_ACCESS": {
+      "en": "Revoke access",
+      "fr": "Révoquer l'accès",
+      "status": "draft-ai"
+    },
+    "function:REVOKE_ROLE": {
+      "en": "Revoke role",
+      "fr": "Retirer le rôle",
+      "status": "draft-ai"
+    },
+    "function:RULES_EVALUATE_RULE_SET": {
+      "en": "Rules evaluate rule set",
+      "fr": "Évaluer un jeu de règles",
+      "status": "draft-ai"
+    },
+    "function:RULE_DECISIONS": {
+      "en": "Rule decisions",
+      "fr": "Décisions des règles",
+      "status": "draft-ai"
+    },
+    "function:SD_ANALYTICS_APPROVE": {
+      "en": "Approve analytics",
+      "fr": "Valider : Analyses",
+      "status": "draft-ai"
+    },
+    "function:SD_ANALYTICS_MAINTAIN": {
+      "en": "Maintain analytics",
+      "fr": "Mettre à jour : Analyses",
+      "status": "draft-ai"
+    },
+    "function:SD_ANALYTICS_VIEW": {
+      "en": "Analytics",
+      "fr": "Analyses",
+      "status": "draft-ai"
+    },
+    "function:SD_AUDIT_APPROVE": {
+      "en": "Approve audit",
+      "fr": "Valider : Audit",
+      "status": "draft-ai"
+    },
+    "function:SD_AUDIT_MAINTAIN": {
+      "en": "Maintain audit",
+      "fr": "Mettre à jour : Audit",
+      "status": "draft-ai"
+    },
+    "function:SD_AUDIT_VIEW": {
+      "en": "Audit",
+      "fr": "Audit",
+      "status": "draft-ai"
+    },
+    "function:SD_BENEFICIARY_MANAGEMENT_APPROVE": {
+      "en": "Approve beneficiary management",
+      "fr": "Valider : Gestion des bénéficiaires",
+      "status": "draft-ai"
+    },
+    "function:SD_BENEFICIARY_MANAGEMENT_MAINTAIN": {
+      "en": "Maintain beneficiary management",
+      "fr": "Mettre à jour : Gestion des bénéficiaires",
+      "status": "draft-ai"
+    },
+    "function:SD_BENEFICIARY_MANAGEMENT_VIEW": {
+      "en": "Beneficiary management",
+      "fr": "Gestion des bénéficiaires",
+      "status": "draft-ai"
+    },
+    "function:SD_BENEFITS_ADMINISTRATION_APPROVE": {
+      "en": "Approve benefits administration",
+      "fr": "Valider : Gestion des prestations",
+      "status": "draft-ai"
+    },
+    "function:SD_BENEFITS_ADMINISTRATION_MAINTAIN": {
+      "en": "Maintain benefits administration",
+      "fr": "Mettre à jour : Gestion des prestations",
+      "status": "draft-ai"
+    },
+    "function:SD_BENEFITS_ADMINISTRATION_VIEW": {
+      "en": "Benefits administration",
+      "fr": "Gestion des prestations",
+      "status": "draft-ai"
+    },
+    "function:SD_BENEFIT_MANAGEMENT_APPROVE": {
+      "en": "Approve benefit management",
+      "fr": "Valider : Gestion des garanties santé",
+      "status": "draft-ai"
+    },
+    "function:SD_BENEFIT_MANAGEMENT_MAINTAIN": {
+      "en": "Maintain benefit management",
+      "fr": "Mettre à jour : Gestion des garanties santé",
+      "status": "draft-ai"
+    },
+    "function:SD_BENEFIT_MANAGEMENT_VIEW": {
+      "en": "Benefit management",
+      "fr": "Gestion des garanties santé",
+      "status": "draft-ai"
+    },
+    "function:SD_BILLING_AND_PREMIUM_RECEIVABLES_APPROVE": {
+      "en": "Approve billing and premium receivables",
+      "fr": "Valider : Facturation et primes à encaisser",
+      "status": "draft-ai"
+    },
+    "function:SD_BILLING_AND_PREMIUM_RECEIVABLES_MAINTAIN": {
+      "en": "Maintain billing and premium receivables",
+      "fr": "Mettre à jour : Facturation et primes à encaisser",
+      "status": "draft-ai"
+    },
+    "function:SD_BILLING_AND_PREMIUM_RECEIVABLES_VIEW": {
+      "en": "Billing and premium receivables",
+      "fr": "Facturation et primes à encaisser",
+      "status": "draft-ai"
+    },
+    "function:SD_CASH_VALUES_AND_POLICY_LOANS_APPROVE": {
+      "en": "Approve cash values and policy loans",
+      "fr": "Valider : Valeurs de rachat et avances sur contrat",
+      "status": "draft-ai"
+    },
+    "function:SD_CASH_VALUES_AND_POLICY_LOANS_MAINTAIN": {
+      "en": "Maintain cash values and policy loans",
+      "fr": "Mettre à jour : Valeurs de rachat et avances sur contrat",
+      "status": "draft-ai"
+    },
+    "function:SD_CASH_VALUES_AND_POLICY_LOANS_VIEW": {
+      "en": "Cash values and policy loans",
+      "fr": "Valeurs de rachat et avances sur contrat",
+      "status": "draft-ai"
+    },
+    "function:SD_CLOUD_DEPLOYMENT_AND_OPERATIONS_APPROVE": {
+      "en": "Approve cloud deployment and operations",
+      "fr": "Valider : Déploiement et exploitation cloud",
+      "status": "draft-ai"
+    },
+    "function:SD_CLOUD_DEPLOYMENT_AND_OPERATIONS_MAINTAIN": {
+      "en": "Maintain cloud deployment and operations",
+      "fr": "Mettre à jour : Déploiement et exploitation cloud",
+      "status": "draft-ai"
+    },
+    "function:SD_CLOUD_DEPLOYMENT_AND_OPERATIONS_VIEW": {
+      "en": "Cloud deployment and operations",
+      "fr": "Déploiement et exploitation cloud",
+      "status": "draft-ai"
+    },
+    "function:SD_COMMERCIAL_INSURANCE_APPROVE": {
+      "en": "Approve commercial insurance",
+      "fr": "Valider : Assurance des entreprises",
+      "status": "draft-ai"
+    },
+    "function:SD_COMMERCIAL_INSURANCE_MAINTAIN": {
+      "en": "Maintain commercial insurance",
+      "fr": "Mettre à jour : Assurance des entreprises",
+      "status": "draft-ai"
+    },
+    "function:SD_COMMERCIAL_INSURANCE_VIEW": {
+      "en": "Commercial insurance",
+      "fr": "Assurance des entreprises",
+      "status": "draft-ai"
+    },
+    "function:SD_COMMISSION_AND_DISTRIBUTION_APPROVE": {
+      "en": "Approve commission and distribution",
+      "fr": "Valider : Commissions et distribution",
+      "status": "draft-ai"
+    },
+    "function:SD_COMMISSION_AND_DISTRIBUTION_MAINTAIN": {
+      "en": "Maintain commission and distribution",
+      "fr": "Mettre à jour : Commissions et distribution",
+      "status": "draft-ai"
+    },
+    "function:SD_COMMISSION_AND_DISTRIBUTION_VIEW": {
+      "en": "Commission and distribution",
+      "fr": "Commissions et distribution",
+      "status": "draft-ai"
+    },
+    "function:SD_COMMUNICATIONS_APPROVE": {
+      "en": "Approve communications",
+      "fr": "Valider : Communications",
+      "status": "draft-ai"
+    },
+    "function:SD_COMMUNICATIONS_MAINTAIN": {
+      "en": "Maintain communications",
+      "fr": "Mettre à jour : Communications",
+      "status": "draft-ai"
+    },
+    "function:SD_COMMUNICATIONS_VIEW": {
+      "en": "Communications",
+      "fr": "Communications",
+      "status": "draft-ai"
+    },
+    "function:SD_COMPLIANCE_AND_REPORTING_APPROVE": {
+      "en": "Approve compliance and reporting",
+      "fr": "Valider : Conformité et déclarations",
+      "status": "draft-ai"
+    },
+    "function:SD_COMPLIANCE_AND_REPORTING_MAINTAIN": {
+      "en": "Maintain compliance and reporting",
+      "fr": "Mettre à jour : Conformité et déclarations",
+      "status": "draft-ai"
+    },
+    "function:SD_COMPLIANCE_AND_REPORTING_VIEW": {
+      "en": "Compliance and reporting",
+      "fr": "Conformité et déclarations",
+      "status": "draft-ai"
+    },
+    "function:SD_COVERAGE_MANAGEMENT_APPROVE": {
+      "en": "Approve coverage management",
+      "fr": "Valider : Gestion des garanties",
+      "status": "draft-ai"
+    },
+    "function:SD_COVERAGE_MANAGEMENT_MAINTAIN": {
+      "en": "Maintain coverage management",
+      "fr": "Mettre à jour : Gestion des garanties",
+      "status": "draft-ai"
+    },
+    "function:SD_COVERAGE_MANAGEMENT_VIEW": {
+      "en": "Coverage management",
+      "fr": "Gestion des garanties",
+      "status": "draft-ai"
+    },
+    "function:SD_DISTRIBUTION_APPROVE": {
+      "en": "Approve distribution",
+      "fr": "Valider : Distribution",
+      "status": "draft-ai"
+    },
+    "function:SD_DISTRIBUTION_MAINTAIN": {
+      "en": "Maintain distribution",
+      "fr": "Mettre à jour : Distribution",
+      "status": "draft-ai"
+    },
+    "function:SD_DISTRIBUTION_VIEW": {
+      "en": "Distribution",
+      "fr": "Distribution",
+      "status": "draft-ai"
+    },
+    "function:SD_DOCUMENT_AND_CONTENT_MANAGEMENT_APPROVE": {
+      "en": "Approve document and content management",
+      "fr": "Valider : Gestion des documents et contenus",
+      "status": "draft-ai"
+    },
+    "function:SD_DOCUMENT_AND_CONTENT_MANAGEMENT_MAINTAIN": {
+      "en": "Maintain document and content management",
+      "fr": "Mettre à jour : Gestion des documents et contenus",
+      "status": "draft-ai"
+    },
+    "function:SD_DOCUMENT_AND_CONTENT_MANAGEMENT_VIEW": {
+      "en": "Document and content management",
+      "fr": "Gestion des documents et contenus",
+      "status": "draft-ai"
+    },
+    "function:SD_ELIGIBILITY_MANAGEMENT_APPROVE": {
+      "en": "Approve eligibility management",
+      "fr": "Valider : Gestion de l'éligibilité",
+      "status": "draft-ai"
+    },
+    "function:SD_ELIGIBILITY_MANAGEMENT_MAINTAIN": {
+      "en": "Maintain eligibility management",
+      "fr": "Mettre à jour : Gestion de l'éligibilité",
+      "status": "draft-ai"
+    },
+    "function:SD_ELIGIBILITY_MANAGEMENT_VIEW": {
+      "en": "Eligibility management",
+      "fr": "Gestion de l'éligibilité",
+      "status": "draft-ai"
+    },
+    "function:SD_FINANCIAL_SUBLEDGER_APPROVE": {
+      "en": "Approve financial subledger",
+      "fr": "Valider : Comptabilité auxiliaire",
+      "status": "draft-ai"
+    },
+    "function:SD_FINANCIAL_SUBLEDGER_MAINTAIN": {
+      "en": "Maintain financial subledger",
+      "fr": "Mettre à jour : Comptabilité auxiliaire",
+      "status": "draft-ai"
+    },
+    "function:SD_FINANCIAL_SUBLEDGER_VIEW": {
+      "en": "Financial subledger",
+      "fr": "Comptabilité auxiliaire",
+      "status": "draft-ai"
+    },
+    "function:SD_GENERAL_CLAIMS_APPROVE": {
+      "en": "Approve general claims",
+      "fr": "Valider : Sinistres IARD",
+      "status": "draft-ai"
+    },
+    "function:SD_GENERAL_CLAIMS_MAINTAIN": {
+      "en": "Maintain general claims",
+      "fr": "Mettre à jour : Sinistres IARD",
+      "status": "draft-ai"
+    },
+    "function:SD_GENERAL_CLAIMS_VIEW": {
+      "en": "General claims",
+      "fr": "Sinistres IARD",
+      "status": "draft-ai"
+    },
+    "function:SD_GENERAL_POLICY_ADMINISTRATION_APPROVE": {
+      "en": "Approve general policy administration",
+      "fr": "Valider : Gestion des contrats IARD",
+      "status": "draft-ai"
+    },
+    "function:SD_GENERAL_POLICY_ADMINISTRATION_MAINTAIN": {
+      "en": "Maintain general policy administration",
+      "fr": "Mettre à jour : Gestion des contrats IARD",
+      "status": "draft-ai"
+    },
+    "function:SD_GENERAL_POLICY_ADMINISTRATION_VIEW": {
+      "en": "General policy administration",
+      "fr": "Gestion des contrats IARD",
+      "status": "draft-ai"
+    },
+    "function:SD_GENERAL_REINSURANCE_AND_ACTUARIAL_INTERFACES_APPROVE": {
+      "en": "Approve general reinsurance and actuarial interfaces",
+      "fr": "Valider : Interfaces réassurance et actuariat IARD",
+      "status": "draft-ai"
+    },
+    "function:SD_GENERAL_REINSURANCE_AND_ACTUARIAL_INTERFACES_MAINTAIN": {
+      "en": "Maintain general reinsurance and actuarial interfaces",
+      "fr": "Mettre à jour : Interfaces réassurance et actuariat IARD",
+      "status": "draft-ai"
+    },
+    "function:SD_GENERAL_REINSURANCE_AND_ACTUARIAL_INTERFACES_VIEW": {
+      "en": "General reinsurance and actuarial interfaces",
+      "fr": "Interfaces réassurance et actuariat IARD",
+      "status": "draft-ai"
+    },
+    "function:SD_GENERAL_UNDERWRITING_APPROVE": {
+      "en": "Approve general underwriting",
+      "fr": "Valider : Souscription IARD",
+      "status": "draft-ai"
+    },
+    "function:SD_GENERAL_UNDERWRITING_MAINTAIN": {
+      "en": "Maintain general underwriting",
+      "fr": "Mettre à jour : Souscription IARD",
+      "status": "draft-ai"
+    },
+    "function:SD_GENERAL_UNDERWRITING_VIEW": {
+      "en": "General underwriting",
+      "fr": "Souscription IARD",
+      "status": "draft-ai"
+    },
+    "function:SD_GROUP_LIFE_APPROVE": {
+      "en": "Approve group life",
+      "fr": "Valider : Assurance vie collective",
+      "status": "draft-ai"
+    },
+    "function:SD_GROUP_LIFE_MAINTAIN": {
+      "en": "Maintain group life",
+      "fr": "Mettre à jour : Assurance vie collective",
+      "status": "draft-ai"
+    },
+    "function:SD_GROUP_LIFE_VIEW": {
+      "en": "Group life",
+      "fr": "Assurance vie collective",
+      "status": "draft-ai"
+    },
+    "function:SD_HEALTH_CLAIMS_APPROVE": {
+      "en": "Approve health claims",
+      "fr": "Valider : Remboursements santé",
+      "status": "draft-ai"
+    },
+    "function:SD_HEALTH_CLAIMS_MAINTAIN": {
+      "en": "Maintain health claims",
+      "fr": "Mettre à jour : Remboursements santé",
+      "status": "draft-ai"
+    },
+    "function:SD_HEALTH_CLAIMS_VIEW": {
+      "en": "Health claims",
+      "fr": "Remboursements santé",
+      "status": "draft-ai"
+    },
+    "function:SD_HEALTH_FRAUD_AND_ABUSE_CONTROLS_APPROVE": {
+      "en": "Approve health fraud and abuse controls",
+      "fr": "Valider : Contrôles de fraude et d'abus santé",
+      "status": "draft-ai"
+    },
+    "function:SD_HEALTH_FRAUD_AND_ABUSE_CONTROLS_MAINTAIN": {
+      "en": "Maintain health fraud and abuse controls",
+      "fr": "Mettre à jour : Contrôles de fraude et d'abus santé",
+      "status": "draft-ai"
+    },
+    "function:SD_HEALTH_FRAUD_AND_ABUSE_CONTROLS_VIEW": {
+      "en": "Health fraud and abuse controls",
+      "fr": "Contrôles de fraude et d'abus santé",
+      "status": "draft-ai"
+    },
+    "function:SD_HEALTH_PAYMENTS_APPROVE": {
+      "en": "Approve health payments",
+      "fr": "Valider : Paiements santé",
+      "status": "draft-ai"
+    },
+    "function:SD_HEALTH_PAYMENTS_MAINTAIN": {
+      "en": "Maintain health payments",
+      "fr": "Mettre à jour : Paiements santé",
+      "status": "draft-ai"
+    },
+    "function:SD_HEALTH_PAYMENTS_VIEW": {
+      "en": "Health payments",
+      "fr": "Paiements santé",
+      "status": "draft-ai"
+    },
+    "function:SD_HEALTH_PRODUCT_AND_PLAN_APPROVE": {
+      "en": "Approve health product and plan",
+      "fr": "Valider : Produits et formules santé",
+      "status": "draft-ai"
+    },
+    "function:SD_HEALTH_PRODUCT_AND_PLAN_MAINTAIN": {
+      "en": "Maintain health product and plan",
+      "fr": "Mettre à jour : Produits et formules santé",
+      "status": "draft-ai"
+    },
+    "function:SD_HEALTH_PRODUCT_AND_PLAN_VIEW": {
+      "en": "Health product and plan",
+      "fr": "Produits et formules santé",
+      "status": "draft-ai"
+    },
+    "function:SD_IDENTITY_AND_ACCESS_MANAGEMENT_APPROVE": {
+      "en": "Approve identity and access management",
+      "fr": "Valider : Gestion des identités et des accès",
+      "status": "draft-ai"
+    },
+    "function:SD_IDENTITY_AND_ACCESS_MANAGEMENT_MAINTAIN": {
+      "en": "Maintain identity and access management",
+      "fr": "Mettre à jour : Gestion des identités et des accès",
+      "status": "draft-ai"
+    },
+    "function:SD_IDENTITY_AND_ACCESS_MANAGEMENT_VIEW": {
+      "en": "Identity and access management",
+      "fr": "Gestion des identités et des accès",
+      "status": "draft-ai"
+    },
+    "function:SD_INTEGRATION_AND_API_MANAGEMENT_APPROVE": {
+      "en": "Approve integration and API management",
+      "fr": "Valider : Gestion de l'intégration et des API",
+      "status": "draft-ai"
+    },
+    "function:SD_INTEGRATION_AND_API_MANAGEMENT_MAINTAIN": {
+      "en": "Maintain integration and API management",
+      "fr": "Mettre à jour : Gestion de l'intégration et des API",
+      "status": "draft-ai"
+    },
+    "function:SD_INTEGRATION_AND_API_MANAGEMENT_VIEW": {
+      "en": "Integration and API management",
+      "fr": "Gestion de l'intégration et des API",
+      "status": "draft-ai"
+    },
+    "function:SD_LIFE_ACTUARIAL_INTERFACES_APPROVE": {
+      "en": "Approve life actuarial interfaces",
+      "fr": "Valider : Interfaces actuarielles vie",
+      "status": "draft-ai"
+    },
+    "function:SD_LIFE_ACTUARIAL_INTERFACES_MAINTAIN": {
+      "en": "Maintain life actuarial interfaces",
+      "fr": "Mettre à jour : Interfaces actuarielles vie",
+      "status": "draft-ai"
+    },
+    "function:SD_LIFE_ACTUARIAL_INTERFACES_VIEW": {
+      "en": "Life actuarial interfaces",
+      "fr": "Interfaces actuarielles vie",
+      "status": "draft-ai"
+    },
+    "function:SD_LIFE_CLAIMS_APPROVE": {
+      "en": "Approve life claims",
+      "fr": "Valider : Sinistres vie",
+      "status": "draft-ai"
+    },
+    "function:SD_LIFE_CLAIMS_MAINTAIN": {
+      "en": "Maintain life claims",
+      "fr": "Mettre à jour : Sinistres vie",
+      "status": "draft-ai"
+    },
+    "function:SD_LIFE_CLAIMS_VIEW": {
+      "en": "Life claims",
+      "fr": "Sinistres vie",
+      "status": "draft-ai"
+    },
+    "function:SD_LIFE_POLICY_ADMINISTRATION_APPROVE": {
+      "en": "Approve life policy administration",
+      "fr": "Valider : Gestion des contrats vie",
+      "status": "draft-ai"
+    },
+    "function:SD_LIFE_POLICY_ADMINISTRATION_MAINTAIN": {
+      "en": "Maintain life policy administration",
+      "fr": "Mettre à jour : Gestion des contrats vie",
+      "status": "draft-ai"
+    },
+    "function:SD_LIFE_POLICY_ADMINISTRATION_VIEW": {
+      "en": "Life policy administration",
+      "fr": "Gestion des contrats vie",
+      "status": "draft-ai"
+    },
+    "function:SD_LIFE_PROPOSAL_MANAGEMENT_APPROVE": {
+      "en": "Approve life proposal management",
+      "fr": "Valider : Gestion des propositions d'assurance vie",
+      "status": "draft-ai"
+    },
+    "function:SD_LIFE_PROPOSAL_MANAGEMENT_MAINTAIN": {
+      "en": "Maintain life proposal management",
+      "fr": "Mettre à jour : Gestion des propositions d'assurance vie",
+      "status": "draft-ai"
+    },
+    "function:SD_LIFE_PROPOSAL_MANAGEMENT_VIEW": {
+      "en": "Life proposal management",
+      "fr": "Gestion des propositions d'assurance vie",
+      "status": "draft-ai"
+    },
+    "function:SD_LIFE_UNDERWRITING_APPROVE": {
+      "en": "Approve life underwriting",
+      "fr": "Valider : Souscription vie",
+      "status": "draft-ai"
+    },
+    "function:SD_LIFE_UNDERWRITING_MAINTAIN": {
+      "en": "Maintain life underwriting",
+      "fr": "Mettre à jour : Souscription vie",
+      "status": "draft-ai"
+    },
+    "function:SD_LIFE_UNDERWRITING_VIEW": {
+      "en": "Life underwriting",
+      "fr": "Souscription vie",
+      "status": "draft-ai"
+    },
+    "function:SD_MARINE_INSURANCE_APPROVE": {
+      "en": "Approve marine insurance",
+      "fr": "Valider : Assurance maritime",
+      "status": "draft-ai"
+    },
+    "function:SD_MARINE_INSURANCE_MAINTAIN": {
+      "en": "Maintain marine insurance",
+      "fr": "Mettre à jour : Assurance maritime",
+      "status": "draft-ai"
+    },
+    "function:SD_MARINE_INSURANCE_VIEW": {
+      "en": "Marine insurance",
+      "fr": "Assurance maritime",
+      "status": "draft-ai"
+    },
+    "function:SD_MATURITY_MANAGEMENT_APPROVE": {
+      "en": "Approve maturity management",
+      "fr": "Valider : Gestion des arrivées à terme",
+      "status": "draft-ai"
+    },
+    "function:SD_MATURITY_MANAGEMENT_MAINTAIN": {
+      "en": "Maintain maturity management",
+      "fr": "Mettre à jour : Gestion des arrivées à terme",
+      "status": "draft-ai"
+    },
+    "function:SD_MATURITY_MANAGEMENT_VIEW": {
+      "en": "Maturity management",
+      "fr": "Gestion des arrivées à terme",
+      "status": "draft-ai"
+    },
+    "function:SD_MEDICAL_CLAIMS_APPROVE": {
+      "en": "Approve medical claims",
+      "fr": "Valider : Demandes de remboursement médical",
+      "status": "draft-ai"
+    },
+    "function:SD_MEDICAL_CLAIMS_MAINTAIN": {
+      "en": "Maintain medical claims",
+      "fr": "Mettre à jour : Demandes de remboursement médical",
+      "status": "draft-ai"
+    },
+    "function:SD_MEDICAL_CLAIMS_VIEW": {
+      "en": "Medical claims",
+      "fr": "Demandes de remboursement médical",
+      "status": "draft-ai"
+    },
+    "function:SD_MEMBERSHIP_AND_ELIGIBILITY_APPROVE": {
+      "en": "Approve membership and eligibility",
+      "fr": "Valider : Adhésions et éligibilité",
+      "status": "draft-ai"
+    },
+    "function:SD_MEMBERSHIP_AND_ELIGIBILITY_MAINTAIN": {
+      "en": "Maintain membership and eligibility",
+      "fr": "Mettre à jour : Adhésions et éligibilité",
+      "status": "draft-ai"
+    },
+    "function:SD_MEMBERSHIP_AND_ELIGIBILITY_VIEW": {
+      "en": "Membership and eligibility",
+      "fr": "Adhésions et éligibilité",
+      "status": "draft-ai"
+    },
+    "function:SD_MEMBER_ADMINISTRATION_APPROVE": {
+      "en": "Approve member administration",
+      "fr": "Valider : Gestion des adhérents",
+      "status": "draft-ai"
+    },
+    "function:SD_MEMBER_ADMINISTRATION_MAINTAIN": {
+      "en": "Maintain member administration",
+      "fr": "Mettre à jour : Gestion des adhérents",
+      "status": "draft-ai"
+    },
+    "function:SD_MEMBER_ADMINISTRATION_VIEW": {
+      "en": "Member administration",
+      "fr": "Gestion des adhérents",
+      "status": "draft-ai"
+    },
+    "function:SD_MOTOR_INSURANCE_APPROVE": {
+      "en": "Approve motor insurance",
+      "fr": "Valider : Assurance automobile",
+      "status": "draft-ai"
+    },
+    "function:SD_MOTOR_INSURANCE_MAINTAIN": {
+      "en": "Maintain motor insurance",
+      "fr": "Mettre à jour : Assurance automobile",
+      "status": "draft-ai"
+    },
+    "function:SD_MOTOR_INSURANCE_VIEW": {
+      "en": "Motor insurance",
+      "fr": "Assurance automobile",
+      "status": "draft-ai"
+    },
+    "function:SD_OBSERVABILITY_APPROVE": {
+      "en": "Approve observability",
+      "fr": "Valider : Observabilité",
+      "status": "draft-ai"
+    },
+    "function:SD_OBSERVABILITY_MAINTAIN": {
+      "en": "Maintain observability",
+      "fr": "Mettre à jour : Observabilité",
+      "status": "draft-ai"
+    },
+    "function:SD_OBSERVABILITY_VIEW": {
+      "en": "Observability",
+      "fr": "Observabilité",
+      "status": "draft-ai"
+    },
+    "function:SD_PARTY_MANAGEMENT_APPROVE": {
+      "en": "Approve party management",
+      "fr": "Valider : Gestion des tiers",
+      "status": "draft-ai"
+    },
+    "function:SD_PARTY_MANAGEMENT_MAINTAIN": {
+      "en": "Maintain party management",
+      "fr": "Mettre à jour : Gestion des tiers",
+      "status": "draft-ai"
+    },
+    "function:SD_PARTY_MANAGEMENT_VIEW": {
+      "en": "Party management",
+      "fr": "Gestion des tiers",
+      "status": "draft-ai"
+    },
+    "function:SD_PAYMENTS_AND_SETTLEMENTS_APPROVE": {
+      "en": "Approve payments and settlements",
+      "fr": "Valider : Paiements et règlements",
+      "status": "draft-ai"
+    },
+    "function:SD_PAYMENTS_AND_SETTLEMENTS_MAINTAIN": {
+      "en": "Maintain payments and settlements",
+      "fr": "Mettre à jour : Paiements et règlements",
+      "status": "draft-ai"
+    },
+    "function:SD_PAYMENTS_AND_SETTLEMENTS_VIEW": {
+      "en": "Payments and settlements",
+      "fr": "Paiements et règlements",
+      "status": "draft-ai"
+    },
+    "function:SD_PLATFORM_REFERENCE_DATA_APPROVE": {
+      "en": "Approve platform reference data",
+      "fr": "Valider : Données de référence de la plateforme",
+      "status": "draft-ai"
+    },
+    "function:SD_PLATFORM_REFERENCE_DATA_MAINTAIN": {
+      "en": "Maintain platform reference data",
+      "fr": "Mettre à jour : Données de référence de la plateforme",
+      "status": "draft-ai"
+    },
+    "function:SD_PLATFORM_REFERENCE_DATA_VIEW": {
+      "en": "Platform reference data",
+      "fr": "Données de référence de la plateforme",
+      "status": "draft-ai"
+    },
+    "function:SD_POLICY_ADMINISTRATION_APPROVE": {
+      "en": "Approve policy administration",
+      "fr": "Valider : Gestion des contrats",
+      "status": "draft-ai"
+    },
+    "function:SD_POLICY_ADMINISTRATION_MAINTAIN": {
+      "en": "Maintain policy administration",
+      "fr": "Mettre à jour : Gestion des contrats",
+      "status": "draft-ai"
+    },
+    "function:SD_POLICY_ADMINISTRATION_VIEW": {
+      "en": "Policy administration",
+      "fr": "Gestion des contrats",
+      "status": "draft-ai"
+    },
+    "function:SD_PORTALS_AND_PARTNER_CHANNELS_APPROVE": {
+      "en": "Approve portals and partner channels",
+      "fr": "Valider : Portails et canaux partenaires",
+      "status": "draft-ai"
+    },
+    "function:SD_PORTALS_AND_PARTNER_CHANNELS_MAINTAIN": {
+      "en": "Maintain portals and partner channels",
+      "fr": "Mettre à jour : Portails et canaux partenaires",
+      "status": "draft-ai"
+    },
+    "function:SD_PORTALS_AND_PARTNER_CHANNELS_VIEW": {
+      "en": "Portals and partner channels",
+      "fr": "Portails et canaux partenaires",
+      "status": "draft-ai"
+    },
+    "function:SD_PREAUTHORISATION_MANAGEMENT_APPROVE": {
+      "en": "Approve preauthorisation management",
+      "fr": "Valider : Gestion des ententes préalables",
+      "status": "draft-ai"
+    },
+    "function:SD_PREAUTHORISATION_MANAGEMENT_MAINTAIN": {
+      "en": "Maintain preauthorisation management",
+      "fr": "Mettre à jour : Gestion des ententes préalables",
+      "status": "draft-ai"
+    },
+    "function:SD_PREAUTHORISATION_MANAGEMENT_VIEW": {
+      "en": "Preauthorisation management",
+      "fr": "Gestion des ententes préalables",
+      "status": "draft-ai"
+    },
+    "function:SD_PREMIUM_ADMINISTRATION_APPROVE": {
+      "en": "Approve premium administration",
+      "fr": "Valider : Gestion des primes",
+      "status": "draft-ai"
+    },
+    "function:SD_PREMIUM_ADMINISTRATION_MAINTAIN": {
+      "en": "Maintain premium administration",
+      "fr": "Mettre à jour : Gestion des primes",
+      "status": "draft-ai"
+    },
+    "function:SD_PREMIUM_ADMINISTRATION_VIEW": {
+      "en": "Premium administration",
+      "fr": "Gestion des primes",
+      "status": "draft-ai"
+    },
+    "function:SD_PRODUCT_FACTORY_APPROVE": {
+      "en": "Approve product factory",
+      "fr": "Valider : Fabrique de produits",
+      "status": "draft-ai"
+    },
+    "function:SD_PRODUCT_FACTORY_MAINTAIN": {
+      "en": "Maintain product factory",
+      "fr": "Mettre à jour : Fabrique de produits",
+      "status": "draft-ai"
+    },
+    "function:SD_PRODUCT_FACTORY_VIEW": {
+      "en": "Product factory",
+      "fr": "Fabrique de produits",
+      "status": "draft-ai"
+    },
+    "function:SD_PROPERTY_INSURANCE_APPROVE": {
+      "en": "Approve property insurance",
+      "fr": "Valider : Assurance des biens",
+      "status": "draft-ai"
+    },
+    "function:SD_PROPERTY_INSURANCE_MAINTAIN": {
+      "en": "Maintain property insurance",
+      "fr": "Mettre à jour : Assurance des biens",
+      "status": "draft-ai"
+    },
+    "function:SD_PROPERTY_INSURANCE_VIEW": {
+      "en": "Property insurance",
+      "fr": "Assurance des biens",
+      "status": "draft-ai"
+    },
+    "function:SD_PROVIDER_NETWORK_MANAGEMENT_APPROVE": {
+      "en": "Approve provider network management",
+      "fr": "Valider : Gestion du réseau de prestataires",
+      "status": "draft-ai"
+    },
+    "function:SD_PROVIDER_NETWORK_MANAGEMENT_MAINTAIN": {
+      "en": "Maintain provider network management",
+      "fr": "Mettre à jour : Gestion du réseau de prestataires",
+      "status": "draft-ai"
+    },
+    "function:SD_PROVIDER_NETWORK_MANAGEMENT_VIEW": {
+      "en": "Provider network management",
+      "fr": "Gestion du réseau de prestataires",
+      "status": "draft-ai"
+    },
+    "function:SD_QUOTATION_AND_PROPOSAL_APPROVE": {
+      "en": "Approve quotation and proposal",
+      "fr": "Valider : Devis et propositions d'assurance",
+      "status": "draft-ai"
+    },
+    "function:SD_QUOTATION_AND_PROPOSAL_MAINTAIN": {
+      "en": "Maintain quotation and proposal",
+      "fr": "Mettre à jour : Devis et propositions d'assurance",
+      "status": "draft-ai"
+    },
+    "function:SD_QUOTATION_AND_PROPOSAL_VIEW": {
+      "en": "Quotation and proposal",
+      "fr": "Devis et propositions d'assurance",
+      "status": "draft-ai"
+    },
+    "function:SD_RATING_FRAMEWORK_APPROVE": {
+      "en": "Approve rating framework",
+      "fr": "Valider : Cadre de tarification",
+      "status": "draft-ai"
+    },
+    "function:SD_RATING_FRAMEWORK_MAINTAIN": {
+      "en": "Maintain rating framework",
+      "fr": "Mettre à jour : Cadre de tarification",
+      "status": "draft-ai"
+    },
+    "function:SD_RATING_FRAMEWORK_VIEW": {
+      "en": "Rating framework",
+      "fr": "Cadre de tarification",
+      "status": "draft-ai"
+    },
+    "function:SD_REINSURANCE_APPROVE": {
+      "en": "Approve reinsurance",
+      "fr": "Valider : Réassurance",
+      "status": "draft-ai"
+    },
+    "function:SD_REINSURANCE_MAINTAIN": {
+      "en": "Maintain reinsurance",
+      "fr": "Mettre à jour : Réassurance",
+      "status": "draft-ai"
+    },
+    "function:SD_REINSURANCE_VIEW": {
+      "en": "Reinsurance",
+      "fr": "Réassurance",
+      "status": "draft-ai"
+    },
+    "function:SD_RISK_OBJECT_MANAGEMENT_APPROVE": {
+      "en": "Approve risk object management",
+      "fr": "Valider : Gestion des objets de risque",
+      "status": "draft-ai"
+    },
+    "function:SD_RISK_OBJECT_MANAGEMENT_MAINTAIN": {
+      "en": "Maintain risk object management",
+      "fr": "Mettre à jour : Gestion des objets de risque",
+      "status": "draft-ai"
+    },
+    "function:SD_RISK_OBJECT_MANAGEMENT_VIEW": {
+      "en": "Risk object management",
+      "fr": "Gestion des objets de risque",
+      "status": "draft-ai"
+    },
+    "function:SD_RULES_ENGINE_APPROVE": {
+      "en": "Approve rules engine",
+      "fr": "Valider : Moteur de règles",
+      "status": "draft-ai"
+    },
+    "function:SD_RULES_ENGINE_MAINTAIN": {
+      "en": "Maintain rules engine",
+      "fr": "Mettre à jour : Moteur de règles",
+      "status": "draft-ai"
+    },
+    "function:SD_RULES_ENGINE_VIEW": {
+      "en": "Rules engine",
+      "fr": "Moteur de règles",
+      "status": "draft-ai"
+    },
+    "function:SD_SCHEME_AND_GROUP_ADMINISTRATION_APPROVE": {
+      "en": "Approve scheme and group administration",
+      "fr": "Valider : Gestion des régimes et des groupes",
+      "status": "draft-ai"
+    },
+    "function:SD_SCHEME_AND_GROUP_ADMINISTRATION_MAINTAIN": {
+      "en": "Maintain scheme and group administration",
+      "fr": "Mettre à jour : Gestion des régimes et des groupes",
+      "status": "draft-ai"
+    },
+    "function:SD_SCHEME_AND_GROUP_ADMINISTRATION_VIEW": {
+      "en": "Scheme and group administration",
+      "fr": "Gestion des régimes et des groupes",
+      "status": "draft-ai"
+    },
+    "function:SD_SHARED_CLAIMS_FRAMEWORK_APPROVE": {
+      "en": "Approve shared claims framework",
+      "fr": "Valider : Cadre commun des sinistres",
+      "status": "draft-ai"
+    },
+    "function:SD_SHARED_CLAIMS_FRAMEWORK_MAINTAIN": {
+      "en": "Maintain shared claims framework",
+      "fr": "Mettre à jour : Cadre commun des sinistres",
+      "status": "draft-ai"
+    },
+    "function:SD_SHARED_CLAIMS_FRAMEWORK_VIEW": {
+      "en": "Shared claims framework",
+      "fr": "Cadre commun des sinistres",
+      "status": "draft-ai"
+    },
+    "function:SD_STATIC_DATA_MANAGEMENT_APPROVE": {
+      "en": "Approve static data management",
+      "fr": "Valider : Gestion des données de référence",
+      "status": "draft-ai"
+    },
+    "function:SD_STATIC_DATA_MANAGEMENT_MAINTAIN": {
+      "en": "Maintain static data management",
+      "fr": "Mettre à jour : Gestion des données de référence",
+      "status": "draft-ai"
+    },
+    "function:SD_STATIC_DATA_MANAGEMENT_VIEW": {
+      "en": "Static data management",
+      "fr": "Gestion des données de référence",
+      "status": "draft-ai"
+    },
+    "function:SD_TENANT_MANAGEMENT_APPROVE": {
+      "en": "Approve tenant management",
+      "fr": "Valider : Gestion des organisations",
+      "status": "draft-ai"
+    },
+    "function:SD_TENANT_MANAGEMENT_MAINTAIN": {
+      "en": "Maintain tenant management",
+      "fr": "Mettre à jour : Gestion des organisations",
+      "status": "draft-ai"
+    },
+    "function:SD_TENANT_MANAGEMENT_VIEW": {
+      "en": "Tenant management",
+      "fr": "Gestion des organisations",
+      "status": "draft-ai"
+    },
+    "function:SD_UTILISATION_MANAGEMENT_APPROVE": {
+      "en": "Approve utilisation management",
+      "fr": "Valider : Maîtrise de la consommation",
+      "status": "draft-ai"
+    },
+    "function:SD_UTILISATION_MANAGEMENT_MAINTAIN": {
+      "en": "Maintain utilisation management",
+      "fr": "Mettre à jour : Maîtrise de la consommation",
+      "status": "draft-ai"
+    },
+    "function:SD_UTILISATION_MANAGEMENT_VIEW": {
+      "en": "Utilisation management",
+      "fr": "Maîtrise de la consommation",
+      "status": "draft-ai"
+    },
+    "function:SD_WORKFLOW_AND_CASE_MANAGEMENT_APPROVE": {
+      "en": "Approve workflow and case management",
+      "fr": "Valider : Flux de travail et gestion des dossiers",
+      "status": "draft-ai"
+    },
+    "function:SD_WORKFLOW_AND_CASE_MANAGEMENT_MAINTAIN": {
+      "en": "Maintain workflow and case management",
+      "fr": "Mettre à jour : Flux de travail et gestion des dossiers",
+      "status": "draft-ai"
+    },
+    "function:SD_WORKFLOW_AND_CASE_MANAGEMENT_VIEW": {
+      "en": "Workflow and case management",
+      "fr": "Flux de travail et gestion des dossiers",
+      "status": "draft-ai"
+    },
+    "function:SERVICE_APPEALS": {
+      "en": "Service appeals",
+      "fr": "Appels",
+      "status": "draft-ai"
+    },
+    "function:SERVICE_CASE_REPORTS": {
+      "en": "Service case reports",
+      "fr": "Rapports sur les dossiers",
+      "status": "draft-ai"
+    },
+    "function:SERVICE_COMPLAINTS": {
+      "en": "Service complaints",
+      "fr": "Réclamations",
+      "status": "draft-ai"
+    },
+    "function:SERVICE_DISPUTES": {
+      "en": "Service disputes",
+      "fr": "Litiges",
+      "status": "draft-ai"
+    },
+    "function:SERVICE_ENQUIRIES": {
+      "en": "Service enquiries",
+      "fr": "Demandes de renseignements",
+      "status": "draft-ai"
+    },
+    "function:START_REVIEW": {
+      "en": "Review start",
+      "fr": "Lancer la revue",
+      "status": "draft-ai"
+    },
+    "function:STATIC_DATA_CHANGE_REQUESTS": {
+      "en": "Static data change requests",
+      "fr": "Demandes de modification des données de référence",
+      "status": "draft-ai"
+    },
+    "function:STATIC_DATA_CHANGE_STALE_DRAFT_DAYS": {
+      "en": "Static data change stale draft days",
+      "fr": "Modifier le délai d'abandon des brouillons",
+      "status": "draft-ai"
+    },
+    "function:STATIC_DATA_CHANGE_TIER2_MAKER_CHECKER": {
+      "en": "Static data change tier2 maker checker",
+      "fr": "Modifier le double contrôle de niveau 2",
+      "status": "draft-ai"
+    },
+    "function:STATIC_DATA_GOVERNANCE": {
+      "en": "Static data governance",
+      "fr": "Gouvernance des données de référence",
+      "status": "draft-ai"
+    },
+    "function:STATIC_DATA_SETUP_ABANDON": {
+      "en": "Static data setup abandon",
+      "fr": "Abandonner le paramétrage",
+      "status": "draft-ai"
+    },
+    "function:SUSPEND_TENANT": {
+      "en": "Suspend tenant",
+      "fr": "Suspendre l'organisation",
+      "status": "draft-ai"
+    },
+    "function:TENANTS": {
+      "en": "Tenants",
+      "fr": "Organisations",
+      "status": "draft-ai"
+    },
+    "function:TENANT_ONBOARDING_READINESS": {
+      "en": "Tenant onboarding readiness",
+      "fr": "Préparation à la mise en service",
+      "status": "draft-ai"
+    },
+    "function:TENANT_SWITCH_OFF_MONEY_JOBS": {
+      "en": "Tenant switch off money jobs",
+      "fr": "Désactiver les traitements financiers",
+      "status": "draft-ai"
+    },
+    "function:TERMINATE_TENANT": {
+      "en": "Terminate tenant",
+      "fr": "Clôturer l'organisation",
+      "status": "draft-ai"
+    },
+    "function:UNLOCK_USER": {
+      "en": "Unlock user",
+      "fr": "Déverrouiller l'utilisateur",
+      "status": "draft-ai"
+    },
+    "function:WEBHOOK_DELIVERY": {
+      "en": "Webhook delivery",
+      "fr": "Envoi des webhooks",
       "status": "draft-ai"
     },
     "function:WORKFLOW_ADD_CASE_NOTE": {
@@ -555,7 +3980,7 @@
     },
     "sub-domain:DISPUTES_APPEALS": {
       "en": "Disputes & Appeals",
-      "fr": "Litiges et recours",
+      "fr": "Litiges et appels",
       "status": "draft-ai"
     },
     "sub-domain:DOCUMENTS": {

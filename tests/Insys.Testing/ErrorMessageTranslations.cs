@@ -48,7 +48,7 @@ public static class ErrorMessageTranslations
         var codes = ErrorCodeSeed.Entries().ToDictionary(e => e.Code, StringComparer.Ordinal);
         var rows = new List<(string Code, string Key, string Language, string Text)>();
         var directory = Path.Combine(RepositoryPaths.Root, "docs", "i18n");
-        foreach (var file in Directory.Exists(directory) ? Directory.GetFiles(directory, "error-messages.json", SearchOption.AllDirectories).Order(StringComparer.Ordinal) : [])
+        foreach (var file in Directory.Exists(directory) ? Directory.GetFiles(directory, "error-messages.json", SearchOption.AllDirectories).Order(StringComparer.Ordinal).ToArray() : [])
         {
             using var document = JsonDocument.Parse(File.ReadAllText(file));
             var language = document.RootElement.GetProperty("language").GetString()!;
