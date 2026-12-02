@@ -271,6 +271,31 @@ public sealed class LocalisationTests(DatabaseFixture fixture) : IClassFixture<D
         (await fixture.Database.ScalarAsOwner<string>("SELECT preferred_language FROM party.individual WHERE party_id = @p", ("p", party))).ShouldBeNull();
     }
 
+    /// <summary>
+    /// French plan step 2 (Ade, 2 December 2026): a user's own preferred language must be one of the tenant's languages, not only in the
+    /// register, so a language is offered only where the tenant enables it. Tenant B has English and Afrikaans; isiZulu is in the register.
+    /// </summary>
+    [Fact]
+    public async Task AUsersPreferredLanguage_MustBeOneOfTheTenantsLanguages_NotOnlyInTheRegister()
+    {
+        var client = Client(B, "lang-b", null);
+        var etag = (await client.GetAsync("/api/v1/identity/me")).ETag();
+
+        var refused = await client.Send(HttpMethod.Put, "/api/v1/identity/me/preferred-language", new { language = "zu" }, ifMatch: etag);
+        (await refused.Code()).ShouldBe("VALIDATION_FAILED");
+        (await fixture.Database.ScalarAsOwner<string>("SELECT preferred_language FROM iam.user_account WHERE tenant_id = @t AND username = 'lang-b'", ("t", B))).ShouldBeNull();
+
+        (await client.Send(HttpMethod.Put, "/api/v1/identity/me/preferred-language", new { language = "af" }, ifMatch: etag)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var me = await (await client.GetAsync("/api/v1/identity/me")).Json();
+        me.GetProperty("language").GetProperty("preferred").GetString().ShouldBe("af");
+        me.GetProperty("language").GetProperty("supported").EnumerateArray().Select(l => l.GetString()).ShouldBe(["en", "af"]);
+
+        // Tenant A has isiZulu, so the same language is accepted there.
+        var a = Client(A, "lang-a", null);
+        (await a.Send(HttpMethod.Put, "/api/v1/identity/me/preferred-language", new { language = "zu" }, ifMatch: (await a.GetAsync("/api/v1/identity/me")).ETag()))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
     /// <summary>A non-English path end to end: a renewal invitation for an isiZulu-speaking policyholder is generated from the isiZulu template.</summary>
     [Fact]
     public async Task Document_IsGeneratedInThePartysLanguage_ThenTheTenantDefault_ThenEnglish_AndRecordsIt()

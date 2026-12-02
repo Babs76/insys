@@ -149,6 +149,42 @@ public sealed class KeycloakProvisioningTests(DatabaseFixture fixture, KeycloakP
         _logs.Messages.ShouldNotContain(m => m.Contains(realm.Secret, StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// French plan step 2 (Ade, 2 December 2026): the Keycloak user's locale follows the user's preferred language, so the next sign-in page and
+    /// the console's ID token agree with INSYS; clearing it removes the locale; tenant_id and the other attributes are kept each time.
+    /// </summary>
+    [Fact]
+    public async Task TheKeycloakUsersLocale_FollowsThePreferredLanguage_AndKeepsItsOtherAttributes()
+    {
+        // English in the language register (this class's database has none); the tenant has no languages of its own, so English only.
+        await fixture.Database.SeedGlobalStatic("refdata.ref_languages", "ACTIVE", "en", TestClock.Today.AddDays(-30), ("name", "English"));
+        var user = await Provision(_admin, "lea.locale");
+        await _factory.DrainOutbox();
+        var subject = (await Subject(user))!;
+        Attribute((await realm.Users("tena.lea.locale")).Single(), "locale").ShouldBeNull();
+        var signedIn = _factory.ClientFor(Tenant, subject);
+
+        var etag = (await signedIn.GetAsync("/api/v1/identity/me")).ETag();
+        var set = await signedIn.Send(HttpMethod.Put, "/api/v1/identity/me/preferred-language", new { language = "en" }, ifMatch: etag);
+        set.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await _factory.DrainOutbox();
+        var keycloakUser = (await realm.Users("tena.lea.locale")).Single();
+        Attribute(keycloakUser, "locale").ShouldBe("en");
+        Attribute(keycloakUser, "tenant_id").ShouldBe(Tenant.ToString());
+        keycloakUser.GetProperty("email").GetString().ShouldBe("lea.locale@example.com");
+
+        (await signedIn.Send(HttpMethod.Put, "/api/v1/identity/me/preferred-language", new { language = (string?)null }, ifMatch: (await signedIn.GetAsync("/api/v1/identity/me")).ETag()))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await _factory.DrainOutbox();
+        keycloakUser = (await realm.Users("tena.lea.locale")).Single();
+        Attribute(keycloakUser, "locale").ShouldBeNull();
+        Attribute(keycloakUser, "tenant_id").ShouldBe(Tenant.ToString());
+        (await Parked("iam.KeycloakProvisioning.UserPreferredLanguageChanged", user)).ShouldBeNull();
+    }
+
+    private static string? Attribute(JsonElement user, string name) =>
+        user.TryGetProperty("attributes", out var attributes) && attributes.TryGetProperty(name, out var values) && values.GetArrayLength() > 0 ? values[0].GetString() : null;
+
     [Fact]
     public async Task AnInvitationToAReservedTestAddress_IsNotSent_AndNothingParks_WhileAnotherAddressIsSentAsBefore()
     {

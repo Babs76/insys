@@ -280,6 +280,9 @@ public sealed record UserDisabled(Guid UserId, DateTimeOffset OccurredAt) : IDom
 /// <summary>An unlocked user may sign in again: its Keycloak user is enabled again (keycloak-user-provisioning §5).</summary>
 public sealed record UserReenabled(Guid UserId, DateTimeOffset OccurredAt) : IDomainEvent;
 
+/// <summary>The user's preferred language changed, or was cleared (null): its Keycloak user's locale follows it.</summary>
+public sealed record UserPreferredLanguageChanged(Guid UserId, string? Language, DateTimeOffset OccurredAt) : IDomainEvent;
+
 /// <summary>A user of INSYS's own realm needs its Keycloak user (keycloak-user-provisioning §4).</summary>
 public sealed record UserIdentityRequested(Guid UserId, DateTimeOffset OccurredAt) : IDomainEvent;
 
@@ -676,12 +679,20 @@ public sealed class UserAccount : AggregateRoot<Guid>
         return Result.Success();
     }
 
-    /// <summary>The user sets or clears their own preferred language; a two-letter code checked against the register by the caller.</summary>
-    public Result ChangePreferredLanguage(string? language)
+    /// <summary>
+    /// The user sets or clears their own preferred language; a two-letter code the caller has checked is one of the tenant's languages. A change
+    /// is raised so the user's Keycloak locale follows it (French plan step 2, Ade, 2 December 2026); setting the same language raises nothing.
+    /// </summary>
+    public Result ChangePreferredLanguage(string? language, DateTimeOffset now)
     {
         if (language is not null && (language.Length != 2 || !language.All(char.IsAsciiLetterLower)))
         {
             return Error.Validation(ErrorCodes.ValidationFailed, "language must be a two-letter lower-case ISO 639-1 code.");
+        }
+
+        if (!string.Equals(PreferredLanguage, language, StringComparison.Ordinal))
+        {
+            Raise(new UserPreferredLanguageChanged(Id, language, now));
         }
 
         PreferredLanguage = language;

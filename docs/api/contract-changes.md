@@ -2018,3 +2018,7 @@ Every summary has one shape, `DashboardSummary {asOf, refreshedAt?, notIncluded?
 - **Development CORS (GAP-002):** in Development and Testing, origins in `Cors:AllowedOrigins` (by default `http://localhost:5173`) may call the API. Exposed headers: `ETag`, `Location`, `Content-Language`, `Retry-After`, `X-Correlation-Id`. Other environments refuse to start with it configured.
 - **Record history:** every command or event policy that changes a record leaves an audit entry: the operation's own, or `RECORD_CHANGED` naming the command.
 - **A new tenant's administrator** can act once the tenant is Active. Allow up to 30 seconds after activation: the permission cache keeps a refused sign-in for that long.
+
+## 2 December 2026: French plan step 2
+- `PUT /api/v1/identity/me/preferred-language`: the language must be one of the tenant's languages (`/identity/me` `language.supported`), not only in the language register; otherwise `VALIDATION_FAILED`, as for a code outside the register. Nothing else in the request or response changes.
+- New integration event `iam.UserPreferredLanguageChanged {userId, language}` (language null when cleared): Identity sets the user's Keycloak `locale`, so the sign-in page and the console's ID token follow the preference.
