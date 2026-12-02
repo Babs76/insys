@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2016 # patterns over the scripts' text, as written
 # ============================================================================
 # OPENFACTOR TECHNOLOGY GROUP
 # CONFIDENTIAL AND PROPRIETARY SOFTWARE
@@ -28,6 +27,7 @@
 # server, with the chart's realm file and the master admin's password on stdin; it needs its confirm word; and the script writes only the
 # realm's three language settings, the console-locale scope and the four console clients' default scopes. The script itself is proved
 # against a real Keycloak by deploy/helm/tests/keycloak-locale.sh; no value of insys-secrets in its output by preview-every-action-secrets.sh.
+# shellcheck disable=SC2016 # patterns over the scripts' text, as written
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/../../.." && pwd)
 p=$repo/deploy/preview/preview.sh
