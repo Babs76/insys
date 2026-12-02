@@ -31,6 +31,7 @@ using System.Text.RegularExpressions;
 using Insys.BuildingBlocks.Application;
 using Insys.BuildingBlocks.Application.Auditing;
 using Insys.BuildingBlocks.Application.Context;
+using Insys.BuildingBlocks.Application.Localisation;
 using Insys.BuildingBlocks.Application.Messaging;
 using Insys.BuildingBlocks.Contracts.Reports;
 using Insys.BuildingBlocks.Domain;
@@ -162,7 +163,8 @@ public static partial class ReportDescriptors
         }
     }
 
-    public static ReportView View(ReportDescriptor d, DateOnly today, bool exportAllowed, int rowCap) => new(d.Code, d.Name, d.Module, d.Description, d.Coverage,
+    /// <param name="name">The name to show; by default the descriptor's own (English).</param>
+    public static ReportView View(ReportDescriptor d, DateOnly today, bool exportAllowed, int rowCap, string? name = null) => new(d.Code, name ?? d.Name, d.Module, d.Description, d.Coverage,
         [.. d.Parameters.Select(p => new ReportParameterView(p.Name, p.Label, p.Kind.ToString().ToUpperInvariant(), p.Required,
             p.Default is null ? null : ReportParameters.Resolve(p, p.Default, today), p.Values))],
         Columns(d), [.. d.Totals.Select(t => new ReportTotalView(t.Column, t.Kind.ToString().ToUpperInvariant()))], exportAllowed, rowCap);
@@ -368,7 +370,7 @@ public sealed class ReportAccess(IComplianceCodes codes, IUserRoleQuery roles, I
 }
 
 internal sealed class ListReportsHandler(ReportRegistry registry, IComplianceCodes codes, IUserRoleQuery roles, ITenantContext tenant, IExecutionContext execution,
-    IBusinessDate businessDate, IOptions<ReportOptions> options) : IQueryHandler<ListReports, IReadOnlyList<ReportView>>
+    IBusinessDate businessDate, IOptions<ReportOptions> options, RequestLanguage language) : IQueryHandler<ListReports, IReadOnlyList<ReportView>>
 {
     public async Task<Result<IReadOnlyList<ReportView>>> Handle(ListReports query, CancellationToken cancellationToken)
     {
@@ -385,7 +387,9 @@ internal sealed class ListReportsHandler(ReportRegistry registry, IComplianceCod
         {
             if (await codes.Report(report.Descriptor.Code, today, cancellationToken) is { } entry && entry.Roles.Any(held.Contains))
             {
-                views.Add(ReportDescriptors.View(report.Descriptor, today, entry.ExportAllowed, options.Value.RowCap));
+                // French plan 3b: the catalogue row's name in the request's language where it has one; otherwise the report's own name, unchanged.
+                var name = LanguageChain.Pick(language.Chain, l => entry.Names?.GetValueOrDefault(l))?.Text;
+                views.Add(ReportDescriptors.View(report.Descriptor, today, entry.ExportAllowed, options.Value.RowCap, name));
             }
         }
 

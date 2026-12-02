@@ -1,0 +1,207 @@
+{
+  "language": "fr",
+  "status": "draft-ai",
+  "about": "French labels for the sample tenant's (OFTZA's) code names: the General code lists the quote, policy and claim screens show, and the report catalogue's 31 report names. AI-drafted on 2 December 2026, for the professional insurance translator's review in January 2027 (Ade, 2 December 2026). Keyed by the seed's static data route and code; en is the row's English label or name as the seed writes it (null where the row has none, and then English requests keep showing what they show today). The seed adds only the fr key to each row's labels, so English is unchanged; on the Preview, step 5 applies them as new versions through maker-checker.",
+  "entries": {
+    "compliance/static/report-catalogue-and-access-rules|ARREARS_AGEING": {
+      "en": "Arrears ageing",
+      "fr": "Balance âgée des impayés",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|BROKER_COMMISSION": {
+      "en": "Commission by broker",
+      "fr": "Commissions par courtier",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|CLAIMS_INCURRED": {
+      "en": "Claims incurred by month",
+      "fr": "Sinistres survenus par mois",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|CLAIMS_REGISTER": {
+      "en": "Claims register",
+      "fr": "Registre des sinistres",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|COLLECTIONS": {
+      "en": "Collections",
+      "fr": "Encaissements",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|FRAUD_CASES": {
+      "en": "Fraud cases",
+      "fr": "Dossiers de fraude",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|GENERAL_ACCUMULATION": {
+      "en": "Risk accumulation",
+      "fr": "Cumul des risques",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|GENERAL_ASSESSMENTS": {
+      "en": "Outstanding loss assessments (General)",
+      "fr": "Expertises en cours (IARD)",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|GENERAL_CONVERSION": {
+      "en": "Quote conversion (General)",
+      "fr": "Transformation des devis (IARD)",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|GENERAL_OPEN_CLAIMS": {
+      "en": "Open claims ageing (General)",
+      "fr": "Ancienneté des sinistres ouverts (IARD)",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|GENERAL_POLICIES": {
+      "en": "General policy register",
+      "fr": "Registre des contrats IARD",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|HEALTH_CARE_MGMT": {
+      "en": "Health care management",
+      "fr": "Gestion des soins",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|HEALTH_CLAIMS_PAID": {
+      "en": "Health claims, claimed against paid",
+      "fr": "Remboursements santé, demandés et payés",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|HEALTH_MEMBERSHIPS": {
+      "en": "Health membership register",
+      "fr": "Registre des adhésions santé",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|HEALTH_PREAUTHS": {
+      "en": "Health pre-authorisations",
+      "fr": "Ententes préalables santé",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|HEALTH_PROVIDER_PAY": {
+      "en": "Health provider payments",
+      "fr": "Paiements aux prestataires de santé",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|JOURNALS": {
+      "en": "Journals and posting exceptions",
+      "fr": "Écritures et anomalies de comptabilisation",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|LIFE_CLAIMS": {
+      "en": "Life claims by type",
+      "fr": "Sinistres vie par type",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|LIFE_GROUP_SCHEMES": {
+      "en": "Group schemes register",
+      "fr": "Registre des contrats collectifs",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|LIFE_NEW_BUSINESS": {
+      "en": "Life new business pipeline",
+      "fr": "Affaires nouvelles vie en cours",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|LIFE_POLICIES": {
+      "en": "Life policy register",
+      "fr": "Registre des contrats vie",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|LIFE_POLICY_LOANS": {
+      "en": "Life policy loans",
+      "fr": "Avances sur contrats vie",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|LOSS_RATIO": {
+      "en": "Loss ratio by product and month",
+      "fr": "Ratio sinistres à primes par produit et par mois",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|PAYOUTS": {
+      "en": "Payouts",
+      "fr": "Décaissements",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|RECON_EXCEPTIONS": {
+      "en": "Bank reconciliation exceptions",
+      "fr": "Anomalies de rapprochement bancaire",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|REFUNDS": {
+      "en": "Refunds",
+      "fr": "Remboursements",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|RENEWALS": {
+      "en": "Renewals and retention",
+      "fr": "Renouvellements et fidélisation",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|RE_CESSIONS": {
+      "en": "Reinsurance cessions",
+      "fr": "Cessions en réassurance",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|RE_RECOVERIES": {
+      "en": "Reinsurance recoveries on claims",
+      "fr": "Recouvrements de réassurance sur sinistres",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|TRIAL_BALANCE": {
+      "en": "Trial balance",
+      "fr": "Balance générale",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|WRITTEN_PREMIUM": {
+      "en": "Written premium by month",
+      "fr": "Primes émises par mois",
+      "status": "draft-ai"
+    },
+    "general/static/cancellation-reasons-and-refund-rules|INS_REQUEST": {
+      "en": null,
+      "fr": "À la demande de l'assuré",
+      "status": "draft-ai"
+    },
+    "general/static/cancellation-reasons-and-refund-rules|NON_PAYMENT": {
+      "en": null,
+      "fr": "Défaut de paiement de la prime",
+      "status": "draft-ai"
+    },
+    "general/static/endorsement-types|CHANGE_SI": {
+      "en": null,
+      "fr": "Modification du capital assuré",
+      "status": "draft-ai"
+    },
+    "general/static/loss-cause-codes|COLLISION": {
+      "en": "Collision",
+      "fr": "Collision",
+      "status": "draft-ai"
+    },
+    "general/static/loss-cause-codes|HOUSE_FIRE": {
+      "en": "House fire",
+      "fr": "Incendie d'habitation",
+      "status": "draft-ai"
+    },
+    "general/static/peril-codes|ACC": {
+      "en": "Accident",
+      "fr": "Accident",
+      "status": "draft-ai"
+    },
+    "general/static/peril-codes|FIRE": {
+      "en": "Fire",
+      "fr": "Incendie",
+      "status": "draft-ai"
+    },
+    "general/static/risk-object-types-and-attribute-schemas|BUILDING": {
+      "en": null,
+      "fr": "Bâtiment",
+      "status": "draft-ai"
+    },
+    "general/static/risk-object-types-and-attribute-schemas|VEHICLE": {
+      "en": null,
+      "fr": "Véhicule",
+      "status": "draft-ai"
+    }
+  }
+}

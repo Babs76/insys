@@ -127,8 +127,13 @@ internal sealed class ComplianceCodes(ComplianceDbContext db) : IComplianceCodes
         .Select(d => new ReturnDefinition(d.ReturnCode, d.Regulator, d.FieldMapping, d.Frequency, d.SubmissionDays)).ToList();
 
     public async Task<ReportDefinition?> Report(string reportCode, DateOnly day, CancellationToken cancellationToken) =>
-        await InForce<ReportCatalogueAndAccessRules>(day).Where(r => r.ReportCode == reportCode).OrderByDescending(r => r.Version)
-            .Select(r => new ReportDefinition(r.ReportCode, r.Name, r.Roles, r.ExportAllowed)).FirstOrDefaultAsync(cancellationToken);
+        await InForce<ReportCatalogueAndAccessRules>(day).Where(r => r.ReportCode == reportCode).OrderByDescending(r => r.Version).FirstOrDefaultAsync(cancellationToken)
+            is { } r ? new ReportDefinition(r.ReportCode, r.Name, r.Roles, r.ExportAllowed, Names(r.Labels)) : null;
+
+    private static Dictionary<string, string>? Names(System.Text.Json.JsonElement? labels) =>
+        labels is { ValueKind: System.Text.Json.JsonValueKind.Object } l
+            ? l.EnumerateObject().Where(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.String).ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal)
+            : null;
 
     private IQueryable<T> InForce<T>(DateOnly day) where T : StaticRecord =>
         db.Set<T>().AsNoTracking().InForce(ComplianceStaticData.Descriptors.Single(d => d.EntityType == typeof(T)).Lifecycle, day);

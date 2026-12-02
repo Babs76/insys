@@ -1060,6 +1060,7 @@ public sealed partial class OftzaSeed(SeedContext context)
         if (newVersion || !await maker.Exists(row) || (await maker.Send(HttpMethod.Get, row)).GetArrayLength() == 0)
         {
             var body = JsonSerializer.SerializeToElement(fields, JsonSerializerOptions.Web).EnumerateObject().ToDictionary(p => p.Name, p => (object)p.Value);
+            SampleTranslations.AddLabels(route, code, body);
             body["code"] = code;
             body["changeReason"] = reason;
             await maker.Send(HttpMethod.Post, path, body, key: $"{keyScope}:{route}:{code}");

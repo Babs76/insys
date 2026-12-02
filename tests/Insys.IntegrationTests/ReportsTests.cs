@@ -117,6 +117,44 @@ public sealed class ReportsTests(DatabaseFixture fixture) : IClassFixture<Databa
         (await (await outsider.Send(HttpMethod.Post, "/api/v1/reports/WRITTEN_PREMIUM/runs", new { }, idempotent: true)).Code()).ShouldBe("REPORT_NOT_ALLOWED");
     }
 
+    /// <summary>
+    /// French plan 3b (Ade, 2 December 2026): a report's name comes from its catalogue row's labels in the request's language, where the tenant has
+    /// that language; an English request, or a report with no label in that language, keeps the report's own English name, unchanged.
+    /// </summary>
+    [Fact]
+    public async Task AReportsName_IsInTheRequestsLanguage_FromTheCatalogueLabels_AndEnglishIsUnchanged()
+    {
+        foreach (var (code, name) in new[] { ("en", "English"), ("fr", "French") })
+        {
+            await fixture.Database.ExecuteAsOwner("""
+                INSERT INTO refdata.ref_languages (tenant_id, code, version, effective_from, record_status, created_by, name)
+                VALUES (NULL, @c, 1, DATE '2026-01-01', 'ACTIVE', 'seed', @n) ON CONFLICT DO NOTHING
+                """, ("c", code), ("n", name));
+        }
+
+        await fixture.Database.SeedStatic(Tenant, "tenant.cfg_locale_defaults", "EFFECTIVE", "LOCALE-FR", Today.AddDays(-30), ("tenant", "B"), ("base_currency", "XOF"),
+            ("languages", new[] { "en", "fr" }), ("default_language", "en"), ("time_zone", "Africa/Dakar"), ("country", "SN"));
+        await fixture.Database.ExecuteAsOwner("""
+            UPDATE reporting.cfg_report_catalogue_and_access_rules SET labels = '{"fr": "Renouvellements et fidélisation"}'::jsonb
+             WHERE tenant_id = @t AND report_code = 'RENEWALS'
+            """, ("t", Tenant));
+
+        async Task<Dictionary<string, string>> Names(string language)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/reports");
+            request.Headers.TryAddWithoutValidation("Accept-Language", language);
+            var response = await _analyst.SendAsync(request);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+            return (await response.Json()).EnumerateArray().ToDictionary(r => r.GetProperty("code").GetString()!, r => r.GetProperty("name").GetString()!);
+        }
+
+        var english = await Names("en");
+        english["RENEWALS"].ShouldBe("Renewals and retention");
+        var french = await Names("fr");
+        french["RENEWALS"].ShouldBe("Renouvellements et fidélisation");
+        french["TRIAL_BALANCE"].ShouldBe(english["TRIAL_BALANCE"], "no French label: the report's own English name");
+    }
+
     [Fact]
     public async Task ARun_NeedsAnIdempotencyKey_TotalsMoneyPerCurrency_PagesItsRows_AndIsReadOnlyByWhoRanIt()
     {

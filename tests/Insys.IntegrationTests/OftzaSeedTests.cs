@@ -87,6 +87,19 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
         stuck.ShouldBeNull("every delivery for the sample tenant is handled");
 
         (await fixture.Database.ScalarAsOwner<bool>("SELECT sample FROM tenant.tenant WHERE id = @t", ("t", seed.TenantId))).ShouldBeTrue();
+
+        // French plan 3b (Ade, 2 December 2026): the sample code names the file translates carry French beside their unchanged English label.
+        (await fixture.Database.ScalarAsOwner<string>("""
+            SELECT string_agg(code || '=' || label || '/' || (labels ->> 'fr') || '/' || coalesce(labels ->> 'en', '-'), ', ' ORDER BY code)
+              FROM general.ref_peril_codes WHERE tenant_id = @t
+            """, ("t", seed.TenantId))).ShouldBe("ACC=Accident/Accident/-, FIRE=Fire/Incendie/-");
+        (await fixture.Database.ScalarAsOwner<string>("SELECT labels ->> 'fr' FROM general.cfg_endorsement_types WHERE tenant_id = @t AND code = 'CHANGE_SI'", ("t", seed.TenantId)))
+            .ShouldBe("Modification du capital assuré");
+        var reportNames = await fixture.Database.ScalarAsOwner<long>("""
+            SELECT count(*) FROM reporting.cfg_report_catalogue_and_access_rules WHERE tenant_id = @t AND (labels ->> 'fr') IS NOT NULL AND (labels ->> 'en') IS NULL
+            """, ("t", seed.TenantId));
+        reportNames.ShouldBe(OftzaSeed.ReportCatalogue.Count, "every report name has a French label, and no English one beside its name");
+        SampleTranslations.Keys.Count.ShouldBe(9 + OftzaSeed.ReportCatalogue.Count, "the file covers the nine General code names and every report");
         (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM tenant.cfg_locale_defaults WHERE tenant_id = @t", ("t", seed.TenantId))).ShouldBe(1L);
 
         (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM iam.user_account WHERE tenant_id = @t AND username LIKE 'oftza-%'", ("t", seed.TenantId))).ShouldBeGreaterThan(15L, "a persona per role template");
