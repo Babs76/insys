@@ -199,6 +199,11 @@ jobs:
       - name: The Preview's keycloak-locale action
         run: deploy/helm/tests/preview-keycloak-locale.sh
 
+      # French plan step 5 (Ade, 2 December 2026): french-oftza needs its confirm word, stops unless the API is the Preview's, and runs only the
+      # seed's --french-oftza (what it changes, maker and checker: OftzaSeedTests.FrenchOftza_…).
+      - name: The Preview's french-oftza action
+        run: deploy/helm/tests/preview-french-oftza.sh
+
       # Ade, 25 and 28 November 2026: the Preview's console-image action (preview.sh console_image), against a stubbed server: only
       # deploy/insys-console's image changes, to the chart's pinned digest; it stops first when the pin doesn't resolve; a failed console check
       # sets the previous image back.
@@ -251,10 +256,10 @@ jobs:
       - name: The Keycloak theme scripts parse
         run: |
           for f in tools/sync-keycloak-theme.sh deploy/keycloak/realm-login-theme.sh deploy/keycloak/theme-check-user.sh deploy/keycloak/theme-mount.sh \
-            deploy/helm/tests/keycloak-theme.sh deploy/helm/tests/preview-upgrade-check.sh deploy/helm/tests/preview-read-authority.sh deploy/helm/tests/preview-verify.sh deploy/helm/tests/preview-console-image.sh deploy/helm/tests/preview-reports-access.sh deploy/helm/tests/preview-roles-diff.sh deploy/helm/tests/preview-roles-sync.sh deploy/helm/tests/preview-roles-prune.sh deploy/helm/tests/preview-masking.sh deploy/helm/tests/preview-every-action-secrets.sh deploy/helm/tests/preview-admin-signins.sh deploy/keycloak/admin-signins.sh deploy/helm/tests/preview-rotate-keycloak-admin.sh deploy/keycloak/admin-rotate.sh deploy/helm/tests/preview-api-rollout.sh deploy/helm/tests/preview-secure-and-rollout.sh deploy/helm/tests/preview-keycloak-events.sh deploy/keycloak/realm-events.sh deploy/helm/tests/keycloak-locale.sh deploy/helm/tests/preview-keycloak-locale.sh deploy/keycloak/realm-locale.sh deploy/helm/tests/secret-output.sh deploy/helm/tests/preview-tls.sh deploy/helm/tests/preview-release-check.sh deploy/helm/tests/preview-acme.sh deploy/preview/preview.sh; do bash -n "$f"; done
+            deploy/helm/tests/keycloak-theme.sh deploy/helm/tests/preview-upgrade-check.sh deploy/helm/tests/preview-read-authority.sh deploy/helm/tests/preview-verify.sh deploy/helm/tests/preview-console-image.sh deploy/helm/tests/preview-reports-access.sh deploy/helm/tests/preview-roles-diff.sh deploy/helm/tests/preview-roles-sync.sh deploy/helm/tests/preview-roles-prune.sh deploy/helm/tests/preview-masking.sh deploy/helm/tests/preview-every-action-secrets.sh deploy/helm/tests/preview-admin-signins.sh deploy/keycloak/admin-signins.sh deploy/helm/tests/preview-rotate-keycloak-admin.sh deploy/keycloak/admin-rotate.sh deploy/helm/tests/preview-api-rollout.sh deploy/helm/tests/preview-secure-and-rollout.sh deploy/helm/tests/preview-keycloak-events.sh deploy/keycloak/realm-events.sh deploy/helm/tests/keycloak-locale.sh deploy/helm/tests/preview-keycloak-locale.sh deploy/keycloak/realm-locale.sh deploy/helm/tests/preview-french-oftza.sh deploy/helm/tests/secret-output.sh deploy/helm/tests/preview-tls.sh deploy/helm/tests/preview-release-check.sh deploy/helm/tests/preview-acme.sh deploy/preview/preview.sh; do bash -n "$f"; done
           node --check deploy/keycloak/theme-check.cjs
           shellcheck tools/sync-keycloak-theme.sh deploy/keycloak/realm-login-theme.sh deploy/keycloak/theme-check-user.sh deploy/keycloak/theme-mount.sh \
-            deploy/helm/tests/keycloak-theme.sh deploy/helm/tests/keycloak-ingress.sh deploy/helm/tests/preview-upgrade-check.sh deploy/helm/tests/preview-read-authority.sh deploy/helm/tests/preview-verify.sh deploy/helm/tests/preview-console-image.sh deploy/helm/tests/preview-reports-access.sh deploy/helm/tests/preview-roles-diff.sh deploy/helm/tests/preview-roles-sync.sh deploy/helm/tests/preview-roles-prune.sh deploy/helm/tests/preview-masking.sh deploy/helm/tests/preview-every-action-secrets.sh deploy/helm/tests/preview-admin-signins.sh deploy/keycloak/admin-signins.sh deploy/helm/tests/preview-rotate-keycloak-admin.sh deploy/keycloak/admin-rotate.sh deploy/helm/tests/preview-api-rollout.sh deploy/helm/tests/keycloak-locale.sh deploy/helm/tests/preview-keycloak-locale.sh deploy/keycloak/realm-locale.sh deploy/helm/tests/secret-output.sh deploy/helm/tests/preview-tls.sh deploy/helm/tests/preview-release-check.sh deploy/helm/tests/preview-acme.sh deploy/preview/preview.sh
+            deploy/helm/tests/keycloak-theme.sh deploy/helm/tests/keycloak-ingress.sh deploy/helm/tests/preview-upgrade-check.sh deploy/helm/tests/preview-read-authority.sh deploy/helm/tests/preview-verify.sh deploy/helm/tests/preview-console-image.sh deploy/helm/tests/preview-reports-access.sh deploy/helm/tests/preview-roles-diff.sh deploy/helm/tests/preview-roles-sync.sh deploy/helm/tests/preview-roles-prune.sh deploy/helm/tests/preview-masking.sh deploy/helm/tests/preview-every-action-secrets.sh deploy/helm/tests/preview-admin-signins.sh deploy/keycloak/admin-signins.sh deploy/helm/tests/preview-rotate-keycloak-admin.sh deploy/keycloak/admin-rotate.sh deploy/helm/tests/preview-api-rollout.sh deploy/helm/tests/keycloak-locale.sh deploy/helm/tests/preview-keycloak-locale.sh deploy/keycloak/realm-locale.sh deploy/helm/tests/preview-french-oftza.sh deploy/helm/tests/secret-output.sh deploy/helm/tests/preview-tls.sh deploy/helm/tests/preview-release-check.sh deploy/helm/tests/preview-acme.sh deploy/preview/preview.sh
 
       - name: The images build
         run: |
@@ -416,7 +421,7 @@ jobs:
           - group: 2
             classes: OftzaSeedResumeLaterTests
           - group: 3
-            classes: OftzaSeedTests OftzaSeedRestoreTests OftzaSeedWindowTests
+            classes: OftzaSeedTests OftzaSeedRestoreTests OftzaSeedWindowTests OftzaSeedFrenchTests
     name: seed (${{ matrix.group }} of 3)
     steps:
       - uses: actions/checkout@v5
@@ -433,7 +438,7 @@ jobs:
 
       - name: The seed's classes are the ones the shards leave out
         run: |
-          grouped=$(echo "OftzaSeedResumeTests OftzaSeedResumeLaterTests OftzaSeedTests OftzaSeedRestoreTests OftzaSeedWindowTests" | tr ' ' '\n' | sort)
+          grouped=$(echo "OftzaSeedResumeTests OftzaSeedResumeLaterTests OftzaSeedTests OftzaSeedRestoreTests OftzaSeedWindowTests OftzaSeedFrenchTests" | tr ' ' '\n' | sort)
           excluded=$(python3 -c "import runpy; print('\n'.join(sorted(runpy.run_path('tools/integration-shards.py', run_name='shards')['SEED'])))")
           if [ "$grouped" != "$excluded" ]; then echo "The seed jobs and the shards' SEED differ:"; diff <(echo "$grouped") <(echo "$excluded"); exit 1; fi
 

@@ -46,7 +46,7 @@ grep -q -- '--expected "$roles_sync_approved"' <<<"$fn" || bad "the seed isn't t
 grep -qx 'roles_sync_approved=191' "$p" || bad "the approved count isn't roles-diff run 46310569261's 191"
 grep -qE 'psql|kubectl exec' <<<"$fn" && bad "roles-sync reaches the database other than through the API"
 grep -q -- '--platform-2' <<<"$fn" && bad "roles-sync names a second platform user (it needs only one, and signs in by impersonation)"
-if ! grep -q 'KeycloakSignIn.ModeFor(impersonate)' "$repo/tools/Insys.Seed/Program.cs" || ! grep -q 'var impersonate = readOnly || reportsAccess || rolesSync || rolesPrune;' "$repo/tools/Insys.Seed/Program.cs"; then
+if ! grep -q 'KeycloakSignIn.ModeFor(impersonate)' "$repo/tools/Insys.Seed/Program.cs" || ! grep -q 'var impersonate = readOnly || reportsAccess || frenchOftza || rolesSync || rolesPrune;' "$repo/tools/Insys.Seed/Program.cs"; then
   bad "the seed's roles-sync doesn't sign in by impersonation (it would set passwords)"
 fi
 

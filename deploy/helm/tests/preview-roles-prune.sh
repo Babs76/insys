@@ -46,7 +46,7 @@ grep -q -- '--expected "$roles_prune_approved"' <<<"$fn" || bad "the seed isn't 
 grep -qx 'roles_prune_approved=56' "$p" || bad "the approved count isn't roles-diff run 46310569261.s 56"
 grep -qE 'psql|kubectl exec' <<<"$fn" && bad "roles-prune reaches the database other than through the API"
 grep -q -- '--platform-2' <<<"$fn" && bad "roles-prune names a second platform user (it needs only one, and signs in by impersonation)"
-if ! grep -q 'KeycloakSignIn.ModeFor(impersonate)' "$repo/tools/Insys.Seed/Program.cs" || ! grep -q 'var impersonate = readOnly || reportsAccess || rolesSync || rolesPrune;' "$repo/tools/Insys.Seed/Program.cs"; then
+if ! grep -q 'KeycloakSignIn.ModeFor(impersonate)' "$repo/tools/Insys.Seed/Program.cs" || ! grep -q 'var impersonate = readOnly || reportsAccess || frenchOftza || rolesSync || rolesPrune;' "$repo/tools/Insys.Seed/Program.cs"; then
   bad "the seed's roles-prune doesn't sign in by impersonation (it would set passwords)"
 fi
 

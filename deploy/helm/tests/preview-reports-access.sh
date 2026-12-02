@@ -45,7 +45,7 @@ fn=$(sed -n '/^reports_access()/,/^}/p' "$p")
 grep -q -- '--reports-access true --environment "$environment"' <<<"$fn" || bad "the seed isn't told the environment the deployment reported"
 grep -qE 'psql|kubectl exec' <<<"$fn" && bad "reports-access reaches the database other than through the API"
 grep -q -- '--platform-2' <<<"$fn" && bad "reports-access names a second platform user (it needs only one, and signs in by impersonation)"
-if ! grep -q 'KeycloakSignIn.ModeFor(impersonate)' "$repo/tools/Insys.Seed/Program.cs" || ! grep -q 'var impersonate = readOnly || reportsAccess || rolesSync || rolesPrune;' "$repo/tools/Insys.Seed/Program.cs"; then
+if ! grep -q 'KeycloakSignIn.ModeFor(impersonate)' "$repo/tools/Insys.Seed/Program.cs" || ! grep -q 'var impersonate = readOnly || reportsAccess || frenchOftza || rolesSync || rolesPrune;' "$repo/tools/Insys.Seed/Program.cs"; then
   bad "the seed's reports-access doesn't sign in by impersonation (it would set passwords)"
 fi
 
