@@ -48329,7 +48329,7 @@
         "tags": [
           "Identity"
         ],
-        "summary": "Set or clear the signed-in user\u0027s preferred language (a language in the register)",
+        "summary": "Set or clear the signed-in user\u0027s preferred language (one of the tenant\u0027s languages)",
         "operationId": "ChangeMyPreferredLanguage",
         "parameters": [
           {

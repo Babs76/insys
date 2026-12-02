@@ -129,16 +129,19 @@ public sealed class MeTests(DatabaseFixture fixture) : IClassFixture<DatabaseFix
         (await _factory.CreateClient().GetAsync("/api/v1/identity/me")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
+    /// <summary>The tenant here has no languages of its own, so English only; a language of the register outside them is refused (French plan step 2).</summary>
     [Fact]
-    public async Task PreferredLanguage_IsSetByTheUser_FromTheRegister()
+    public async Task PreferredLanguage_IsSetByTheUser_FromTheTenantsLanguages()
     {
         await fixture.Database.UserWithPermissions(DatabaseFixture.TenantA, "me-linguist");
         var client = _factory.ClientFor(DatabaseFixture.TenantA, "me-linguist");
 
         var etag = (await client.GetAsync("/api/v1/identity/me")).ETag();
-        (await client.Send(HttpMethod.Put, "/api/v1/identity/me/preferred-language", new { language = "zu" }, ifMatch: etag)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await client.Send(HttpMethod.Put, "/api/v1/identity/me/preferred-language", new { language = "en" }, ifMatch: etag)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         var me = await client.GetAsync("/api/v1/identity/me");
-        (await me.Json()).GetProperty("language").GetProperty("preferred").GetString().ShouldBe("zu");
+        (await me.Json()).GetProperty("language").GetProperty("preferred").GetString().ShouldBe("en");
+
+        (await (await client.Send(HttpMethod.Put, "/api/v1/identity/me/preferred-language", new { language = "zu" }, ifMatch: me.ETag())).Code()).ShouldBe("VALIDATION_FAILED");
 
         (await (await client.Send(HttpMethod.Put, "/api/v1/identity/me/preferred-language", new { language = "qq" }, ifMatch: me.ETag())).Code()).ShouldBe("VALIDATION_FAILED");
     }

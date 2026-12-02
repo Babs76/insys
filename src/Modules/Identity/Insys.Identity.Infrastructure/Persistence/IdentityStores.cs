@@ -194,6 +194,7 @@ internal sealed class IdentityEventMapper : IDomainEventMapper
             Contracts.IdentityApprovals.ApprovalType, e.AssignedBy, null, null, $"Assign {e.RoleCode} to user {e.UserId}"),
         Domain.Users.UserDisabled e => new Contracts.UserDisabled(e.UserId),
         Domain.Users.UserReenabled e => new Contracts.UserReenabled(e.UserId),
+        Domain.Users.UserPreferredLanguageChanged e => new Contracts.UserPreferredLanguageChanged(e.UserId, e.Language),
         Domain.Users.UserIdentityRequested e => new Contracts.UserIdentityRequested(e.UserId),
         Domain.Users.UserInvitationRequested e => new Contracts.UserInvitationRequested(e.UserId, e.Actions),
         Domain.Users.SubjectLinkRequested e => new BuildingBlocks.Contracts.Approvals.ApprovalRequested(Contracts.IdentityApprovals.SubjectLinkBusinessRefType, e.LinkId,
