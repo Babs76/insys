@@ -3,6 +3,7 @@
 English is the code's own and stays the default. Each other language has a folder here, with one reviewable file per source of text:
 
 - `fr/function-catalogue.json`: the menu's labels (domains, sub-domains and functions). `tests/Insys.Testing/CatalogueTranslations.cs` merges it into `db/migrations/R__function_catalogue.sql` when the catalogue is regenerated (`INSYS_UPDATE_SNAPSHOTS=1 dotnet test --project tests/Insys.IntegrationTests --filter "FullyQualifiedName~.FunctionCatalogueTests."`).
+- `fr/sample-data.json`: the sample tenant's code names (OFTZA's General code lists and the report names). The seed (`tools/Insys.Seed/SampleTranslations.cs`, the file embedded) adds only their `fr` labels; on the Preview, step 5 applies them through maker-checker.
 - `fr/glossary.json`: the shared French insurance terms, drafted by the front end and kept here (to come).
 
 Each entry keeps the English it translates and a status: `draft-ai` (drafted by AI, not reviewed) or `reviewed` (by the professional insurance translator, from January 2027). When the English of a code changes, regenerating fails until the entry is reviewed and its `en` updated, so a stale translation never reaches a menu. French is served only to a tenant that has French among its languages, for a request in French.
