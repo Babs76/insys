@@ -33,7 +33,7 @@ dotnet run --project tools/Insys.StaticData.Generator   # regenerates static dat
 - One module per bounded context under `src/Modules/<Context>/`, with Domain, Application, Infrastructure, Api and Contracts projects.
 - Modules talk only through Contracts: integration events via the outbox, or public query interfaces. Never reference another module's internals.
 - One DbContext per module, mapped only to that module's schemas, on that module's own database role (ADR-001). No cross-schema joins or foreign keys.
-- Tokens carry only sub and tenant_id; permissions come from IAM role assignments per request.
+- Access tokens carry only sub and tenant_id; permissions come from IAM role assignments per request. The ID token is the console's own (it carries `locale`; OQ-014).
 - Static data code is generated; never edit `*.g.cs`. Decisions are in `docs/decisions/` (ADRs and open questions).
 - A command changes one aggregate in one transaction. Rules that span aggregates are made consistent through events.
 

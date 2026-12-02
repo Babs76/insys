@@ -187,6 +187,7 @@ Also pending business sign-off, though built as accepted: ADR-012 (Health adjudi
 - **Caching:** results are cached for 30 seconds per tenant and subject.
 - **Eviction:** after a role, lock or disable change commits, and again when `RoleAssigned`, `RoleRevoked`, `UserDisabled` or `TenantSuspended` arrives.
 - **Tests:** a revoked role and a disabled user are denied on the next request with the same token. A `permission` claim in a token is ignored.
+- **The rule's wording (Ade, 2 December 2026, French plan):** "tokens carry only `sub` and `tenant_id`" means the **access token**, the one the API accepts. The ID token is the console's own: the API refuses it by audience (`Authentication:Audience` is `insys-core-api`), so nothing in it reaches authorisation. The four console clients' ID tokens carry `locale`, the language chosen on the sign-in page (the realm's `console-locale` scope, ID token only). The access token is unchanged; it also carries Keycloak's own `auth_time` and `amr` from the `basic` scope, as before.
 
 ### OQ-015 Auditing authorisation denials
 - **Resolved:** a 403 is written to `audit.audit_event` with outcome DENIED, through `IAuditSink` (ADR-004).
