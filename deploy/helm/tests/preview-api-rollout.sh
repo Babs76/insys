@@ -54,10 +54,11 @@ old=ca1bf2ba3ce755991a14df2fdd671caf473ddcc8
 run() { # function, then the scenario: ROLLOUT ok|fail, VERSION <commit>|404|none, IMAGE <imageID>
   (
     set -euo pipefail
-    revision=$new release_migration=162
+    revision=$new
     fail() { echo "FAILED: $*"; exit 1; }
     sleep() { :; }
     show_running() { echo "running: shown"; }
+    read_release() { release_name=da130c1; echo "release: read"; }
     migrations_match() { echo "migrations: V0162"; }
     counts() { echo "parties 30"; }
     on_server() {
