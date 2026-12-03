@@ -1226,17 +1226,35 @@ keycloak_theme_revert() {
   fi
 }
 
-# What the upgrade replaces (Ade, 27 and 28 November 2026). The Preview runs da130c1, from upgrade run 46609350289 (1 December 2026: it
-# deployed da130c1's API, still at V0162); french-upgrade run 46989723879 (3 December 2026) still expected 9bbf34d and stopped on it, before
-# anything changed. Before it, 9bbf34d, from upgrade run 46268296711 (29 November 2026). Before that, 9fd4bb1, from secure-and-rollout run
-# 46190665250 (28 November 2026), which upgrade run 46602781233 (1 December 2026) still expected and stopped on. Before anything changes, this prints what is running and
-# stops unless the server shows the release's:
-#   - the database's applied migrations are exactly V0001 to V$release_migration, each with this checkout's checksum (DBA-017);
-#   - every ready API pod reports release_commit at GET /health/version on its management port (8081, inside the cluster only). Every
+# What the upgrade replaces, read from the server (Ade, 3 December 2026). Twice a hand-set release_commit went stale after an upgrade (upgrade
+# run 46602781233 on 1 December expected 9fd4bb1; french-upgrade run 46989723879 on 3 December expected 9bbf34d), so nothing here names a
+# release any more. read_release takes it from the Helm release's own record: its last revision must be deployed, and the API image tag it
+# set (image.api.tag, which the chart sets to the commit it deployed) must be a commit of this repository that this checkout descends from,
+# so an upgrade never goes back. Before anything changes, this prints what is running and stops unless the server shows that release's:
+#   - the database's applied migrations are exactly that commit's db/migrations, each with this checkout's checksum (DBA-017);
+#   - every ready API pod reports that commit at GET /health/version on its management port (8081, inside the cluster only). Every
 #     image since 0bc420e serves it; this replaced the assembly fingerprint the older images needed (api-fingerprint.py, removed).
-release_commit=da130c1d04c3be8d733d39980149a8f2ea129d73
-release_name=${release_commit:0:7}
-release_migration=162
+release_commit=
+release_name=
+read_release() {
+  local root got status tag
+  root="$here/../.."
+  # shellcheck disable=SC2016 # it runs on the server, which expands it
+  got=$(on_server 'export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+    helm status insys -o json | jq -r ".info.status // empty"
+    helm get values insys -o json | jq -r ".image.api.tag // empty"') || fail "couldn't read the Helm release: stopped before anything changed"
+  status=$(sed -n 1p <<<"$got")
+  tag=$(sed -n 2p <<<"$got")
+  [ "$status" = deployed ] || fail "the Helm release's last revision is ${status:-unknown}, not deployed: stopped before anything changed"
+  [[ "$tag" =~ ^[0-9a-f]{40}$ ]] || fail "the Helm release names no API commit (image.api.tag is '${tag}'): stopped before anything changed"
+  git -C "$root" cat-file -e "$tag^{commit}" 2>/dev/null || git -C "$root" fetch -q --no-tags origin "$tag" 2>/dev/null \
+    || fail "the Helm release's API commit $tag isn't in this repository: stopped before anything changed"
+  git -C "$root" merge-base --is-ancestor "$tag" "$revision" \
+    || fail "this checkout ($revision) doesn't descend from the release running ($tag): stopped before anything changed"
+  release_commit=$tag
+  release_name=${tag:0:7}
+  echo "  The Helm release's API commit is $release_name, and $revision descends from it."
+}
 upgrade_counts() { echo "Counts after the upgrade: $(counts)"; }
 
 # After the chart (Ade, 28 November 2026): the upgrade of 27 November (run 45986530877) migrated the database but never replaced the API, as
@@ -1271,19 +1289,20 @@ api_serves_revision() {
 }
 
 # api-rollout (Ade, 28 November 2026): the Preview onto the API built from this commit. It stops before anything changes unless the database
-# is at V$release_migration with this checkout's checksums and the API running is the image upgrade run 45986530877 left (ca1bf2b's, image
+# holds the Helm release's migrations with this checkout's checksums and the API running is the image upgrade run 45986530877 left (ca1bf2b's, image
 # rollout_from_image). Then a backup, the images built with this commit's tag (so the API's pod spec changes and it rolls), the chart (the
 # migrate job finds nothing new), the API's rollout and commit checked, the counts, the upgrade check and the certificates.
 rollout_from_image=sha256:26b0e94e06cdb6d60c8ccad0b3e3c14fe1d963598e7aca00b247ba4cef48be71
 api_rollout_from() {
   local running
   show_running
+  read_release
   migrations_match
   running=$(on_server "kubectl get pods -l app.kubernetes.io/name=api -o jsonpath='{range .items[*]}{.status.containerStatuses[0].imageID} {end}'") || fail "couldn't read the running API's image"
   if ! grep -q -- "$rollout_from_image" <<<"$running" || grep -qv -- "$rollout_from_image" <<<"$(tr ' ' '\n' <<<"$running" | sed '/^$/d')"; then
     fail "the API running (${running:-none}) isn't the image the rollout expects ($rollout_from_image): stopped before anything changed"
   fi
-  echo "  The API running is ${rollout_from_image#sha256:}, as expected; the database is at V$release_migration."
+  echo "  The API running is ${rollout_from_image#sha256:}, as expected; the database holds $release_name's migrations."
   echo "Counts before the rollout: $(counts)"
 }
 # What is running, printed (release, API, migrator, console).
@@ -1297,23 +1316,25 @@ show_running() {
     echo "  console: $(kubectl get deploy insys-console -o jsonpath="{.spec.template.spec.containers[0].image}" 2>/dev/null || echo none)"' \
     || fail "couldn't read what is running"
 }
-# The database's applied migrations are exactly V0001 to V$release_migration, each with this checkout's checksum, or the run stops.
+# The database's applied migrations are exactly the release's db/migrations, each with this checkout's checksum, or the run stops.
 migrations_match() {
-  local applied expected v f
+  local applied expected root v file
+  root="$here/../.."
   applied=$(printf '%s' "SELECT version || ' ' || checksum FROM public.schema_migration ORDER BY version" \
     | on_server "kubectl exec -i insys-postgres-0 -- psql -U insys_owner -d insys -At") || fail "couldn't read the applied migrations"
-  expected=$(for f in "$here"/../../db/migrations/V*__*.sql; do
-      v=$(basename "$f" | sed -n 's/^V0*\([0-9][0-9]*\)__.*/\1/p')
-      if [ "$v" -le "$release_migration" ]; then echo "$v $(sha256sum "$f" | cut -d' ' -f1)"; fi
-    done | sort -n)
-  echo "  migrations applied: $(wc -l <<<"$applied"), the last V$(tail -n 1 <<<"$applied" | cut -d' ' -f1)"
-  [ "$applied" = "$expected" ] || {
+  expected=$(git -C "$root" ls-tree --name-only "$release_commit" db/migrations/ \
+    | sed -n 's#^db/migrations/\(V0*\([0-9][0-9]*\)__.*\.sql\)$#\2 \1#p' | sort -n | while read -r v file; do
+      if [ -f "$root/db/migrations/$file" ]; then echo "$v $(sha256sum "$root/db/migrations/$file" | cut -d' ' -f1)"; else echo "$v (not in this checkout)"; fi
+    done)
+  echo "  migrations applied: $(wc -l <<<"$applied"), the last V$(tail -n 1 <<<"$applied" | cut -d' ' -f1); $release_name's: $(wc -l <<<"$expected"), the last V$(tail -n 1 <<<"$expected" | cut -d' ' -f1)"
+  [ -n "$expected" ] && [ "$applied" = "$expected" ] || {
     diff <(echo "$expected") <(echo "$applied") | head -n 10 | sed 's/^/    /'
-    fail "the database's migrations aren't $release_name's (V0001 to V$(printf %04d "$release_migration"), unchanged): stopped before anything changed"
+    fail "the database's migrations aren't $release_name's, unchanged: stopped before anything changed"
   }
 }
 running_release() {
   show_running
+  read_release
   migrations_match
   api_reports "$release_commit" \
     || fail "the API serving isn't $release_commit: /health/version reports $(api_commits | tr '\n' ';' | sed 's/;$//'); stopped before anything changed"
