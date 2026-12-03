@@ -45,17 +45,31 @@ grep -q "if: .*inputs.action == 'french-upgrade'" "$w" || bad "french-upgrade's 
 # Step 1 is upgrade's own steps, exactly as the upgrade action runs them after SSH.
 # shellcheck disable=SC2016 # the line of preview.sh, as written
 want=$(grep -A1 '^  upgrade)' "$p" | sed -n 2p | sed 's/^    ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; //')
-[ "$(sed -n 's/^upgrade_steps() { \(.*\); }$/\1/p' "$p")" = "$want" ] || bad "step 1 isn't the upgrade action's steps ($want)"
+[ "$(sed -n 's/^upgrade_steps() { \(.*\); }$/\1/p' "$p")" = "running_release; upgrade_after_release" ] || bad "upgrade_steps isn't the release check, then the upgrade"
+[ "running_release; $(sed -n 's/^upgrade_after_release() { \(.*\); }$/\1/p' "$p")" = "$want" ] || bad "step 1's upgrade isn't the upgrade action's steps ($want)"
 grep -q '^theme_exit() { theme_unwind; close_ssh; }$' "$p" || bad "keycloak-theme's exit isn't the unwind, then closing SSH"
-sed -n '/^chain_step()/,/^}/p;/^upgrade_steps()/p;/^theme_step()/p;/^french_upgrade()/,/^}/p' "$p" > "$work/functions.sh"
-for f in chain_step upgrade_steps theme_step french_upgrade; do grep -q "^$f()" "$work/functions.sh" || bad "$f not found in preview.sh"; done
+sed -n '/^chain_step()/,/^}/p;/^upgrade_after_release()/p;/^upgrade_steps()/p;/^undeployed_paths=/p;/^deploys_the_same()/,/^}/p;/^upgrade_or_checks()/,/^}/p;/^theme_step()/p;/^french_upgrade()/,/^}/p' "$p" > "$work/functions.sh"
+for f in chain_step upgrade_after_release upgrade_steps deploys_the_same upgrade_or_checks theme_step french_upgrade; do grep -q "^$f()" "$work/functions.sh" || bad "$f not found in preview.sh"; done
 
 steps1="running_release backup_now os_policy cluster images pull_secret chart api_serves_revision upgrade_counts upgrade_check check_tls"
+checks1="running_release upgrade_counts upgrade_check check_tls"   # step 1 when the Preview already runs what it would deploy
+# A small real repository for step 1's comparison: base; docs (base plus docs, a workflow and the Preview's scripts only); built (base plus
+# a change under src/); chart (base plus a change to the chart's values).
+fake=$work/repo
+mkdir -p "$fake/src" "$fake/docs" "$fake/.github/workflows" "$fake/deploy/preview" "$fake/deploy/helm/insys" "$fake/deploy/helm/tests"
+g() { git -C "$fake" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false "$@"; }
+g init -q
+for f in src/a.cs docs/a.md .github/workflows/ci.yml deploy/preview/preview.sh deploy/helm/insys/values.yaml deploy/helm/tests/t.sh; do echo 1 > "$fake/$f"; done
+g add -A && g commit -qm base && base=$(g rev-parse HEAD)
+for f in docs/a.md .github/workflows/ci.yml deploy/preview/preview.sh deploy/helm/tests/t.sh; do echo 2 > "$fake/$f"; done
+g add -A && g commit -qm docs && docs=$(g rev-parse HEAD)
+g checkout -q "$base"; echo 2 > "$fake/src/a.cs"; g add -A && g commit -qm built && built=$(g rev-parse HEAD)
+g checkout -q "$base"; echo 2 > "$fake/deploy/helm/insys/values.yaml"; g add -A && g commit -qm chart && chart=$(g rev-parse HEAD)
 run() { # name; FAIL_AT names the stub that fails
   local d=$work/$1; mkdir -p "$d/theme"; : > "$d/calls"; : > "$d/summary"; echo 2222222 > "$d/theme/insys.commit"
   (
     set -euo pipefail
-    revision=1111111111111111111111111111111111111111 theme_files=$d/theme
+    here=$fake/deploy/preview revision=${REV:-$built} theme_files=$d/theme
     GITHUB_STEP_SUMMARY=$d/summary
     fail() { echo "FAILED: $*"; exit 1; }
     summary() { printf '%s\n' "$*" >> "$GITHUB_STEP_SUMMARY"; }
@@ -64,12 +78,13 @@ run() { # name; FAIL_AT names the stub that fails
     done
     # shellcheck disable=SC1091 # extracted at run time
     . "$work/functions.sh"
+    eval "running_release() { echo running_release >> '$d/calls'; release_commit=\${RUNNING:-$base}; release_name=\${release_commit:0:7}; [ \"\${FAIL_AT:-}\" != running_release ] || return 1; }"
     french_upgrade
   ) > "$d/out" 2>&1 < /dev/null
 }
 expect() { # name, ok|stopped, the steps that ran (space-separated), settings...
   local name=$1 want=$2 ran=$3 got=ok; shift 3
-  env "$@" bash -c "$(declare -f run); $(declare -p work repo steps1); run $name" || got=stopped
+  env "$@" bash -c "$(declare -f run); $(declare -p work repo steps1 checks1 fake base docs built chart); run $name" || got=stopped
   [ "$got" = "$want" ] || bad "$name: $got, not $want: $(tail -n 3 "$work/$name/out")"
   [ "$(tr '\n' ' ' < "$work/$name/calls" | sed 's/ $//')" = "$ran" ] || bad "$name ran: $(tr '\n' ' ' < "$work/$name/calls"), not: $ran"
 }
@@ -94,6 +109,17 @@ expect verify-finds-a-fault stopped "$steps1 keycloak_theme theme_unwind french_
 grep -q '^\*\*Step 4, .*: failed\*\*' "$work/verify-finds-a-fault/summary" || bad "step 4's stop isn't in the summary"
 ! grep -q '^All four steps passed' "$work/verify-finds-a-fault/summary" || bad "a stopped run says all four passed"
 ! grep -q close_ssh "$work"/*/calls || bad "a step closed SSH before the run's end"
+
+# Step 1 again (Ade, 3 December 2026): the Preview already runs what it would deploy, so the upgrade is skipped and only its read-only checks
+# run; a commit that differs in what is built or in the chart is upgraded as before.
+expect the-preview-already-runs-the-target ok "$checks1 keycloak_theme theme_unwind french_oftza verify" "RUNNING=$built" "REV=$built"
+grep -q '^The upgrade is skipped: the Preview runs ' "$work/the-preview-already-runs-the-target/out" || bad "a skipped upgrade doesn't say so"
+expect only-docs-workflows-and-scripts-differ ok "$checks1 keycloak_theme theme_unwind french_oftza verify" "RUNNING=$base" "REV=$docs"
+grep -q 'they differ only in docs, workflows and the Preview' "$work/only-docs-workflows-and-scripts-differ/out" || bad "a skip over a docs-only difference doesn't say why"
+expect the-built-code-differs ok "$steps1 keycloak_theme theme_unwind french_oftza verify" "RUNNING=$base" "REV=$built"
+expect the-chart-differs ok "$steps1 keycloak_theme theme_unwind french_oftza verify" "RUNNING=$base" "REV=$chart"
+expect a-skipped-upgrades-check-fails stopped "running_release upgrade_counts upgrade_check" "RUNNING=$built" "REV=$built" FAIL_AT=upgrade_check
+expect the-release-check-fails-before-any-skip stopped "running_release" "RUNNING=$built" "REV=$built" FAIL_AT=running_release
 
 [ "$failures" -eq 0 ] || { echo "$failures failure(s)"; exit 1; }
 echo "french-upgrade: every case as expected"
