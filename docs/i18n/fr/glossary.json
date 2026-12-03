@@ -1,0 +1,1186 @@
+{
+  "language": "fr",
+  "status": "draft-ai",
+  "about": "The shared English–French glossary (BR-174): the console's step 3 draft (docs/translations.md, its PR #124) and the back end's 3c terms, merged. AI drafts, 3 December 2026, to be reviewed by a professional insurance translator in January 2027 (Ade, 2 December 2026). The French is that of France and the CIMA markets. Where the drafts differ, 'differences' holds both with a proposal; neither side's strings change until Ade agrees.",
+  "terms": [
+    {
+      "en": "Product",
+      "fr": "Produit",
+      "note": null,
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Product version",
+      "fr": "Version du produit",
+      "note": null,
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Policy",
+      "fr": "Contrat (police d'assurance)",
+      "note": "\"Contrat\" on screens; \"police\" only in a document's title",
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Membership",
+      "fr": "Adhésion",
+      "note": "Health's equivalent of a policy",
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Proposal",
+      "fr": "Proposition d'assurance",
+      "note": null,
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Quote",
+      "fr": "Devis",
+      "note": null,
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Insured life",
+      "fr": "Assuré",
+      "note": null,
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Risk object",
+      "fr": "Bien assuré",
+      "note": "A vehicle, building, vessel, cargo, equipment or liability",
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Benefit",
+      "fr": "Prestation",
+      "note": "Life and Health: what is paid on an event",
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Coverage",
+      "fr": "Garantie",
+      "note": "General: protection against defined perils",
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Sum assured",
+      "fr": "Capital assuré",
+      "note": "Life",
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Sum insured",
+      "fr": "Capital garanti",
+      "note": "General",
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Excess / deductible",
+      "fr": "Franchise",
+      "note": null,
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Co-payment",
+      "fr": "Quote-part",
+      "note": "Not \"ticket modérateur\", which is France's social security term",
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Waiting period",
+      "fr": "Délai de carence",
+      "note": null,
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Endorsement",
+      "fr": "Avenant",
+      "note": null,
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Alteration",
+      "fr": "Modification du contrat",
+      "note": "Life",
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Lapse",
+      "fr": "Déchéance",
+      "note": "Reinstatement: remise en vigueur",
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Preauthorisation",
+      "fr": "Accord préalable",
+      "note": null,
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Eligibility decision",
+      "fr": "Décision d'éligibilité",
+      "note": null,
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Adjudication",
+      "fr": "Instruction du sinistre",
+      "note": "The decision itself: décision sur le sinistre",
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Claim (framework)",
+      "fr": "Sinistre (dossier commun)",
+      "note": "A claim on screens: sinistre; a claim's file: dossier de sinistre",
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Reserve",
+      "fr": "Provision",
+      "note": null,
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Recovery",
+      "fr": "Recours",
+      "note": "Salvage: sauvetage",
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Cession",
+      "fr": "Cession",
+      "note": null,
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Bordereau",
+      "fr": "Bordereau",
+      "note": null,
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Billing account",
+      "fr": "Compte de facturation",
+      "note": null,
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Allocation",
+      "fr": "Affectation",
+      "note": null,
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Journal",
+      "fr": "Écriture comptable",
+      "note": "A journal's lines: lignes d'écriture",
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Intermediary",
+      "fr": "Intermédiaire",
+      "note": "Broker: courtier; agent: agent",
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Maker-checker",
+      "fr": "Contrôle à quatre yeux",
+      "note": "The maker: initiateur; the checker: valideur",
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Tenant",
+      "fr": "Organisation",
+      "note": "As the screens say \"Organisation\"; never \"locataire\"",
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Static data",
+      "fr": "Données de référence",
+      "note": null,
+      "from": "console docs/translations.md (domain-design)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "General insurance",
+      "fr": "Assurance IARD (non-vie)",
+      "note": "\"IARD\" on screens",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Life insurance",
+      "fr": "Assurance vie",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Health insurance",
+      "fr": "Assurance santé",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Reinsurance, reinsurer, treaty",
+      "fr": "Réassurance, réassureur, traité",
+      "note": "Facultative: facultative",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Premium",
+      "fr": "Prime",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Policyholder",
+      "fr": "Souscripteur",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Beneficiary",
+      "fr": "Bénéficiaire",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Party",
+      "fr": "Tiers",
+      "note": "A person: personne physique; an organisation: personne morale",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Underwriting",
+      "fr": "Souscription",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Claim",
+      "fr": "Sinistre",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Payout",
+      "fr": "Versement",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Refund",
+      "fr": "Remboursement",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Clawback",
+      "fr": "Reprise",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Collection",
+      "fr": "Encaissement",
+      "note": "A failed one: impayé",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Invoice, credit note",
+      "fr": "Facture, avoir",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Arrears",
+      "fr": "Arriérés",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "General ledger, trial balance",
+      "fr": "Grand livre, balance générale",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Approval, approve, reject",
+      "fr": "Approbation, approuver, rejeter",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Inbox",
+      "fr": "Boîte de réception",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Case",
+      "fr": "Dossier",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Task",
+      "fr": "Tâche",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Business date",
+      "fr": "Date de gestion",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Report, run (of a report)",
+      "fr": "Rapport, exécution",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Sign in, sign out",
+      "fr": "Se connecter, se déconnecter",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Draft (a version)",
+      "fr": "Brouillon",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "In force, retired",
+      "fr": "En vigueur, retiré",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Underwriter",
+      "fr": "Chargé de souscription",
+      "note": "Not \"souscripteur\", which is the policyholder (step 4)",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Refer, referral (to underwriting)",
+      "fr": "Soumettre, demande d’avis",
+      "note": "Referred: soumis",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Loading (premium)",
+      "fr": "Surprime",
+      "note": "Instalment loading: majoration pour fractionnement",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Cancellation (of a policy)",
+      "fr": "Résiliation",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Broker of record, appointment letter",
+      "fr": "Courtier gestionnaire, lettre de mandat",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Underwriting authority",
+      "fr": "Délégation de souscription",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Assessor, assessment (of a loss)",
+      "fr": "Expert, expertise",
+      "note": "Appoint an assessor: missionner un expert",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Estimate (a repairer’s)",
+      "fr": "Estimation",
+      "note": "Not \"devis\", which is a quote",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Payee",
+      "fr": "Bénéficiaire du paiement",
+      "note": "Set apart from a policy’s beneficiary",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Exposure, aggregation",
+      "fr": "Engagement, cumul",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Write off (a recovery)",
+      "fr": "Abandonner",
+      "note": "The amount recovered: montant recouvré",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Recoveries (a provider’s, on its portal)",
+      "fr": "Sommes à restituer",
+      "note": "What the provider owes back; not a recovery (recours)",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Remittance (advice)",
+      "fr": "Avis de paiement",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Appeal (a case’s)",
+      "fr": "Appel",
+      "note": "Not \"recours\", which is a recovery",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Legal hold",
+      "fr": "Gel juridique",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Disclosure",
+      "fr": "Informations réglementaires",
+      "note": "A proposal’s questionnaire answers: déclarations (step 5)",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Provider (health)",
+      "fr": "Prestataire",
+      "note": "As on its portal; not “prestataire de santé”",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Member, principal, dependant (health)",
+      "fr": "Adhérent, adhérent principal, ayant droit",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Member (a life group scheme’s)",
+      "fr": "Affilié",
+      "note": "Enrol: ajouter un affilié; remove: radier",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Scheme, plan (health)",
+      "fr": "Régime, formule",
+      "note": "Group scheme (life): régime collectif",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Sponsor (of a scheme)",
+      "fr": "Promoteur",
+      "note": "For the review: “contractant” may read better",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Contributions",
+      "fr": "Cotisations",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Waiting period",
+      "fr": "Délai de carence",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Pre-authorisation",
+      "fr": "Accord préalable",
+      "note": "Short form: accord",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Adjudicate, pend (a claim)",
+      "fr": "Instruire, mettre en suspens",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Decline (a claim)",
+      "fr": "Refuser",
+      "note": "Reject stays rejeter",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Reverse (a paid claim)",
+      "fr": "Annuler",
+      "note": "For the review: extourner",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Overpayment recovery (health, staff)",
+      "fr": "Indu",
+      "note": "Its provider portal says sommes à restituer; not recours",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Provider payment run",
+      "fr": "Cycle de paiement",
+      "note": "Cut off: arrêter; release: transmettre",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Utilisation case, fraud case",
+      "fr": "Dossier de consommation, dossier de fraude",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Chronic registration, disease programme",
+      "fr": "Enregistrement de maladie chronique, programme de gestion de la maladie",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Clinical (details, review)",
+      "fr": "Médical (données, contrôle)",
+      "note": "Not “clinique”",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Life assured, sum assured",
+      "fr": "Assuré, capital assuré",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Evidence (underwriting), waive",
+      "fr": "Formalités, lever",
+      "note": "Medical evidence: formalités médicales",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Postpone (a decision)",
+      "fr": "Ajourner",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Free cover limit",
+      "fr": "Seuil sans formalités",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Surrender, paid up, matured",
+      "fr": "Rachat, réduit, arrivé à terme",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Lapse, reinstatement",
+      "fr": "Déchéance, remise en vigueur",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Policy loan",
+      "fr": "Avance sur contrat",
+      "note": "Repaid: remboursée",
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Cash value",
+      "fr": "Valeur de rachat",
+      "note": null,
+      "from": "console docs/translations.md (console)",
+      "status": "draft-ai"
+    }
+  ],
+  "backEndTerms": [
+    {
+      "en": "access review",
+      "fr": "revue des accès",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "adjudicate (health claim)",
+      "fr": "instruire",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "aggregation (risk)",
+      "fr": "cumul",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "appeal",
+      "fr": "appel (to keep \"recours\" for recovery; note the existing DISPUTES_APPEALS label \"Litiges et recours\" clashes, suggest \"Litiges et appels\")",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "authorisation (health)",
+      "fr": "entente préalable",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "benefit accumulator",
+      "fr": "compteur de garanties",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "bordereau",
+      "fr": "bordereau",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "callback / callback endpoint",
+      "fr": "rappel / point de rappel",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "case (service, underwriting, fraud)",
+      "fr": "dossier",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "case manager",
+      "fr": "gestionnaire de cas",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "chronic registration",
+      "fr": "inscription en maladie chronique",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "claw back / clawback",
+      "fr": "reprendre la commission / reprise de commission",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "complaint",
+      "fr": "réclamation",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "credit note",
+      "fr": "avoir",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "data subject (request)",
+      "fr": "personne concernée (demande de la personne concernée)",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "dead letters",
+      "fr": "messages non distribuables",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "delivery (integration)",
+      "fr": "envoi; parked delivery → envoi en attente; parking → mise en attente",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "dependant (health)",
+      "fr": "ayant droit",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "disclosure (mandatory notice)",
+      "fr": "information obligatoire; acknowledge → accuser réception",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "enhanced due diligence",
+      "fr": "vigilance renforcée",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "enquiry",
+      "fr": "demande de renseignements",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "entitlement (commission)",
+      "fr": "droit à commission",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "evidence (claims, underwriting)",
+      "fr": "justificatif",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "exception (payments)",
+      "fr": "anomalie; posting exception → anomalie de comptabilisation",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "FIC report",
+      "fr": "déclaration à la CRF (FIC)",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "GL export",
+      "fr": "export vers le grand livre",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "legal hold",
+      "fr": "gel juridique",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "maker-checker",
+      "fr": "double contrôle",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "match (party duplicates)",
+      "fr": "correspondance",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "maturity / mature (life)",
+      "fr": "terme / constater le terme",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "member (group life)",
+      "fr": "adhérent",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "ombud",
+      "fr": "médiateur",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "onboarding (tenant)",
+      "fr": "mise en service; live → en production",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "overlay (AI assist)",
+      "fr": "surcouche; pack → pack",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "paid up (life)",
+      "fr": "mise en réduction",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "payment run (health)",
+      "fr": "cycle de paiement; cut off → arrêter",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "payout batch",
+      "fr": "lot de décaissement",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "pended claim",
+      "fr": "demande en suspens",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "period soft close",
+      "fr": "clôture provisoire de la période",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "policy loan",
+      "fr": "avance sur contrat",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "privileged access",
+      "fr": "accès à privilèges",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "provision (user)",
+      "fr": "créer",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "recovery (health provider overpayment)",
+      "fr": "récupération; reinsurance recovery → récupération de réassurance (distinct from IARD \"recours\")",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "redress",
+      "fr": "réparation",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "referral (health, to another provider)",
+      "fr": "orientation; referral (underwriting decision) → demande de décision (existing)",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "remittance (advice)",
+      "fr": "avis de paiement",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "reserve (claim)",
+      "fr": "provision",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "retention case",
+      "fr": "dossier de fidélisation",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "return (regulatory)",
+      "fr": "déclaration; tax return → déclaration fiscale",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "reverse (journal, payment, claim)",
+      "fr": "contrepasser",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "risk class",
+      "fr": "classe de risque",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "rule set",
+      "fr": "jeu de règles",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "salvage",
+      "fr": "sauvetage",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "schedule (billing)",
+      "fr": "échéancier",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "scheme (life group)",
+      "fr": "contrat collectif; scheme (health) → régime (existing)",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "screening hit",
+      "fr": "alerte de filtrage",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "segregation of duties",
+      "fr": "séparation des fonctions",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "smoke run",
+      "fr": "test de bon fonctionnement",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "statement (commission, provider)",
+      "fr": "relevé",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "subledger",
+      "fr": "comptabilité auxiliaire",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "utilisation (health)",
+      "fr": "consommation",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "written premium / claims incurred",
+      "fr": "primes émises / sinistres survenus",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Static data permission pattern: \"Approve X\"",
+      "fr": "\"Valider : X\"; \"Maintain X\" → \"Mettre à jour : X\"; view screen → \"X\"",
+      "from": "back end 3c (R__function_catalogue.sql, R__error_message_translations.sql)",
+      "status": "draft-ai"
+    }
+  ],
+  "differences": [
+    {
+      "en": "maker-checker",
+      "console": "Contrôle à quatre yeux (initiateur, valideur)",
+      "backEnd": "double contrôle",
+      "proposed": "Contrôle à quatre yeux, initiateur, valideur",
+      "why": "the screens' choice; the back end has 1 error message and 2 entries to change",
+      "status": "proposed"
+    },
+    {
+      "en": "preauthorisation (health)",
+      "console": "Accord préalable",
+      "backEnd": "entente préalable",
+      "proposed": "Accord préalable",
+      "why": "the usual French health term; the back end changes 8 entries",
+      "status": "proposed"
+    },
+    {
+      "en": "chronic registration (health)",
+      "console": "Enregistrement de maladie chronique",
+      "backEnd": "inscription en maladie chronique",
+      "proposed": "inscription en maladie chronique",
+      "why": "\"inscription\" is the usual French; the console changes its strings",
+      "status": "proposed"
+    },
+    {
+      "en": "member (life group scheme)",
+      "console": "Affilié",
+      "backEnd": "adhérent",
+      "proposed": "Affilié",
+      "why": "keeps \"adhérent\" for Health's member, as both drafts do",
+      "status": "proposed"
+    },
+    {
+      "en": "scheme (life group)",
+      "console": "Régime collectif",
+      "backEnd": "contrat collectif",
+      "proposed": "contrat collectif",
+      "why": "the usual French for a group life contract; \"régime\" stays for Health's scheme",
+      "status": "proposed"
+    },
+    {
+      "en": "evidence (underwriting)",
+      "console": "Formalités (médicales)",
+      "backEnd": "justificatif",
+      "proposed": "Formalités for underwriting; justificatif for claims",
+      "why": "the two drafts mean different things; both kept, scoped",
+      "status": "proposed"
+    },
+    {
+      "en": "referral (to underwriting)",
+      "console": "demande d'avis",
+      "backEnd": "demande de décision",
+      "proposed": "demande d'avis",
+      "why": "the screens' choice",
+      "status": "proposed"
+    },
+    {
+      "en": "reverse",
+      "console": "Annuler (a paid claim)",
+      "backEnd": "contrepasser (journal, payment, claim)",
+      "proposed": "contrepasser for journals and payments; annuler for a paid claim on screens",
+      "why": "posted records are reversed, never changed (FIN-002, FIN-003); \"extourner\" left to the review",
+      "status": "proposed"
+    },
+    {
+      "en": "overpayment recovery (health)",
+      "console": "Indu; on the provider portal, sommes à restituer",
+      "backEnd": "récupération",
+      "proposed": "récupération d'indu (the action), indu (the amount); sommes à restituer on the provider portal",
+      "why": "reconciles both; \"recours\" stays IARD's recovery",
+      "status": "proposed"
+    },
+    {
+      "en": "disclosure (mandatory notice)",
+      "console": "Informations réglementaires",
+      "backEnd": "information obligatoire",
+      "proposed": "open for Ade",
+      "why": "already an open question for Ade: the integration disclosure screens",
+      "status": "proposed"
+    },
+    {
+      "en": "payout batch",
+      "console": "Versement (a payout)",
+      "backEnd": "lot de décaissement",
+      "proposed": "lot de versements",
+      "why": "follows the screens' \"versement\"",
+      "status": "proposed"
+    },
+    {
+      "en": "paid up (life)",
+      "console": "Réduit (the state)",
+      "backEnd": "mise en réduction (the action)",
+      "proposed": "both: réduit (state), mise en réduction (action)",
+      "why": "no conflict once scoped",
+      "status": "proposed"
+    },
+    {
+      "en": "maturity (life)",
+      "console": "Arrivé à terme (the state)",
+      "backEnd": "terme / constater le terme",
+      "proposed": "both, scoped as state and action",
+      "why": "no conflict once scoped",
+      "status": "proposed"
+    }
+  ]
+}

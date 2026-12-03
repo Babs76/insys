@@ -1,4 +1,4 @@
-# Terms chosen while drafting 3c (AI draft, 2 December 2026), for the shared glossary (docs/i18n/fr/glossary.json) once the front end's draft is agreed
+# Terms chosen while drafting 3c (AI draft, 2 December 2026), now merged into the shared glossary (docs/i18n/fr/glossary.json, `backEndTerms` and `differences`)
 
 # New French terms chosen in fr3c (drafts, not reviewed)
 

@@ -6,6 +6,6 @@ English is the code's own and stays the default. Each other language has a folde
 - `fr/error-messages.json`: the error responses' titles, one per code. `tests/Insys.Testing/ErrorMessageTranslations.cs` generates `db/migrations/R__error_message_translations.sql` from it (global message catalogue rows); details stay English, marked `detailLanguage: "en"`.
 - `fr/terms-from-3c.md`: terms chosen while drafting 3c, for the glossary.
 - `fr/sample-data.json`: the sample tenant's code names (OFTZA's General code lists and the report names). The seed (`tools/Insys.Seed/SampleTranslations.cs`, the file embedded) adds only their `fr` labels; on the Preview, step 5 applies them through maker-checker.
-- `fr/glossary.json`: the shared French insurance terms, drafted by the front end and kept here (to come).
+- `fr/glossary.json`: the shared French insurance terms (BR-174): the front end's step 3 draft and the 3c terms merged, with the differences between them and a proposal for each, waiting for Ade (3 December 2026).
 
 Each entry keeps the English it translates and a status: `draft-ai` (drafted by AI, not reviewed) or `reviewed` (by the professional insurance translator, from January 2027). When the English of a code changes, regenerating fails until the entry is reviewed and its `en` updated, so a stale translation never reaches a menu. French is served only to a tenant that has French among its languages, for a request in French.
