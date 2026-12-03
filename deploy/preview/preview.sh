@@ -290,11 +290,26 @@ openbao_state() {
 
 # The API's and Keycloak's port-forwards on the server, once both have rolled out, each waited for until its health or realm answers 200 (a fixed
 # sleep 3 left rotate-passwords run 41929744851 with curl's empty reply, 52). If one doesn't, the pods' states and the forwards' own output say why.
+# Before the new forwards start (french-upgrade run 47055003540, 3 December 2026): the old forwards have exited, so 18080 and 18081 are free
+# (pkill only signals; the new Keycloak forward found 18081 still bound), and no API or Keycloak pod is terminating or not ready, so a forward
+# to the service can't land on a pod the rollout is removing (the API's forward lost its pod's sandbox).
 forwards() {
   # shellcheck disable=SC2016 # it runs on the server, which expands it
   on_server 'kubectl rollout status deploy/insys-keycloak --timeout=600s >/dev/null && kubectl rollout status deploy/insys-api --timeout=600s >/dev/null \
       || { kubectl get pods -o wide; exit 1; }
     pkill -f "^kubectl port-forward svc/insys-" || true
+    for _ in $(seq 1 30); do pgrep -f "^kubectl port-forward svc/insys-" >/dev/null || break; sleep 1; done
+    if pgrep -f "^kubectl port-forward svc/insys-" >/dev/null; then pkill -9 -f "^kubectl port-forward svc/insys-" || true; sleep 1; fi
+    if pgrep -f "^kubectl port-forward svc/insys-" >/dev/null; then echo "The old port-forwards are still running after 30 s and a kill:"; pgrep -af "^kubectl port-forward svc/insys-"; exit 1; fi
+    for app in api keycloak; do
+      for _ in $(seq 1 120); do
+        left=$(kubectl get pods -l "app.kubernetes.io/name=$app" -o json \
+          | jq "[.items[] | select(.status.phase != \"Succeeded\") | select(.metadata.deletionTimestamp != null or ((.status.containerStatuses // []) as \$c | (\$c | length) == 0 or (\$c | map(.ready) | all | not)))] | length")
+        [ "$left" = 0 ] && continue 2
+        sleep 1
+      done
+      echo "Some $app pods are still terminating or not ready after 120 s:"; kubectl get pods -o wide; exit 1
+    done
     (nohup kubectl port-forward svc/insys-api 18080:8080 >/tmp/forward-api.log 2>&1 &)
     (nohup kubectl port-forward svc/insys-keycloak 18081:8080 >/tmp/forward-keycloak.log 2>&1 &)
     for url in http://127.0.0.1:18080/health/ready http://127.0.0.1:18081/realms/insys; do
