@@ -288,18 +288,53 @@ openbao_state() {
     echo "sealed ${sealed:-unknown}; pod started ${1:-?}, restarts ${2:-?}${3:+, container last stopped $3 (${4:-no reason})}; k3s started $(systemctl show k3s -p ActiveEnterTimestamp --value); server booted $(uptime -s)"'
 }
 
-# The API's and Keycloak's port-forwards on the server, once both have rolled out, each waited for until its health or realm answers 200 (a fixed
-# sleep 3 left rotate-passwords run 41929744851 with curl's empty reply, 52). If one doesn't, the pods' states and the forwards' own output say why.
+# The API's and Keycloak's port-forwards on the server, each waited for until its health or realm answers 200 (a fixed sleep 3 left
+# rotate-passwords run 41929744851 with curl's empty reply, 52). If one doesn't, the pods' states and the forwards' own output say why.
+# Each forward is to the Service, never a pod, and is opened only (Ade, 3 December 2026; french-upgrade run 47055003540, whose Keycloak
+# forward found 18081 still bound and whose API forward lost its pod as the rollout replaced it):
+#   - after both rollouts are complete and no API or Keycloak pod is terminating or not ready, so the pod kubectl picks behind the Service
+#     isn't one the rollout is removing;
+#   - after any forward already on its port has exited and the port is free (pkill only signals; a kill after 30 s, then the run stops).
+# A forward that exits while its URL is being waited for (its pod replaced mid-check) is opened again the same way, up to twice.
+# The forwards stay open for the step that asked for them, which closes them with pkill; the next forwards wait for them to exit.
 forwards() {
   # shellcheck disable=SC2016 # it runs on the server, which expands it
-  on_server 'kubectl rollout status deploy/insys-keycloak --timeout=600s >/dev/null && kubectl rollout status deploy/insys-api --timeout=600s >/dev/null \
-      || { kubectl get pods -o wide; exit 1; }
-    pkill -f "^kubectl port-forward svc/insys-" || true
-    (nohup kubectl port-forward svc/insys-api 18080:8080 >/tmp/forward-api.log 2>&1 &)
-    (nohup kubectl port-forward svc/insys-keycloak 18081:8080 >/tmp/forward-keycloak.log 2>&1 &)
-    for url in http://127.0.0.1:18080/health/ready http://127.0.0.1:18081/realms/insys; do
-      for _ in $(seq 1 90); do code=$(curl -s -o /dev/null -w "%{http_code}" "$url"); [ "$code" = 200 ] && continue 2; sleep 1; done
-      echo "$url answered HTTP $code, not 200, for 90 s. The pods, then the forwards'\'' own output:"
+  on_server 'settled() { # app: no pod terminating or not ready, for up to 120 s
+      for _ in $(seq 1 120); do
+        left=$(kubectl get pods -l "app.kubernetes.io/name=$1" -o json \
+          | jq "[.items[] | select(.status.phase != \"Succeeded\") | select(.metadata.deletionTimestamp != null or ((.status.containerStatuses // []) as \$c | (\$c | length) == 0 or (\$c | map(.ready) | all | not)))] | length")
+        [ "$left" = 0 ] && return 0
+        sleep 1
+      done
+      echo "Some $1 pods are still terminating or not ready after 120 s:"; kubectl get pods -o wide; return 1
+    }
+    open_forward() { # service, port, app
+      kubectl rollout status "deploy/$1" --timeout=600s >/dev/null || { kubectl get pods -o wide; return 1; }
+      settled "$3" || return 1
+      pkill -f "^kubectl port-forward svc/$1 $2:" || true
+      for _ in $(seq 1 30); do pgrep -f "^kubectl port-forward svc/$1 $2:" >/dev/null || break; sleep 1; done
+      if pgrep -f "^kubectl port-forward svc/$1 $2:" >/dev/null; then pkill -9 -f "^kubectl port-forward svc/$1 $2:" || true; sleep 1; fi
+      if pgrep -f "^kubectl port-forward svc/$1 $2:" >/dev/null; then echo "The old forward on $2 is still running after 30 s and a kill:"; pgrep -af "^kubectl port-forward svc/$1 $2:"; return 1; fi
+      for _ in $(seq 1 30); do [ -z "$(ss -Htln "sport = :$2")" ] && break; sleep 1; done
+      [ -z "$(ss -Htln "sport = :$2")" ] || { echo "Port $2 is still in use:"; ss -Htlnp "sport = :$2"; return 1; }
+      (nohup kubectl port-forward "svc/$1" "$2:8080" >"/tmp/forward-$3.log" 2>&1 &)
+    }
+    for spec in "insys-api 18080 api /health/ready" "insys-keycloak 18081 keycloak /realms/insys"; do
+      set -- $spec
+      open_forward "$1" "$2" "$3" || exit 1
+    done
+    for spec in "insys-api 18080 api /health/ready" "insys-keycloak 18081 keycloak /realms/insys"; do
+      set -- $spec
+      reopened=0
+      for _ in $(seq 1 90); do
+        code=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:$2$4"); [ "$code" = 200 ] && continue 2
+        if ! pgrep -f "^kubectl port-forward svc/$1 $2:" >/dev/null && [ "$reopened" -lt 2 ]; then
+          reopened=$((reopened + 1)); echo "The $3 forward exited (its pod replaced?); opening it again ($reopened of 2)."
+          open_forward "$1" "$2" "$3" || exit 1
+        fi
+        sleep 1
+      done
+      echo "http://127.0.0.1:$2$4 answered HTTP $code, not 200, for 90 s. The pods, then the forwards'\'' own output:"
       kubectl get pods -o wide; tail -n 10 /tmp/forward-api.log /tmp/forward-keycloak.log; exit 1
     done' || fail "a port-forward on the server didn't answer: see the pods and the forwards' output above"
 }
@@ -1541,11 +1576,34 @@ secure_and_rollout() {
 #   4. verify, read only.
 # The theme in the checkout is checked before anything changes. A stop changes nothing more; an upgrade that stopped at its upgrade check has
 # already deployed (as upgrade itself), and the summary says which step stopped.
-upgrade_steps() { running_release; backup_now; os_policy; cluster; images; pull_secret; chart; api_serves_revision; upgrade_counts; upgrade_check; check_tls; }
+upgrade_after_release() { backup_now; os_policy; cluster; images; pull_secret; chart; api_serves_revision; upgrade_counts; upgrade_check; check_tls; }
+upgrade_steps() { running_release; upgrade_after_release; }
+# french-upgrade's step 1, safe to run again (Ade, 3 December 2026): after the release check, the upgrade is skipped when the Preview already
+# runs what it would deploy: the Helm record's commit is this one, or the two differ only in files nothing deployed comes from: docs, the
+# chart's tests, and GitHub workflows other than the Preview's. Nothing under deploy/preview/ is on that list: values.yaml goes to helm
+# upgrade with -f, backup.yaml to kubectl apply, traefik.yaml to the cluster's manifests (ACME), and this script holds chart_set; nor is
+# .github/workflows/preview.yml, which sets this script's environment. Then only the read-only checks run: counts, the upgrade check and
+# the certificates. Anything else differs, and step 1 is the upgrade action's steps.
+undeployed_paths='^(docs/|deploy/helm/tests/|\.github/)'
+deployed_anyway='^\.github/workflows/preview\.yml$'
+deploys_the_same() { # running commit, target commit: true when only files nothing deployed comes from differ
+  local changed
+  changed=$(git -C "$here/../.." diff --name-only "$1" "$2") || fail "couldn't compare $1 with $2"
+  ! grep -qvE "$undeployed_paths" <<<"$changed" && ! grep -qE "$deployed_anyway" <<<"$changed"
+}
+upgrade_or_checks() {
+  running_release
+  if [ "$release_commit" = "$revision" ] || deploys_the_same "$release_commit" "$revision"; then
+    echo "The upgrade is skipped: the Preview runs $release_name, which deploys the same as $revision$( [ "$release_commit" = "$revision" ] || echo " (they differ only in docs, the chart's tests and workflows other than the Preview's)"). The read-only checks follow."
+    upgrade_counts; upgrade_check; check_tls
+  else
+    upgrade_after_release
+  fi
+}
 theme_step() { trap theme_unwind EXIT; keycloak_theme; }   # its own subshell: a failed check sets the login theme back, SSH stays open
 french_upgrade() {
   local n step_ok=no chain_total=4
-  chain_step 1 "upgrade to $revision (API, migrations and the pinned console), with its checks" upgrade_steps
+  chain_step 1 "upgrade to $revision (API, migrations and the pinned console), with its checks, unless the Preview already runs it" upgrade_or_checks
   [ "$step_ok" = yes ] || { for n in 2 3 4; do summary "Step $n: not run."; done; fail "step 1 stopped the run"; }
   chain_step 2 "Keycloak's login theme from the console's commit $(cat "$theme_files/insys.commit"), with its check" theme_step
   [ "$step_ok" = yes ] || { for n in 3 4; do summary "Step $n: not run."; done; fail "step 2 stopped the run"; }
