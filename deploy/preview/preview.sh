@@ -1579,19 +1579,22 @@ secure_and_rollout() {
 upgrade_after_release() { backup_now; os_policy; cluster; images; pull_secret; chart; api_serves_revision; upgrade_counts; upgrade_check; check_tls; }
 upgrade_steps() { running_release; upgrade_after_release; }
 # french-upgrade's step 1, safe to run again (Ade, 3 December 2026): after the release check, the upgrade is skipped when the Preview already
-# runs what it would deploy: the Helm record's commit is this one, or the two differ only in files no image or chart is built from (docs,
-# GitHub workflows, the Preview's runner scripts and the chart's tests). Then only the read-only checks run: counts, the upgrade check and
-# the certificates. Anything else deployed differs, and step 1 is the upgrade action's steps.
-undeployed_paths='^(docs/|\.github/|deploy/preview/|deploy/helm/tests/)'
-deploys_the_same() { # running commit, target commit: true when no file an image or the chart is built from differs
+# runs what it would deploy: the Helm record's commit is this one, or the two differ only in files nothing deployed comes from: docs, the
+# chart's tests, and GitHub workflows other than the Preview's. Nothing under deploy/preview/ is on that list: values.yaml goes to helm
+# upgrade with -f, backup.yaml to kubectl apply, traefik.yaml to the cluster's manifests (ACME), and this script holds chart_set; nor is
+# .github/workflows/preview.yml, which sets this script's environment. Then only the read-only checks run: counts, the upgrade check and
+# the certificates. Anything else differs, and step 1 is the upgrade action's steps.
+undeployed_paths='^(docs/|deploy/helm/tests/|\.github/)'
+deployed_anyway='^\.github/workflows/preview\.yml$'
+deploys_the_same() { # running commit, target commit: true when only files nothing deployed comes from differ
   local changed
   changed=$(git -C "$here/../.." diff --name-only "$1" "$2") || fail "couldn't compare $1 with $2"
-  ! grep -qvE "$undeployed_paths" <<<"$changed"
+  ! grep -qvE "$undeployed_paths" <<<"$changed" && ! grep -qE "$deployed_anyway" <<<"$changed"
 }
 upgrade_or_checks() {
   running_release
   if [ "$release_commit" = "$revision" ] || deploys_the_same "$release_commit" "$revision"; then
-    echo "The upgrade is skipped: the Preview runs $release_name, which deploys the same as $revision$( [ "$release_commit" = "$revision" ] || echo " (they differ only in docs, workflows and the Preview's scripts)"). The read-only checks follow."
+    echo "The upgrade is skipped: the Preview runs $release_name, which deploys the same as $revision$( [ "$release_commit" = "$revision" ] || echo " (they differ only in docs, the chart's tests and workflows other than the Preview's)"). The read-only checks follow."
     upgrade_counts; upgrade_check; check_tls
   else
     upgrade_after_release

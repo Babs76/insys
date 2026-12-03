@@ -48,23 +48,27 @@ want=$(grep -A1 '^  upgrade)' "$p" | sed -n 2p | sed 's/^    ssh_key; open_ssh "
 [ "$(sed -n 's/^upgrade_steps() { \(.*\); }$/\1/p' "$p")" = "running_release; upgrade_after_release" ] || bad "upgrade_steps isn't the release check, then the upgrade"
 [ "running_release; $(sed -n 's/^upgrade_after_release() { \(.*\); }$/\1/p' "$p")" = "$want" ] || bad "step 1's upgrade isn't the upgrade action's steps ($want)"
 grep -q '^theme_exit() { theme_unwind; close_ssh; }$' "$p" || bad "keycloak-theme's exit isn't the unwind, then closing SSH"
-sed -n '/^chain_step()/,/^}/p;/^upgrade_after_release()/p;/^upgrade_steps()/p;/^undeployed_paths=/p;/^deploys_the_same()/,/^}/p;/^upgrade_or_checks()/,/^}/p;/^theme_step()/p;/^french_upgrade()/,/^}/p' "$p" > "$work/functions.sh"
+sed -n '/^chain_step()/,/^}/p;/^upgrade_after_release()/p;/^upgrade_steps()/p;/^undeployed_paths=/p;/^deployed_anyway=/p;/^deploys_the_same()/,/^}/p;/^upgrade_or_checks()/,/^}/p;/^theme_step()/p;/^french_upgrade()/,/^}/p' "$p" > "$work/functions.sh"
 for f in chain_step upgrade_after_release upgrade_steps deploys_the_same upgrade_or_checks theme_step french_upgrade; do grep -q "^$f()" "$work/functions.sh" || bad "$f not found in preview.sh"; done
 
 steps1="running_release backup_now os_policy cluster images pull_secret chart api_serves_revision upgrade_counts upgrade_check check_tls"
 checks1="running_release upgrade_counts upgrade_check check_tls"   # step 1 when the Preview already runs what it would deploy
-# A small real repository for step 1's comparison: base; docs (base plus docs, a workflow and the Preview's scripts only); built (base plus
-# a change under src/); chart (base plus a change to the chart's values).
+# A small real repository for step 1's comparison: base; docs (base plus docs, the CI workflow and the chart's tests only); built (base
+# plus a change under src/); chart (base plus a change to the chart's values); and one commit for each file under deploy/preview/ and for
+# the Preview's workflow, each changing only that file, as each feeds the deployment.
 fake=$work/repo
 mkdir -p "$fake/src" "$fake/docs" "$fake/.github/workflows" "$fake/deploy/preview" "$fake/deploy/helm/insys" "$fake/deploy/helm/tests"
 g() { git -C "$fake" -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false "$@"; }
 g init -q
-for f in src/a.cs docs/a.md .github/workflows/ci.yml deploy/preview/preview.sh deploy/helm/insys/values.yaml deploy/helm/tests/t.sh; do echo 1 > "$fake/$f"; done
+previews="deploy/preview/values.yaml deploy/preview/backup.yaml deploy/preview/traefik.yaml deploy/preview/preview.sh deploy/preview/check-traefik.sh .github/workflows/preview.yml"
+for f in src/a.cs docs/a.md .github/workflows/ci.yml deploy/helm/insys/values.yaml deploy/helm/tests/t.sh $previews; do echo 1 > "$fake/$f"; done
 g add -A && g commit -qm base && base=$(g rev-parse HEAD)
-for f in docs/a.md .github/workflows/ci.yml deploy/preview/preview.sh deploy/helm/tests/t.sh; do echo 2 > "$fake/$f"; done
+for f in docs/a.md .github/workflows/ci.yml deploy/helm/tests/t.sh; do echo 2 > "$fake/$f"; done
 g add -A && g commit -qm docs && docs=$(g rev-parse HEAD)
 g checkout -q "$base"; echo 2 > "$fake/src/a.cs"; g add -A && g commit -qm built && built=$(g rev-parse HEAD)
 g checkout -q "$base"; echo 2 > "$fake/deploy/helm/insys/values.yaml"; g add -A && g commit -qm chart && chart=$(g rev-parse HEAD)
+declare -A only=()
+for f in $previews; do g checkout -q "$base"; echo 2 > "$fake/$f"; g add -A && g commit -qm "$f" && only[$f]=$(g rev-parse HEAD); done
 run() { # name; FAIL_AT names the stub that fails
   local d=$work/$1; mkdir -p "$d/theme"; : > "$d/calls"; : > "$d/summary"; echo 2222222 > "$d/theme/insys.commit"
   (
@@ -84,7 +88,7 @@ run() { # name; FAIL_AT names the stub that fails
 }
 expect() { # name, ok|stopped, the steps that ran (space-separated), settings...
   local name=$1 want=$2 ran=$3 got=ok; shift 3
-  env "$@" bash -c "$(declare -f run); $(declare -p work repo steps1 checks1 fake base docs built chart); run $name" || got=stopped
+  env "$@" bash -c "$(declare -f run); $(declare -p work repo steps1 checks1 fake base docs built chart previews only); run $name" || got=stopped
   [ "$got" = "$want" ] || bad "$name: $got, not $want: $(tail -n 3 "$work/$name/out")"
   [ "$(tr '\n' ' ' < "$work/$name/calls" | sed 's/ $//')" = "$ran" ] || bad "$name ran: $(tr '\n' ' ' < "$work/$name/calls"), not: $ran"
 }
@@ -115,9 +119,13 @@ grep -q '^\*\*Step 4, .*: failed\*\*' "$work/verify-finds-a-fault/summary" || ba
 expect the-preview-already-runs-the-target ok "$checks1 keycloak_theme theme_unwind french_oftza verify" "RUNNING=$built" "REV=$built"
 grep -q '^The upgrade is skipped: the Preview runs ' "$work/the-preview-already-runs-the-target/out" || bad "a skipped upgrade doesn't say so"
 expect only-docs-workflows-and-scripts-differ ok "$checks1 keycloak_theme theme_unwind french_oftza verify" "RUNNING=$base" "REV=$docs"
-grep -q 'they differ only in docs, workflows and the Preview' "$work/only-docs-workflows-and-scripts-differ/out" || bad "a skip over a docs-only difference doesn't say why"
+grep -q "they differ only in docs, the chart's tests and workflows other than the Preview's" "$work/only-docs-workflows-and-scripts-differ/out" || bad "a skip over a docs-only difference doesn't say why"
 expect the-built-code-differs ok "$steps1 keycloak_theme theme_unwind french_oftza verify" "RUNNING=$base" "REV=$built"
 expect the-chart-differs ok "$steps1 keycloak_theme theme_unwind french_oftza verify" "RUNNING=$base" "REV=$chart"
+# Each file under deploy/preview/, and the Preview's workflow, feeds the deployment: a change to it alone means the upgrade runs.
+for f in $previews; do
+  expect "only-$f-differs" ok "$steps1 keycloak_theme theme_unwind french_oftza verify" "RUNNING=$base" "REV=${only[$f]}"
+done
 expect a-skipped-upgrades-check-fails stopped "running_release upgrade_counts upgrade_check" "RUNNING=$built" "REV=$built" FAIL_AT=upgrade_check
 expect the-release-check-fails-before-any-skip stopped "running_release" "RUNNING=$built" "REV=$built" FAIL_AT=running_release
 
