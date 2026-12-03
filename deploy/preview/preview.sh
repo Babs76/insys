@@ -288,18 +288,44 @@ openbao_state() {
     echo "sealed ${sealed:-unknown}; pod started ${1:-?}, restarts ${2:-?}${3:+, container last stopped $3 (${4:-no reason})}; k3s started $(systemctl show k3s -p ActiveEnterTimestamp --value); server booted $(uptime -s)"'
 }
 
+# A port-forward is closed by the port it holds, never by its command line (french-upgrade run 47075049262, 3 December 2026: 18080 was held by
+# a kubectl that pgrep -f "^kubectl port-forward svc/insys-api 18080:" didn't find, so every pkill of that form had left the old forwards
+# running; k3s's kubectl runs under another path). close_port, on the server: the processes listening on the port, from ss, are stopped
+# if they are kubectl or k3s (a TERM, then a KILL), and the port waited for until free; anything else on it stops the run, untouched.
+# shellcheck disable=SC2016 # it runs on the server, which expands it
+close_port_sh='close_port() {
+  for signal in TERM KILL; do
+    [ -n "$(ss -Htln "sport = :$1")" ] || return 0
+    pids=$(ss -Htlnp "sport = :$1" | grep -o "pid=[0-9]*" | cut -d= -f2 | sort -u)
+    [ -n "$pids" ] || { echo "Port $1 is in use, and ss names no process holding it:"; ss -Htln "sport = :$1"; return 1; }
+    for pid in $pids; do
+      comm=$(ps -o comm= -p "$pid" 2>/dev/null || true)
+      case "$comm" in
+        kubectl|k3s) kill -s "$signal" "$pid" 2>/dev/null || true ;;
+        *) echo "Port $1 is held by ${comm:-an unknown process} (pid $pid), not a port-forward: left running."; ss -Htlnp "sport = :$1"; return 1 ;;
+      esac
+    done
+    for _ in $(seq 1 30); do [ -z "$(ss -Htln "sport = :$1")" ] && return 0; sleep 1; done
+  done
+  echo "Port $1 is still in use after a TERM and a KILL:"; ss -Htlnp "sport = :$1"; return 1
+}'
+close_forwards() { on_server "$close_port_sh"'
+  close_port 18080; close_port 18081' || true; }
+
 # The API's and Keycloak's port-forwards on the server, each waited for until its health or realm answers 200 (a fixed sleep 3 left
 # rotate-passwords run 41929744851 with curl's empty reply, 52). If one doesn't, the pods' states and the forwards' own output say why.
 # Each forward is to the Service, never a pod, and is opened only (Ade, 3 December 2026; french-upgrade run 47055003540, whose Keycloak
 # forward found 18081 still bound and whose API forward lost its pod as the rollout replaced it):
 #   - after both rollouts are complete and no API or Keycloak pod is terminating or not ready, so the pod kubectl picks behind the Service
 #     isn't one the rollout is removing;
-#   - after any forward already on its port has exited and the port is free (pkill only signals; a kill after 30 s, then the run stops).
-# A forward that exits while its URL is being waited for (its pod replaced mid-check) is opened again the same way, up to twice.
-# The forwards stay open for the step that asked for them, which closes them with pkill; the next forwards wait for them to exit.
+#   - after whatever forward holds its port has been closed and the port is free (close_port).
+# Each forward's process ID is kept (/tmp/forward-<app>.pid): one that exits while its URL is being waited for (its pod replaced
+# mid-check) is opened again the same way, up to twice. The forwards stay open for the step that asked for them, which closes them
+# (close_forwards); the next forwards close whatever is left on their ports.
 forwards() {
   # shellcheck disable=SC2016 # it runs on the server, which expands it
-  on_server 'settled() { # app: no pod terminating or not ready, for up to 120 s
+  on_server "$close_port_sh"'
+    settled() { # app: no pod terminating or not ready, for up to 120 s
       for _ in $(seq 1 120); do
         left=$(kubectl get pods -l "app.kubernetes.io/name=$1" -o json \
           | jq "[.items[] | select(.status.phase != \"Succeeded\") | select(.metadata.deletionTimestamp != null or ((.status.containerStatuses // []) as \$c | (\$c | length) == 0 or (\$c | map(.ready) | all | not)))] | length")
@@ -308,16 +334,12 @@ forwards() {
       done
       echo "Some $1 pods are still terminating or not ready after 120 s:"; kubectl get pods -o wide; return 1
     }
+    alive() { [ -s "/tmp/forward-$1.pid" ] && kill -0 "$(cat "/tmp/forward-$1.pid")" 2>/dev/null; }
     open_forward() { # service, port, app
       kubectl rollout status "deploy/$1" --timeout=600s >/dev/null || { kubectl get pods -o wide; return 1; }
       settled "$3" || return 1
-      pkill -f "^kubectl port-forward svc/$1 $2:" || true
-      for _ in $(seq 1 30); do pgrep -f "^kubectl port-forward svc/$1 $2:" >/dev/null || break; sleep 1; done
-      if pgrep -f "^kubectl port-forward svc/$1 $2:" >/dev/null; then pkill -9 -f "^kubectl port-forward svc/$1 $2:" || true; sleep 1; fi
-      if pgrep -f "^kubectl port-forward svc/$1 $2:" >/dev/null; then echo "The old forward on $2 is still running after 30 s and a kill:"; pgrep -af "^kubectl port-forward svc/$1 $2:"; return 1; fi
-      for _ in $(seq 1 30); do [ -z "$(ss -Htln "sport = :$2")" ] && break; sleep 1; done
-      [ -z "$(ss -Htln "sport = :$2")" ] || { echo "Port $2 is still in use:"; ss -Htlnp "sport = :$2"; return 1; }
-      (nohup kubectl port-forward "svc/$1" "$2:8080" >"/tmp/forward-$3.log" 2>&1 &)
+      close_port "$2" || return 1
+      (nohup kubectl port-forward "svc/$1" "$2:8080" >"/tmp/forward-$3.log" 2>&1 & echo $! >"/tmp/forward-$3.pid")
     }
     for spec in "insys-api 18080 api /health/ready" "insys-keycloak 18081 keycloak /realms/insys"; do
       set -- $spec
@@ -328,7 +350,7 @@ forwards() {
       reopened=0
       for _ in $(seq 1 90); do
         code=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:$2$4"); [ "$code" = 200 ] && continue 2
-        if ! pgrep -f "^kubectl port-forward svc/$1 $2:" >/dev/null && [ "$reopened" -lt 2 ]; then
+        if ! alive "$3" && [ "$reopened" -lt 2 ]; then
           reopened=$((reopened + 1)); echo "The $3 forward exited (its pod replaced?); opening it again ($reopened of 2)."
           open_forward "$1" "$2" "$3" || exit 1
         fi
@@ -413,7 +435,7 @@ user_admin() {
 }
 
 # The seed and the accounts, through tunnels to the API and Keycloak. The accounts' passwords come back on the seed's stdout only.
-# "^kubectl port-forward": anchored, so pkill -f matches only the forwards, not the remote shell running it, whose command line holds the same text.
+# The forwards are closed by their ports (close_forwards), not by their command lines.
 seed() {
   local admin
   admin=$(on_server "kubectl get secret insys-secrets -o jsonpath='{.data.keycloakAdminPassword}' | base64 -d")
@@ -432,7 +454,7 @@ seed() {
     fail "the seed failed"
   }
   while read -r password; do mask "$password"; done < <(jq -r '.accounts[].password' <<<"$ACCOUNTS")
-  on_server "pkill -f '^kubectl port-forward svc/insys-' || true"
+  close_forwards
 }
 
 # The API and Keycloak on the runner's 18080 and 18081: port-forwards on the server, and an SSH tunnel to them, each answering 200.
@@ -465,7 +487,7 @@ upgrade_check() {
   dotnet build tools/Insys.Seed -c Release -v q >/dev/null || fail "building the upgrade check (tools/Insys.Seed)"
   report=$(INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD="$admin" dotnet tools/Insys.Seed/bin/Release/net10.0/Insys.Seed.dll --upgrade-check true --api http://127.0.0.1:18080 \
     --keycloak-url http://127.0.0.1:18081 --keycloak-admin admin --operator-tenant "$operator_tenant" --platform-1 insys-admin) || code=$?
-  on_server "pkill -f '^kubectl port-forward svc/insys-' || true"
+  close_forwards
   printf '%s\n' "$report"
   case $code in
     0)
@@ -1110,10 +1132,11 @@ theme_preflight() {
     || fail "deploy/insys-keycloak isn't rolled out and ready: nothing was changed"
   echo "Preflight: deploy/insys-keycloak is rolled out and ready."
   # shellcheck disable=SC2016 # it runs on the server, which expands it
-  on_server 'pkill -f "^kubectl port-forward svc/insys-keycloak 18082:" || true
+  on_server "$close_port_sh"'
+    close_port 18082 || exit 1
     (nohup kubectl port-forward svc/insys-keycloak 18082:8080 >/tmp/forward-theme.log 2>&1 &)
     for _ in $(seq 1 30); do code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:18082/realms/insys); [ "$code" = 200 ] && break; sleep 1; done
-    pkill -f "^kubectl port-forward svc/insys-keycloak 18082:" || true
+    close_port 18082 || true
     echo "Preflight: /realms/insys inside the cluster answers HTTP $code."; [ "$code" = 200 ]' || fail "Keycloak's realm insys didn't answer 200 inside the cluster: nothing was changed"
   image=$(on_server "kubectl get deploy insys-keycloak -o jsonpath='{.spec.template.spec.containers[0].name} {.spec.template.spec.containers[0].image}'")
   file=$(on_server "kubectl exec deploy/insys-keycloak -c keycloak -- cat /opt/keycloak/version.txt" || true)
@@ -1430,7 +1453,7 @@ verify_segregation() {
   dotnet build tools/Insys.Seed -c Release -v q >/dev/null || { echo "building tools/Insys.Seed failed"; return 1; }
   report=$(INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD="$admin" dotnet tools/Insys.Seed/bin/Release/net10.0/Insys.Seed.dll --segregation-conflicts true --api http://127.0.0.1:18080 \
     --keycloak-url http://127.0.0.1:18081 --keycloak-admin admin --operator-tenant "$operator_tenant" --platform-1 insys-admin 2>&1) || code=$?
-  on_server "pkill -f '^kubectl port-forward svc/insys-' || true"
+  close_forwards
   echo "$report"
   [ "$code" = 0 ] && grep -q ': none$' <<<"$report"
 }
@@ -1444,7 +1467,7 @@ verify_reports_menu() {
   dotnet build tools/Insys.Seed -c Release -v q >/dev/null || { echo "building tools/Insys.Seed failed"; return 1; }
   report=$(INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD="$admin" dotnet tools/Insys.Seed/bin/Release/net10.0/Insys.Seed.dll --reports-menu true --api http://127.0.0.1:18080 \
     --keycloak-url http://127.0.0.1:18081 --keycloak-admin admin --operator-tenant "$operator_tenant" --platform-1 insys-admin 2>&1) || code=$?
-  on_server "pkill -f '^kubectl port-forward svc/insys-' || true"
+  close_forwards
   echo "$report" | tr '\n' ' '
   [ "$code" = 0 ]
 }
@@ -1664,7 +1687,7 @@ roles_diff() {
   dotnet build tools/Insys.Seed -c Release -v q >/dev/null || fail "building tools/Insys.Seed failed; nothing was read"
   report=$(INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD="$admin" dotnet tools/Insys.Seed/bin/Release/net10.0/Insys.Seed.dll --roles-diff true --api http://127.0.0.1:18080 \
     --keycloak-url http://127.0.0.1:18081 --keycloak-admin admin --operator-tenant "$operator_tenant" --platform-1 insys-admin 2>&1) || code=$?
-  on_server "pkill -f '^kubectl port-forward svc/insys-' || true"
+  close_forwards
   echo "$report"
   [ "$code" = 0 ] || fail "roles-diff couldn't read OFTZA's roles (exit $code); nothing was changed"
   summary "**roles-diff** (read only): $(grep '^roles-diff: OFTZA: ' <<<"$report" | sed 's/^roles-diff: //'). See the job log for each role. Nothing was changed."
@@ -1689,7 +1712,7 @@ roles_sync() {
   report=$(INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD="$admin" dotnet tools/Insys.Seed/bin/Release/net10.0/Insys.Seed.dll --roles-sync true --environment "$environment" \
     --expected "$roles_sync_approved" --api http://127.0.0.1:18080 --keycloak-url http://127.0.0.1:18081 --keycloak-admin admin --operator-tenant "$operator_tenant" \
     --platform-1 insys-admin 2>&1) || code=$?
-  on_server "pkill -f '^kubectl port-forward svc/insys-' || true"
+  close_forwards
   echo "$report"
   if [ "$code" = 0 ]; then
     summary "**roles-sync:** $(grep '^roles-sync: ' <<<"$report" | sed 's/^roles-sync: //' | paste -sd ';' - | sed 's/;/; /g')"
@@ -1719,7 +1742,7 @@ roles_prune() {
   report=$(INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD="$admin" dotnet tools/Insys.Seed/bin/Release/net10.0/Insys.Seed.dll --roles-prune true --environment "$environment" \
     --expected "$roles_prune_approved" --api http://127.0.0.1:18080 --keycloak-url http://127.0.0.1:18081 --keycloak-admin admin --operator-tenant "$operator_tenant" \
     --platform-1 insys-admin 2>&1) || code=$?
-  on_server "pkill -f '^kubectl port-forward svc/insys-' || true"
+  close_forwards
   echo "$report"
   if [ "$code" = 0 ]; then
     summary "**roles-prune:** $(grep '^roles-prune: ' <<<"$report" | sed 's/^roles-prune: //' | paste -sd ';' - | sed 's/;/; /g')"
@@ -1752,7 +1775,7 @@ reports_access() {
   dotnet build tools/Insys.Seed -c Release -v q >/dev/null || fail "building tools/Insys.Seed failed; nothing was changed"
   report=$(INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD="$admin" dotnet tools/Insys.Seed/bin/Release/net10.0/Insys.Seed.dll --reports-access true --environment "$environment" \
     --api http://127.0.0.1:18080 --keycloak-url http://127.0.0.1:18081 --keycloak-admin admin --operator-tenant "$operator_tenant" --platform-1 insys-admin 2>&1) || code=$?
-  on_server "pkill -f '^kubectl port-forward svc/insys-' || true"
+  close_forwards
   echo "$report"
   if [ "$code" = 0 ]; then
     summary "**reports-access:** $(grep '^reports-access: ' <<<"$report" | sed 's/^reports-access: //' | paste -sd ';' - | sed 's/;/; /g')"
@@ -1781,7 +1804,7 @@ french_oftza() {
   dotnet build tools/Insys.Seed -c Release -v q >/dev/null || fail "building tools/Insys.Seed failed; nothing was changed"
   report=$(INSYS_SEED_KEYCLOAK_ADMIN_PASSWORD="$admin" dotnet tools/Insys.Seed/bin/Release/net10.0/Insys.Seed.dll --french-oftza true --environment "$environment" \
     --api http://127.0.0.1:18080 --keycloak-url http://127.0.0.1:18081 --keycloak-admin admin --operator-tenant "$operator_tenant" --platform-1 insys-admin 2>&1) || code=$?
-  on_server "pkill -f '^kubectl port-forward svc/insys-' || true"
+  close_forwards
   echo "$report"
   if [ "$code" = 0 ]; then
     summary "**french-oftza:** $(grep '^french-oftza: ' <<<"$report" | sed 's/^french-oftza: //' | paste -sd ';' - | sed 's/;/; /g')"

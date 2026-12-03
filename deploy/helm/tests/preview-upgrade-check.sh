@@ -61,6 +61,7 @@ run() (
   exec 9>&1   # the step's own output, as preview.sh opens it
   address() { echo 192.0.2.10; }
   forwards() { echo "forwards" >> "$RUNNER_TEMP/log"; }
+  close_forwards() { echo "close_forwards" >> "$RUNNER_TEMP/log"; }   # by their ports (preview-forwards.sh)
   ssh() { echo "ssh $*" >> "$RUNNER_TEMP/log"; }
   curl() { printf 200; }
   on_server() {
@@ -68,7 +69,6 @@ run() (
     echo "server: $cmd" >> "$RUNNER_TEMP/log"
     case "$cmd" in
       "kubectl get secret insys-secrets -o jsonpath='{.data.keycloakAdminPassword}' | base64 -d") printf '%s' "$secret" ;;
-      "pkill -f '^kubectl port-forward svc/insys-' || true") ;;
       *) echo "unexpected server command: $cmd" >> "$RUNNER_TEMP/unexpected"; return 1 ;;
     esac
   }
@@ -95,7 +95,7 @@ expect() { # name, wanted outcome (ok or fail), then the scenario's settings
   grep -q -- "--upgrade-check true .*--operator-tenant 0199f000-0000-7000-8000-000000000001 --platform-1 insys-admin$" "$work/$name/tool" \
     || { echo "FAIL $name: the tool wasn't run as the upgrade check"; cat "$work/$name/tool"; exit 1; }
   ! grep -q -- "$secret\|--accounts\|--platform-2" "$work/$name/tool" || { echo "FAIL $name: a password, accounts or a second administrator on the tool's command line"; exit 1; }
-  grep -q "^server: pkill -f '^kubectl port-forward svc/insys-' || true$" "$work/$name/log" || { echo "FAIL $name: the forwards weren't stopped"; exit 1; }
+  grep -qx "close_forwards" "$work/$name/log" || { echo "FAIL $name: the forwards weren't closed"; exit 1; }
   pass=$((pass + 1)); echo "PASS $name"
 }
 
