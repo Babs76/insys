@@ -2,6 +2,12 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-134: a client reports a failed screen (4 December 2026; branch `br-134-client-errors`)
+One new operation; nothing removed or renamed.
+- **`POST /api/v1/identity/me/client-errors`** (`IdentityReportClientError`), for any signed-in user, portal users included. Body: `errorType` (a code: capital letters, digits and `_`, at most 60), `screen` (the screen's function code, at most 80), `appVersion` (letters, digits and `. + _ -`, at most 40), `occurredAt` (an instant) and `lastCorrelationId` (optional: the `X-Correlation-Id` of the last response before the failure).
+- **202** with no body. Free text or a missing field gives **422**. Past 10 reports a minute per user (`RateLimiting:ClientErrorsPerMinute`) it gives **429** with `Retry-After`. No `Idempotency-Key`: it creates no record.
+- The report is kept only in the API's log, with the caller's tenant and user ID, for support to find beside the requests it names. No personal data, free text or stack trace is accepted.
+
 ## DE-035, DE-029 and DE-053: work lists, and status filters on more lists (4 December 2026; branch `lists-de035-de029`)
 Additions; nothing removed or renamed.
 - **New `GET /api/v1/general/endorsements`** (`GeneralListEndorsements`, permission `general.endorsement.read`, on the `GENERAL_ENDORSEMENTS` screen): endorsements across policies, by `status` (`GeneralEndorsementStatus`) and `policyId`, on policies in the caller's scope; a cursor page of `EndorsementView`. So Rated endorsements waiting to be submitted are one list.

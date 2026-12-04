@@ -116,6 +116,7 @@
 | BR-162 (Ade, 4 December 2026) | Each history entry named in words: `eventLabel` and `operationLabel` on `AuditEventView`, in the request's language, and `eventType`'s known values (`AuditEntryNamesTests`, `RecordHistoryTests`). French names for operations are still to draft. |
 | DE-035 and DE-029 (Ade, 4 December 2026) | Work lists: endorsements across policies by status (`GeneralListEndorsements`), and claim payment instructions across claims by status and hold (`ClaimsSearchInstructions`), in the caller's scope (`GeneralListsTests`). |
 | DE-053 rest (Ade, 4 December 2026) | `status` on processes, users, access reviews, data-subject requests, GL exports, tax returns and fraud cases (`StatusFilterTests`). |
+| BR-134 (Ade, 4 December 2026) | A client reports a failed screen with codes only (`POST /identity/me/client-errors`), logged with its tenant and user and rate limited per user (`ClientErrorTests`). |
 
 ## Phase 1 review items
 
