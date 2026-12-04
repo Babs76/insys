@@ -59,9 +59,14 @@ internal sealed class GlExports(FinanceDbContext db) : IGlExports
 
     public Task<GlExportBatch?> Get(Guid batchId, CancellationToken cancellationToken) => db.Set<GlExportBatch>().SingleOrDefaultAsync(b => b.Id == batchId, cancellationToken);
 
-    public async Task<IReadOnlyList<GlExportBatch>> List(string? periodCode, Guid? afterId, int limit, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<GlExportBatch>> List(string? periodCode, Guid? afterId, int limit, CancellationToken cancellationToken, GlExportStatus? status = null)
     {
         var batches = db.Set<GlExportBatch>().AsNoTracking();
+        if (status is { } wanted)
+        {
+            batches = batches.Where(b => b.Status == wanted); // DE-053
+        }
+
         if (periodCode is not null)
         {
             batches = batches.Where(b => b.PeriodCode == periodCode);

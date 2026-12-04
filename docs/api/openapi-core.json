@@ -4704,7 +4704,7 @@
         "tags": [
           "Party"
         ],
-        "summary": "Data-subject requests",
+        "summary": "Data-subject requests, optionally by party or status (DE-053)",
         "operationId": "PartyListDataSubjectRequests",
         "parameters": [
           {
@@ -4714,6 +4714,21 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "RECEIVED, IDENTITY_CONFIRMED, APPROVED, COMPLETED or REFUSED.",
+            "schema": {
+              "type": "string"
+            },
+            "x-known-values": [
+              "RECEIVED",
+              "IDENTITY_CONFIRMED",
+              "APPROVED",
+              "COMPLETED",
+              "REFUSED"
+            ]
           },
           {
             "name": "cursor",
@@ -8760,6 +8775,13 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/WorkflowProcessStatus"
             }
           },
           {
@@ -17895,9 +17917,22 @@
         "tags": [
           "ClaimsFramework"
         ],
-        "summary": "Fraud cases, for the fraud function; every read is audited",
+        "summary": "Fraud cases, for the fraud function, optionally by status (DE-053); every read is audited",
         "operationId": "ClaimsListFraudCases",
         "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "OPENED, INVESTIGATING or CONCLUDED.",
+            "schema": {
+              "type": "string"
+            },
+            "x-known-values": [
+              "OPENED",
+              "INVESTIGATING",
+              "CONCLUDED"
+            ]
+          },
           {
             "name": "cursor",
             "in": "query",
@@ -19142,6 +19177,92 @@
           },
           "400": {
             "$ref": "#/components/responses/Problem400"
+          }
+        },
+        "x-permission": "claim_payment.read",
+        "x-function": [
+          "CLAIM_PAYMENT_INSTRUCTIONS"
+        ]
+      }
+    },
+    "/api/v1/claims/payment-instructions": {
+      "get": {
+        "tags": [
+          "ClaimsFramework"
+        ],
+        "summary": "List payment instructions across claims, by status, held or claim number, on claims in the caller\u0027s scope (DE-029)",
+        "operationId": "ClaimsSearchInstructions",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ClaimsFrameworkInstructionStatus"
+            }
+          },
+          {
+            "name": "held",
+            "in": "query",
+            "description": "true: only instructions held (heldReason set); false: only those not held",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "claimNumber",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfClaimsFrameworkInstructionView"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
           }
         },
         "x-permission": "claim_payment.read",
@@ -26251,6 +26372,82 @@
           },
           "404": {
             "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "general_endorsement.read",
+        "x-function": [
+          "GENERAL_ENDORSEMENTS"
+        ]
+      }
+    },
+    "/api/v1/general/endorsements": {
+      "get": {
+        "tags": [
+          "General"
+        ],
+        "summary": "List endorsements across policies, by status or policy, on policies in the caller\u0027s scope (DE-035)",
+        "operationId": "GeneralListEndorsements",
+        "parameters": [
+          {
+            "name": "policyId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/GeneralEndorsementStatus"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfGeneralEndorsementView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
           }
         },
         "x-permission": "general_endorsement.read",
@@ -41072,7 +41269,7 @@
         "tags": [
           "Finance"
         ],
-        "summary": "List GL export batches, optionally for one period",
+        "summary": "List GL export batches, optionally for one period or status (DE-053)",
         "operationId": "FinanceListGlExports",
         "parameters": [
           {
@@ -41080,6 +41277,13 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/FinanceGlExportStatus"
             }
           },
           {
@@ -42425,9 +42629,22 @@
         "tags": [
           "Finance"
         ],
-        "summary": "Tax returns",
+        "summary": "Tax returns, optionally by status (DE-053)",
         "operationId": "FinanceListTaxReturns",
         "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "PREPARED, APPROVED or REJECTED.",
+            "schema": {
+              "type": "string"
+            },
+            "x-known-values": [
+              "PREPARED",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
           {
             "name": "cursor",
             "in": "query",
@@ -48979,6 +49196,13 @@
         "operationId": "ListUsers",
         "parameters": [
           {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/IdentityUserStatus"
+            }
+          },
+          {
             "name": "cursor",
             "in": "query",
             "schema": {
@@ -50173,6 +50397,13 @@
         "summary": "List access reviews",
         "operationId": "ListAccessReviews",
         "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/IdentityReviewStatus"
+            }
+          },
           {
             "name": "cursor",
             "in": "query",
@@ -58598,6 +58829,27 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ClaimsFrameworkFraudCaseView"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CursorPageOfClaimsFrameworkInstructionView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClaimsFrameworkInstructionView"
             }
           },
           "nextCursor": {

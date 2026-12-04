@@ -43,7 +43,7 @@ public sealed record ConcludeFraudCase(Guid Id, [property: OneOf(FraudOutcomes.C
 
 public sealed record ReadFraudCase(Guid Id) : ICommand<FraudCaseView>;
 
-public sealed record ReadFraudCases(Guid? AfterId, int Limit) : ICommand<IReadOnlyList<FraudCaseView>>;
+public sealed record ReadFraudCases(Guid? AfterId, int Limit, string? Status = null) : ICommand<IReadOnlyList<FraudCaseView>>;
 
 public sealed record FraudCaseView(Guid Id, string CaseNumber, [property: OneOf("LIFE", "GENERAL")] string Domain, string? ClaimNumber, Guid? PolicyRef, IReadOnlyList<string> IndicatorCodes,
     [property: OneOf(FraudCaseStatus.Opened, FraudCaseStatus.Investigating, FraudCaseStatus.Concluded)] string Status, Guid? InvestigatorId, string? Outcome, string? OutcomeReason, long RowVersion)
@@ -55,7 +55,7 @@ public interface IFraudCases
 {
     Task<FraudCase?> Get(Guid id, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<FraudCase>> List(Guid? afterId, int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<FraudCase>> List(Guid? afterId, int limit, CancellationToken cancellationToken, string? status = null);
 
     void Add(FraudCase fraudCase);
 }
@@ -143,7 +143,7 @@ internal sealed class FraudCaseHandlers(IFraudCases cases, IExecutionContext exe
 
     public async Task<Result<IReadOnlyList<FraudCaseView>>> Handle(ReadFraudCases command, CancellationToken cancellationToken)
     {
-        var found = await cases.List(command.AfterId, command.Limit, cancellationToken);
+        var found = await cases.List(command.AfterId, command.Limit, cancellationToken, command.Status);
         audit.Record(new AuditEntry("CLAIMS", "ListFraudCases", nameof(FraudCase), "list", new Dictionary<string, string?> { ["rows"] = found.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) }));
         return Result.Success<IReadOnlyList<FraudCaseView>>(found.Select(FraudCaseView.From).ToList());
     }

@@ -62,7 +62,7 @@ public sealed record ExecuteDataSubjectDeletion(Guid Id) : ICommand<DataSubjectR
 
 public sealed record GetDataSubjectRequest(Guid Id) : IQuery<DataSubjectRequestView>;
 
-public sealed record ListDataSubjectRequests(Guid? PartyId, Guid? AfterId, int Limit) : IQuery<IReadOnlyList<DataSubjectRequestView>>;
+public sealed record ListDataSubjectRequests(Guid? PartyId, Guid? AfterId, int Limit, string? Status = null) : IQuery<IReadOnlyList<DataSubjectRequestView>>;
 
 public sealed record ListPortalDataSubjectRequests : IQuery<IReadOnlyList<DataSubjectRequestView>>;
 
@@ -84,7 +84,7 @@ public interface IDataSubjectRequests
 {
     Task<DataSubjectRequest?> Get(Guid id, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<DataSubjectRequest>> List(Guid? partyId, Guid? afterId, int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<DataSubjectRequest>> List(Guid? partyId, Guid? afterId, int limit, CancellationToken cancellationToken, string? status = null);
 
     /// <summary>The tenant's days to answer in force; with none, <see cref="DataSubjectDefaults.ResponseDays"/> (OQ-159).</summary>
     Task<int> ResponseDays(DateOnly day, CancellationToken cancellationToken);
@@ -330,7 +330,7 @@ internal sealed class DataSubjectRequestHandlers(IDataSubjectRequests requests, 
         await requests.Get(query.Id, cancellationToken) is { } request ? DataSubjectRequestView.From(request) : NotFound;
 
     public async Task<Result<IReadOnlyList<DataSubjectRequestView>>> Handle(ListDataSubjectRequests query, CancellationToken cancellationToken) =>
-        Result.Success<IReadOnlyList<DataSubjectRequestView>>((await requests.List(query.PartyId, query.AfterId, query.Limit, cancellationToken)).Select(DataSubjectRequestView.From).ToList());
+        Result.Success<IReadOnlyList<DataSubjectRequestView>>((await requests.List(query.PartyId, query.AfterId, query.Limit, cancellationToken, query.Status)).Select(DataSubjectRequestView.From).ToList());
 
     public async Task<Result<IReadOnlyList<DataSubjectRequestView>>> Handle(ListPortalDataSubjectRequests query, CancellationToken cancellationToken) =>
         Result.Success<IReadOnlyList<DataSubjectRequestView>>(execution.External is { Kind: ExternalSubject.Party, PartyId: { } party }

@@ -44,7 +44,7 @@ public sealed class GeneralListsTests(DatabaseFixture fixture) : IClassFixture<D
     private static readonly string[] Permissions =
     [
         GeneralPermissions.RiskRead, GeneralPermissions.QuoteRead, GeneralPermissions.PolicyRead, GeneralPermissions.EndorsementRead, GeneralPermissions.ClaimRead,
-        ClaimsPermissions.ClaimRead,
+        ClaimsPermissions.ClaimRead, ClaimsPermissions.InstructionRead,
     ];
 
     private InsysApiFactory _factory = null!;
@@ -209,6 +209,43 @@ public sealed class GeneralListsTests(DatabaseFixture fixture) : IClassFixture<D
         {
             (await _all.GetAsync($"/api/v1/general/{list}?status=NotAStatus")).StatusCode.ShouldBe(HttpStatusCode.BadRequest, list);
         }
+    public async Task EndorsementsAcrossPolicies_FilterByStatusAndPolicy_OnPoliciesWithinScope_DE035()
+    {
+        var policy = await Policy(In);
+        var other = await Policy(Out);
+        var rated = await Endorsement(policy, "RATED");
+        var draft = await Endorsement(policy, "DRAFT");
+        var ratedOut = await Endorsement(other, "RATED");
+
+        var ratedAll = await All(_all, "general/endorsements?status=Rated");
+        ratedAll.ShouldContain(rated);
+        ratedAll.ShouldContain(ratedOut);
+        ratedAll.ShouldNotContain(draft);
+        (await All(_all, $"general/endorsements?policyId={policy}")).ShouldBe(Sorted(rated, draft));
+        (await All(_scoped, "general/endorsements?status=Rated")).ShouldNotContain(ratedOut, "its policy is outside the caller's scope");
+        (await All(_scoped, $"general/endorsements?policyId={other}")).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task PaymentInstructionsAcrossClaims_FilterByStatusAndHold_OnClaimsWithinScope_DE029()
+    {
+        var claim = await Registered("GENERAL", Guid.CreateVersion7(), DateTimeOffset.UtcNow, In);
+        var outside = await Registered("GENERAL", Guid.CreateVersion7(), DateTimeOffset.UtcNow, Out);
+        var approved = await Instruction(claim.Number, "APPROVED", held: false);
+        var held = await Instruction(claim.Number, "APPROVED", held: true);
+        var failed = await Instruction(claim.Number, "FAILED", held: false);
+        var approvedOut = await Instruction(outside.Number, "APPROVED", held: false);
+
+        var approvedAll = await All(_all, "claims/payment-instructions?status=Approved");
+        approvedAll.ShouldContain(approved);
+        approvedAll.ShouldContain(held);
+        approvedAll.ShouldContain(approvedOut);
+        approvedAll.ShouldNotContain(failed);
+        (await All(_all, $"claims/payment-instructions?claimNumber={claim.Number}&held=true")).ShouldBe([held]);
+        (await All(_all, $"claims/payment-instructions?claimNumber={claim.Number}&held=false")).ShouldBe(Sorted(approved, failed));
+        (await All(_all, $"claims/payment-instructions?claimNumber={claim.Number}&status=Failed")).ShouldBe([failed]);
+        (await All(_scoped, "claims/payment-instructions?status=Approved")).ShouldNotContain(approvedOut, "its claim is outside the caller's scope");
+        (await _all.GetAsync("/api/v1/claims/payment-instructions?status=NotAStatus")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
     private static async Task<List<Guid>> All(HttpClient client, string list, string idProperty = "id")
@@ -252,6 +289,15 @@ public sealed class GeneralListsTests(DatabaseFixture fixture) : IClassFixture<D
     private Task<Guid> Assessment(Guid claim, Guid assessor, string status) =>
         _rows.Insert(T, "general.loss_assessment", ("claim_id", claim), ("assessor_party_id", assessor), ("status", status), ("currency", "ZAR"),
             ("assessed_amount", 1000m), ("excess_applied", 0m), ("assessed_at", DateTimeOffset.UtcNow));
+
+    private Task<Guid> Endorsement(Guid policy, string status) => _rows.Insert(T, "general.endorsement", ("policy_id", policy), ("status", status), ("currency", "ZAR"),
+        ("change_set", JsonDocument.Parse("[]").RootElement), ("rating_request_id", Guid.NewGuid()), ("new_annual_premium", 1200m));
+
+    private Task<Guid> Instruction(string claimNumber, string status, bool held) => held
+        ? _rows.Insert(T, "claims.claim_payment_instruction", ("claim_number", claimNumber), ("status", status), ("amount", 100m), ("approved_amount", 100m), ("instruction_ref", Guid.NewGuid().ToString("N")), ("currency", "ZAR"),
+            ("payee_party_id", Guid.NewGuid()), ("held_reason", "DUE_DILIGENCE"), ("held_at", DateTimeOffset.UtcNow))
+        : _rows.Insert(T, "claims.claim_payment_instruction", ("claim_number", claimNumber), ("status", status), ("amount", 100m), ("approved_amount", 100m), ("instruction_ref", Guid.NewGuid().ToString("N")), ("currency", "ZAR"),
+            ("payee_party_id", Guid.NewGuid()));
 
     private async Task<(Guid Id, string Number)> Registered(string domain, Guid policy, DateTimeOffset at, string product)
     {

@@ -46,6 +46,34 @@ namespace Insys.ClaimsFramework.Infrastructure.Persistence;
 /// <summary>The claim register search (BR-034), in the query so paging stays correct, within the caller's scope (F103).</summary>
 internal sealed class ClaimRegisterSearch(ClaimsFrameworkDbContext db, IExecutionContext execution) : IClaimRegisterSearch
 {
+    public async Task<IReadOnlyList<ClaimPaymentInstruction>> Instructions(SearchInstructions query, CancellationToken cancellationToken)
+    {
+        // DE-029: on claims in the caller's scope, filtered in the query so paging holds.
+        var claims = db.Claims.AsNoTracking().InScope(execution.CurrentScope, c => c.ProductCode, c => c.OrgNodeCode);
+        var instructions = db.Instructions.AsNoTracking().Where(i => claims.Any(c => c.ClaimNumber == i.ClaimNumber));
+        if (query.ClaimNumber is { } number)
+        {
+            instructions = instructions.Where(i => i.ClaimNumber == number);
+        }
+
+        if (query.Status is { } status)
+        {
+            instructions = instructions.Where(i => i.Status == status);
+        }
+
+        if (query.Held is { } held)
+        {
+            instructions = held ? instructions.Where(i => i.HeldReason != null) : instructions.Where(i => i.HeldReason == null);
+        }
+
+        if (query.AfterId is { } after)
+        {
+            instructions = instructions.Where(i => i.Id.CompareTo(after) > 0);
+        }
+
+        return await instructions.OrderBy(i => i.Id).Take(query.Limit).ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<ClaimRegisterSummary>> Search(SearchClaimRegister query, CancellationToken cancellationToken)
     {
         var claims = db.Claims.AsNoTracking().InScope(execution.CurrentScope, c => c.ProductCode, c => c.OrgNodeCode);
@@ -89,8 +117,8 @@ internal sealed class FraudCases(ClaimsFrameworkDbContext db) : IFraudCases
 {
     public Task<FraudCase?> Get(Guid id, CancellationToken cancellationToken) => db.Set<FraudCase>().SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
 
-    public async Task<IReadOnlyList<FraudCase>> List(Guid? afterId, int limit, CancellationToken cancellationToken) =>
-        await db.Set<FraudCase>().AsNoTracking().Where(c => afterId == null || c.Id.CompareTo(afterId.Value) > 0).OrderBy(c => c.Id).Take(limit).ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<FraudCase>> List(Guid? afterId, int limit, CancellationToken cancellationToken, string? status = null) =>
+        await db.Set<FraudCase>().AsNoTracking().Where(c => (status == null || c.Status == status) && (afterId == null || c.Id.CompareTo(afterId.Value) > 0)).OrderBy(c => c.Id).Take(limit).ToListAsync(cancellationToken);
 
     public void Add(FraudCase fraudCase) => db.Set<FraudCase>().Add(fraudCase);
 }

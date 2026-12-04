@@ -273,7 +273,7 @@ public sealed class WorkflowModule : IModule
             .RequirePermission(WorkflowPermissions.ProcessCreate)
             .RequireIdempotencyKey();
 
-        processes.MapGet("/", async (string? businessRefType, Guid? businessRefId, string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
+        processes.MapGet("/", async (string? businessRefType, Guid? businessRefId, Domain.Processes.ProcessStatus? status, string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
             {
                 if (!Cursor.TryDecode(cursor, out var afterId))
                 {
@@ -281,7 +281,7 @@ public sealed class WorkflowModule : IModule
                 }
 
                 var pageSize = Cursor.ClampLimit(limit);
-                return (await dispatcher.Query(new ListProcesses(businessRefType, businessRefId, afterId, pageSize), ct))
+                return (await dispatcher.Query(new ListProcesses(businessRefType, businessRefId, afterId, pageSize, status), ct))
                     .ToHttp(items => Results.Ok(new CursorPage<ProcessView>(items, items.Count == pageSize ? Cursor.Encode(items[^1].Id) : null)));
             })
             .Produces<CursorPage<ProcessView>>(StatusCodes.Status200OK)

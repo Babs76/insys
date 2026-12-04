@@ -114,6 +114,8 @@
 | BR-137 labels (Ade, 4 December 2026) | Every portal screen labelled for the public in English and French (`FunctionCatalogueSeed.PortalScreens`, `fr/function-catalogue.json`, `R__function_catalogue.sql` regenerated). Test: `FunctionCatalogueTests.PortalScreens_AreAllLabelledForThePublic_BR137`. The attention read is planned for batch 3. | Done; merge on green |
 | DE-053 General (Ade, 4 December 2026) | A `status` filter on General's quote, policy and claim lists, so the front end can give each state a tab (`GeneralListsTests.QuotesPoliciesAndClaims_FilterByStatus_WithinScope_AndAnUnknownStatusIsABadRequest_DE053`). DE-053's other lists follow. |
 | BR-162 (Ade, 4 December 2026) | Each history entry named in words: `eventLabel` and `operationLabel` on `AuditEventView`, in the request's language, and `eventType`'s known values (`AuditEntryNamesTests`, `RecordHistoryTests`). French names for operations are still to draft. |
+| DE-035 and DE-029 (Ade, 4 December 2026) | Work lists: endorsements across policies by status (`GeneralListEndorsements`), and claim payment instructions across claims by status and hold (`ClaimsSearchInstructions`), in the caller's scope (`GeneralListsTests`). |
+| DE-053 rest (Ade, 4 December 2026) | `status` on processes, users, access reviews, data-subject requests, GL exports, tax returns and fraud cases (`StatusFilterTests`). |
 
 ## Phase 1 review items
 

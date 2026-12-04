@@ -84,7 +84,7 @@ public sealed class ClaimsFrameworkModule : IModule
         claims.MapPost("/fraud-cases", async (OpenFraudCase r, IDispatcher dispatcher, CancellationToken ct) => (await dispatcher.Send(r, ct)).ToHttp(v => Results.Created($"/api/v1/claims/fraud-cases/{v.Id}", v)))
             .Produces<FraudCaseView>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .WithName("ClaimsOpenFraudCase").WithSummary("Open a fraud case on a Life or General claim or policy (F058); hidden from portals and its subject").RequirePermission(ClaimsPermissions.FraudCaseCreate).RequireIdempotencyKey();
-        claims.MapGet("/fraud-cases", async (string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
+        claims.MapGet("/fraud-cases", async (string? status, string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
             {
                 if (!Cursor.TryDecode(cursor, out var after))
                 {
@@ -92,9 +92,10 @@ public sealed class ClaimsFrameworkModule : IModule
                 }
 
                 var size = Cursor.ClampLimit(limit);
-                return (await dispatcher.Send(new ReadFraudCases(after, size), ct)).ToHttp(items => Results.Ok(new CursorPage<FraudCaseView>(items, items.Count == size ? Cursor.Encode(items[^1].Id) : null)));
+                return (await dispatcher.Send(new ReadFraudCases(after, size, status), ct)).ToHttp(items => Results.Ok(new CursorPage<FraudCaseView>(items, items.Count == size ? Cursor.Encode(items[^1].Id) : null)));
             })
-            .Produces<CursorPage<FraudCaseView>>(StatusCodes.Status200OK).WithName("ClaimsListFraudCases").WithSummary("Fraud cases, for the fraud function; every read is audited").RequirePermission(ClaimsPermissions.FraudCaseRead);
+            .Produces<CursorPage<FraudCaseView>>(StatusCodes.Status200OK).WithName("ClaimsListFraudCases").WithSummary("Fraud cases, for the fraud function, optionally by status (DE-053); every read is audited")
+            .WithKnownValues("status", [Domain.Claims.FraudCaseStatus.Opened, Domain.Claims.FraudCaseStatus.Investigating, Domain.Claims.FraudCaseStatus.Concluded], "OPENED, INVESTIGATING or CONCLUDED.").RequirePermission(ClaimsPermissions.FraudCaseRead);
         claims.MapGet("/fraud-cases/{id:guid}", async (Guid id, IDispatcher dispatcher, CancellationToken ct) => (await dispatcher.Send(new ReadFraudCase(id), ct)).ToHttp(Results.Ok))
             .Produces<FraudCaseView>(StatusCodes.Status200OK).WithName("ClaimsGetFraudCase").WithSummary("A fraud case, for the fraud function; every read is audited").RequirePermission(ClaimsPermissions.FraudCaseRead);
         claims.MapPost("/fraud-cases/{id:guid}/assign", async (Guid id, AssignFraudRequest r, IDispatcher dispatcher, CancellationToken ct) => (await dispatcher.Send(new AssignFraudInvestigator(id, r.InvestigatorId), ct)).ToHttp(Results.Ok))
@@ -218,6 +219,25 @@ public sealed class ClaimsFrameworkModule : IModule
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithName("ClaimsListInstructions")
             .WithSummary("A claim's payment instructions, oldest first, each with its payment once created (GAP-036)")
+            .RequirePermission(ClaimsPermissions.InstructionRead);
+
+        claims.MapGet("/payment-instructions", async (Domain.Claims.InstructionStatus? status,
+                [System.ComponentModel.Description("true: only instructions held (heldReason set); false: only those not held")] bool? held, string? claimNumber,
+                string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
+            {
+                if (!Cursor.TryDecode(cursor, out var after))
+                {
+                    return Problems.For(BuildingBlocks.Domain.ErrorCodes.ValidationFailed, "The cursor is not valid.", StatusCodes.Status422UnprocessableEntity);
+                }
+
+                var size = Cursor.ClampLimit(limit);
+                return (await dispatcher.Query(new SearchInstructions(status, held, claimNumber, after, size), ct))
+                    .ToHttp(items => Results.Ok(new CursorPage<InstructionView>(items, items.Count == size ? Cursor.Encode(items[^1].Id) : null)));
+            })
+            .Produces<CursorPage<InstructionView>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithName("ClaimsSearchInstructions")
+            .WithSummary("List payment instructions across claims, by status, held or claim number, on claims in the caller's scope (DE-029)")
             .RequirePermission(ClaimsPermissions.InstructionRead);
 
         claims.MapGet("/payment-instructions/{id:guid}", async (Guid id, IDispatcher dispatcher, CancellationToken ct) =>
