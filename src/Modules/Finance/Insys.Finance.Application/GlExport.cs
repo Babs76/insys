@@ -63,7 +63,7 @@ public sealed record RecordGlAcknowledgement(Guid BatchId, bool Accepted, string
 
 public sealed record GetGlExport(Guid BatchId) : IQuery<GlExportView>;
 
-public sealed record ListGlExports(string? PeriodCode, Guid? AfterId, int Limit) : IQuery<IReadOnlyList<GlExportView>>;
+public sealed record ListGlExports(string? PeriodCode, Guid? AfterId, int Limit, GlExportStatus? Status = null) : IQuery<IReadOnlyList<GlExportView>>;
 
 /// <summary>A batch's content as sent: CSV, rebuilt from the posted entries, which never change (FIN-002).</summary>
 public sealed record GetGlExportContent(Guid BatchId) : IQuery<string>;
@@ -93,7 +93,7 @@ public interface IGlExports
 
     Task<GlExportBatch?> Get(Guid batchId, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<GlExportBatch>> List(string? periodCode, Guid? afterId, int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<GlExportBatch>> List(string? periodCode, Guid? afterId, int limit, CancellationToken cancellationToken, GlExportStatus? status = null);
 
     void Add(GlExportBatch batch);
 }
@@ -192,7 +192,7 @@ internal sealed class GlExportHandlers(IGlExports exports, IGeneralLedgerAdapter
         await exports.Get(query.BatchId, cancellationToken) is { } batch ? GlExportView.From(batch) : Error.NotFound(ErrorCodes.NotFound, "The batch was not found.");
 
     public async Task<Result<IReadOnlyList<GlExportView>>> Handle(ListGlExports query, CancellationToken cancellationToken) =>
-        Result.Success<IReadOnlyList<GlExportView>>((await exports.List(query.PeriodCode, query.AfterId, query.Limit, cancellationToken)).Select(GlExportView.From).ToList());
+        Result.Success<IReadOnlyList<GlExportView>>((await exports.List(query.PeriodCode, query.AfterId, query.Limit, cancellationToken, query.Status)).Select(GlExportView.From).ToList());
 
     public async Task<Result<string>> Handle(GetGlExportContent query, CancellationToken cancellationToken) =>
         await exports.Get(query.BatchId, cancellationToken) is { } batch

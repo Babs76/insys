@@ -40,8 +40,8 @@ internal sealed class TaxReturns(FinanceDbContext db) : ITaxReturns
 {
     public Task<TaxReturn?> Get(Guid id, CancellationToken cancellationToken) => db.TaxReturns.SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
 
-    public async Task<IReadOnlyList<TaxReturn>> List(Guid? afterId, int limit, CancellationToken cancellationToken) =>
-        await db.TaxReturns.AsNoTracking().Where(r => afterId == null || r.Id.CompareTo(afterId.Value) > 0).OrderBy(r => r.Id).Take(limit).ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<TaxReturn>> List(Guid? afterId, int limit, CancellationToken cancellationToken, string? status = null) =>
+        await db.TaxReturns.AsNoTracking().Where(r => (status == null || r.Status == status) && (afterId == null || r.Id.CompareTo(afterId.Value) > 0)).OrderBy(r => r.Id).Take(limit).ToListAsync(cancellationToken);
 
     public Task<bool> Exists(string taxCode, string currency, DateOnly periodStart, DateOnly periodEnd, CancellationToken cancellationToken) =>
         db.TaxReturns.AnyAsync(r => r.TaxCode == taxCode && r.Currency == currency && r.PeriodStart == periodStart && r.PeriodEnd == periodEnd && r.Status != TaxReturnStatus.Rejected, cancellationToken);

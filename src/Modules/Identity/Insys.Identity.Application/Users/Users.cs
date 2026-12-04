@@ -157,7 +157,7 @@ public interface IUserQueries
 {
     Task<IReadOnlyList<ScopedAssignmentView>> ScopedAssignments(CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<UserView>> List(Guid? afterId, int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<UserView>> List(Guid? afterId, int limit, CancellationToken cancellationToken, UserStatus? status = null);
 
     Task<UserView?> Get(Guid userId, CancellationToken cancellationToken);
 }
@@ -187,7 +187,7 @@ public enum UserStatusAction
 /// <summary>Commands LockUser, UnlockUser and DisableUser.</summary>
 public sealed record ChangeUserStatus(Guid UserId, UserStatusAction Action, long ExpectedVersion) : ICommand<long>, IVersionedCommand;
 
-public sealed record ListUsers(Guid? AfterId, int Limit) : IQuery<IReadOnlyList<UserView>>;
+public sealed record ListUsers(Guid? AfterId, int Limit, UserStatus? Status = null) : IQuery<IReadOnlyList<UserView>>;
 
 public sealed record GetUser(Guid UserId) : IQuery<UserView>;
 
@@ -416,7 +416,7 @@ internal sealed class ChangeUserStatusHandler(IUserRepository users, IExecutionC
 internal sealed class ListUsersHandler(IUserQueries queries) : IQueryHandler<ListUsers, IReadOnlyList<UserView>>
 {
     public async Task<Result<IReadOnlyList<UserView>>> Handle(ListUsers query, CancellationToken cancellationToken) =>
-        Result.Success(await queries.List(query.AfterId, query.Limit, cancellationToken));
+        Result.Success(await queries.List(query.AfterId, query.Limit, cancellationToken, query.Status));
 }
 
 internal sealed class ListScopedAssignmentsHandler(IUserQueries queries) : IQueryHandler<ListScopedAssignments, IReadOnlyList<ScopedAssignmentView>>

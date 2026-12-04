@@ -279,7 +279,7 @@ public sealed class IdentityModule : IModule
             .WithEventualEffects("Keycloak sends the email; if it cannot be reached, sending is parked (KEYCLOAK_UNAVAILABLE) and retried.")
             .RequirePermission(IdentityPermissions.UserUpdate);
 
-        users.MapGet("/", async (string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
+        users.MapGet("/", async (Domain.Users.UserStatus? status, string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
             {
                 if (!Cursor.TryDecode(cursor, out var afterId))
                 {
@@ -287,7 +287,7 @@ public sealed class IdentityModule : IModule
                 }
 
                 var pageSize = Cursor.ClampLimit(limit);
-                return (await dispatcher.Query(new ListUsers(afterId, pageSize), ct))
+                return (await dispatcher.Query(new ListUsers(afterId, pageSize, status), ct))
                     .ToHttp(items => Results.Ok(new CursorPage<UserView>(items, items.Count == pageSize ? Cursor.Encode(items[^1].Id) : null)));
             })
             .Produces<CursorPage<UserView>>(StatusCodes.Status200OK)

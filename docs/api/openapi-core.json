@@ -4704,7 +4704,7 @@
         "tags": [
           "Party"
         ],
-        "summary": "Data-subject requests",
+        "summary": "Data-subject requests, optionally by party or status (DE-053)",
         "operationId": "PartyListDataSubjectRequests",
         "parameters": [
           {
@@ -4714,6 +4714,21 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "RECEIVED, IDENTITY_CONFIRMED, APPROVED, COMPLETED or REFUSED.",
+            "schema": {
+              "type": "string"
+            },
+            "x-known-values": [
+              "RECEIVED",
+              "IDENTITY_CONFIRMED",
+              "APPROVED",
+              "COMPLETED",
+              "REFUSED"
+            ]
           },
           {
             "name": "cursor",
@@ -8760,6 +8775,13 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/WorkflowProcessStatus"
             }
           },
           {
@@ -17895,9 +17917,22 @@
         "tags": [
           "ClaimsFramework"
         ],
-        "summary": "Fraud cases, for the fraud function; every read is audited",
+        "summary": "Fraud cases, for the fraud function, optionally by status (DE-053); every read is audited",
         "operationId": "ClaimsListFraudCases",
         "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "OPENED, INVESTIGATING or CONCLUDED.",
+            "schema": {
+              "type": "string"
+            },
+            "x-known-values": [
+              "OPENED",
+              "INVESTIGATING",
+              "CONCLUDED"
+            ]
+          },
           {
             "name": "cursor",
             "in": "query",
@@ -41213,7 +41248,7 @@
         "tags": [
           "Finance"
         ],
-        "summary": "List GL export batches, optionally for one period",
+        "summary": "List GL export batches, optionally for one period or status (DE-053)",
         "operationId": "FinanceListGlExports",
         "parameters": [
           {
@@ -41221,6 +41256,13 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/FinanceGlExportStatus"
             }
           },
           {
@@ -42566,9 +42608,22 @@
         "tags": [
           "Finance"
         ],
-        "summary": "Tax returns",
+        "summary": "Tax returns, optionally by status (DE-053)",
         "operationId": "FinanceListTaxReturns",
         "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "PREPARED, APPROVED or REJECTED.",
+            "schema": {
+              "type": "string"
+            },
+            "x-known-values": [
+              "PREPARED",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
           {
             "name": "cursor",
             "in": "query",
@@ -49119,6 +49174,13 @@
         "summary": "List users",
         "operationId": "ListUsers",
         "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/IdentityUserStatus"
+            }
+          },
           {
             "name": "cursor",
             "in": "query",

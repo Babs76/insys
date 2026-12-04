@@ -55,9 +55,14 @@ internal sealed class UserRepository(IdentityDbContext db) : IUserRepository
 
 internal sealed class UserQueries(IdentityDbContext db, IRolePolicyReader roles, IBusinessDate businessDate, Workflow.Contracts.IApprovalHistory approvals) : IUserQueries
 {
-    public async Task<IReadOnlyList<UserView>> List(Guid? afterId, int limit, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<UserView>> List(Guid? afterId, int limit, CancellationToken cancellationToken, UserStatus? status = null)
     {
         var query = db.Users.AsNoTracking().Include(u => u.RoleAssignments).Include(u => u.SubjectLinks).AsQueryable();
+        if (status is { } wanted)
+        {
+            query = query.Where(u => u.Status == wanted); // DE-053
+        }
+
         if (afterId is not null)
         {
             query = query.Where(u => u.Id.CompareTo(afterId.Value) > 0);

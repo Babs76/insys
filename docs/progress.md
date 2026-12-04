@@ -113,6 +113,7 @@
 | BR-156 (Ade, 4 December 2026) | Whether the signed-in user can approve each approval, and the code approving would refuse with: `myDecision` on the approvals list and read, from `ApprovalDecision.ApproveRefusal` (which `CanApprove` and so `decidable=true` now use). Test: `WorkflowTests.AnApproval_SaysWhetherTheSignedInUserCanApproveIt_AndWhyNot_AsApprovingWould_BR156` (each code matches what approving answers). | Done; merge on green after BR-138 |
 | BR-137 labels (Ade, 4 December 2026) | Every portal screen labelled for the public in English and French (`FunctionCatalogueSeed.PortalScreens`, `fr/function-catalogue.json`, `R__function_catalogue.sql` regenerated). Test: `FunctionCatalogueTests.PortalScreens_AreAllLabelledForThePublic_BR137`. The attention read is planned for batch 3. | Done; merge on green |
 | DE-035 and DE-029 (Ade, 4 December 2026) | Work lists: endorsements across policies by status (`GeneralListEndorsements`), and claim payment instructions across claims by status and hold (`ClaimsSearchInstructions`), in the caller's scope (`GeneralListsTests`). |
+| DE-053 rest (Ade, 4 December 2026) | `status` on processes, users, data-subject requests, GL exports, tax returns and fraud cases (`StatusFilterTests`). Access reviews, intermediaries and import batches follow. |
 
 ## Phase 1 review items
 

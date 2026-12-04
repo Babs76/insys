@@ -221,9 +221,20 @@ internal sealed class ProcessQueries(WorkflowDbContext db, BuildingBlocks.Applic
         return query.Where(p => !p.IsScoped || byRecord.Contains(p.Id) || byProduct.Contains(p.Id));
     }
 
-    public async Task<IReadOnlyList<ProcessView>> List(string? businessRefType, Guid? businessRefId, Guid? afterId, int limit, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ProcessView>> List(string? businessRefType, Guid? businessRefId, Guid? afterId, int limit, CancellationToken cancellationToken,
+        ProcessStatus? status = null)
     {
         var query = InScope(db.Processes.AsNoTracking().Include(p => p.Tasks).AsQueryable());
+
+        // DE-053: by status, which the state's prefix holds (ProcessInstance.Status), in the query so paging holds.
+        query = status switch
+        {
+            ProcessStatus.Suspended => query.Where(p => p.State.StartsWith("SUSPENDED")),
+            ProcessStatus.Completed => query.Where(p => p.State.StartsWith("COMPLETED")),
+            ProcessStatus.Cancelled => query.Where(p => p.State.StartsWith("CANCELLED")),
+            ProcessStatus.Running => query.Where(p => !p.State.StartsWith("SUSPENDED") && !p.State.StartsWith("COMPLETED") && !p.State.StartsWith("CANCELLED")),
+            _ => query,
+        };
         if (businessRefType is not null)
         {
             // Ade, 26 November 2026 (BR-170): a filter finds a process by its stored type or by the type its view shows. A declared type also finds the
