@@ -277,16 +277,24 @@ internal sealed class ReinstatePolicyHandler(IGeneralRepository general, IExecut
     }
 }
 
-internal sealed class GetPolicyHandler(IGeneralRepository general) : IQueryHandler<GetPolicy, PolicyView>
+internal sealed class GetPolicyHandler(IGeneralRepository general, Party.Contracts.IPartyDirectory parties, ITenantContext tenant) : IQueryHandler<GetPolicy, PolicyView>
 {
-    public async Task<Result<PolicyView>> Handle(GetPolicy query, CancellationToken cancellationToken) =>
-        await general.Policy(query.PolicyId, cancellationToken) is { } policy
-            ? PolicyView.From(policy) with
-            {
-                ProposalId = policy.QuoteId is { } quote ? (await general.ProposalForQuote(quote, cancellationToken))?.Id : null, // BR-035
-                Effects = PolicyEffectsView.From(policy, await general.Effects(policy.Id, cancellationToken)), // BR-038
-            }
-            : Error.NotFound(ErrorCodes.NotFound, "The policy was not found.");
+    public async Task<Result<PolicyView>> Handle(GetPolicy query, CancellationToken cancellationToken)
+    {
+        if (await general.Policy(query.PolicyId, cancellationToken) is not { } policy)
+        {
+            return Error.NotFound(ErrorCodes.NotFound, "The policy was not found.");
+        }
+
+        var label = (await parties.Labels(tenant.RequireTenantId(), [policy.PolicyholderPartyId], cancellationToken)).GetValueOrDefault(policy.PolicyholderPartyId); // BR-139
+        return PolicyView.From(policy) with
+        {
+            ProposalId = policy.QuoteId is { } quote ? (await general.ProposalForQuote(quote, cancellationToken))?.Id : null, // BR-035
+            Effects = PolicyEffectsView.From(policy, await general.Effects(policy.Id, cancellationToken)), // BR-038
+            PolicyholderName = label?.DisplayName,
+            PolicyholderNumber = label?.PartyNumber,
+        };
+    }
 }
 
 internal sealed class DraftEndorsementHandler(IGeneralRepository general, IGeneralCodes codes, IExecutionContext execution, IBusinessDate businessDate, IAuditTrail audit,

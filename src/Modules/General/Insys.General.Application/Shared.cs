@@ -434,7 +434,8 @@ public sealed record PolicyView(Guid Id, string PolicyNumber, string ProductCode
     Guid? RenewalOfId, [property: OneOf("ISSUE", "FIRST_PAYMENT")] string CoverStartsOn, DateOnly? FirstPaidOn, IReadOnlyList<RiskView> Risks,
     IReadOnlyList<CancellationView> Cancellations, long RowVersion,
     Guid? QuoteId = null, Guid? ProposalId = null, PolicyEffectsView? Effects = null, decimal? InstalmentLoadingPct = null, PolicyGraceView? Grace = null,
-    [property: OneOf(PolicyExpiryReasons.NotRenewedByInsurer, PolicyExpiryReasons.DeclinedByCustomer, PolicyExpiryReasons.Lapsed)] string? ExpiryReason = null)
+    [property: OneOf(PolicyExpiryReasons.NotRenewedByInsurer, PolicyExpiryReasons.DeclinedByCustomer, PolicyExpiryReasons.Lapsed)] string? ExpiryReason = null,
+    string? PolicyholderName = null, string? PolicyholderNumber = null)
 {
     public static PolicyView From(GeneralPolicy p) => new(p.Id, p.PolicyNumber, p.ProductCode, p.ProductVersion, p.RatingVersion, p.PolicyholderPartyId, p.Status,
         p.PeriodStart, p.PeriodEnd, p.Currency, p.AnnualPremium, p.BillingAccountRef, p.BillingFrequency, p.CollectionMethod, p.RenewalOfId, p.CoverStartsOn, p.FirstPaidOn,

@@ -24,6 +24,7 @@
  * UNAUTHORISED ACCESS, USE, COPYING OR DISCLOSURE IS PROHIBITED.
  * ============================================================================
  */
+using Insys.BuildingBlocks.Application.Context;
 using Insys.BuildingBlocks.Application.Messaging;
 using Insys.BuildingBlocks.Domain;
 using Insys.General.Domain.Claims;
@@ -36,9 +37,12 @@ namespace Insys.General.Application;
 public sealed record QuoteSummary(Guid Id, string QuoteNumber, int QuoteVersion, string ProductCode, Guid ProposerPartyId, QuoteStatus Status, DateOnly ValidUntil,
     DateOnly PeriodStart, DateOnly PeriodEnd, decimal? Premium, string Currency);
 
-/// <summary>A policy in the policy list (GAP-032).</summary>
+/// <summary>
+/// A policy in the policy list (GAP-032). The policyholder's display name and party number come from Party (BR-139), read for the page in one call;
+/// both are null for a party Party doesn't return.
+/// </summary>
 public sealed record PolicySummary(Guid Id, string PolicyNumber, string ProductCode, Guid PolicyholderPartyId, PolicyStatus Status, DateOnly PeriodStart,
-    DateOnly PeriodEnd, decimal AnnualPremium, string Currency);
+    DateOnly PeriodEnd, decimal AnnualPremium, string Currency, string? PolicyholderName = null, string? PolicyholderNumber = null);
 
 /// <summary>A claim in the claim list (GAP-032). ClaimNumber is null until the claim is registered.</summary>
 public sealed record ClaimSummary(Guid Id, string? ClaimNumber, Guid PolicyId, [property: CodeList(CodeLists.Coverages, "code")] string CoverageCode, DateOnly LossDate, DateTimeOffset NotifiedAt, ClaimStatus Status);
@@ -95,7 +99,7 @@ public interface IGeneralLists
     Task<IReadOnlyList<Domain.Claims.RecoveryCase>> Recoveries(Guid claimId, Guid? afterId, int limit, CancellationToken cancellationToken);
 }
 
-internal sealed class GeneralListHandlers(IGeneralLists lists, IGeneralRepository general) :
+internal sealed class GeneralListHandlers(IGeneralLists lists, IGeneralRepository general, Party.Contracts.IPartyDirectory parties, ITenantContext tenant) :
     IQueryHandler<ListQuotes, IReadOnlyList<QuoteSummary>>,
     IQueryHandler<ListPolicies, IReadOnlyList<PolicySummary>>,
     IQueryHandler<ListClaims, IReadOnlyList<ClaimSummary>>,
@@ -124,8 +128,14 @@ internal sealed class GeneralListHandlers(IGeneralLists lists, IGeneralRepositor
     public async Task<Result<IReadOnlyList<QuoteSummary>>> Handle(ListQuotes query, CancellationToken cancellationToken) =>
         Result.Success(await lists.Quotes(query, cancellationToken));
 
-    public async Task<Result<IReadOnlyList<PolicySummary>>> Handle(ListPolicies query, CancellationToken cancellationToken) =>
-        Result.Success(await lists.Policies(query, cancellationToken));
+    public async Task<Result<IReadOnlyList<PolicySummary>>> Handle(ListPolicies query, CancellationToken cancellationToken)
+    {
+        var page = await lists.Policies(query, cancellationToken);
+        var labels = await parties.Labels(tenant.RequireTenantId(), page.Select(p => p.PolicyholderPartyId).ToList(), cancellationToken); // BR-139
+        return Result.Success<IReadOnlyList<PolicySummary>>(page
+            .Select(p => labels.TryGetValue(p.PolicyholderPartyId, out var label) ? p with { PolicyholderName = label.DisplayName, PolicyholderNumber = label.PartyNumber } : p)
+            .ToList());
+    }
 
     public async Task<Result<IReadOnlyList<ClaimSummary>>> Handle(ListClaims query, CancellationToken cancellationToken) =>
         Result.Success(await lists.Claims(query, cancellationToken));

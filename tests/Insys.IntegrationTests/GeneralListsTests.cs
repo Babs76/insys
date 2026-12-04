@@ -157,6 +157,30 @@ public sealed class GeneralListsTests(DatabaseFixture fixture) : IClassFixture<D
         (await _all.GetAsync($"/api/v1/claims/claims?registeredFrom={to}&registeredTo={from}")).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
     }
 
+    [Fact]
+    public async Task APolicysHolder_IsNamedWithTheirPartyNumber_OnTheListAndThePolicy_AndAnUnknownPartyIsNamedNothing_BR139()
+    {
+        var holder = await _rows.Insert(T, "party.party", ("party_kind", "INDIVIDUAL"), ("display_name", "Sample Policyholder BR139"), ("status_code", "ACTIVE"),
+            ("merged_into_id", DBNull.Value));
+        var number = await fixture.Database.ScalarAsOwner<string>("SELECT party_number FROM party.party WHERE tenant_id = @t AND id = @id", ("t", T), ("id", holder));
+        var named = await _rows.Insert(T, "general.policy", ("product_code", In), ("currency", "ZAR"), ("policyholder_party_id", holder));
+        var unknown = Guid.NewGuid();
+        var unnamed = await _rows.Insert(T, "general.policy", ("product_code", In), ("currency", "ZAR"), ("policyholder_party_id", unknown));
+
+        var listed = (await (await _all.GetAsync($"/api/v1/general/policies?policyholderPartyId={holder}")).Json()).GetProperty("items").EnumerateArray().Single();
+        listed.GetProperty("id").GetGuid().ShouldBe(named);
+        listed.GetProperty("policyholderName").GetString().ShouldBe("Sample Policyholder BR139");
+        listed.GetProperty("policyholderNumber").GetString().ShouldBe(number);
+
+        var view = await (await _all.GetAsync($"/api/v1/general/policies/{named}")).Json();
+        view.GetProperty("policyholderName").GetString().ShouldBe("Sample Policyholder BR139");
+        view.GetProperty("policyholderNumber").GetString().ShouldBe(number);
+
+        var other = (await (await _all.GetAsync($"/api/v1/general/policies?policyholderPartyId={unknown}")).Json()).GetProperty("items").EnumerateArray().Single();
+        other.GetProperty("id").GetGuid().ShouldBe(unnamed);
+        other.GetProperty("policyholderName").ValueKind.ShouldBe(JsonValueKind.Null, "a party Party doesn't return is named nothing");
+    }
+
     private static async Task<List<Guid>> All(HttpClient client, string list, string idProperty = "id")
     {
         var seen = new List<Guid>();

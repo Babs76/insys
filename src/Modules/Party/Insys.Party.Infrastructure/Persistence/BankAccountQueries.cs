@@ -82,6 +82,32 @@ internal sealed class BankAccountQueries([FromKeyedServices(PartyDbContext.Schem
     public async Task<string?> DisplayName(Guid tenantId, Guid partyId, CancellationToken cancellationToken) =>
         await Query(tenantId, "SELECT display_name FROM party.party WHERE tenant_id = @t AND id = @id", partyId, r => r.GetString(0), cancellationToken);
 
+    public async Task<IReadOnlyDictionary<Guid, PartyLabel>> Labels(Guid tenantId, IReadOnlyCollection<Guid> partyIds, CancellationToken cancellationToken)
+    {
+        var labels = new Dictionary<Guid, PartyLabel>();
+        if (partyIds.Count == 0)
+        {
+            return labels;
+        }
+
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await TenantSession.SetTenant(connection, transaction, tenantId, cancellationToken);
+        await using (var command = new NpgsqlCommand("SELECT id, display_name, party_number FROM party.party WHERE tenant_id = @t AND id = ANY(@ids)", connection, transaction))
+        {
+            command.Parameters.AddWithValue("t", tenantId);
+            command.Parameters.AddWithValue("ids", partyIds.Distinct().ToArray());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                labels[reader.GetGuid(0)] = new PartyLabel(reader.GetString(1), reader.GetString(2));
+            }
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return labels;
+    }
+
     public async Task<string?> PreferredLanguage(Guid tenantId, Guid partyId, CancellationToken cancellationToken) =>
         (await Query(tenantId, "SELECT preferred_language FROM party.individual WHERE tenant_id = @t AND party_id = @id", partyId,
             r => r.IsDBNull(0) ? null : r.GetString(0).Trim(), cancellationToken)) is { Length: > 0 } language ? language : null;

@@ -228,7 +228,16 @@ public interface IPartyDirectory
 
     /// <summary>The party's display name, for naming a payee to staff (BR-035); null for an unknown party.</summary>
     Task<string?> DisplayName(Guid tenantId, Guid partyId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The display names and party numbers of the parties given, for naming policyholders in a list (BR-139). One read for the whole page; a party
+    /// not found (or another tenant's) is absent from the result. It searches nothing: a search by name stays Party's own, logged search.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, PartyLabel>> Labels(Guid tenantId, IReadOnlyCollection<Guid> partyIds, CancellationToken cancellationToken);
 }
+
+/// <summary>A party's display name and party number (BR-139).</summary>
+public sealed record PartyLabel(string DisplayName, string PartyNumber);
 
 /// <summary>
 /// Public query interface (BR-091; external-user access §2, §3): whether a party is one of a broker's clients, by the same rule as the broker portal's client list

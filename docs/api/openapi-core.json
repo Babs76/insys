@@ -64298,6 +64298,18 @@
           },
           "currency": {
             "type": "string"
+          },
+          "policyholderName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "policyholderNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -64489,6 +64501,18 @@
               "LAPSED",
               null
             ],
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "policyholderName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "policyholderNumber": {
             "type": [
               "null",
               "string"
