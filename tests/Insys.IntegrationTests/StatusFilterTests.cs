@@ -46,7 +46,7 @@ public sealed class StatusFilterTests(DatabaseFixture fixture) : IClassFixture<D
         var factory = await fixture.Host();
         var rows = new RowFiller(fixture.Database, DateTimeOffset.UtcNow);
         await fixture.Database.UserWithPermissions(T, "de053-reader", WorkflowPermissions.ProcessRead, IdentityPermissions.UserRead, PartyPermissions.DataSubjectRead,
-            FinancePermissions.GlExportRead, FinancePermissions.TaxReturnRead, ClaimsPermissions.FraudCaseRead);
+            FinancePermissions.GlExportRead, FinancePermissions.TaxReturnRead, ClaimsPermissions.FraudCaseRead, IdentityPermissions.AccessReviewRead);
         var client = factory.ClientFor(T, "de053-reader");
         var now = DateTimeOffset.UtcNow;
         var today = DateOnly.FromDateTime(now.UtcDateTime);
@@ -85,6 +85,12 @@ public sealed class StatusFilterTests(DatabaseFixture fixture) : IClassFixture<D
         var opened = await Fraud("FC-DE053-1", "OPENED");
         var investigating = await Fraud("FC-DE053-2", "INVESTIGATING");
         await Check(client, "claims/fraud-cases?status=INVESTIGATING", investigating, opened);
+
+        Task<Guid> Review(string status) => rows.Insert(T, "iam.access_review", ("scope", "ALL_USERS"), ("reviewer_id", active), ("due_date", today.AddDays(10)),
+            ("status", status), ("items_total", 0), ("items_revoked", 0));
+        var openReview = await Review("OPEN");
+        var completedReview = await Review("COMPLETED");
+        await Check(client, "identity/access-reviews?status=Completed", completedReview, openReview);
 
         (await client.GetAsync("/api/v1/identity/users?status=NotAStatus")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }

@@ -435,7 +435,7 @@ public sealed class IdentityModule : IModule
             .RequirePermission(IdentityPermissions.AccessReviewCreate)
             .RequireIdempotencyKey();
 
-        reviews.MapGet("/", async (string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
+        reviews.MapGet("/", async (Domain.Access.ReviewStatus? status, string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
             {
                 if (!Cursor.TryDecode(cursor, out var afterId))
                 {
@@ -443,7 +443,7 @@ public sealed class IdentityModule : IModule
                 }
 
                 var pageSize = Cursor.ClampLimit(limit);
-                return (await dispatcher.Query(new ListReviews(afterId, pageSize), ct))
+                return (await dispatcher.Query(new ListReviews(afterId, pageSize, status), ct))
                     .ToHttp(items => Results.Ok(new CursorPage<ReviewView>(items, items.Count == pageSize ? Cursor.Encode(items[^1].Id) : null)));
             })
             .Produces<CursorPage<ReviewView>>(StatusCodes.Status200OK)

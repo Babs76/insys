@@ -256,9 +256,14 @@ internal sealed class AccessQueries(IdentityDbContext db, Application.Access.Seg
     public async Task<Application.Access.GrantView?> Grant(Guid id, CancellationToken cancellationToken) =>
         await db.Grants.AsNoTracking().SingleOrDefaultAsync(g => g.Id == id, cancellationToken) is { } grant ? View(grant) : null;
 
-    public async Task<IReadOnlyList<Application.Access.ReviewView>> Reviews(Guid? afterId, int limit, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<Application.Access.ReviewView>> Reviews(Guid? afterId, int limit, CancellationToken cancellationToken, Domain.Access.ReviewStatus? status = null)
     {
         var query = db.Reviews.AsNoTracking().Include(r => r.Items).AsQueryable();
+        if (status is { } wanted)
+        {
+            query = query.Where(r => r.Status == wanted); // DE-053
+        }
+
         if (afterId is not null)
         {
             query = query.Where(r => r.Id.CompareTo(afterId.Value) > 0);

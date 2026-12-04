@@ -50377,6 +50377,13 @@
         "operationId": "ListAccessReviews",
         "parameters": [
           {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/IdentityReviewStatus"
+            }
+          },
+          {
             "name": "cursor",
             "in": "query",
             "schema": {
