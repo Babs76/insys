@@ -48455,6 +48455,56 @@
         "x-permission": "signed-in user"
       }
     },
+    "/api/v1/identity/me/client-errors": {
+      "post": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "Report that one of the client\u0027s screens failed, for support (BR-134)",
+        "description": "Codes only: the error type, the screen\u0027s function code, the app version, when it happened and the last X-Correlation-Id the client received. No free text, stack trace or personal data. Kept in the API\u0027s log with the caller\u0027s tenant and user, nowhere else. Rate limited per user (10 a minute by default); over the limit gives 429 with Retry-After.",
+        "operationId": "IdentityReportClientError",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityReportClientError"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "signed-in user"
+      }
+    },
     "/api/v1/identity/users/display-names": {
       "post": {
         "tags": [
@@ -73930,6 +73980,38 @@
         "properties": {
           "reason": {
             "type": "string"
+          }
+        }
+      },
+      "IdentityReportClientError": {
+        "required": [
+          "errorType",
+          "screen",
+          "appVersion",
+          "occurredAt",
+          "lastCorrelationId"
+        ],
+        "type": "object",
+        "properties": {
+          "errorType": {
+            "type": "string"
+          },
+          "screen": {
+            "type": "string"
+          },
+          "appVersion": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastCorrelationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

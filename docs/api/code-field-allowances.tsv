@@ -152,6 +152,7 @@ core	IdentityMenuAction.functionCode	to declare
 core	IdentityMenuScreen.functionCode	to declare
 core	IdentityPermissionScope.roleCode	to declare
 core	IdentityProvisionUserRequest.idpCode	to declare
+core	IdentityReportClientError.errorType	the client's own kind of failure (RENDER_ERROR, CHUNK_LOAD_FAILED), chosen by the client and only logged for support: no server-side list (BR-134)
 core	IdentityReviewItemView.roleCode	to declare
 core	IdentityRevokeRoleRequest.roleCode	to declare
 core	IdentityRoleAssignmentView.roleCode	to declare

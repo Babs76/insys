@@ -171,6 +171,12 @@ public static class ApiRegistration
                 RateLimitPartition.GetFixedWindowLimiter(
                     context.User.FindFirst(InsysClaims.TenantId)?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                     _ => new FixedWindowRateLimiterOptions { PermitLimit = permitsPerMinute, Window = TimeSpan.FromMinutes(1) }));
+
+            // BR-134: a client's error reports, per user of a tenant, besides the tenant's own limit. TODO(spec): the number is not specified.
+            var reportsPerMinute = config.GetValue("RateLimiting:ClientErrorsPerMinute", 10);
+            options.AddPolicy(ClientErrorLimit.Policy, context => RateLimitPartition.GetFixedWindowLimiter(
+                $"{context.User.FindFirst(InsysClaims.TenantId)?.Value}/{(context.User.FindFirst(InsysClaims.Subject) ?? context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier))?.Value ?? context.Connection.RemoteIpAddress?.ToString()}",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = reportsPerMinute, Window = TimeSpan.FromMinutes(1) }));
         });
 
         services.AddApiVersioning(options =>
@@ -467,4 +473,10 @@ public static class ApiRegistration
         ((IEndpointConventionBuilder)v1).Finally(StandardProblems.Declare);
         return v1;
     }
+}
+
+/// <summary>BR-134: the rate limit on a client's error reports, per user of a tenant (RateLimiting:ClientErrorsPerMinute, 10 by default).</summary>
+public static class ClientErrorLimit
+{
+    public const string Policy = "client-errors";
 }

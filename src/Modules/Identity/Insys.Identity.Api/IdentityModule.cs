@@ -139,6 +139,20 @@ public sealed class IdentityModule : IModule
             .WithSummary("Set or clear the signed-in user's preferred language (one of the tenant's languages)")
             .RequireSignedInUser();
 
+        // BR-134: a client's screen failed. Codes only, logged with the tenant and user for support; changes no record, so no Idempotency-Key.
+        me.MapPost("/client-errors", async (ReportClientError request, IDispatcher dispatcher, CancellationToken ct) =>
+                (await dispatcher.Send(request, ct)).ToHttp(_ => Results.Accepted()))
+            .Produces(StatusCodes.Status202Accepted)
+            .WithName("IdentityReportClientError")
+            .WithSummary("Report that one of the client's screens failed, for support (BR-134)")
+            .WithDescription("Codes only: the error type, the screen's function code, the app version, when it happened and the last X-Correlation-Id the client "
+                + "received. No free text, stack trace or personal data. Kept in the API's log with the caller's tenant and user, nowhere else. Rate limited per user "
+                + "(10 a minute by default); over the limit gives 429 with Retry-After.")
+            .RequireRateLimiting(BuildingBlocks.Api.ClientErrorLimit.Policy)
+            .RequireSignedInUser()
+            .ForPortal(BuildingBlocks.Application.Context.ExternalSubject.Party, BuildingBlocks.Application.Context.ExternalSubject.Intermediary,
+                BuildingBlocks.Application.Context.ExternalSubject.Provider);
+
         api.MapPost("/identity/users/display-names", async (DisplayNamesRequest request, IDispatcher dispatcher, CancellationToken ct) =>
                 (await dispatcher.Query(new LookupDisplayNames(request.Ids ?? []), ct)).ToHttp(names => Results.Ok(names)))
             .Produces<IReadOnlyList<DisplayNameView>>(StatusCodes.Status200OK)
