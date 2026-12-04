@@ -2,6 +2,10 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-138: names for approval types (4 December 2026; branch `br-138-approval-type-names`)
+An addition; nothing removed or renamed.
+- **New `GET /api/v1/workflow/approval-types`** (`WorkflowListApprovalTypes`, permission `approval.read`, the Inbox's): an array of `WorkflowApprovalTypeName` (`code`, the `approvalType` enum; `label`), every type in code order. `label` is in the request's language among the tenant's languages (`Content-Language` says which), else English. The same for every user: cache it for the session. French names are AI-drafted until the translator's review (January 2027).
+
 ## BR-137: portal screen labels (4 December 2026; branch `br-137-portal-labels`)
 No field changes. In `GetMyMenu`, the portal audiences' screen labels (`label`) are now written for the public: "Your clients" (`BROKER_PORTAL_PARTY_PARTIES`, was "Party parties"), "Your chronic condition registrations" (`CUSTOMER_PORTAL_HEALTH_CHRONIC`), "Your devices", "How we contact you" and so on, in English and French. `labelKey` and the codes are unchanged. The wording is reviewed with the business before go-live.
 

@@ -1,0 +1,172 @@
+{
+  "language": "fr",
+  "status": "draft-ai",
+  "about": "French names for Workflow's approval types (BR-138), served by GET /api/v1/workflow/approval-types to a tenant that has French. AI-drafted on 4 December 2026, for the professional insurance translator's review in January 2027. en is the name in code (Insys.Workflow.Application.ApprovalTypeNames); a test fails when it differs, so a stale French name never reaches the Inbox.",
+  "entries": {
+    "BANK_ACCOUNT_VERIFICATION": {
+      "en": "Bank account verification",
+      "fr": "Vérification de compte bancaire",
+      "status": "draft-ai"
+    },
+    "CASE_REDRESS": {
+      "en": "Case redress",
+      "fr": "Réparation d'un dossier",
+      "status": "draft-ai"
+    },
+    "CLAIM_PAYMENT": {
+      "en": "Claim payment",
+      "fr": "Paiement de sinistre",
+      "status": "draft-ai"
+    },
+    "CLAIM_SETTLEMENT": {
+      "en": "Claim settlement",
+      "fr": "Règlement de sinistre",
+      "status": "draft-ai"
+    },
+    "COMMISSION_CLAWBACK_INVOICE": {
+      "en": "Commission clawback invoice",
+      "fr": "Facture de reprise de commission",
+      "status": "draft-ai"
+    },
+    "COMMISSION_STATEMENT": {
+      "en": "Commission statement",
+      "fr": "Relevé de commissions",
+      "status": "draft-ai"
+    },
+    "CREDIT_NOTE": {
+      "en": "Credit note",
+      "fr": "Avoir",
+      "status": "draft-ai"
+    },
+    "DEAD_LETTER_DISCARD": {
+      "en": "Discard of an undelivered message",
+      "fr": "Abandon d'un message non remis",
+      "status": "draft-ai"
+    },
+    "DISCLOSURE_SETTING_CHANGE": {
+      "en": "Disclosure setting change",
+      "fr": "Modification d'un paramètre d'information",
+      "status": "draft-ai"
+    },
+    "DUE_DILIGENCE_ENHANCED": {
+      "en": "Enhanced due diligence",
+      "fr": "Vigilance renforcée",
+      "status": "draft-ai"
+    },
+    "DUE_DILIGENCE_RISK_OVERRIDE": {
+      "en": "Due diligence risk override",
+      "fr": "Dérogation au risque de vigilance",
+      "status": "draft-ai"
+    },
+    "DUE_DILIGENCE_UNBLOCK": {
+      "en": "Due diligence unblock",
+      "fr": "Déblocage de vigilance",
+      "status": "draft-ai"
+    },
+    "ENDORSEMENT": {
+      "en": "Endorsement",
+      "fr": "Avenant",
+      "status": "draft-ai"
+    },
+    "EXTERNAL_SUBJECT_LINK": {
+      "en": "Portal user link",
+      "fr": "Rattachement d'un utilisateur du portail",
+      "status": "draft-ai"
+    },
+    "GENERAL_NON_RENEWAL": {
+      "en": "Non-renewal of a policy",
+      "fr": "Non-renouvellement d'une police",
+      "status": "draft-ai"
+    },
+    "LEGAL_HOLD_RELEASE": {
+      "en": "Legal hold release",
+      "fr": "Levée d'une conservation légale",
+      "status": "draft-ai"
+    },
+    "LIFE_CLAIM": {
+      "en": "Life claim",
+      "fr": "Sinistre vie",
+      "status": "draft-ai"
+    },
+    "LIFE_UNDERWRITING": {
+      "en": "Life underwriting decision",
+      "fr": "Décision de souscription vie",
+      "status": "draft-ai"
+    },
+    "PARTY_MATCH_RESOLUTION": {
+      "en": "Duplicate party decision",
+      "fr": "Décision sur un doublon de tiers",
+      "status": "draft-ai"
+    },
+    "PAYOUT_RELEASE": {
+      "en": "Payout release",
+      "fr": "Libération de paiements",
+      "status": "draft-ai"
+    },
+    "PAYOUT_RETRY": {
+      "en": "Payout retry",
+      "fr": "Nouvelle tentative de paiement",
+      "status": "draft-ai"
+    },
+    "PERIOD_REOPEN": {
+      "en": "Reopening of an accounting period",
+      "fr": "Réouverture d'une période comptable",
+      "status": "draft-ai"
+    },
+    "PRIVILEGED_ROLE": {
+      "en": "Privileged role assignment",
+      "fr": "Attribution d'un rôle privilégié",
+      "status": "draft-ai"
+    },
+    "PRODUCT_PUBLICATION": {
+      "en": "Product publication",
+      "fr": "Publication d'un produit",
+      "status": "draft-ai"
+    },
+    "PROVIDER_CREDIT_NOTE": {
+      "en": "Provider credit note",
+      "fr": "Avoir prestataire",
+      "status": "draft-ai"
+    },
+    "PROVIDER_PAYMENT_RUN": {
+      "en": "Provider payment run",
+      "fr": "Campagne de paiement des prestataires",
+      "status": "draft-ai"
+    },
+    "PROVIDER_RECOVERY_FINDING": {
+      "en": "Provider recovery finding",
+      "fr": "Constat de recouvrement prestataire",
+      "status": "draft-ai"
+    },
+    "PROVIDER_RECOVERY_WRITE_OFF": {
+      "en": "Provider recovery write-off",
+      "fr": "Passage en perte d'un recouvrement prestataire",
+      "status": "draft-ai"
+    },
+    "REFUND": {
+      "en": "Refund",
+      "fr": "Remboursement",
+      "status": "draft-ai"
+    },
+    "STATIC_DATA_T1": {
+      "en": "Configuration change (tier 1)",
+      "fr": "Modification de configuration (niveau 1)",
+      "status": "draft-ai"
+    },
+    "STATIC_DATA_T2": {
+      "en": "Configuration change (tier 2)",
+      "fr": "Modification de configuration (niveau 2)",
+      "status": "draft-ai"
+    },
+    "TENANT_ADMINISTRATOR": {
+      "en": "Tenant administrator",
+      "fr": "Administrateur du locataire",
+      "status": "draft-ai"
+    },
+    "UNKNOWN_PAYMENT_RESOLUTION": {
+      "en": "Unidentified payment resolution",
+      "fr": "Affectation d'un paiement non identifié",
+      "status": "draft-ai"
+    }
+  }
+}
