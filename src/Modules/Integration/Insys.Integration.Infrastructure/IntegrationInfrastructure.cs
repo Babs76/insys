@@ -93,6 +93,7 @@ public static class IntegrationInfrastructure
         services.AddScoped<Application.Parking.IParkedDeliveryStore, Parking.ParkedDeliveryStore>();
         services.AddSingleton<Contracts.IRecordDeliveries, Parking.RecordDeliveries>();
         services.AddSingleton<IConfigurationOwner, Parking.ConfigurationOwner>();
+        services.AddSingleton<IParkedApprovalOutcomes, Parking.ParkedApprovalOutcomes>();
         services.AddIntegrationEventHandler<Insys.BuildingBlocks.Contracts.StaticData.StaticDataVersionActivated, Parking.RetryParkedOnConfiguration, IntegrationDbContext>(
             IntegrationDbContext.SchemaName, "ParkedRetry");
         services.AddHealthChecks().AddCheck<Parking.ParkedDeliveriesHealthCheck>("parked-deliveries");

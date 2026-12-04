@@ -710,7 +710,7 @@ internal sealed class CompleteMyTaskHandler(IProcessRepository processes, MyWork
 /// <summary>The caller's own requests for approval, newest first, with their status and decision; optionally of one status.</summary>
 public sealed record ListMyApprovals(string? Status, Guid? BeforeId, int Limit) : IQuery<IReadOnlyList<ApprovalView>>;
 
-internal sealed class ListMyApprovalsHandler(IApprovalQueries queries, IExecutionContext execution)
+internal sealed class ListMyApprovalsHandler(IApprovalQueries queries, IExecutionContext execution, ParkedOutcomes parked)
     : IQueryHandler<ListMyApprovals, IReadOnlyList<ApprovalView>>, IQueryHandler<GetMyApproval, ApprovalView>
 {
     public async Task<Result<ApprovalView>> Handle(GetMyApproval query, CancellationToken cancellationToken)
@@ -722,13 +722,13 @@ internal sealed class ListMyApprovalsHandler(IApprovalQueries queries, IExecutio
         }
 
         return await queries.Mine(user.Value, null, null, 1, cancellationToken, query.ApprovalId) is [var view]
-            ? view
+            ? (await parked.Attach([view], cancellationToken))[0]
             : Error.NotFound(ErrorCodes.NotFound, "The approval was not found among your requests.");
     }
 
     public async Task<Result<IReadOnlyList<ApprovalView>>> Handle(ListMyApprovals query, CancellationToken cancellationToken)
     {
         var user = Checker.Require(execution);
-        return user.IsFailure ? user.Error : Result.Success(await queries.Mine(user.Value, query.Status, query.BeforeId, query.Limit, cancellationToken));
+        return user.IsFailure ? user.Error : Result.Success(await parked.Attach(await queries.Mine(user.Value, query.Status, query.BeforeId, query.Limit, cancellationToken), cancellationToken));
     }
 }

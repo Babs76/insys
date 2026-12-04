@@ -2,6 +2,11 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-023 and DE-024: an approval names its outcome the record would not take (4 December 2026; branch `de-023-024-parked-approvals`)
+One addition; nothing removed or renamed.
+- `WorkflowApprovalView` gains `parkedOutcome` (always present, null when nothing waits), on `WorkflowListApprovals`, `WorkflowGetApproval`, `WorkflowListMyApprovals` and `WorkflowGetMyApproval`: `parkedDeliveryId`, `code` (`APPROVAL_NOT_APPLIED`: a grant the record would not take, the approval `NotApplied`; `APPROVAL_ENDING_NOT_APPLIED`: a rejection, expiry or withdrawal it would not take, the approval `Rejected`, `Expired` or `Withdrawn` and the record still waiting), `consumer` (the module) and `parkedAt`.
+- It is the delivery still open (parked, waiting, failing, retrying or dead-lettered). Once it is retried and applied, or discarded, `parkedOutcome` is null again. `GetParkedDelivery` and `RetryParkedDelivery` take `parkedDeliveryId`, for holders of `RETRY_PARKED_DELIVERY`.
+
 ## DE-035, DE-029 and DE-053: work lists, and status filters on more lists (4 December 2026; branch `lists-de035-de029`)
 Additions; nothing removed or renamed.
 - **New `GET /api/v1/general/endorsements`** (`GeneralListEndorsements`, permission `general.endorsement.read`, on the `GENERAL_ENDORSEMENTS` screen): endorsements across policies, by `status` (`GeneralEndorsementStatus`) and `policyId`, on policies in the caller's scope; a cursor page of `EndorsementView`. So Rated endorsements waiting to be submitted are one list.

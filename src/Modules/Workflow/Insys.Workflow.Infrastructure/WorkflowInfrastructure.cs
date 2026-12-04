@@ -63,6 +63,7 @@ public static class WorkflowInfrastructure
         services.AddScoped<IAuthorityReader>(sp => sp.GetRequiredService<WorkflowConfiguration>());
         services.AddScoped<IApprovalExpiry>(sp => sp.GetRequiredService<WorkflowConfiguration>());
         services.AddScoped<RequesterFollowUp>();
+        services.AddScoped<ParkedOutcomes>();
         services.AddScoped<Contracts.IApprovalHistory, ApprovalHistory>();
         services.AddSingleton<BuildingBlocks.Infrastructure.StaticData.IStaticRecordValidator, ApprovalExpiryValidator>();
         services.AddScoped<ApprovalDecision>();

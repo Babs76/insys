@@ -64,6 +64,19 @@ public sealed record ParkedDeliveryResolved(Guid ParkedDeliveryId, string Consum
 public sealed record ParkedDeliveryDiscarded(Guid ParkedDeliveryId, string Consumer, string? Code, string? Item, string EventType, Guid EventId) : IIntegrationEvent;
 
 /// <summary>
+/// DE-023, DE-024: an approval's outcome its record would not take, still parked: a grant (APPROVAL_NOT_APPLIED) or an ending (rejected, expired or
+/// withdrawn; APPROVAL_ENDING_NOT_APPLIED). <paramref name="ParkedDeliveryId"/> is what GetParkedDelivery and the retry take.
+/// </summary>
+/// <param name="Consumer">The module that would not take it.</param>
+public sealed record ParkedApprovalOutcome(Guid ApprovalId, Guid ParkedDeliveryId, string Code, string Consumer, DateTimeOffset? ParkedAt);
+
+/// <summary>Public query interface (DE-023, DE-024): the open parked deliveries of the given approvals' outcomes, read in the tenant (the latest per approval).</summary>
+public interface IParkedApprovalOutcomes
+{
+    Task<IReadOnlyList<ParkedApprovalOutcome>> Open(Guid tenantId, IReadOnlyCollection<Guid> approvalIds, CancellationToken cancellationToken);
+}
+
+/// <summary>
 /// Public query interface: the tenant's configuration owner role, from its parking setting (ADR-022 decision 6), or the
 /// default. Other alerts about missing or unusable configuration go to the same role (F009).
 /// </summary>
