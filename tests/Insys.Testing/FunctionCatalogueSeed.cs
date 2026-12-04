@@ -148,8 +148,56 @@ public static class FunctionCatalogueSeed
             }
         }
 
-        return Label(function.Code, function.Kind == FunctionKind.Screen);
+        return function.Kind == FunctionKind.Screen && PortalScreens.TryGetValue(function.Code, out var shown) ? shown : Label(function.Code, function.Kind == FunctionKind.Screen);
     }
+
+    /// <summary>
+    /// BR-137: a portal screen's label is written for the public, not made from its code ("Your clients", not "Party parties"). The business reviews the
+    /// wording before go-live; PortalScreens_AreAllLabelledForThePublic keeps every portal screen here.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> PortalScreens = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["BROKER_PORTAL_BILLING_INVOICES"] = "Your clients' invoices",
+        ["BROKER_PORTAL_CASES"] = "Complaints and enquiries",
+        ["BROKER_PORTAL_DISCLOSURES"] = "Disclosures to acknowledge",
+        ["BROKER_PORTAL_DISTRIBUTION_STATEMENTS"] = "Your commission statements",
+        ["BROKER_PORTAL_DOCUMENTS_CONTENT"] = "Open a document",
+        ["BROKER_PORTAL_DOCUMENTS_LIST"] = "Your documents",
+        ["BROKER_PORTAL_GENERAL_CLAIMS"] = "Your clients' general insurance claims",
+        ["BROKER_PORTAL_GENERAL_POLICIES"] = "Your clients' general insurance policies",
+        ["BROKER_PORTAL_GENERAL_QUOTES"] = "Your general insurance quotes",
+        ["BROKER_PORTAL_GENERAL_RENEWALS"] = "Your clients' renewals",
+        ["BROKER_PORTAL_GENERAL_RISK_OBJECTS"] = "Insured items",
+        ["BROKER_PORTAL_LIFE_CLAIMS"] = "Your clients' life claims",
+        ["BROKER_PORTAL_LIFE_POLICIES"] = "Your clients' life policies",
+        ["BROKER_PORTAL_PARTY_PARTIES"] = "Your clients",
+        ["CUSTOMER_PORTAL_BILLING_INVOICES"] = "Your invoices",
+        ["CUSTOMER_PORTAL_CASES"] = "Your complaints and enquiries",
+        ["CUSTOMER_PORTAL_COMMUNICATIONS_DEVICES"] = "Your devices",
+        ["CUSTOMER_PORTAL_COMMUNICATIONS_NOTIFICATIONS"] = "Your notifications",
+        ["CUSTOMER_PORTAL_COMMUNICATIONS_PREFERENCES"] = "How we contact you",
+        ["CUSTOMER_PORTAL_DATA_SUBJECT_REQUESTS"] = "Requests about your personal information",
+        ["CUSTOMER_PORTAL_DISCLOSURES"] = "Information to acknowledge",
+        ["CUSTOMER_PORTAL_DOCUMENTS_CONTENT"] = "Open a document",
+        ["CUSTOMER_PORTAL_DOCUMENTS_LIST"] = "Your documents",
+        ["CUSTOMER_PORTAL_GENERAL_CLAIMS"] = "Your general insurance claims",
+        ["CUSTOMER_PORTAL_GENERAL_POLICIES"] = "Your general insurance policies",
+        ["CUSTOMER_PORTAL_GENERAL_RENEWALS"] = "Your renewals",
+        ["CUSTOMER_PORTAL_HEALTH_CHRONIC"] = "Your chronic condition registrations",
+        ["CUSTOMER_PORTAL_HEALTH_CLAIMS"] = "Your medical claims",
+        ["CUSTOMER_PORTAL_HEALTH_MEMBERSHIPS"] = "Your medical cover",
+        ["CUSTOMER_PORTAL_LIFE_CLAIMS"] = "Your life claims",
+        ["CUSTOMER_PORTAL_LIFE_POLICIES"] = "Your life policies",
+        ["PROVIDER_PORTAL_DISPUTES"] = "Your disputes",
+        ["PROVIDER_PORTAL_DOCUMENTS_CONTENT"] = "Open a document",
+        ["PROVIDER_PORTAL_DOCUMENTS_LIST"] = "Your documents",
+        ["PROVIDER_PORTAL_HEALTH_CLAIMS"] = "Your claims",
+        ["PROVIDER_PORTAL_HEALTH_CREDIT_NOTES"] = "Your credit notes",
+        ["PROVIDER_PORTAL_HEALTH_PREAUTHORISATIONS"] = "Preauthorisations",
+        ["PROVIDER_PORTAL_HEALTH_RECOVERIES"] = "Amounts to recover",
+        ["PROVIDER_PORTAL_HEALTH_REFERRALS"] = "Referrals",
+        ["PROVIDER_PORTAL_HEALTH_REMITTANCES"] = "Your remittances",
+    };
 
     /// <summary>Words after the first in lower case, except acronyms (API, UI): "Integration and API Management" is "Integration and API management".</summary>
     private static string SentenceCase(string text)

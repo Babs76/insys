@@ -2,6 +2,15 @@
 
 **The Mac session resumed on 14 November 2026, after the cloud session (4 to 6 November).** The go-live register is written, and so is how to continue. The state of branches is under "State at the stop", with the cloud session's changes under "The cloud session (4 November)". **What happened since, and the recovery Ade decides on, are under "OpenBao sealed, its key lost (6 to 14 November)", next.**
 
+## Contract changes for the front end while the Mac mini is off (from 4 December 2026)
+The front end is pinned at back-end `04b1f51` (batch 1) and can't sync while the Mac mini is off (Ade travelling). Each contract change merged since then is listed here, oldest first, so it can sync once and pick them all up. The details are in `docs/api/contract-changes.md`; each is an addition unless it says otherwise.
+
+| Change | Merged (main) | What the front end picks up |
+|---|---|---|
+| BR-138 (GAP-142) | `d8eedc5` | New `GET /workflow/approval-types` (`WorkflowListApprovalTypes`, on the `WORKFLOW_APPROVALS` screen): each approval type's label in the request language. Cache it for the session. |
+| BR-156 (GAP-165) | `51ac0cf` | `WorkflowApprovalView.myDecision` (`canApprove`, `refusalCode`) on `WorkflowListApprovals` and `WorkflowGetApproval`: whether the signed-in user can approve it, and the code approving would refuse with. |
+| BR-137 labels (GAP-144) | this branch, once merged | No field changes: `GetMyMenu`'s portal screen labels are written for the public, in English and French. The "needs my attention" read is still to come. |
+
 ## Two changes of plan (Ade, 15 November 2026)
 - **The Preview's `reset` is postponed** until the development work is finished and full demo testing starts. The Preview stays as it is and in use for demos; its encrypted fields stay unreadable until then, which is accepted. Only the SSH key swap went ahead (`rotate-ssh-key`, run 43639005340, done on 15 November); nothing else runs on the Preview without Ade's say. Go-live register row 38 keeps the reset and the restore rehearsal. **When it's taken up again, assess two paths without running anything:** a clean `reset`, or replacing only OpenBao and keeping the databases.
 - **Wave 7's pause is lifted.** Its condition was met: the Preview has been live since early November and in use for demos. Batch 7.2 starts on 15 November, in the D-8 order (`docs/specs/addenda/ai-assist.md`), with the must-dos of the 7.1 review below.

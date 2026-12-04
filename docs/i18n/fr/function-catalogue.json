@@ -274,13 +274,13 @@
       "status": "draft-ai"
     },
     "function:BROKER_PORTAL_BILLING_INVOICES": {
-      "en": "Billing invoices",
-      "fr": "Factures",
+      "en": "Your clients' invoices",
+      "fr": "Factures de vos clients",
       "status": "draft-ai"
     },
     "function:BROKER_PORTAL_CASES": {
-      "en": "Cases",
-      "fr": "Dossiers",
+      "en": "Complaints and enquiries",
+      "fr": "Réclamations et demandes",
       "status": "draft-ai"
     },
     "function:BROKER_PORTAL_CASE_MESSAGE": {
@@ -289,23 +289,23 @@
       "status": "draft-ai"
     },
     "function:BROKER_PORTAL_DISCLOSURES": {
-      "en": "Disclosures",
-      "fr": "Informations obligatoires",
+      "en": "Disclosures to acknowledge",
+      "fr": "Informations à confirmer",
       "status": "draft-ai"
     },
     "function:BROKER_PORTAL_DISTRIBUTION_STATEMENTS": {
-      "en": "Distribution statements",
-      "fr": "Relevés de commissions",
+      "en": "Your commission statements",
+      "fr": "Vos relevés de commissions",
       "status": "draft-ai"
     },
     "function:BROKER_PORTAL_DOCUMENTS_CONTENT": {
-      "en": "Documents content",
-      "fr": "Contenu des documents",
+      "en": "Open a document",
+      "fr": "Ouvrir un document",
       "status": "draft-ai"
     },
     "function:BROKER_PORTAL_DOCUMENTS_LIST": {
-      "en": "Documents list",
-      "fr": "Liste des documents",
+      "en": "Your documents",
+      "fr": "Vos documents",
       "status": "draft-ai"
     },
     "function:BROKER_PORTAL_GENERAL_ANSWER_RENEWAL": {
@@ -314,8 +314,8 @@
       "status": "draft-ai"
     },
     "function:BROKER_PORTAL_GENERAL_CLAIMS": {
-      "en": "General claims",
-      "fr": "Sinistres IARD",
+      "en": "Your clients' general insurance claims",
+      "fr": "Sinistres IARD de vos clients",
       "status": "draft-ai"
     },
     "function:BROKER_PORTAL_GENERAL_CREATE_QUOTE": {
@@ -324,13 +324,13 @@
       "status": "draft-ai"
     },
     "function:BROKER_PORTAL_GENERAL_POLICIES": {
-      "en": "General policies",
-      "fr": "Contrats IARD",
+      "en": "Your clients' general insurance policies",
+      "fr": "Contrats IARD de vos clients",
       "status": "draft-ai"
     },
     "function:BROKER_PORTAL_GENERAL_QUOTES": {
-      "en": "General quotes",
-      "fr": "Devis IARD",
+      "en": "Your general insurance quotes",
+      "fr": "Vos devis IARD",
       "status": "draft-ai"
     },
     "function:BROKER_PORTAL_GENERAL_REGISTER_RISK_OBJECT": {
@@ -339,28 +339,28 @@
       "status": "draft-ai"
     },
     "function:BROKER_PORTAL_GENERAL_RENEWALS": {
-      "en": "General renewals",
-      "fr": "Renouvellements IARD",
+      "en": "Your clients' renewals",
+      "fr": "Renouvellements de vos clients",
       "status": "draft-ai"
     },
     "function:BROKER_PORTAL_GENERAL_RISK_OBJECTS": {
-      "en": "General risk objects",
-      "fr": "Objets de risque IARD",
+      "en": "Insured items",
+      "fr": "Biens assurés",
       "status": "draft-ai"
     },
     "function:BROKER_PORTAL_LIFE_CLAIMS": {
-      "en": "Life claims",
-      "fr": "Sinistres vie",
+      "en": "Your clients' life claims",
+      "fr": "Sinistres vie de vos clients",
       "status": "draft-ai"
     },
     "function:BROKER_PORTAL_LIFE_POLICIES": {
-      "en": "Life policies",
-      "fr": "Contrats vie",
+      "en": "Your clients' life policies",
+      "fr": "Contrats vie de vos clients",
       "status": "draft-ai"
     },
     "function:BROKER_PORTAL_PARTY_PARTIES": {
-      "en": "Party parties",
-      "fr": "Tiers",
+      "en": "Your clients",
+      "fr": "Vos clients",
       "status": "draft-ai"
     },
     "function:BROKER_PORTAL_PARTY_REGISTER": {
@@ -709,13 +709,13 @@
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_BILLING_INVOICES": {
-      "en": "Billing invoices",
-      "fr": "Factures",
+      "en": "Your invoices",
+      "fr": "Vos factures",
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_CASES": {
-      "en": "Cases",
-      "fr": "Mes dossiers",
+      "en": "Your complaints and enquiries",
+      "fr": "Vos réclamations et demandes",
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_CASE_MESSAGE": {
@@ -724,18 +724,18 @@
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_COMMUNICATIONS_DEVICES": {
-      "en": "Communications devices",
-      "fr": "Appareils",
+      "en": "Your devices",
+      "fr": "Vos appareils",
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_COMMUNICATIONS_NOTIFICATIONS": {
-      "en": "Communications notifications",
-      "fr": "Notifications",
+      "en": "Your notifications",
+      "fr": "Vos notifications",
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_COMMUNICATIONS_PREFERENCES": {
-      "en": "Communications preferences",
-      "fr": "Préférences de communication",
+      "en": "How we contact you",
+      "fr": "Comment nous vous contactons",
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_COMMUNICATIONS_REGISTER_DEVICE": {
@@ -754,23 +754,23 @@
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_DATA_SUBJECT_REQUESTS": {
-      "en": "Data subject requests",
-      "fr": "Demandes relatives à mes données",
+      "en": "Requests about your personal information",
+      "fr": "Demandes relatives à vos données personnelles",
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_DISCLOSURES": {
-      "en": "Disclosures",
-      "fr": "Informations obligatoires",
+      "en": "Information to acknowledge",
+      "fr": "Informations à confirmer",
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_DOCUMENTS_CONTENT": {
-      "en": "Documents content",
-      "fr": "Contenu des documents",
+      "en": "Open a document",
+      "fr": "Ouvrir un document",
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_DOCUMENTS_LIST": {
-      "en": "Documents list",
-      "fr": "Liste des documents",
+      "en": "Your documents",
+      "fr": "Vos documents",
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_GENERAL_ANSWER_RENEWAL": {
@@ -779,8 +779,8 @@
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_GENERAL_CLAIMS": {
-      "en": "General claims",
-      "fr": "Sinistres IARD",
+      "en": "Your general insurance claims",
+      "fr": "Vos sinistres IARD",
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_GENERAL_NOTIFY_LOSS": {
@@ -789,38 +789,38 @@
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_GENERAL_POLICIES": {
-      "en": "General policies",
-      "fr": "Contrats IARD",
+      "en": "Your general insurance policies",
+      "fr": "Vos contrats IARD",
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_GENERAL_RENEWALS": {
-      "en": "General renewals",
-      "fr": "Renouvellements IARD",
+      "en": "Your renewals",
+      "fr": "Vos renouvellements",
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_HEALTH_CHRONIC": {
-      "en": "Health chronic",
-      "fr": "Maladies chroniques",
+      "en": "Your chronic condition registrations",
+      "fr": "Vos enregistrements de maladies chroniques",
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_HEALTH_CLAIMS": {
-      "en": "Health claims",
-      "fr": "Demandes de remboursement",
+      "en": "Your medical claims",
+      "fr": "Vos demandes de remboursement",
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_HEALTH_MEMBERSHIPS": {
-      "en": "Health memberships",
-      "fr": "Adhésions santé",
+      "en": "Your medical cover",
+      "fr": "Votre couverture santé",
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_LIFE_CLAIMS": {
-      "en": "Life claims",
-      "fr": "Sinistres vie",
+      "en": "Your life claims",
+      "fr": "Vos sinistres vie",
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_LIFE_POLICIES": {
-      "en": "Life policies",
-      "fr": "Contrats vie",
+      "en": "Your life policies",
+      "fr": "Vos contrats vie",
       "status": "draft-ai"
     },
     "function:CUSTOMER_PORTAL_RAISE_CASE": {
@@ -2449,8 +2449,8 @@
       "status": "draft-ai"
     },
     "function:PROVIDER_PORTAL_DISPUTES": {
-      "en": "Disputes",
-      "fr": "Litiges",
+      "en": "Your disputes",
+      "fr": "Vos litiges",
       "status": "draft-ai"
     },
     "function:PROVIDER_PORTAL_DISPUTE_MESSAGE": {
@@ -2459,27 +2459,27 @@
       "status": "draft-ai"
     },
     "function:PROVIDER_PORTAL_DOCUMENTS_CONTENT": {
-      "en": "Documents content",
-      "fr": "Contenu des documents",
+      "en": "Open a document",
+      "fr": "Ouvrir un document",
       "status": "draft-ai"
     },
     "function:PROVIDER_PORTAL_DOCUMENTS_LIST": {
-      "en": "Documents list",
-      "fr": "Liste des documents",
+      "en": "Your documents",
+      "fr": "Vos documents",
       "status": "draft-ai"
     },
     "function:PROVIDER_PORTAL_HEALTH_CLAIMS": {
-      "en": "Health claims",
-      "fr": "Demandes de remboursement",
+      "en": "Your claims",
+      "fr": "Vos demandes de remboursement",
       "status": "draft-ai"
     },
     "function:PROVIDER_PORTAL_HEALTH_CREDIT_NOTES": {
-      "en": "Health credit notes",
-      "fr": "Avoirs",
+      "en": "Your credit notes",
+      "fr": "Vos avoirs",
       "status": "draft-ai"
     },
     "function:PROVIDER_PORTAL_HEALTH_PREAUTHORISATIONS": {
-      "en": "Health preauthorisations",
+      "en": "Preauthorisations",
       "fr": "Ententes préalables",
       "status": "draft-ai"
     },
@@ -2489,18 +2489,18 @@
       "status": "draft-ai"
     },
     "function:PROVIDER_PORTAL_HEALTH_RECOVERIES": {
-      "en": "Health recoveries",
-      "fr": "Récupérations",
+      "en": "Amounts to recover",
+      "fr": "Montants à récupérer",
       "status": "draft-ai"
     },
     "function:PROVIDER_PORTAL_HEALTH_REFERRALS": {
-      "en": "Health referrals",
+      "en": "Referrals",
       "fr": "Orientations",
       "status": "draft-ai"
     },
     "function:PROVIDER_PORTAL_HEALTH_REMITTANCES": {
-      "en": "Health remittances",
-      "fr": "Avis de paiement",
+      "en": "Your remittances",
+      "fr": "Vos avis de paiement",
       "status": "draft-ai"
     },
     "function:PROVIDER_PORTAL_HEALTH_REQUEST_AUTHORISATION": {
