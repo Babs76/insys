@@ -54963,7 +54963,40 @@
             "format": "uuid"
           },
           "eventType": {
-            "type": "string"
+            "type": "string",
+            "x-known-values": [
+              "ACCESS",
+              "ACCESS_REVIEW",
+              "APPROVAL",
+              "ASSIST",
+              "BILLING",
+              "CASE",
+              "CHANNEL",
+              "CLAIMS",
+              "COMMISSION",
+              "COMMUNICATION",
+              "COMPLIANCE",
+              "DEAD_LETTER",
+              "DOCUMENT",
+              "FINANCE",
+              "GENERAL",
+              "HEALTH",
+              "IDENTITY",
+              "INTEGRATION",
+              "LIFE",
+              "PARTY",
+              "PAYMENT",
+              "PRIVILEGED_ACCESS",
+              "PRODUCT",
+              "RATING",
+              "RECORD_CHANGED",
+              "REINSURANCE",
+              "RULES",
+              "STATIC_DATA",
+              "STATIC_DATA_GOVERNANCE",
+              "TENANT",
+              "WORKFLOW"
+            ]
           },
           "actorType": {
             "enum": [
@@ -55004,6 +55037,14 @@
                 "$ref": "#/components/schemas/JsonElement"
               }
             ]
+          },
+          "eventLabel": {
+            "type": "string",
+            "default": ""
+          },
+          "operationLabel": {
+            "type": "string",
+            "default": ""
           }
         }
       },

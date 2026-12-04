@@ -29,4 +29,7 @@
     <ProjectReference Include="..\..\..\BuildingBlocks\Insys.BuildingBlocks.Application\Insys.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\Insys.Audit.Contracts\Insys.Audit.Contracts.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="i18n\fr\audit-entry-names.json" LogicalName="i18n/fr/audit-entry-names.json" />
+  </ItemGroup>
 </Project>
