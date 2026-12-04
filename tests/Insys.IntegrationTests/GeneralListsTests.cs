@@ -209,6 +209,9 @@ public sealed class GeneralListsTests(DatabaseFixture fixture) : IClassFixture<D
         {
             (await _all.GetAsync($"/api/v1/general/{list}?status=NotAStatus")).StatusCode.ShouldBe(HttpStatusCode.BadRequest, list);
         }
+    }
+
+    [Fact]
     public async Task EndorsementsAcrossPolicies_FilterByStatusAndPolicy_OnPoliciesWithinScope_DE035()
     {
         var policy = await Policy(In);
