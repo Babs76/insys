@@ -156,6 +156,7 @@ Each wave's batch report has the front-end readiness checklist and the independe
 | 198 (BR-164 / GAP-173) | A Life proposal's frequency on the list | Front end; Ade, 19 November | Done (`beta-requests-1`): `frequency` on `LifeProposalSummary` | as above |
 | 199 (BR-165 / GAP-174) | A Life policy's frequency in the portals | Front end; Ade, 19 November | Done (`beta-requests-1`): `premiumFrequency` on `PortalLifePolicyView`, null for an insured life (shown no premium) | as above |
 | 200 (BR-163 / GAP-172) | A Health membership's grace and arrears state | Front end; Ade, 19 November | Done (`beta-requests-1`): `arrears` on `HealthMembershipView` and on the principal's portal view (none on a dependant's) | as above |
+| 201 (BR-138 / GAP-142) | Names for approval types | Front end; Ade, 4 December | Done (`br-138-approval-type-names`): `GET /workflow/approval-types` (`WorkflowListApprovalTypes`, `approval.read`) lists every type with its `label` in the request's language; English in code, French in `docs/i18n/fr/approval-types.json` (draft-ai until the January review). A list, not a label on each approval: one read the Inbox caches, and the approval views stay as they are | as above |
 
 ## Groups A and B of the front end's triage, 1 November 2026
 For the front end to close its gaps. Commits are on main. A commit named for a request that was only confirmed holds its test; the entry above says what was answered.

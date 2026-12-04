@@ -42,4 +42,8 @@
     <ProjectReference Include="..\..\Life\Insys.Life.Contracts\Insys.Life.Contracts.csproj" />
     <ProjectReference Include="..\..\Documents\Insys.Documents.Contracts\Insys.Documents.Contracts.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- BR-138: the approval types' names in other languages (docs/i18n/README.md). -->
+    <EmbeddedResource Include="..\..\..\..\docs\i18n\fr\approval-types.json" LogicalName="i18n/fr/approval-types.json" />
+  </ItemGroup>
 </Project>

@@ -2,6 +2,10 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-138: names for approval types (4 December 2026; branch `br-138-approval-type-names`)
+An addition; nothing removed or renamed.
+- **New `GET /api/v1/workflow/approval-types`** (`WorkflowListApprovalTypes`, permission `approval.read`, the Inbox's): an array of `WorkflowApprovalTypeName` (`code`, the `approvalType` enum; `label`), every type in code order. `label` is in the request's language among the tenant's languages (`Content-Language` says which), else English. The same for every user: cache it for the session. French names are AI-drafted until the translator's review (January 2027).
+
 ## Beta requests 1: names, currencies, frequencies and arrears (4 December 2026; branch `beta-requests-1`)
 All additions; nothing removed or renamed.
 - **BR-139:** `GeneralPolicySummary` (`GeneralListPolicies`) and `GeneralPolicyView` (`GeneralGetPolicy`) gain `policyholderName` and `policyholderNumber`, Party's display name and party number; null for a party Party doesn't return. No name filter (see `frontend-requests.md` row 196).

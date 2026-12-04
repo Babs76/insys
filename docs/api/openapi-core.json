@@ -8549,6 +8549,123 @@
         "x-eventual-effects": "the withdrawal reaches the record that asked for it, which is put back as for a rejection; read that record again."
       }
     },
+    "/api/v1/workflow/approval-types": {
+      "get": {
+        "tags": [
+          "Workflow"
+        ],
+        "summary": "The approval types, with their names",
+        "description": "BR-138: every approvalType an approval or an authority row can carry, in code order, each with its label in the request\u0027s language (Accept-Language among the tenant\u0027s languages, else English; a type with no name there shows its English name). The same for every user, so a client may cache it for the session. Changes nothing.",
+        "operationId": "WorkflowListApprovalTypes",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WorkflowApprovalTypeName"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "approval.read"
+      }
+    },
+    "/api/v1/workflow/tasks": {
+      "get": {
+        "tags": [
+          "Workflow"
+        ],
+        "summary": "List open tasks by queue or assignee, earliest due first",
+        "operationId": "WorkflowListOpenTasks",
+        "parameters": [
+          {
+            "name": "queueCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "assigneeId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfWorkflowOpenTaskView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "process.read",
+        "x-function": [
+          "WORKFLOW_TASKS"
+        ]
+      }
+    },
     "/api/v1/workflow/processes": {
       "post": {
         "tags": [
@@ -9289,82 +9406,6 @@
         "x-permission": "process.update",
         "x-function": [
           "WORKFLOW_ESCALATE_TASK"
-        ]
-      }
-    },
-    "/api/v1/workflow/tasks": {
-      "get": {
-        "tags": [
-          "Workflow"
-        ],
-        "summary": "List open tasks by queue or assignee, earliest due first",
-        "operationId": "WorkflowListOpenTasks",
-        "parameters": [
-          {
-            "name": "queueCode",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "assigneeId",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "cursor",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
-              "format": "int32"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CursorPageOfWorkflowOpenTaskView"
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/Problem401"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem403"
-          },
-          "429": {
-            "$ref": "#/components/responses/Problem429"
-          },
-          "500": {
-            "$ref": "#/components/responses/Problem500"
-          },
-          "503": {
-            "$ref": "#/components/responses/Problem503"
-          }
-        },
-        "x-permission": "process.read",
-        "x-function": [
-          "WORKFLOW_TASKS"
         ]
       }
     },
@@ -84023,6 +84064,56 @@
           "Expired",
           "Withdrawn"
         ]
+      },
+      "WorkflowApprovalTypeName": {
+        "required": [
+          "code",
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "enum": [
+              "BANK_ACCOUNT_VERIFICATION",
+              "CASE_REDRESS",
+              "CLAIM_PAYMENT",
+              "CLAIM_SETTLEMENT",
+              "COMMISSION_CLAWBACK_INVOICE",
+              "COMMISSION_STATEMENT",
+              "CREDIT_NOTE",
+              "DEAD_LETTER_DISCARD",
+              "DISCLOSURE_SETTING_CHANGE",
+              "DUE_DILIGENCE_ENHANCED",
+              "DUE_DILIGENCE_RISK_OVERRIDE",
+              "DUE_DILIGENCE_UNBLOCK",
+              "ENDORSEMENT",
+              "EXTERNAL_SUBJECT_LINK",
+              "GENERAL_NON_RENEWAL",
+              "LEGAL_HOLD_RELEASE",
+              "LIFE_CLAIM",
+              "LIFE_UNDERWRITING",
+              "PARTY_MATCH_RESOLUTION",
+              "PAYOUT_RELEASE",
+              "PAYOUT_RETRY",
+              "PERIOD_REOPEN",
+              "PRIVILEGED_ROLE",
+              "PRODUCT_PUBLICATION",
+              "PROVIDER_CREDIT_NOTE",
+              "PROVIDER_PAYMENT_RUN",
+              "PROVIDER_RECOVERY_FINDING",
+              "PROVIDER_RECOVERY_WRITE_OFF",
+              "REFUND",
+              "STATIC_DATA_T1",
+              "STATIC_DATA_T2",
+              "TENANT_ADMINISTRATOR",
+              "UNKNOWN_PAYMENT_RESOLUTION"
+            ],
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
       },
       "WorkflowApprovalView": {
         "required": [

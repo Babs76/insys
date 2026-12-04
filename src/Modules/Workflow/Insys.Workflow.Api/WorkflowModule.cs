@@ -177,6 +177,16 @@ public sealed class WorkflowModule : IModule
                 + "the same cursor paging, so a page can be shorter than limit only at the end.")
             .RequirePermission(WorkflowPermissions.ApprovalRead);
 
+        workflow.MapGet("/approval-types", async (IDispatcher dispatcher, CancellationToken ct) =>
+                (await dispatcher.Query(new ListApprovalTypes(), ct)).ToHttp(rows => Results.Ok(rows)))
+            .Produces<IReadOnlyList<ApprovalTypeName>>(StatusCodes.Status200OK)
+            .WithName("WorkflowListApprovalTypes")
+            .WithSummary("The approval types, with their names")
+            .WithDescription("BR-138: every approvalType an approval or an authority row can carry, in code order, each with its label in the request's "
+                + "language (Accept-Language among the tenant's languages, else English; a type with no name there shows its English name). The same for "
+                + "every user, so a client may cache it for the session. Changes nothing.")
+            .RequirePermission(WorkflowPermissions.ApprovalRead);
+
         approvals.MapGet("/my-authority", async (IDispatcher dispatcher, CancellationToken ct) =>
                 (await dispatcher.Query(new MyAuthority(), ct)).ToHttp(rows => Results.Ok(rows)))
             .Produces<IReadOnlyList<AuthorityView>>(StatusCodes.Status200OK)
