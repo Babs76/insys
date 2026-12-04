@@ -2,6 +2,14 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## Beta requests 1: names, currencies, frequencies and arrears (4 December 2026; branch `beta-requests-1`)
+All additions; nothing removed or renamed.
+- **BR-139:** `GeneralPolicySummary` (`GeneralListPolicies`) and `GeneralPolicyView` (`GeneralGetPolicy`) gain `policyholderName` and `policyholderNumber`, Party's display name and party number; null for a party Party doesn't return. No name filter (see `frontend-requests.md` row 196).
+- **BR-130:** `HealthPreauthorisationSummary` gains `currency`, its membership's, as `HealthPreauthorisationView` has.
+- **BR-164:** `LifeProposalSummary` gains `frequency`: the quoted premium is one instalment at it (OQ-164). Null while the proposal has none.
+- **BR-165:** `LifePortalLifePolicyView` gains `premiumFrequency`, the policy's premium frequency; null for an insured life, who is shown no premium.
+- **BR-163:** `HealthMembershipView` and `HealthPortalMembershipView` gain `arrears` (`arrearsSince`, `graceUntil`, `suspendOn`, `suspendedForArrearsOn`, `terminationNoticeEnds`, `claimsHeld`), null with nothing unpaid past its due date. A membership in grace still reads Active; `claimsHeld` is true until it is suspended for arrears (F006). On the portal only the principal's view carries it.
+
 ## Reports: the Finance (27), Reinsurance (19, 29) and Analytics (31) batches (Ade, 28 November 2026; branch `reports-finance-dist-re`; Distribution's 28 was built before)
 - **`JOURNALS`** (27): journals by accounting period, status and source, and posting exceptions by month raised, status and event type: kind (JOURNAL, POSTING_EXCEPTION), period, status, source or event type, count (INTEGER), oldest (DATE). Never an exception's error text. Parameters: `kind` (CHOICE), `period`. The ledger: unrestricted callers only.
 - **`RE_RECOVERIES`** (19): claim number, line, treaty, status, currency, recoverable and settled (MONEY), billed and settled dates. Parameters: `status` (CHOICE: IDENTIFIED, BILLED, SETTLED), `treaty`.
