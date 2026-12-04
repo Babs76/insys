@@ -8,6 +8,14 @@ What was measured:
 
 Counts are measured with the commands in the appendix. Days are estimates.
 
+**Update, 4 December 2026: superseded on "no French text".** French was built after this inventory and is on the Preview (D-54). Measured on back-end `main` at `b8f7f96`, every entry AI-drafted (`draft-ai`) for the translator's review in January 2027:
+- `docs/i18n/fr/error-messages.json`: 295 messages. `function-catalogue.json`: 839 entries (menu and function labels, the 40 portal screens' public labels among them, BR-137). `glossary.json`: 162 terms. `sample-data.json`: 40 entries.
+- `src/Modules/Workflow/Insys.Workflow.Application/i18n/fr/approval-types.json`: 33 approval type names (BR-138).
+- On branch, not merged: 31 history event type names (BR-162). History operation names (several hundred, from the code's command names) have no French yet and read in English.
+- Front end: 29 `fr.ts` files beside their `en.ts` on `insys-console` `origin/main` (counted as files, not strings; the Mac mini is off, so not re-measured there).
+
+The rest of this report is as measured on 1 December.
+
 **In short:** the mechanism for a second language is mostly there, and no French text exists anywhere. No non-English string is loaded by a migration, the seed or the code.
 - **Correction to the localisation addendum:** §8 says sample af, zu and xh translations are loaded. That no longer holds. The seed loads those language codes, but no translated text.
 - **Correction to the survey:** its estimate of 5 to 7 days of code is now about 12 to 18. The front end and the reports are counted this time.

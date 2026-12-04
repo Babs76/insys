@@ -2,7 +2,7 @@
 
 Status: **plan for Ade, nothing changed. Ade, 1 December 2026: after 11 December.** Sources were read on 30 November 2026.
 - **Read:** only github.com/pricing; this session's network blocks docs.github.com.
-- **Unconfirmed, and marked so:** the per-minute rate and some plan details.
+- **Unconfirmed, and marked so:** some plan details, and the self-hosted runner charge. The per-minute rate was checked on 4 December 2026 (below).
 
 ## The constraint
 - **What GitHub says.** The pricing page's "Environment protection rules" row reads "Public repositories" for Free and Team, and "Included" for Enterprise. The `preview` Environment's required reviewer must not be lost.
@@ -74,12 +74,14 @@ Measured from the Actions API for 16 to 30 November (14 days plus 1.5 hours): 59
 
 This includes cancelled and repeated runs. Scaled to 30 days: about 400,700 minutes.
 
-The Linux rate isn't on the pricing page, and docs.github.com was blocked. $0.008 a minute was the long-standing rate, and a cut from 1 January 2026 (possibly to $0.006) was announced. Neither is confirmed here.
+**The rate (checked 4 December 2026): $0.006 a minute for a Linux 2-core x64 runner, down from $0.008 on 1 January 2026.** Read through a web search's results, which quote GitHub's runner pricing reference (docs.github.com/en/billing/reference/actions-runner-pricing), GitHub's pricing calculator and github/roadmap issue 1196 (Linux 2-core $0.008 to $0.006, -25%). docs.github.com itself is still blocked from the cloud session, so the page wasn't read directly; a third-party price list checked on 7 November 2026 gives the same rate. The included minutes weren't confirmed again.
 
-| Plan | Included | At $0.008 | At $0.006 |
-|---|---|---|---|
-| Pro or Team | 3,000 (Team, from the pricing page; Pro not listed) | ≈ $3,180 a month | ≈ $2,390 a month |
-| Enterprise | 50,000 | ≈ $2,810 a month plus the seat | ≈ $2,100 a month plus the seat |
+| Plan | Included | At $0.006 |
+|---|---|---|
+| Pro or Team | 3,000 (Team, from the pricing page; Pro not listed) | (400,700 - 3,000) × $0.006 ≈ $2,390 a month |
+| Enterprise | 50,000 | (400,700 - 50,000) × $0.006 ≈ $2,100 a month plus the seat |
+
+**Self-hosted runners (option 4):** GitHub announced a $0.002-a-minute platform charge on self-hosted runner minutes from 1 March 2026, then said it was postponed. Whether it is in effect now wasn't confirmed. If it is, option 4's CI at today's volume would cost about 400,700 × $0.002 ≈ $800 a month, besides the server. Check GitHub's billing page before choosing option 4.
 
 `insys-console` is already private, so it may already use some of the included minutes.
 
