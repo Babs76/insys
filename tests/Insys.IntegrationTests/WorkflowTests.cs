@@ -80,6 +80,42 @@ public sealed class WorkflowTests(DatabaseFixture fixture) : IClassFixture<Datab
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
+    /// <summary>
+    /// BR-156: each approval, read alone or listed, says whether the signed-in user could approve it now and, if not, the code approving would refuse with:
+    /// the maker their own, a user without authority for the type, a junior the amount above their limit; the senior can.
+    /// </summary>
+    [Fact]
+    public async Task AnApproval_SaysWhetherTheSignedInUserCanApproveIt_AndWhyNot_AsApprovingWould_BR156()
+    {
+        var id = await SeedApproval(amount: 5_000m);
+        foreach (var (user, can, code) in new[]
+                 {
+                     ("wf-maker", false, "MAKER_CHECKER_SAME_PERSON"), ("wf-none", false, "APPROVAL_AUTHORITY_MISSING"),
+                     ("wf-junior", false, "APPROVAL_AUTHORITY_EXCEEDED"), ("wf-senior", true, (string?)null),
+                 })
+        {
+            var client = _factory.ClientFor(DatabaseFixture.TenantA, user);
+            var read = await (await client.GetAsync($"{Approvals}/{id}")).Json();
+            var mine = read.GetProperty("myDecision");
+            (mine.GetProperty("canApprove").GetBoolean(), mine.GetProperty("refusalCode").GetString()).ShouldBe((can, code), user);
+
+            var businessRef = read.GetProperty("businessRefId").GetGuid();
+            var listed = (await (await client.GetAsync($"{Approvals}?businessRefId={businessRef}")).Json()).GetProperty("items").EnumerateArray()
+                .Single(a => a.GetProperty("id").GetGuid() == id).GetProperty("myDecision");
+            (listed.GetProperty("canApprove").GetBoolean(), listed.GetProperty("refusalCode").GetString()).ShouldBe((can, code), user + " (listed)");
+            if (!can)
+            {
+                // What the approval said is what approving answers; a refused approve changes nothing.
+                var refused = await client.Send(HttpMethod.Post, $"{Approvals}/{id}/approve", ifMatch: (await client.GetAsync($"{Approvals}/{id}")).ETag());
+                (await refused.Json()).GetProperty("code").GetString().ShouldBe(code, user);
+            }
+        }
+
+        // decidable=true lists only what the user can approve, so each says so.
+        var decidable = await (await _factory.ClientFor(DatabaseFixture.TenantA, "wf-senior").GetAsync($"{Approvals}?decidable=true&limit=200")).Json();
+        decidable.GetProperty("items").EnumerateArray().ShouldAllBe(a => a.GetProperty("myDecision").GetProperty("canApprove").GetBoolean());
+    }
+
     [Fact]
     public async Task Approval_IsDecidedBySomeoneElse_WithinTheirAuthority_WFL004()
     {
