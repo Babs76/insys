@@ -12,6 +12,7 @@ The front end is pinned at back-end `04b1f51` (batch 1) and can't sync while the
 | BR-137 labels (GAP-144) | `b8f7f96` | No field changes: `GetMyMenu`'s portal screen labels are written for the public, in English and French. The "needs my attention" read is still to come. |
 | DE-053 (General) | this branch, once merged | `status` on `GeneralListQuotes`, `GeneralListPolicies` and `GeneralListClaims` (`GeneralQuoteStatus`, `GeneralPolicyStatus`, `GeneralClaimStatus`), so each state can have its tab. An unknown value is a 400. |
 | BR-133 (GAP-137) | this branch, once merged | No contract change: CSV exports write a formula-like text cell with a leading `'`, and quote a cell only when it needs it. Nothing to change in the console. |
+| BR-172 (GAP-024) | this branch, once merged | `x-code-list-filter` `party_kind=ORGANISATION` on `PartyOrganisationData.legalFormCode` (the console's interim narrowing is right). Filter role types, identifier types and subdivisions by the record's own field: see `frontend-requests.md` row 211. |
 | BR-135, BR-148 | this branch, once merged | `sample` on `TenancyTenantSummary` and `TenancyTenantDetail` (operator document). `ASSIST_EXPLAIN_PREMIUM` is offered under `RATING_CALCULATIONS` in `GetMyMenu`. |
 
 ## Two changes of plan (Ade, 15 November 2026)

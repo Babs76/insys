@@ -2,6 +2,11 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-172: a legal form is offered only from the organisation rows (4 December 2026; branch `br-133-csv-formulas`)
+One addition; nothing removed or renamed.
+- `PartyOrganisationData.legalFormCode` gains `x-code-list-filter` `party_kind=ORGANISATION`: offer only the rows of `party.ref_party_types_and_legal_forms` whose `party_kind` is `ORGANISATION`, the stored code V0002 gives for an organisation.
+- No other code field gains a filter. A role type, an identifier type and a subdivision depend on the record, not on a fixed value, so the console narrows them by the record's own field (see the back end's `frontend-requests.md` row 211). Title and gender stay without a list (OQ-121), and a relationship type's `party_kinds` waits on OQ-213.
+
 ## BR-135 and BR-148: a tenant's sample mark; the premium Explain under premium calculations (4 December 2026; branch `br-133-csv-formulas`)
 Additions; nothing removed or renamed.
 - **BR-135:** `TenancyTenantSummary` (`ListTenants`) and `TenancyTenantDetail` (`GetTenant`) gain `sample` (boolean): a tenant for sample data only, fixed for its life, which reaches no real channel or money. The platform operator document only.

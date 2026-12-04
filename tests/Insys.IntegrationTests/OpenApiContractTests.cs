@@ -207,6 +207,7 @@ public sealed partial class OpenApiContractTests(DatabaseFixture fixture) : ICla
         }
 
         Property("PartyIndividualData", "maritalStatusCode", "x-code-list-filter").ShouldBe("list_code=MARITAL_STATUS");
+        Property("PartyOrganisationData", "legalFormCode", "x-code-list-filter").ShouldBe("party_kind=ORGANISATION", "only an organisation has a legal form (BR-172)");
         var parameters = core.RootElement.GetProperty("paths").GetProperty("/api/v1/party/search-log").GetProperty("get").GetProperty("parameters").EnumerateArray().ToList();
         foreach (var name in new[] { "from", "to" })
         {
