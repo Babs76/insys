@@ -63,7 +63,7 @@ internal sealed class HealthLists(HealthDbContext db, IExecutionContext executio
         if (q.AfterId is { } after) rows = rows.Where(p => p.Id.CompareTo(after) > 0);
         return await rows.OrderBy(p => p.Id).Take(q.Limit)
             .Select(p => new PreauthorisationSummary(p.Id, p.AuthNumber, p.MembershipId, p.PatientPartyId, p.ProviderId, p.Status, p.RequestedAmount, p.AuthorisedAmount,
-                p.ValidFrom, p.ValidTo))
+                p.ValidFrom, p.ValidTo, db.Memberships.Where(m => m.Id == p.MembershipId).Select(m => m.Currency).FirstOrDefault())) // BR-130
             .ToListAsync(cancellationToken);
     }
 

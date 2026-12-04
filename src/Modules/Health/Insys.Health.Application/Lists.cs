@@ -38,8 +38,9 @@ namespace Insys.Health.Application;
 public sealed record MembershipSummary(Guid Id, string MemberNumber, Guid PrincipalPartyId, Guid? SchemeId, string PlanCode, string OptionCode, MembershipStatus Status,
     DateOnly StartDate, DateOnly? EndDate);
 
+/// <summary>A preauthorisation in the list; its amounts are in its membership's currency (BR-130), as its view's are.</summary>
 public sealed record PreauthorisationSummary(Guid Id, string AuthNumber, Guid MembershipId, Guid PatientPartyId, string ProviderId, PreauthStatus Status,
-    decimal RequestedAmount, decimal? AuthorisedAmount, DateOnly? ValidFrom, DateOnly? ValidTo);
+    decimal RequestedAmount, decimal? AuthorisedAmount, DateOnly? ValidFrom, DateOnly? ValidTo, [property: BuildingBlocks.Contracts.AlwaysPresent] string? Currency = null);
 
 public sealed record MedicalClaimSummary(Guid Id, string ClaimNumber, Guid MembershipId, Guid PatientPartyId, string? ProviderId, DateOnly ServiceDate,
     MedicalClaimStatus Status, decimal TotalClaimed, decimal? TotalPaid, string Currency);

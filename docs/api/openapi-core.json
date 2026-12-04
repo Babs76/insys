@@ -70907,7 +70907,8 @@
           "requestedAmount",
           "authorisedAmount",
           "validFrom",
-          "validTo"
+          "validTo",
+          "currency"
         ],
         "type": "object",
         "properties": {
@@ -70962,6 +70963,12 @@
               "string"
             ],
             "format": "date"
+          },
+          "currency": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
