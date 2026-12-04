@@ -43,7 +43,7 @@ internal static class WorkflowFunctions
     [
         .. new FunctionMap([Audiences.Staff], null)
         .Screen("WORKFLOW_APPROVALS", "WORKFLOW", "Approvals & authority limits", "workflow/approvals", "WorkflowListApprovals", "WorkflowGetApproval", "WorkflowMyAuthority",
-            "WorkflowCountDecidableApprovals")
+            "WorkflowCountDecidableApprovals", "WorkflowListApprovalTypes")
         .Action("WORKFLOW_APPROVE", "WORKFLOW_APPROVALS", "WorkflowApprove")
         .Action("WORKFLOW_REJECT", "WORKFLOW_APPROVALS", "WorkflowReject")
         .Screen("WORKFLOW_PROCESSES", "WORKFLOW", "Processes", "workflow/processes", "WorkflowListProcesses", "WorkflowGetProcess")

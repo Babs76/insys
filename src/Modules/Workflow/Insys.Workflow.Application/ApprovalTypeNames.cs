@@ -38,7 +38,7 @@ public sealed record ApprovalTypeName([property: BuildingBlocks.Contracts.Approv
 public sealed record ListApprovalTypes : IQuery<IReadOnlyList<ApprovalTypeName>>;
 
 /// <summary>
-/// The names of the approval types (BR-138): English here, in code; other languages from docs/i18n (draft-ai until reviewed). A type with no name in
+/// The names of the approval types (BR-138): English here, in code; other languages from i18n/ beside this file (draft-ai until reviewed; docs/i18n/README.md). A type with no name in
 /// a language falls back along the request's chain to English, and a type with no English name shows its code (a test keeps every declared type named).
 /// </summary>
 public static class ApprovalTypeNames
