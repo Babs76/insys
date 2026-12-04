@@ -114,6 +114,7 @@
 | BR-137 labels (Ade, 4 December 2026) | Every portal screen labelled for the public in English and French (`FunctionCatalogueSeed.PortalScreens`, `fr/function-catalogue.json`, `R__function_catalogue.sql` regenerated). Test: `FunctionCatalogueTests.PortalScreens_AreAllLabelledForThePublic_BR137`. The attention read is planned for batch 3. | Done; merge on green |
 | DE-053 General (Ade, 4 December 2026) | A `status` filter on General's quote, policy and claim lists, so the front end can give each state a tab (`GeneralListsTests.QuotesPoliciesAndClaims_FilterByStatus_WithinScope_AndAnUnknownStatusIsABadRequest_DE053`). DE-053's other lists follow. |
 | BR-133 (Ade, 4 December 2026) | One rule for every CSV export (`CsvCell`): a cell that would run as a formula in a spreadsheet is written as text, an amount stays a number. Applied to the party and policy exports, GL exports, tax returns and bordereaux, and shared by the compliance CSVs (`CsvCellTests`, `ReadScopeTests`). |
+| BR-135 and BR-148 (Ade, 4 December 2026) | A tenant's `sample` mark on its summary and detail (`TenancyTests`); the premium Explain under the premium calculations screen (`FunctionCatalogueTests`). The refusal Explain is OQ-212, for Ade. |
 
 ## Phase 1 review items
 

@@ -72,7 +72,7 @@ internal sealed class TenantQueries(TenancyDbContext db) : ITenantQueries
         }
 
         var rows = await query.OrderBy(t => t.Id).Take(limit).ToListAsync(cancellationToken);
-        return rows.Select(t => new TenantSummary(t.Id, t.TenantCode, t.LegalName, t.IsolationProfile.ToString(), t.Status, t.RowVersion, t.TimeZone)).ToList();
+        return rows.Select(t => new TenantSummary(t.Id, t.TenantCode, t.LegalName, t.IsolationProfile.ToString(), t.Status, t.RowVersion, t.TimeZone, t.Sample)).ToList();
     }
 
     public async Task<TenantDetail?> Get(Guid tenantId, CancellationToken cancellationToken)
@@ -85,7 +85,7 @@ internal sealed class TenantQueries(TenancyDbContext db) : ITenantQueries
                 tenant.Onboarding?.CurrentStep, tenant.Onboarding?.Status, OnboardingSteps.All,
                 tenant.StatusChanges.OrderBy(c => c.ChangedAt)
                     .Select(c => new StatusChangeView(c.FromStatus, c.ToStatus, c.Reason, c.ChangedBy, c.ChangedAt)).ToList(),
-                tenant.RowVersion, tenant.TimeZone);
+                tenant.RowVersion, tenant.TimeZone, tenant.Sample);
     }
 }
 

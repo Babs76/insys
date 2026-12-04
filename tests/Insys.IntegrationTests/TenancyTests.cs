@@ -47,6 +47,45 @@ public sealed class TenancyTests(DatabaseFixture fixture) : IClassFixture<Databa
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
+    /// <summary>BR-135: an operator sees which tenants are for sample data only, on the tenant and in the list.</summary>
+    [Fact]
+    public async Task ATenantsSampleMark_IsOnItsViewAndSummary_BR135()
+    {
+        var client = _factory.ClientFor(DatabaseFixture.Operator, OperatorAdmin);
+        async Task<Guid> Register(string code, bool sample)
+        {
+            var registered = await client.Send(HttpMethod.Post, "/api/v1/tenancy/tenants",
+                new { tenantCode = code, legalName = code + " Mutual", isolationProfile = "A", timeZone = "Africa/Johannesburg", sample }, idempotent: true);
+            registered.StatusCode.ShouldBe(HttpStatusCode.Created, await registered.Content.ReadAsStringAsync());
+            return (await registered.Json()).GetProperty("id").GetGuid();
+        }
+
+        var sample = await Register("SMPLYES", sample: true);
+        var real = await Register("SMPLNO", sample: false);
+        foreach (var (id, expected) in new[] { (sample, true), (real, false) })
+        {
+            var view = await (await client.GetAsync($"/api/v1/tenancy/tenants/{id}")).Json();
+            view.GetProperty("sample").GetBoolean().ShouldBe(expected);
+            DocumentedSchema.ResponseProblems(view, "platform-operator", "GetTenant").ShouldBeEmpty();
+        }
+
+        var listed = new Dictionary<Guid, bool>();
+        string? cursor = null;
+        do
+        {
+            var page = await (await client.GetAsync($"/api/v1/tenancy/tenants?limit=200{(cursor is null ? "" : "&cursor=" + cursor)}")).Json();
+            foreach (var item in page.GetProperty("items").EnumerateArray())
+            {
+                listed[item.GetProperty("id").GetGuid()] = item.GetProperty("sample").GetBoolean();
+            }
+
+            cursor = page.GetProperty("nextCursor").GetString();
+        }
+        while (cursor is not null);
+        listed[sample].ShouldBeTrue();
+        listed[real].ShouldBeFalse();
+    }
+
     /// <summary>ADR-025: a new tenant needs an IANA time zone; its business dates follow it.</summary>
     [Fact]
     public async Task RegisterTenant_NeedsAnIanaTimeZone_ADR025()

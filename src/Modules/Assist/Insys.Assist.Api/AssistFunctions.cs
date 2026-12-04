@@ -51,7 +51,10 @@ internal static class AssistFunctions
         new FunctionDeclaration("ASSIST_SETTINGS_MANAGE", FunctionKind.Screen, "AI_ASSIST", "Settings", null, [Audiences.Staff], "assist/settings", Features.AiAssist, false,
             ["AssistGetSettings", "AssistGetUsage", "AssistSetSettings"], []),
         Action("ASSIST_EXPLAIN_REFUSAL", Features.AiAssist, AssistPermissions.ExplainRefusal, ["AssistExplainRefusal"]),
-        Action("ASSIST_EXPLAIN_PREMIUM", Features.AiAssist, AssistPermissions.ExplainPremium, ["AssistExplainPremium"]),
+        // BR-148 (4 December 2026): under Rating's RATING_CALCULATIONS screen, where a premium is read, so a rating reader granted it is offered it; with that
+        // screen's sub-domain and process area. Under the settings screen, only AI Assist's settings managers were offered it.
+        new FunctionDeclaration("ASSIST_EXPLAIN_PREMIUM", FunctionKind.Action, "RATING", "Premium calculation", "RATING_CALCULATIONS", [Audiences.Staff], null, Features.AiAssist, false,
+            ["AssistExplainPremium"], [AssistPermissions.ExplainPremium]),
         Action("ASSIST_PRODUCT_DRAFT_RUN", Features.AiAssist, AssistPermissions.ProductDraftRun, ["AssistStartProductDraft"]),
         // Ade, 19 November 2026 (OQ-190): reading a run and deciding its values need no feature, so a review can always be finished and submission's hold
         // never blocks a version for good. Under PRODUCTS, with Product Factory's sub-domain, so it is in the product manager's template, as the configurator's.

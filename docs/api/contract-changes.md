@@ -2,6 +2,11 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-135 and BR-148: a tenant's sample mark; the premium Explain under premium calculations (4 December 2026; branch `br-133-csv-formulas`)
+Additions; nothing removed or renamed.
+- **BR-135:** `TenancyTenantSummary` (`ListTenants`) and `TenancyTenantDetail` (`GetTenant`) gain `sample` (boolean): a tenant for sample data only, fixed for its life, which reaches no real channel or money. The platform operator document only.
+- **BR-148:** in the function catalogue, `ASSIST_EXPLAIN_PREMIUM` is now an action of `RATING_CALCULATIONS` (sub-domain `RATING`, process area "Premium calculation"), not of AI Assist's settings screen. So `GetMyMenu` offers it under the premium calculations screen to whoever holds both. `ASSIST_EXPLAIN_REFUSAL` is unchanged until Ade decides OQ-212.
+
 ## BR-133: CSV exports are safe to open in a spreadsheet (4 December 2026; branch `br-133-csv-formulas`)
 No field or operation changes; the CSV content changes. Every CSV INSYS exports (the party and policy exports, GL exports, tax returns, bordereaux, regulatory returns and reports) writes a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return with a leading `'`, so a spreadsheet shows it as text instead of running it. A cell that is a plain number, such as a negative amount, is left as it is. A cell is quoted only when it holds a comma, a quote or a line break: the party export's `display_name` was always quoted, and now is only when it needs to be. The console saves the bytes as they are, so nothing changes there.
 
