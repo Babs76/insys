@@ -2,6 +2,11 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-162: what each history entry was (4 December 2026; branch `br-162-history-names`)
+Additions; nothing removed or renamed.
+- **`AuditEventView` gains `eventLabel` and `operationLabel`** (on `GetRecordHistory` and `ListAuditEvents`), in the request's language (`Content-Language` says which), so each entry is named in words without a code list. `eventLabel` names the event type ("General insurance", "Record changed"). `operationLabel` names the operation from its own words ("IssuePolicy" reads "Issue policy"): operations are command and event-policy names, some composed at run time, so no fixed list holds them all. French event names are AI-drafted until the translator's review (January 2027); operations read in English in every language until their French is drafted.
+- **`eventType` declares its known values** (`x-known-values`): the 31 event types INSYS writes, `RECORD_CHANGED` among them. A test keeps the list in step with the code.
+
 ## DE-053: status filters on General's lists (4 December 2026; branch `de-053-general-status-filters`)
 An addition; nothing removed or renamed.
 - **`GeneralListQuotes`, `GeneralListPolicies` and `GeneralListClaims` take `status`**: one value of `GeneralQuoteStatus`, `GeneralPolicyStatus` or `GeneralClaimStatus`, combined with the other filters, in the query so paging holds (for example Referred quotes, In-force policies, claims Under assessment). Without it, every state is listed as before. A value that isn't in the enum is a 400.

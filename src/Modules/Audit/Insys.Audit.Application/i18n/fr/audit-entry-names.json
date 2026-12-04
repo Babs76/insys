@@ -1,0 +1,163 @@
+{
+  "language": "fr",
+  "status": "draft-ai",
+  "about": "French names for history entries (BR-162), on AuditEventView.eventLabel and operationLabel for a tenant that has French. AI-drafted on 4 December 2026, for the professional insurance translator's review in January 2027. en is the name in code (Insys.Audit.Application.AuditEntryNames); a test fails when it differs. Operations have no French names yet: they read in English until they are drafted.",
+  "eventTypes": {
+    "ACCESS": {
+      "en": "Access",
+      "fr": "Accès",
+      "status": "draft-ai"
+    },
+    "ACCESS_REVIEW": {
+      "en": "Access review",
+      "fr": "Revue des accès",
+      "status": "draft-ai"
+    },
+    "APPROVAL": {
+      "en": "Approval",
+      "fr": "Approbation",
+      "status": "draft-ai"
+    },
+    "ASSIST": {
+      "en": "AI Assist",
+      "fr": "Assistance IA",
+      "status": "draft-ai"
+    },
+    "BILLING": {
+      "en": "Billing",
+      "fr": "Facturation",
+      "status": "draft-ai"
+    },
+    "CASE": {
+      "en": "Case",
+      "fr": "Dossier",
+      "status": "draft-ai"
+    },
+    "CHANNEL": {
+      "en": "Channel",
+      "fr": "Canal",
+      "status": "draft-ai"
+    },
+    "CLAIMS": {
+      "en": "Claims",
+      "fr": "Sinistres",
+      "status": "draft-ai"
+    },
+    "COMMISSION": {
+      "en": "Commission",
+      "fr": "Commission",
+      "status": "draft-ai"
+    },
+    "COMMUNICATION": {
+      "en": "Communication",
+      "fr": "Communication",
+      "status": "draft-ai"
+    },
+    "COMPLIANCE": {
+      "en": "Compliance",
+      "fr": "Conformité",
+      "status": "draft-ai"
+    },
+    "DEAD_LETTER": {
+      "en": "Undelivered event",
+      "fr": "Événement non distribué",
+      "status": "draft-ai"
+    },
+    "DOCUMENT": {
+      "en": "Document",
+      "fr": "Document",
+      "status": "draft-ai"
+    },
+    "FINANCE": {
+      "en": "Finance",
+      "fr": "Finance",
+      "status": "draft-ai"
+    },
+    "GENERAL": {
+      "en": "General insurance",
+      "fr": "Assurance IARD",
+      "status": "draft-ai"
+    },
+    "HEALTH": {
+      "en": "Health insurance",
+      "fr": "Assurance santé",
+      "status": "draft-ai"
+    },
+    "IDENTITY": {
+      "en": "Identity",
+      "fr": "Identité",
+      "status": "draft-ai"
+    },
+    "INTEGRATION": {
+      "en": "Integration",
+      "fr": "Intégration",
+      "status": "draft-ai"
+    },
+    "LIFE": {
+      "en": "Life insurance",
+      "fr": "Assurance vie",
+      "status": "draft-ai"
+    },
+    "PARTY": {
+      "en": "Party",
+      "fr": "Tiers",
+      "status": "draft-ai"
+    },
+    "PAYMENT": {
+      "en": "Payment",
+      "fr": "Paiement",
+      "status": "draft-ai"
+    },
+    "PRIVILEGED_ACCESS": {
+      "en": "Privileged access",
+      "fr": "Accès privilégié",
+      "status": "draft-ai"
+    },
+    "PRODUCT": {
+      "en": "Product",
+      "fr": "Produit",
+      "status": "draft-ai"
+    },
+    "RATING": {
+      "en": "Rating",
+      "fr": "Tarification",
+      "status": "draft-ai"
+    },
+    "RECORD_CHANGED": {
+      "en": "Record changed",
+      "fr": "Enregistrement modifié",
+      "status": "draft-ai"
+    },
+    "REINSURANCE": {
+      "en": "Reinsurance",
+      "fr": "Réassurance",
+      "status": "draft-ai"
+    },
+    "RULES": {
+      "en": "Rules",
+      "fr": "Règles",
+      "status": "draft-ai"
+    },
+    "STATIC_DATA": {
+      "en": "Configuration",
+      "fr": "Configuration",
+      "status": "draft-ai"
+    },
+    "STATIC_DATA_GOVERNANCE": {
+      "en": "Configuration governance",
+      "fr": "Gouvernance de la configuration",
+      "status": "draft-ai"
+    },
+    "TENANT": {
+      "en": "Tenant",
+      "fr": "Organisation",
+      "status": "draft-ai"
+    },
+    "WORKFLOW": {
+      "en": "Workflow",
+      "fr": "Flux de travail",
+      "status": "draft-ai"
+    }
+  },
+  "operations": {}
+}
