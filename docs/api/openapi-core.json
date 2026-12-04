@@ -69006,6 +69006,54 @@
           }
         }
       },
+      "HealthMembershipArrearsView": {
+        "required": [
+          "arrearsSince",
+          "graceUntil",
+          "suspendOn",
+          "suspendedForArrearsOn",
+          "terminationNoticeEnds",
+          "claimsHeld"
+        ],
+        "type": "object",
+        "properties": {
+          "arrearsSince": {
+            "type": "string",
+            "format": "date"
+          },
+          "graceUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "suspendOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "suspendedForArrearsOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "terminationNoticeEnds": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "claimsHeld": {
+            "type": "boolean"
+          }
+        }
+      },
       "HealthMembershipEventView": {
         "required": [
           "eventType",
@@ -69183,7 +69231,8 @@
           "events",
           "payerPartyId",
           "billingAccountRef",
-          "currency"
+          "currency",
+          "arrears"
         ],
         "type": "object",
         "properties": {
@@ -69301,6 +69350,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "arrears": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HealthMembershipArrearsView"
+              }
             ]
           }
         }
@@ -70335,7 +70394,8 @@
           "endDate",
           "viewedAs",
           "principalPartyId",
-          "dependants"
+          "dependants",
+          "arrears"
         ],
         "type": "object",
         "properties": {
@@ -70391,6 +70451,16 @@
             "items": {
               "$ref": "#/components/schemas/HealthPortalDependantView"
             }
+          },
+          "arrears": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HealthMembershipArrearsView"
+              }
+            ]
           }
         }
       },

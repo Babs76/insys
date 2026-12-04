@@ -400,14 +400,29 @@ public sealed record MembershipView(Guid Id, string MemberNumber, Guid Principal
     string? ProductCode, int? ProductVersion, MembershipStatus Status,
     DateOnly StartDate, DateOnly? EndDate, string? MemberCategory, IReadOnlyList<WaitingPeriod> WaitingPeriods, IReadOnlyList<DependantView> Dependants, long RowVersion,
     [property: BuildingBlocks.Contracts.AlwaysPresent] IReadOnlyList<MembershipEventView>? Events = null, [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? PayerPartyId = null, [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? BillingAccountRef = null,
-    [property: BuildingBlocks.Contracts.AlwaysPresent] string? Currency = null)
+    [property: BuildingBlocks.Contracts.AlwaysPresent] string? Currency = null, [property: BuildingBlocks.Contracts.AlwaysPresent] MembershipArrearsView? Arrears = null)
 {
-    /// <summary>BR-070: the membership's lifecycle events in date order, its payer, billing account and currency (BR-068).</summary>
+    /// <summary>BR-070: the membership's lifecycle events in date order, its payer, billing account and currency (BR-068); its arrears (BR-163).</summary>
     public static MembershipView From(HealthMembership m) => new(m.Id, m.MemberNumber, m.PrincipalPartyId, m.SchemeId, m.PlanCode, m.OptionCode, m.PlanVersion,
         m.ProductCode, m.ProductVersion, m.Status, m.StartDate, m.EndDate, m.MemberCategory, m.WaitingPeriods,
         m.Dependants.Select(d => new DependantView(d.Id, d.PartyId, d.DependantType, d.Suffix, d.StartDate, d.EndDate, d.Status)).ToList(), m.RowVersion,
         m.Events.OrderBy(e => e.EffectiveDate).Select(e => new MembershipEventView(e.EventType, e.EffectiveDate, e.Reason)).ToList(), m.PayerPartyId, m.BillingAccountRef,
-        m.Currency);
+        m.Currency, MembershipArrearsView.Of(m));
+}
+
+/// <summary>
+/// BR-163: a membership's contributions in arrears, as INSYS acts on them (F006). Null while none is unpaid past its due date. A membership in grace still reads
+/// Active: claims with a service date from <see cref="ArrearsSince"/> are held until the arrears are paid; it is suspended on <see cref="SuspendOn"/> if they
+/// still aren't, and once suspended (<see cref="SuspendedForArrearsOn"/>) its termination notice ends on <see cref="TerminationNoticeEnds"/>.
+/// </summary>
+/// <param name="ArrearsSince">The first contribution unpaid past its due date.</param>
+/// <param name="GraceUntil">The last day of grace.</param>
+public sealed record MembershipArrearsView(DateOnly ArrearsSince, DateOnly? GraceUntil, DateOnly? SuspendOn, DateOnly? SuspendedForArrearsOn, DateOnly? TerminationNoticeEnds,
+    bool ClaimsHeld)
+{
+    public static MembershipArrearsView? Of(HealthMembership m) => m.ArrearsSince is { } since
+        ? new(since, m.GraceUntil, m.SuspendOn, m.SuspendedForArrearsOn, m.TerminationNoticeEnds, m.SuspendedForArrearsOn is null)
+        : null;
 }
 
 /// <param name="EventType">ENROL, ADD_DEPENDANT, REMOVE_DEPENDANT, CHANGE_PLAN, SUSPEND, REINSTATE or TERMINATE.</param>

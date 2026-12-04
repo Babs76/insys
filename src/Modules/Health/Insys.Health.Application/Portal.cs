@@ -46,7 +46,7 @@ public sealed record PortalDependantView(Guid PartyId, string DependantType, str
 /// <param name="Dependants">For the principal, every dependant; for a dependant, only their own entry.</param>
 public sealed record PortalMembershipView(Guid Id, string MemberNumber, string? ProductCode, string PlanCode, string OptionCode, MembershipStatus Status, DateOnly StartDate,
     DateOnly? EndDate, [property: BuildingBlocks.Domain.OneOf(PortalMembershipView.Principal, PortalMembershipView.Dependant)] string ViewedAs, Guid? PrincipalPartyId,
-    IReadOnlyList<PortalDependantView> Dependants)
+    IReadOnlyList<PortalDependantView> Dependants, [property: BuildingBlocks.Contracts.AlwaysPresent] MembershipArrearsView? Arrears = null)
 {
     public const string Principal = "PRINCIPAL";
 
@@ -62,7 +62,9 @@ public sealed record PortalMembershipView(Guid Id, string MemberNumber, string? 
         return new(m.Id, m.MemberNumber, m.ProductCode, m.PlanCode, m.OptionCode, m.Status, m.StartDate, m.EndDate, principal ? Principal : Dependant,
             principal ? m.PrincipalPartyId : null,
             m.Dependants.Where(d => principal || d.PartyId == partyId)
-                .Select(d => new PortalDependantView(d.PartyId, d.DependantType, d.Suffix, d.StartDate, d.EndDate)).ToList());
+                .Select(d => new PortalDependantView(d.PartyId, d.DependantType, d.Suffix, d.StartDate, d.EndDate)).ToList(),
+            principal ? MembershipArrearsView.Of(m) : null); // BR-163: the principal's affairs; a dependant sees nothing of them
+
     }
 }
 
