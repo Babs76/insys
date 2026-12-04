@@ -5,6 +5,8 @@ What changed in the API contract, newest first, so the front end can sync. The O
 ## DE-053: status filters on General's lists (4 December 2026; branch `de-053-general-status-filters`)
 An addition; nothing removed or renamed.
 - **`GeneralListQuotes`, `GeneralListPolicies` and `GeneralListClaims` take `status`**: one value of `GeneralQuoteStatus`, `GeneralPolicyStatus` or `GeneralClaimStatus`, combined with the other filters, in the query so paging holds (for example Referred quotes, In-force policies, claims Under assessment). Without it, every state is listed as before. A value that isn't in the enum is a 400.
+## BR-137: portal screen labels (4 December 2026; branch `br-137-portal-labels`)
+No field changes. In `GetMyMenu`, the portal audiences' screen labels (`label`) are now written for the public: "Your clients" (`BROKER_PORTAL_PARTY_PARTIES`, was "Party parties"), "Your chronic condition registrations" (`CUSTOMER_PORTAL_HEALTH_CHRONIC`), "Your devices", "How we contact you" and so on, in English and French. `labelKey` and the codes are unchanged. The wording is reviewed with the business before go-live.
 
 ## BR-156: whether you can approve, on the approval (4 December 2026; branch `br-156-approval-decidable`)
 An addition; nothing removed or renamed.

@@ -94,6 +94,22 @@ public sealed class FunctionCatalogueTests(DatabaseFixture fixture) : IClassFixt
         labels.ShouldBe(["Billing and premium receivables", "Maintain billing and premium receivables", "Approve integration and API management"]);
     }
 
+    /// <summary>BR-137: every portal screen is labelled for the public in English and French, never made from its code ("Party parties").</summary>
+    [Fact]
+    public async Task PortalScreens_AreAllLabelledForThePublic_BR137()
+    {
+        await fixture.Host();
+        var screens = await fixture.Database.ScalarAsOwner<string>("""
+            SELECT string_agg(code || '=' || coalesce(labels->>'en', '') || '|' || coalesce(labels->>'fr', ''), ';' ORDER BY code) FROM iam.ref_function_catalogue
+            WHERE tenant_id IS NULL AND code ~ '^(CUSTOMER|BROKER|PROVIDER)_PORTAL_' AND function_kind = 'SCREEN' AND record_status = 'ACTIVE' AND effective_to IS NULL
+            """);
+        var rows = screens!.Split(';').Select(r => (Code: r[..r.IndexOf('=')], En: r[(r.IndexOf('=') + 1)..r.IndexOf('|')], Fr: r[(r.IndexOf('|') + 1)..])).ToList();
+        rows.Select(r => r.Code).Order(StringComparer.Ordinal).ShouldBe(FunctionCatalogueSeed.PortalScreens.Keys.Order(StringComparer.Ordinal), "every portal screen has a public label");
+        rows.Where(r => r.En != FunctionCatalogueSeed.PortalScreens[r.Code] || r.Fr.Length == 0).Select(r => r.Code).ShouldBeEmpty();
+        rows.Single(r => r.Code == "BROKER_PORTAL_PARTY_PARTIES").En.ShouldBe("Your clients");
+        rows.Single(r => r.Code == "CUSTOMER_PORTAL_HEALTH_CHRONIC").En.ShouldBe("Your chronic condition registrations");
+    }
+
     [Fact]
     public async Task EveryScreenAndAction_RequiresAPermission_AndEveryActionHasAScreen_ADR026()
     {
