@@ -118,7 +118,7 @@ public sealed record OpenTaskCursor(DateTimeOffset DueAt, Guid Id);
 
 public interface IProcessQueries
 {
-    Task<IReadOnlyList<ProcessView>> List(string? businessRefType, Guid? businessRefId, Guid? afterId, int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ProcessView>> List(string? businessRefType, Guid? businessRefId, Guid? afterId, int limit, CancellationToken cancellationToken, ProcessStatus? status = null);
 
     Task<ProcessView?> Get(Guid id, CancellationToken cancellationToken);
 
@@ -152,7 +152,7 @@ public sealed record FireTimers(Guid ProcessId) : ICommand<int>;
 /// <summary>EscalateTask, from SlaBreached or by hand.</summary>
 public sealed record EscalateTask(Guid ProcessId, Guid TaskId) : ICommand<long>, IReturnsSavedVersion;
 
-public sealed record ListProcesses(string? BusinessRefType, Guid? BusinessRefId, Guid? AfterId, int Limit) : IQuery<IReadOnlyList<ProcessView>>;
+public sealed record ListProcesses(string? BusinessRefType, Guid? BusinessRefId, Guid? AfterId, int Limit, ProcessStatus? Status = null) : IQuery<IReadOnlyList<ProcessView>>;
 
 public sealed record GetProcess(Guid ProcessId) : IQuery<ProcessView>;
 
@@ -410,7 +410,7 @@ internal sealed class ListProcessesHandler(IProcessQueries queries, IWorkflowCon
     {
         var definitions = new Dictionary<(string, int), ProcessDefinition?>();
         var views = new List<ProcessView>();
-        foreach (var view in await queries.List(query.BusinessRefType, query.BusinessRefId, query.AfterId, query.Limit, cancellationToken))
+        foreach (var view in await queries.List(query.BusinessRefType, query.BusinessRefId, query.AfterId, query.Limit, cancellationToken, query.Status))
         {
             views.Add(await ProcessView.WithTransitions(view, configuration, businessDate.Today, definitions, cancellationToken));
         }

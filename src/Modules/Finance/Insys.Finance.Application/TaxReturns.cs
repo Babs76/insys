@@ -44,7 +44,7 @@ public sealed record RejectTaxReturn(Guid Id, string Reason) : ICommand<TaxRetur
 
 public sealed record GetTaxReturn(Guid Id) : IQuery<TaxReturnView>;
 
-public sealed record ListTaxReturns(Guid? AfterId, int Limit) : IQuery<IReadOnlyList<TaxReturnView>>;
+public sealed record ListTaxReturns(Guid? AfterId, int Limit, string? Status = null) : IQuery<IReadOnlyList<TaxReturnView>>;
 
 /// <summary>The approved return as a file, audited as it leaves. A command, so its audit entry is written.</summary>
 public sealed record ExportTaxReturn(Guid Id) : ICommand<string>;
@@ -64,7 +64,7 @@ public interface ITaxReturns
 {
     Task<TaxReturn?> Get(Guid id, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<TaxReturn>> List(Guid? afterId, int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<TaxReturn>> List(Guid? afterId, int limit, CancellationToken cancellationToken, string? status = null);
 
     /// <summary>A return for this tax code, currency and period that isn't rejected.</summary>
     Task<bool> Exists(string taxCode, string currency, DateOnly periodStart, DateOnly periodEnd, CancellationToken cancellationToken);
@@ -178,5 +178,5 @@ internal sealed class TaxReturnHandlers(ITaxReturns returns, IExecutionContext e
         await returns.Get(query.Id, cancellationToken) is { } taxReturn ? TaxReturnView.From(taxReturn) : NotFound;
 
     public async Task<Result<IReadOnlyList<TaxReturnView>>> Handle(ListTaxReturns query, CancellationToken cancellationToken) =>
-        Result.Success<IReadOnlyList<TaxReturnView>>((await returns.List(query.AfterId, query.Limit, cancellationToken)).Select(TaxReturnView.From).ToList());
+        Result.Success<IReadOnlyList<TaxReturnView>>((await returns.List(query.AfterId, query.Limit, cancellationToken, query.Status)).Select(TaxReturnView.From).ToList());
 }

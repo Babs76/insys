@@ -100,10 +100,11 @@ public sealed class FinanceModule : IModule
                 (await dispatcher.Send(new PrepareTaxReturn(r.TaxCode, r.Currency, r.PeriodStart, r.PeriodEnd), ct)).ToHttp(v => Results.Created($"/api/v1/finance/tax-returns/{v.Id}", v)))
             .Produces<TaxReturnView>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .WithName("FinancePrepareTaxReturn").WithSummary("Total a period's tax for a tax code from what was posted to its account (F094)").RequirePermission(FinancePermissions.TaxReturnCreate).RequireIdempotencyKey();
-        taxReturns.MapGet("/", async (string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
-                await Page(cursor, limit, (after, size) => dispatcher.Query(new ListTaxReturns(after, size), ct), r => r.Id))
+        taxReturns.MapGet("/", async (string? status, string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => dispatcher.Query(new ListTaxReturns(after, size, status), ct), r => r.Id))
             .Produces<CursorPage<TaxReturnView>>(StatusCodes.Status200OK)
-            .WithName("FinanceListTaxReturns").WithSummary("Tax returns").RequirePermission(FinancePermissions.TaxReturnRead);
+            .WithName("FinanceListTaxReturns").WithSummary("Tax returns, optionally by status (DE-053)")
+            .WithKnownValues("status", [Domain.Ledger.TaxReturnStatus.Prepared, Domain.Ledger.TaxReturnStatus.Approved, Domain.Ledger.TaxReturnStatus.Rejected], "PREPARED, APPROVED or REJECTED.").RequirePermission(FinancePermissions.TaxReturnRead);
         taxReturns.MapGet("/{id:guid}", async (Guid id, IDispatcher dispatcher, CancellationToken ct) => (await dispatcher.Query(new GetTaxReturn(id), ct)).ToHttp(Results.Ok))
             .Produces<TaxReturnView>(StatusCodes.Status200OK).WithName("FinanceGetTaxReturn").WithSummary("A tax return").RequirePermission(FinancePermissions.TaxReturnRead);
         taxReturns.MapPost("/{id:guid}/approve", async (Guid id, IDispatcher dispatcher, CancellationToken ct) => (await dispatcher.Send(new ApproveTaxReturn(id), ct)).ToHttp(Results.Ok))
@@ -203,7 +204,7 @@ public sealed class FinanceModule : IModule
             .RequirePermission(FinancePermissions.GlExportCreate)
             .RequireIdempotencyKey();
 
-        exports.MapGet("/", async (string? periodCode, string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
+        exports.MapGet("/", async (string? periodCode, Domain.Ledger.GlExportStatus? status, string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
             {
                 if (!Cursor.TryDecode(cursor, out var afterId))
                 {
@@ -211,12 +212,12 @@ public sealed class FinanceModule : IModule
                 }
 
                 var size = Cursor.ClampLimit(limit);
-                return (await dispatcher.Query(new ListGlExports(periodCode, afterId, size), ct))
+                return (await dispatcher.Query(new ListGlExports(periodCode, afterId, size, status), ct))
                     .ToHttp(items => Results.Ok(new CursorPage<GlExportView>(items, items.Count == size ? Cursor.Encode(items[^1].Id) : null)));
             })
             .Produces<CursorPage<GlExportView>>(StatusCodes.Status200OK)
             .WithName("FinanceListGlExports")
-            .WithSummary("List GL export batches, optionally for one period")
+            .WithSummary("List GL export batches, optionally for one period or status (DE-053)")
             .RequirePermission(FinancePermissions.GlExportRead);
 
         exports.MapGet("/{id:guid}", async (Guid id, IDispatcher dispatcher, HttpContext http, CancellationToken ct) =>

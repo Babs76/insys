@@ -70,8 +70,8 @@ internal sealed class DataSubjectRequests(PartyDbContext db) : IDataSubjectReque
 {
     public Task<DataSubjectRequest?> Get(Guid id, CancellationToken cancellationToken) => db.DataSubjectRequests.SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
 
-    public async Task<IReadOnlyList<DataSubjectRequest>> List(Guid? partyId, Guid? afterId, int limit, CancellationToken cancellationToken) =>
-        await db.DataSubjectRequests.AsNoTracking().Where(r => (partyId == null || r.PartyId == partyId) && (afterId == null || r.Id.CompareTo(afterId.Value) > 0)).OrderBy(r => r.Id).Take(limit).ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<DataSubjectRequest>> List(Guid? partyId, Guid? afterId, int limit, CancellationToken cancellationToken, string? status = null) =>
+        await db.DataSubjectRequests.AsNoTracking().Where(r => (partyId == null || r.PartyId == partyId) && (status == null || r.Status == status) && (afterId == null || r.Id.CompareTo(afterId.Value) > 0)).OrderBy(r => r.Id).Take(limit).ToListAsync(cancellationToken);
 
     public async Task<int> ResponseDays(DateOnly day, CancellationToken cancellationToken) =>
         await db.Set<StaticData.DataSubjectSettings>().AsNoTracking().InForce(BuildingBlocks.Infrastructure.StaticData.StaticLifecycle.Configuration, day).OrderBy(s => s.Code).Select(s => (int?)s.ResponseDays)

@@ -61,6 +61,11 @@ public sealed class RecordHistoryTests(DatabaseFixture fixture) : IClassFixture<
         items.Select(i => i.GetProperty("occurredAt").GetDateTimeOffset()).ShouldBeInOrder(SortDirection.Descending);
         items.ShouldAllBe(i => i.GetProperty("targetId").GetString() == userId.ToString());
 
+        // BR-162: each entry is named in words, its event type and its operation.
+        var assigned = items.First(i => i.GetProperty("operation").GetString() == "AssignRole");
+        assigned.GetProperty("eventLabel").GetString().ShouldBe(Insys.Audit.Application.AuditEntryNames.EventTypes[assigned.GetProperty("eventType").GetString()!]);
+        assigned.GetProperty("operationLabel").GetString().ShouldBe("Assign role");
+
         (await factory.ClientFor(DatabaseFixture.TenantA, "history-nobody").GetAsync($"/api/v1/audit/records/UserAccount/{userId}"))
             .StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }

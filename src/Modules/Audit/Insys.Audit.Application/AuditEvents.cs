@@ -26,14 +26,17 @@
  */
 using System.Text.Json;
 using FluentValidation;
+using Insys.BuildingBlocks.Application.Localisation;
 using Insys.BuildingBlocks.Application.Messaging;
 using Insys.BuildingBlocks.Domain;
 
 namespace Insys.Audit.Application;
 
 public sealed record AuditEventView(
-    Guid Id, string EventType, [property: OneOf(AuditActorTypes.User, AuditActorTypes.Service)] string ActorType, string ActorId, string Operation, string TargetType, string TargetId, string Outcome,
-    DateTimeOffset OccurredAt, Guid CorrelationId, JsonElement? Details);
+    Guid Id,
+    [property: KnownValues("ACCESS", "ACCESS_REVIEW", "APPROVAL", "ASSIST", "BILLING", "CASE", "CHANNEL", "CLAIMS", "COMMISSION", "COMMUNICATION", "COMPLIANCE", "DEAD_LETTER", "DOCUMENT", "FINANCE", "GENERAL", "HEALTH", "IDENTITY", "INTEGRATION", "LIFE", "PARTY", "PAYMENT", "PRIVILEGED_ACCESS", "PRODUCT", "RATING", "RECORD_CHANGED", "REINSURANCE", "RULES", "STATIC_DATA", "STATIC_DATA_GOVERNANCE", "TENANT", "WORKFLOW")] string EventType,
+    [property: OneOf(AuditActorTypes.User, AuditActorTypes.Service)] string ActorType, string ActorId, string Operation, string TargetType, string TargetId, string Outcome,
+    DateTimeOffset OccurredAt, Guid CorrelationId, JsonElement? Details, string EventLabel = "", string OperationLabel = "");
 
 public interface IAuditEventQueries
 {
@@ -54,10 +57,17 @@ public sealed class ListAuditEventsValidator : AbstractValidator<ListAuditEvents
     }
 }
 
-internal sealed class ListAuditEventsHandler(IAuditEventQueries queries) : IQueryHandler<ListAuditEvents, IReadOnlyList<AuditEventView>>
+internal sealed class ListAuditEventsHandler(IAuditEventQueries queries, RequestLanguage language) : IQueryHandler<ListAuditEvents, IReadOnlyList<AuditEventView>>
 {
-    public async Task<Result<IReadOnlyList<AuditEventView>>> Handle(ListAuditEvents query, CancellationToken cancellationToken) =>
-        Result.Success(await queries.List(query.TargetType, query.TargetId, query.ActorId, query.AfterId, query.Limit, cancellationToken));
+    public async Task<Result<IReadOnlyList<AuditEventView>>> Handle(ListAuditEvents query, CancellationToken cancellationToken)
+    {
+        var events = await queries.List(query.TargetType, query.TargetId, query.ActorId, query.AfterId, query.Limit, cancellationToken);
+
+        // BR-162: each entry named in words in the request's language, so a record's history reads without a code list.
+        return Result.Success<IReadOnlyList<AuditEventView>>(events
+            .Select(e => e with { EventLabel = AuditEntryNames.EventLabel(e.EventType, language.Chain), OperationLabel = AuditEntryNames.OperationLabel(e.Operation, language.Chain) })
+            .ToList());
+    }
 }
 
 /// <summary>

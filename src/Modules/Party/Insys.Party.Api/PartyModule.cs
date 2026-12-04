@@ -421,7 +421,7 @@ public sealed class PartyModule : IModule
         dsr.MapPost("/", async (ReceiveDataSubjectRequest r, IDispatcher dispatcher, CancellationToken ct) => (await dispatcher.Send(r, ct)).ToHttp(v => Results.Created($"/api/v1/party/data-subject-requests/{v.Id}", v)))
             .Produces<DataSubjectRequestView>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .WithName("PartyReceiveDataSubjectRequest").WithSummary("Record a data subject's access, correction or deletion request (F059); it's due after the tenant's days").RequirePermission(PartyPermissions.DataSubjectCreate).RequireIdempotencyKey();
-        dsr.MapGet("/", async (Guid? partyId, string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
+        dsr.MapGet("/", async (Guid? partyId, string? status, string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
                 {
                     if (!Cursor.TryDecode(cursor, out var after))
                     {
@@ -429,9 +429,10 @@ public sealed class PartyModule : IModule
                     }
 
                     var size = Cursor.ClampLimit(limit);
-                    return (await dispatcher.Query(new ListDataSubjectRequests(partyId, after, size), ct)).ToHttp(items => Results.Ok(new CursorPage<DataSubjectRequestView>(items, items.Count == size ? Cursor.Encode(items[^1].Id) : null)));
+                    return (await dispatcher.Query(new ListDataSubjectRequests(partyId, after, size, status), ct)).ToHttp(items => Results.Ok(new CursorPage<DataSubjectRequestView>(items, items.Count == size ? Cursor.Encode(items[^1].Id) : null)));
                 })
-            .Produces<CursorPage<DataSubjectRequestView>>(StatusCodes.Status200OK).WithName("PartyListDataSubjectRequests").WithSummary("Data-subject requests").RequirePermission(PartyPermissions.DataSubjectRead);
+            .Produces<CursorPage<DataSubjectRequestView>>(StatusCodes.Status200OK).WithName("PartyListDataSubjectRequests").WithSummary("Data-subject requests, optionally by party or status (DE-053)")
+            .WithKnownValues("status", [DataSubjectRequestStatus.Received, DataSubjectRequestStatus.IdentityConfirmed, DataSubjectRequestStatus.Approved, DataSubjectRequestStatus.Completed, DataSubjectRequestStatus.Refused], "RECEIVED, IDENTITY_CONFIRMED, APPROVED, COMPLETED or REFUSED.").RequirePermission(PartyPermissions.DataSubjectRead);
         dsr.MapGet("/{id:guid}", async (Guid id, IDispatcher dispatcher, CancellationToken ct) => (await dispatcher.Query(new GetDataSubjectRequest(id), ct)).ToHttp(Results.Ok))
             .Produces<DataSubjectRequestView>(StatusCodes.Status200OK).WithName("PartyGetDataSubjectRequest").WithSummary("A data-subject request").RequirePermission(PartyPermissions.DataSubjectRead);
         dsr.MapPost("/{id:guid}/confirm-identity", async (Guid id, IDispatcher dispatcher, CancellationToken ct) => (await dispatcher.Send(new ConfirmDataSubjectIdentity(id), ct)).ToHttp(Results.Ok))
