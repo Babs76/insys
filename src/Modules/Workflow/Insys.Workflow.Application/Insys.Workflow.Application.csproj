@@ -43,7 +43,7 @@
     <ProjectReference Include="..\..\Documents\Insys.Documents.Contracts\Insys.Documents.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- BR-138: the approval types' names in other languages (docs/i18n/README.md). -->
-    <EmbeddedResource Include="..\..\..\..\docs\i18n\fr\approval-types.json" LogicalName="i18n/fr/approval-types.json" />
+    <!-- BR-138: the approval types' names in other languages (docs/i18n/README.md); here, not in docs, which the image build leaves out. -->
+    <EmbeddedResource Include="i18n\fr\approval-types.json" LogicalName="i18n/fr/approval-types.json" />
   </ItemGroup>
 </Project>
