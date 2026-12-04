@@ -2,6 +2,11 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-162: what each history entry was (4 December 2026; branch `br-162-history-names`)
+Additions; nothing removed or renamed.
+- **`AuditEventView` gains `eventLabel` and `operationLabel`** (on `GetRecordHistory` and `ListAuditEvents`), in the request's language (`Content-Language` says which), so each entry is named in words without a code list. `eventLabel` names the event type ("General insurance", "Record changed"). `operationLabel` names the operation from its own words ("IssuePolicy" reads "Issue policy"): operations are command and event-policy names, some composed at run time, so no fixed list holds them all. French event names are AI-drafted until the translator's review (January 2027); operations read in English in every language until their French is drafted.
+- **`eventType` declares its known values** (`x-known-values`): the 31 event types INSYS writes, `RECORD_CHANGED` among them. A test keeps the list in step with the code.
+
 ## BR-137: portal screen labels (4 December 2026; branch `br-137-portal-labels`)
 No field changes. In `GetMyMenu`, the portal audiences' screen labels (`label`) are now written for the public: "Your clients" (`BROKER_PORTAL_PARTY_PARTIES`, was "Party parties"), "Your chronic condition registrations" (`CUSTOMER_PORTAL_HEALTH_CHRONIC`), "Your devices", "How we contact you" and so on, in English and French. `labelKey` and the codes are unchanged. The wording is reviewed with the business before go-live.
 
