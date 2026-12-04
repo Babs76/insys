@@ -166,10 +166,10 @@ public sealed class GeneralModule : IModule
             .WithDescription("Rate it through Rating (POST /api/v1/rating/calculations with subjectType GENERAL_QUOTE and the quote's id); the recorded calculation is attached to the quote (PRD-008). "
                 + "A General product's line is its class code, or its family code when it has no class; panels, perils and approved lines are matched on it.")
             .RequirePermission(GeneralPermissions.QuoteCreate).RequireIdempotencyKey();
-        general.MapGet("/quotes", async (Guid? proposerPartyId, string? quoteNumber, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
-                await Page(cursor, limit, (after, size) => d.Query(new ListQuotes(proposerPartyId, quoteNumber, after, size), ct), q => q.Id))
+        general.MapGet("/quotes", async (Guid? proposerPartyId, string? quoteNumber, Domain.Underwriting.QuoteStatus? status, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListQuotes(proposerPartyId, quoteNumber, after, size, status), ct), q => q.Id))
             .Produces<CursorPage<QuoteSummary>>(StatusCodes.Status200OK)
-            .WithName("GeneralListQuotes").WithSummary("List quotes, by proposer or quote number (GAP-032)").RequirePermission(GeneralPermissions.QuoteRead);
+            .WithName("GeneralListQuotes").WithSummary("List quotes, by proposer, quote number or status (GAP-032, DE-053)").RequirePermission(GeneralPermissions.QuoteRead);
         general.MapGet("/quotes/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Query(new GetQuote(id), ct)).ToHttp(Results.Ok))
             .Produces<QuoteView>(StatusCodes.Status200OK)
             .WithName("GeneralGetQuote").WithSummary("Get a quote version with its risks and referrals").RequirePermission(GeneralPermissions.QuoteRead);
@@ -237,10 +237,10 @@ public sealed class GeneralModule : IModule
                 + "and Analytics follow; each needs its tenant configuration (docs/runbooks/dead-letters-and-webhooks.md). The policy read lists the "
                 + "invoices, documents and cessions as they arrive (effects, BR-038).")
             .RequirePermission(GeneralPermissions.PolicyCreate).RequireIdempotencyKey();
-        general.MapGet("/policies", async (Guid? policyholderPartyId, string? policyNumber, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
-                await Page(cursor, limit, (after, size) => d.Query(new ListPolicies(policyholderPartyId, policyNumber, after, size), ct), p => p.Id))
+        general.MapGet("/policies", async (Guid? policyholderPartyId, string? policyNumber, Domain.Policies.PolicyStatus? status, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListPolicies(policyholderPartyId, policyNumber, after, size, status), ct), p => p.Id))
             .Produces<CursorPage<PolicySummary>>(StatusCodes.Status200OK)
-            .WithName("GeneralListPolicies").WithSummary("List policies, by policyholder or policy number (GAP-032)").RequirePermission(GeneralPermissions.PolicyRead);
+            .WithName("GeneralListPolicies").WithSummary("List policies, by policyholder, policy number or status (GAP-032, DE-053)").RequirePermission(GeneralPermissions.PolicyRead);
         general.MapGet("/policies/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Query(new GetPolicy(id), ct)).ToHttp(Results.Ok))
             .Produces<PolicyView>(StatusCodes.Status200OK)
             .WithName("GeneralGetPolicy").WithSummary("Get a policy with its risks, coverages and cancellations").RequirePermission(GeneralPermissions.PolicyRead);
@@ -304,12 +304,12 @@ public sealed class GeneralModule : IModule
         general.MapPost("/claims", async (NotifyLoss r, IDispatcher d, CancellationToken ct) => (await d.Send(r, ct)).ToHttp(v => Results.Created($"/api/v1/general/claims/{v.Id}", v)))
             .Produces<ClaimView>(StatusCodes.Status201Created)
             .WithName("GeneralNotifyLoss").WithSummary("Notify a loss (first notification)").RequirePermission(GeneralPermissions.ClaimCreate).RequireIdempotencyKey();
-        general.MapGet("/claims", async (Guid? policyId, string? claimNumber, Guid? partyId, string? partyRole, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
+        general.MapGet("/claims", async (Guid? policyId, string? claimNumber, Guid? partyId, string? partyRole, Domain.Claims.ClaimStatus? status, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
                 partyRole is not null && partyId is null
                     ? Problems.For(BuildingBlocks.Domain.ErrorCodes.ValidationFailed, "partyRole needs partyId.", StatusCodes.Status422UnprocessableEntity)
-                    : await Page(cursor, limit, (after, size) => d.Query(new ListClaims(policyId, claimNumber, after, size, partyId, partyRole), ct), c => c.Id))
+                    : await Page(cursor, limit, (after, size) => d.Query(new ListClaims(policyId, claimNumber, after, size, partyId, partyRole, status), ct), c => c.Id))
             .Produces<CursorPage<ClaimSummary>>(StatusCodes.Status200OK).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
-            .WithName("GeneralListClaims").WithSummary("List claims, by policy, claim number or a party on the claim (GAP-032)")
+            .WithName("GeneralListClaims").WithSummary("List claims, by policy, claim number, status or a party on the claim (GAP-032, DE-053)")
             .WithDescription("partyId gives the claims where the party is recorded on the claim, in any role, or in partyRole only (a general.cfg_claim_party_roles code). "
                 + "A policyholder's claims are their policies' claims: list the policies by policyholderPartyId, then the claims by policyId.")
             .RequirePermission(GeneralPermissions.ClaimRead);

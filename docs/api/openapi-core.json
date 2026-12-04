@@ -24557,7 +24557,7 @@
         "tags": [
           "General"
         ],
-        "summary": "List quotes, by proposer or quote number (GAP-032)",
+        "summary": "List quotes, by proposer, quote number or status (GAP-032, DE-053)",
         "operationId": "GeneralListQuotes",
         "parameters": [
           {
@@ -24573,6 +24573,13 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/GeneralQuoteStatus"
             }
           },
           {
@@ -25676,7 +25683,7 @@
         "tags": [
           "General"
         ],
-        "summary": "List policies, by policyholder or policy number (GAP-032)",
+        "summary": "List policies, by policyholder, policy number or status (GAP-032, DE-053)",
         "operationId": "GeneralListPolicies",
         "parameters": [
           {
@@ -25692,6 +25699,13 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/GeneralPolicyStatus"
             }
           },
           {
@@ -26575,7 +26589,7 @@
         "tags": [
           "General"
         ],
-        "summary": "List claims, by policy, claim number or a party on the claim (GAP-032)",
+        "summary": "List claims, by policy, claim number, status or a party on the claim (GAP-032, DE-053)",
         "description": "partyId gives the claims where the party is recorded on the claim, in any role, or in partyRole only (a general.cfg_claim_party_roles code). A policyholder\u0027s claims are their policies\u0027 claims: list the policies by policyholderPartyId, then the claims by policyId.",
         "operationId": "GeneralListClaims",
         "parameters": [
@@ -26607,6 +26621,13 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/GeneralClaimStatus"
             }
           },
           {

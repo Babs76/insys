@@ -48,15 +48,15 @@ public sealed record PolicySummary(Guid Id, string PolicyNumber, string ProductC
 public sealed record ClaimSummary(Guid Id, string? ClaimNumber, Guid PolicyId, [property: CodeList(CodeLists.Coverages, "code")] string CoverageCode, DateOnly LossDate, DateTimeOffset NotifiedAt, ClaimStatus Status);
 
 /// <summary>Query ListQuotes: by proposer or quote number (every version of it), by ID with cursor paging.</summary>
-public sealed record ListQuotes(Guid? ProposerPartyId, string? QuoteNumber, Guid? AfterId, int Limit) : IQuery<IReadOnlyList<QuoteSummary>>;
+public sealed record ListQuotes(Guid? ProposerPartyId, string? QuoteNumber, Guid? AfterId, int Limit, QuoteStatus? Status = null) : IQuery<IReadOnlyList<QuoteSummary>>;
 
 /// <summary>Query ListPolicies: by policyholder or policy number, by ID with cursor paging.</summary>
-public sealed record ListPolicies(Guid? PolicyholderPartyId, string? PolicyNumber, Guid? AfterId, int Limit) : IQuery<IReadOnlyList<PolicySummary>>;
+public sealed record ListPolicies(Guid? PolicyholderPartyId, string? PolicyNumber, Guid? AfterId, int Limit, PolicyStatus? Status = null) : IQuery<IReadOnlyList<PolicySummary>>;
 
 /// <summary>Query ListClaims: by policy or claim number, by ID with cursor paging.</summary>
 /// <param name="PartyId">Claims where the party is recorded on the claim, in any role (general.claim_party), or in <paramref name="PartyRole"/> only.</param>
 /// <param name="PartyRole">With <paramref name="PartyId"/>, the role it holds on the claim (general.cfg_claim_party_roles).</param>
-public sealed record ListClaims(Guid? PolicyId, string? ClaimNumber, Guid? AfterId, int Limit, Guid? PartyId = null, string? PartyRole = null)
+public sealed record ListClaims(Guid? PolicyId, string? ClaimNumber, Guid? AfterId, int Limit, Guid? PartyId = null, string? PartyRole = null, ClaimStatus? Status = null)
     : IQuery<IReadOnlyList<ClaimSummary>>;
 
 /// <summary>

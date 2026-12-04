@@ -2,6 +2,10 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-053: status filters on General's lists (4 December 2026; branch `de-053-general-status-filters`)
+An addition; nothing removed or renamed.
+- **`GeneralListQuotes`, `GeneralListPolicies` and `GeneralListClaims` take `status`**: one value of `GeneralQuoteStatus`, `GeneralPolicyStatus` or `GeneralClaimStatus`, combined with the other filters, in the query so paging holds (for example Referred quotes, In-force policies, claims Under assessment). Without it, every state is listed as before. A value that isn't in the enum is a 400.
+
 ## BR-156: whether you can approve, on the approval (4 December 2026; branch `br-156-approval-decidable`)
 An addition; nothing removed or renamed.
 - **`WorkflowApprovalView` gains `myDecision`** (`WorkflowApprovalDecidability`: `canApprove`, `refusalCode`) on `WorkflowListApprovals` (with or without `decidable=true`) and `WorkflowGetApproval`: whether the signed-in user could approve it now, by the same checks approving makes, and if not the error code approving would answer with (`APPROVAL_AUTHORITY_MISSING`: no authority for the type; `APPROVAL_AUTHORITY_EXCEEDED`: the amount above the limit; `MAKER_CHECKER_SAME_PERSON`; `OUT_OF_SCOPE`; `FORBIDDEN` or a segregation code for the permission the requester named; `FUNCTION_NOT_GRANTED`; `INVALID_STATE_TRANSITION` once it isn't waiting). Show the code's wording (`docs/api/error-codes.json`) beside a disabled Approve. Null on `/approvals/mine` (the requester's own) and for a service caller.

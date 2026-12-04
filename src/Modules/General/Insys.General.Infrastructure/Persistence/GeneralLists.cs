@@ -50,6 +50,12 @@ internal sealed class GeneralLists(GeneralDbContext db, IExecutionContext execut
             quotes = quotes.Where(q => q.QuoteNumber == number);
         }
 
+        // DE-053 (4 December 2026): one status, so a list can show its records by state, in the query so paging holds.
+        if (query.Status is { } status)
+        {
+            quotes = quotes.Where(q => q.Status == status);
+        }
+
         if (query.AfterId is { } after)
         {
             quotes = quotes.Where(q => q.Id.CompareTo(after) > 0);
@@ -74,6 +80,12 @@ internal sealed class GeneralLists(GeneralDbContext db, IExecutionContext execut
             policies = policies.Where(p => p.PolicyNumber == number);
         }
 
+        // DE-053 (4 December 2026): one status, so a list can show its records by state, in the query so paging holds.
+        if (query.Status is { } status)
+        {
+            policies = policies.Where(p => p.Status == status);
+        }
+
         if (query.AfterId is { } after)
         {
             policies = policies.Where(p => p.Id.CompareTo(after) > 0);
@@ -95,6 +107,12 @@ internal sealed class GeneralLists(GeneralDbContext db, IExecutionContext execut
         if (query.ClaimNumber is { } number)
         {
             claims = claims.Where(c => c.ClaimNumber == number);
+        }
+
+        // DE-053 (4 December 2026): one status, so a list can show its records by state, in the query so paging holds.
+        if (query.Status is { } status)
+        {
+            claims = claims.Where(c => c.Status == status);
         }
 
         // Front-end request (18 November 2026): a party's claims, as the policies list has its policyholder's; in the query, so paging holds.

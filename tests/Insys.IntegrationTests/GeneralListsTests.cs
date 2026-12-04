@@ -181,6 +181,36 @@ public sealed class GeneralListsTests(DatabaseFixture fixture) : IClassFixture<D
         other.GetProperty("policyholderName").ValueKind.ShouldBe(JsonValueKind.Null, "a party Party doesn't return is named nothing");
     }
 
+    [Fact]
+    public async Task QuotesPoliciesAndClaims_FilterByStatus_WithinScope_AndAnUnknownStatusIsABadRequest_DE053()
+    {
+        const string product = In;
+        var referred = await _rows.Insert(T, "general.quote", ("period_start", new DateOnly(2027, 1, 1)), ("period_end", new DateOnly(2028, 1, 1)), ("valid_until", new DateOnly(2027, 1, 31)), ("product_code", product), ("status", "REFERRED"), ("premium", 100m), ("rating_request_id", Guid.NewGuid()), ("rating_version", 1), ("currency", "ZAR"));
+        var draft = await _rows.Insert(T, "general.quote", ("period_start", new DateOnly(2027, 1, 1)), ("period_end", new DateOnly(2028, 1, 1)), ("valid_until", new DateOnly(2027, 1, 31)), ("product_code", product), ("status", "DRAFT"), ("currency", "ZAR"));
+        var referredOut = await _rows.Insert(T, "general.quote", ("period_start", new DateOnly(2027, 1, 1)), ("period_end", new DateOnly(2028, 1, 1)), ("valid_until", new DateOnly(2027, 1, 31)), ("product_code", Out), ("status", "REFERRED"), ("premium", 100m), ("rating_request_id", Guid.NewGuid()), ("rating_version", 1), ("currency", "ZAR"));
+        var inForce = await _rows.Insert(T, "general.policy", ("product_code", product), ("status", "IN_FORCE"), ("currency", "ZAR"));
+        var cancelled = await _rows.Insert(T, "general.policy", ("product_code", product), ("status", "CANCELLED"), ("currency", "ZAR"));
+        var assessing = await _rows.Insert(T, "general.claim", ("status", "UNDER_ASSESSMENT"), ("coverage_code", "OWN_DAMAGE"), ("product_code", product));
+        var closed = await _rows.Insert(T, "general.claim", ("status", "CLOSED"), ("claim_number", "DE053-C2"), ("coverage_code", "OWN_DAMAGE"), ("product_code", product));
+
+        var referredQuotes = await All(_all, "general/quotes?status=Referred");
+        referredQuotes.ShouldContain(referred);
+        referredQuotes.ShouldContain(referredOut);
+        referredQuotes.ShouldNotContain(draft);
+        (await All(_scoped, "general/quotes?status=Referred")).ShouldNotContain(referredOut, "outside the caller's scope");
+        (await All(_all, "general/policies?status=InForce")).ShouldContain(inForce);
+        (await All(_all, "general/policies?status=InForce")).ShouldNotContain(cancelled);
+        (await All(_all, "general/policies?status=Cancelled")).ShouldContain(cancelled);
+        (await All(_all, "general/claims?status=UnderAssessment")).ShouldContain(assessing);
+        (await All(_all, "general/claims?status=UnderAssessment")).ShouldNotContain(closed);
+        (await All(_all, "general/claims")).ShouldContain(closed, "no status lists every state");
+
+        foreach (var list in new[] { "quotes", "policies", "claims" })
+        {
+            (await _all.GetAsync($"/api/v1/general/{list}?status=NotAStatus")).StatusCode.ShouldBe(HttpStatusCode.BadRequest, list);
+        }
+    }
+
     private static async Task<List<Guid>> All(HttpClient client, string list, string idProperty = "id")
     {
         var seen = new List<Guid>();
