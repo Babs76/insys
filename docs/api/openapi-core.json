@@ -78099,7 +78099,8 @@
           "intermediaryCode",
           "viewedAs",
           "benefits",
-          "beneficiaries"
+          "beneficiaries",
+          "premiumFrequency"
         ],
         "type": "object",
         "properties": {
@@ -78165,6 +78166,12 @@
             "items": {
               "$ref": "#/components/schemas/LifePortalBeneficiaryView"
             }
+          },
+          "premiumFrequency": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -78190,7 +78197,8 @@
           "status",
           "currency",
           "quotedPremium",
-          "inceptionDate"
+          "inceptionDate",
+          "frequency"
         ],
         "type": "object",
         "properties": {
@@ -78229,6 +78237,12 @@
               "string"
             ],
             "format": "date"
+          },
+          "frequency": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

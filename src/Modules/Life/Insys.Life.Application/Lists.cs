@@ -36,8 +36,9 @@ namespace Insys.Life.Application;
 
 // GAP-040: Life's record lists, by party, number and status, with cursor paging by ID. Open a record for its detail.
 
+/// <param name="Frequency">The premium frequency: the quoted premium is one instalment at it (OQ-164, BR-164). Null until the proposal has one.</param>
 public sealed record LifeProposalSummary(Guid Id, string ProposalNumber, string ProductCode, Guid ApplicantPartyId, ProposalStatus Status, string Currency,
-    decimal? QuotedPremium, DateOnly? InceptionDate);
+    decimal? QuotedPremium, DateOnly? InceptionDate, [property: BuildingBlocks.Contracts.AlwaysPresent] string? Frequency = null);
 
 /// <param name="ProposalId">The proposal the policy was issued from (BR-086).</param>
 public sealed record LifePolicySummary(Guid Id, string PolicyNumber, string ProductCode, Guid PolicyholderPartyId, LifePolicyStatus Status, DateOnly InceptionDate,

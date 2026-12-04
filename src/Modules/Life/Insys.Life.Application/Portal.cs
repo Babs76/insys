@@ -49,7 +49,8 @@ public sealed record PortalBeneficiaryView(Guid PartyId, string RelationshipCode
 /// <param name="Beneficiaries">The policyholder's only; null otherwise.</param>
 public sealed record PortalLifePolicyView(Guid Id, string PolicyNumber, string ProductCode, LifePolicyStatus Status, DateOnly InceptionDate, DateOnly? TermEndDate,
     string Currency, Guid? PolicyholderPartyId, string? IntermediaryCode, [property: OneOf(PortalLifePolicyView.Policyholder, PortalLifePolicyView.InsuredLife,
-        PortalLifePolicyView.Intermediary)] string ViewedAs, IReadOnlyList<PortalLifeBenefitView> Benefits, IReadOnlyList<PortalBeneficiaryView>? Beneficiaries)
+        PortalLifePolicyView.Intermediary)] string ViewedAs, IReadOnlyList<PortalLifeBenefitView> Benefits, IReadOnlyList<PortalBeneficiaryView>? Beneficiaries,
+    [property: BuildingBlocks.Contracts.AlwaysPresent] string? PremiumFrequency = null)
 {
     public const string Policyholder = "POLICYHOLDER";
 
@@ -66,7 +67,10 @@ public sealed record PortalLifePolicyView(Guid Id, string PolicyNumber, string P
             .Select(b => new PortalLifeBenefitView(b.BenefitCode, b.SumAssured, viewedAs == InsuredLife ? null : b.Premium, b.StartDate, b.EndDate, b.Status)).ToList();
         return new(p.Id, p.PolicyNumber, p.ProductCode, p.Status, p.InceptionDate, p.TermEndDate, p.Currency, viewedAs == InsuredLife ? null : p.PolicyholderPartyId,
             p.IntermediaryCode, viewedAs, benefits,
-            viewedAs == Policyholder ? p.Beneficiaries.Where(b => b.ValidTo is null).Select(b => new PortalBeneficiaryView(b.PartyId, b.RelationshipCode, b.SharePct)).ToList() : null);
+            viewedAs == Policyholder ? p.Beneficiaries.Where(b => b.ValidTo is null).Select(b => new PortalBeneficiaryView(b.PartyId, b.RelationshipCode, b.SharePct)).ToList() : null,
+            // BR-165: each benefit's premium is one instalment at the policy's premium frequency (set at issue with the schedule's); null where no premium
+            // is shown (an insured life).
+            viewedAs == InsuredLife || string.IsNullOrEmpty(p.PremiumFrequency) ? null : p.PremiumFrequency);
     }
 }
 

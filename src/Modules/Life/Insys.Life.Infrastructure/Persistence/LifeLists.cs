@@ -45,7 +45,8 @@ internal sealed class LifeLists(LifeDbContext db, IExecutionContext execution) :
         if (q.Status is { } status) rows = rows.Where(p => p.Status == status);
         if (q.AfterId is { } after) rows = rows.Where(p => p.Id.CompareTo(after) > 0);
         return await rows.OrderBy(p => p.Id).Take(q.Limit)
-            .Select(p => new LifeProposalSummary(p.Id, p.ProposalNumber, p.ProductCode, p.ApplicantPartyId, p.Status, p.Currency, p.QuotedPremium, p.InceptionDate))
+            .Select(p => new LifeProposalSummary(p.Id, p.ProposalNumber, p.ProductCode, p.ApplicantPartyId, p.Status, p.Currency, p.QuotedPremium, p.InceptionDate,
+                p.Frequency == "" ? null : p.Frequency)) // BR-164
             .ToListAsync(cancellationToken);
     }
 

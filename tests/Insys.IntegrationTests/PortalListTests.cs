@@ -217,6 +217,7 @@ public sealed class PortalListTests(DatabaseFixture fixture) : IClassFixture<Dat
         full.GetProperty("viewedAs").GetString().ShouldBe("POLICYHOLDER");
         full.GetProperty("benefits").GetArrayLength().ShouldBe(3);
         full.GetProperty("beneficiaries").GetArrayLength().ShouldBe(1);
+        full.GetProperty("premiumFrequency").GetString().ShouldBe("MONTHLY", "the period of each benefit's premium (BR-165)");
 
         var listed = await All(asInsured, "life/policies");
         listed.ShouldBe([policy]);
@@ -230,6 +231,7 @@ public sealed class PortalListTests(DatabaseFixture fixture) : IClassFixture<Dat
             benefits.Select(b => (b.GetProperty("benefitCode").GetString(), b.GetProperty("sumAssured").GetDecimal())).ShouldBe([("DEATH", 250_000m)],
                 "only the cover on their own life");
             benefits.ShouldAllBe(b => b.GetProperty("premium").ValueKind == JsonValueKind.Null, "no premiums");
+            own.GetProperty("premiumFrequency").ValueKind.ShouldBe(JsonValueKind.Null, "no premiums, so no premium frequency (BR-165)");
             own.ToString().ShouldNotContain(holder.ToString());
         }
 
@@ -308,7 +310,8 @@ public sealed class PortalListTests(DatabaseFixture fixture) : IClassFixture<Dat
     private Task<Guid> GeneralClaim(Guid policy) => _rows.Insert(A, "general.claim", ("policy_id", policy), ("status", "REGISTERED"), ("coverage_code", "OWN_DAMAGE"));
 
     private Task<Guid> LifePolicy(Guid holder, string broker) =>
-        _rows.Insert(A, "life.policy", ("policyholder_party_id", holder), ("intermediary_code", broker), ("status", "IN_FORCE"), ("currency", "ZAR"));
+        _rows.Insert(A, "life.policy", ("policyholder_party_id", holder), ("intermediary_code", broker), ("status", "IN_FORCE"), ("currency", "ZAR"),
+            ("premium_frequency", "MONTHLY"));
 
     private Task<Guid> Benefit(Guid policy, Guid life, string code, decimal sumAssured, decimal premium) =>
         _rows.Insert(A, "life.policy_benefit", ("policy_id", policy), ("insured_life_id", life), ("benefit_code", code), ("sum_assured", sumAssured), ("premium", premium),
