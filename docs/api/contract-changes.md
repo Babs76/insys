@@ -2,6 +2,9 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-133: CSV exports are safe to open in a spreadsheet (4 December 2026; branch `br-133-csv-formulas`)
+No field or operation changes; the CSV content changes. Every CSV INSYS exports (the party and policy exports, GL exports, tax returns, bordereaux, regulatory returns and reports) writes a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return with a leading `'`, so a spreadsheet shows it as text instead of running it. A cell that is a plain number, such as a negative amount, is left as it is. A cell is quoted only when it holds a comma, a quote or a line break: the party export's `display_name` was always quoted, and now is only when it needs to be. The console saves the bytes as they are, so nothing changes there.
+
 ## DE-053: status filters on General's lists (4 December 2026; branch `de-053-general-status-filters`)
 An addition; nothing removed or renamed.
 - **`GeneralListQuotes`, `GeneralListPolicies` and `GeneralListClaims` take `status`**: one value of `GeneralQuoteStatus`, `GeneralPolicyStatus` or `GeneralClaimStatus`, combined with the other filters, in the query so paging holds (for example Referred quotes, In-force policies, claims Under assessment). Without it, every state is listed as before. A value that isn't in the enum is a 400.

@@ -504,16 +504,7 @@ internal static class ReportCsv
         return Encoding.UTF8.GetBytes(csv.ToString());
     }
 
-    private static string Cell(string? value)
-    {
-        if (string.IsNullOrEmpty(value))
-        {
-            return "";
-        }
-
-        var text = value[0] is '=' or '+' or '-' or '@' or '\t' or '\r' ? "'" + value : value;
-        return text.IndexOfAny([',', '"', '\r', '\n']) >= 0 ? $"\"{text.Replace("\"", "\"\"", StringComparison.Ordinal)}\"" : text;
-    }
+    private static string Cell(string? value) => CsvCell.Of(value); // BR-133: the shared rule
 }
 
 internal sealed class ComplianceQueries(IComplianceRepository repository) :

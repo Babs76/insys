@@ -79,6 +79,8 @@ public sealed class ReadScopeTests(DatabaseFixture fixture) : IClassFixture<Data
         var (inside, outside) = ($"RI{suffix}", $"RO{suffix}");
         await _rows.Insert(T, "general.policy", ("product_code", "RS-GEN"), ("policy_number", inside), ("status", "IN_FORCE"));
         await _rows.Insert(T, "general.policy", ("product_code", "RS-GEN-OTHER"), ("policy_number", outside), ("status", "IN_FORCE"));
+        var formula = $"=RF{suffix}";
+        await _rows.Insert(T, "general.policy", ("product_code", "RS-GEN"), ("policy_number", formula), ("status", "IN_FORCE"));
 
         var scoped = await Scoped("rs-exporter", "RS-GEN", Insys.Party.Contracts.PartyPermissions.BulkJobCreate, Insys.Party.Contracts.PartyPermissions.BulkJobRead);
         await fixture.Database.UserWithPermissions(T, "rs-export-checker", Insys.Party.Contracts.PartyPermissions.BulkJobApprove,
@@ -94,6 +96,7 @@ public sealed class ReadScopeTests(DatabaseFixture fixture) : IClassFixture<Data
 
         var mine = await (await scoped.GetAsync($"/api/v1/party/bulk-jobs/{job}/content")).Content.ReadAsStringAsync();
         mine.ShouldContain(inside);
+        mine.ShouldContain($"'{formula}", Case.Sensitive, "BR-133: a cell that would run as a formula is written as text");
         mine.ShouldNotContain(outside, Case.Sensitive, "a policy outside the reader's scope isn't exported");
 
         var all = await (await _factory.ClientFor(T, "rs-export-all").GetAsync($"/api/v1/party/bulk-jobs/{job}/content")).Content.ReadAsStringAsync();
