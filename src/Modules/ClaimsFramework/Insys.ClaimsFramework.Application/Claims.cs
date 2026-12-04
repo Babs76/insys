@@ -243,6 +243,29 @@ public sealed record SearchClaimRegister(string? ClaimNumber, [property: OneOf("
 public interface IClaimRegisterSearch
 {
     Task<IReadOnlyList<ClaimRegisterSummary>> Search(SearchClaimRegister query, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<ClaimPaymentInstruction>> Instructions(SearchInstructions query, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Payment instructions across claims (DE-029), by status, held or not, and claim number, on claims in the caller's scope, so an approved
+/// instruction waiting for release, a failed one waiting for retry and a held one are on a work list.
+/// </summary>
+public sealed record SearchInstructions(InstructionStatus? Status, bool? Held, string? ClaimNumber, Guid? AfterId, int Limit) : IQuery<IReadOnlyList<InstructionView>>;
+
+internal sealed class SearchInstructionsHandler(IClaimRegisterSearch register, IBankAccounts accounts, IPartyDirectory parties, ITenantContext tenant)
+    : IQueryHandler<SearchInstructions, IReadOnlyList<InstructionView>>
+{
+    public async Task<Result<IReadOnlyList<InstructionView>>> Handle(SearchInstructions query, CancellationToken cancellationToken)
+    {
+        var views = new List<InstructionView>();
+        foreach (var instruction in await register.Instructions(query, cancellationToken))
+        {
+            views.Add(await InstructionView.WithPayee(InstructionView.From(instruction), tenant.RequireTenantId(), accounts, parties, cancellationToken));
+        }
+
+        return views;
+    }
 }
 
 internal sealed class SearchClaimRegisterHandler(IClaimRegisterSearch register) : IQueryHandler<SearchClaimRegister, IReadOnlyList<ClaimRegisterSummary>>

@@ -50,7 +50,7 @@ internal static class ClaimsFrameworkFunctions
         .Action("CLAIMS_EVALUATE_FRAUD", "CLAIM_REGISTER", ["ClaimsEvaluateFraud", "ClaimsListFraudIndicatorFacts"])
         .Screen("CLAIM_FINANCIALS", "CLAIM_FINANCIALS", "Reserves", "claims/financials", "ClaimsGetFinancials")
         .Action("CLAIMS_MOVE_RESERVE", "CLAIM_FINANCIALS", "ClaimsMoveReserve")
-        .Screen("CLAIM_PAYMENT_INSTRUCTIONS", "CLAIM_FINANCIALS", "Payment instructions", "claims/payment-instructions", "ClaimsGetInstruction", "ClaimsListInstructions")
+        .Screen("CLAIM_PAYMENT_INSTRUCTIONS", "CLAIM_FINANCIALS", "Payment instructions", "claims/payment-instructions", "ClaimsGetInstruction", "ClaimsListInstructions", "ClaimsSearchInstructions")
         .Action("CLAIMS_DRAFT_INSTRUCTION", "CLAIM_PAYMENT_INSTRUCTIONS", "ClaimsDraftInstruction")
         .Action("CLAIMS_SUBMIT_INSTRUCTION", "CLAIM_PAYMENT_INSTRUCTIONS", "ClaimsSubmitInstruction")
         .Action("CLAIMS_RELEASE_INSTRUCTION", "CLAIM_PAYMENT_INSTRUCTIONS", "ClaimsReleaseInstruction")

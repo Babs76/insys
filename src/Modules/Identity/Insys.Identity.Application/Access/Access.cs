@@ -81,7 +81,7 @@ public interface IAccessQueries
 
     Task<GrantView?> Grant(Guid id, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<ReviewView>> Reviews(Guid? afterId, int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ReviewView>> Reviews(Guid? afterId, int limit, CancellationToken cancellationToken, Domain.Access.ReviewStatus? status = null);
 
     Task<ReviewView?> Review(Guid id, CancellationToken cancellationToken);
 }
@@ -114,7 +114,7 @@ public sealed record ListGrants(string? Status, Guid? AfterId, int Limit) : IQue
 
 public sealed record GetGrant(Guid GrantId) : IQuery<GrantView>;
 
-public sealed record ListReviews(Guid? AfterId, int Limit) : IQuery<IReadOnlyList<ReviewView>>;
+public sealed record ListReviews(Guid? AfterId, int Limit, Domain.Access.ReviewStatus? Status = null) : IQuery<IReadOnlyList<ReviewView>>;
 
 public sealed record GetReview(Guid ReviewId) : IQuery<ReviewView>;
 
@@ -329,7 +329,7 @@ internal sealed class GetGrantHandler(IAccessQueries queries) : IQueryHandler<Ge
 internal sealed class ListReviewsHandler(IAccessQueries queries) : IQueryHandler<ListReviews, IReadOnlyList<ReviewView>>
 {
     public async Task<Result<IReadOnlyList<ReviewView>>> Handle(ListReviews query, CancellationToken cancellationToken) =>
-        Result.Success(await queries.Reviews(query.AfterId, query.Limit, cancellationToken));
+        Result.Success(await queries.Reviews(query.AfterId, query.Limit, cancellationToken, query.Status));
 }
 
 internal sealed class GetReviewHandler(IAccessQueries queries) : IQueryHandler<GetReview, ReviewView>

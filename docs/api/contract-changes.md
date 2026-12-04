@@ -2,6 +2,18 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-035, DE-029 and DE-053: work lists, and status filters on more lists (4 December 2026; branch `lists-de035-de029`)
+Additions; nothing removed or renamed.
+- **New `GET /api/v1/general/endorsements`** (`GeneralListEndorsements`, permission `general.endorsement.read`, on the `GENERAL_ENDORSEMENTS` screen): endorsements across policies, by `status` (`GeneralEndorsementStatus`) and `policyId`, on policies in the caller's scope; a cursor page of `EndorsementView`. So Rated endorsements waiting to be submitted are one list.
+- **New `GET /api/v1/claims/payment-instructions`** (`ClaimsSearchInstructions`, permission as `ClaimsListInstructions`, on the `CLAIM_PAYMENT_INSTRUCTIONS` screen): payment instructions across claims, by `status`, `held` (true: `heldReason` set) and `claimNumber`, on claims in the caller's scope; a cursor page of `InstructionView`. So approved instructions waiting for release, failed ones waiting for retry and held ones are lists.
+- A value that isn't in a status enum is a 400.
+- **DE-053's other lists take `status`:** `WorkflowListProcesses` (`WorkflowProcessStatus`: Suspended processes, say), `ListUsers` (`IdentityUserStatus`), `PartyListDataSubjectRequests`, `FinanceListGlExports` (`FinanceGlExportStatus`), `FinanceListTaxReturns` and `ClaimsListFraudCases`, and `ListAccessReviews` (`IdentityReviewStatus`). Of these, data-subject requests, tax returns and fraud cases code lists are declared as known values (an unknown one lists nothing); the enums refuse an unknown value with a 400. Import batches already took `status` (`PartyListBulkJobs`). The intermediary register is a configuration table, read through its static data endpoints.
+
+## BR-162: what each history entry was (4 December 2026; branch `br-162-history-names`)
+Additions; nothing removed or renamed.
+- **`AuditEventView` gains `eventLabel` and `operationLabel`** (on `GetRecordHistory` and `ListAuditEvents`), in the request's language (`Content-Language` says which), so each entry is named in words without a code list. `eventLabel` names the event type ("General insurance", "Record changed"). `operationLabel` names the operation from its own words ("IssuePolicy" reads "Issue policy"): operations are command and event-policy names, some composed at run time, so no fixed list holds them all. French event names are AI-drafted until the translator's review (January 2027); operations read in English in every language until their French is drafted.
+- **`eventType` declares its known values** (`x-known-values`): the 31 event types INSYS writes, `RECORD_CHANGED` among them. A test keeps the list in step with the code.
+
 ## DE-053: status filters on General's lists (4 December 2026; branch `de-053-general-status-filters`)
 An addition; nothing removed or renamed.
 - **`GeneralListQuotes`, `GeneralListPolicies` and `GeneralListClaims` take `status`**: one value of `GeneralQuoteStatus`, `GeneralPolicyStatus` or `GeneralClaimStatus`, combined with the other filters, in the query so paging holds (for example Referred quotes, In-force policies, claims Under assessment). Without it, every state is listed as before. A value that isn't in the enum is a 400.

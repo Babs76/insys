@@ -73,6 +73,9 @@ public sealed record ListProposals(Guid? QuoteId, ProposalStatus? Status, Guid? 
 /// <summary>Query ListPolicyEndorsements (BR-034): a policy's endorsements; the policy must be in the caller's scope.</summary>
 public sealed record ListPolicyEndorsements(Guid PolicyId, Guid? AfterId, int Limit) : IQuery<IReadOnlyList<EndorsementView>>;
 
+/// <summary>Query ListEndorsements (DE-035): endorsements across policies, by status or policy, on policies in the caller's scope, so a Rated endorsement waiting to be submitted is on a work list.</summary>
+public sealed record ListEndorsements(Guid? PolicyId, EndorsementStatus? Status, Guid? AfterId, int Limit) : IQuery<IReadOnlyList<EndorsementView>>;
+
 /// <summary>
 /// Query ListAssessments (BR-034): loss assessments by claim, status or assessor, within the caller's scope through their
 /// claim; with a claim, the claim must be in scope (404 otherwise).
@@ -93,6 +96,8 @@ public interface IGeneralLists
 
     Task<IReadOnlyList<GeneralEndorsement>> Endorsements(Guid policyId, Guid? afterId, int limit, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<GeneralEndorsement>> Endorsements(ListEndorsements query, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<LossAssessment>> Assessments(ListAssessments query, CancellationToken cancellationToken);
 
     /// <summary>A claim's recoveries with their salvage, by ID after <paramref name="afterId"/> (BR-032); the caller checks the claim's scope.</summary>
@@ -106,6 +111,7 @@ internal sealed class GeneralListHandlers(IGeneralLists lists, IGeneralRepositor
     IQueryHandler<ListRiskObjects, IReadOnlyList<RiskObjectView>>,
     IQueryHandler<ListProposals, IReadOnlyList<ProposalView>>,
     IQueryHandler<ListPolicyEndorsements, IReadOnlyList<EndorsementView>>,
+    IQueryHandler<ListEndorsements, IReadOnlyList<EndorsementView>>,
     IQueryHandler<ListAssessments, IReadOnlyList<AssessmentView>>
 {
     public async Task<Result<IReadOnlyList<RiskObjectView>>> Handle(ListRiskObjects query, CancellationToken cancellationToken) =>
@@ -119,6 +125,9 @@ internal sealed class GeneralListHandlers(IGeneralLists lists, IGeneralRepositor
             ? Error.NotFound(ErrorCodes.NotFound, "The policy was not found.")
             : Result.Success<IReadOnlyList<EndorsementView>>(
                 (await lists.Endorsements(query.PolicyId, query.AfterId, query.Limit, cancellationToken)).Select(EndorsementView.From).ToList());
+
+    public async Task<Result<IReadOnlyList<EndorsementView>>> Handle(ListEndorsements query, CancellationToken cancellationToken) =>
+        Result.Success<IReadOnlyList<EndorsementView>>((await lists.Endorsements(query, cancellationToken)).Select(EndorsementView.From).ToList());
 
     public async Task<Result<IReadOnlyList<AssessmentView>>> Handle(ListAssessments query, CancellationToken cancellationToken) =>
         query.ClaimId is { } claim && await general.Claim(claim, cancellationToken) is null
