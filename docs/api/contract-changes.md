@@ -2,6 +2,9 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-137: portal screen labels (4 December 2026; branch `br-137-portal-labels`)
+No field changes. In `GetMyMenu`, the portal audiences' screen labels (`label`) are now written for the public: "Your clients" (`BROKER_PORTAL_PARTY_PARTIES`, was "Party parties"), "Your chronic condition registrations" (`CUSTOMER_PORTAL_HEALTH_CHRONIC`), "Your devices", "How we contact you" and so on, in English and French. `labelKey` and the codes are unchanged. The wording is reviewed with the business before go-live.
+
 ## Beta requests 1: names, currencies, frequencies and arrears (4 December 2026; branch `beta-requests-1`)
 All additions; nothing removed or renamed.
 - **BR-139:** `GeneralPolicySummary` (`GeneralListPolicies`) and `GeneralPolicyView` (`GeneralGetPolicy`) gain `policyholderName` and `policyholderNumber`, Party's display name and party number; null for a party Party doesn't return. No name filter (see `frontend-requests.md` row 196).
