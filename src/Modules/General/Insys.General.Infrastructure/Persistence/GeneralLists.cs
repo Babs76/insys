@@ -179,6 +179,29 @@ internal sealed class GeneralLists(GeneralDbContext db, IExecutionContext execut
         return await endorsements.OrderBy(e => e.Id).Take(limit).ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Domain.Policies.GeneralEndorsement>> Endorsements(ListEndorsements query, CancellationToken cancellationToken)
+    {
+        // DE-035: across policies, on policies in the caller's scope, in the query so paging holds.
+        var policies = db.Policies.AsNoTracking().InScope(execution.CurrentScope, p => p.ProductCode, p => p.OrgNodeCode);
+        var endorsements = db.Endorsements.AsNoTracking().Where(e => policies.Any(p => p.Id == e.PolicyId));
+        if (query.PolicyId is { } policy)
+        {
+            endorsements = endorsements.Where(e => e.PolicyId == policy);
+        }
+
+        if (query.Status is { } status)
+        {
+            endorsements = endorsements.Where(e => e.Status == status);
+        }
+
+        if (query.AfterId is { } after)
+        {
+            endorsements = endorsements.Where(e => e.Id.CompareTo(after) > 0);
+        }
+
+        return await endorsements.OrderBy(e => e.Id).Take(query.Limit).ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Domain.Claims.LossAssessment>> Assessments(ListAssessments query, CancellationToken cancellationToken)
     {
         var claims = db.Claims.AsNoTracking().InScope(execution.CurrentScope, c => c.ProductCode, c => c.OrgNodeCode);

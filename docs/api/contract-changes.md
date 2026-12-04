@@ -2,6 +2,12 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-035 and DE-029: work lists for endorsements and claim payment instructions (4 December 2026; branch `lists-de035-de029`)
+Additions; nothing removed or renamed.
+- **New `GET /api/v1/general/endorsements`** (`GeneralListEndorsements`, permission `general.endorsement.read`, on the `GENERAL_ENDORSEMENTS` screen): endorsements across policies, by `status` (`GeneralEndorsementStatus`) and `policyId`, on policies in the caller's scope; a cursor page of `EndorsementView`. So Rated endorsements waiting to be submitted are one list.
+- **New `GET /api/v1/claims/payment-instructions`** (`ClaimsSearchInstructions`, permission as `ClaimsListInstructions`, on the `CLAIM_PAYMENT_INSTRUCTIONS` screen): payment instructions across claims, by `status`, `held` (true: `heldReason` set) and `claimNumber`, on claims in the caller's scope; a cursor page of `InstructionView`. So approved instructions waiting for release, failed ones waiting for retry and held ones are lists.
+- A value that isn't in a status enum is a 400.
+
 ## BR-137: portal screen labels (4 December 2026; branch `br-137-portal-labels`)
 No field changes. In `GetMyMenu`, the portal audiences' screen labels (`label`) are now written for the public: "Your clients" (`BROKER_PORTAL_PARTY_PARTIES`, was "Party parties"), "Your chronic condition registrations" (`CUSTOMER_PORTAL_HEALTH_CHRONIC`), "Your devices", "How we contact you" and so on, in English and French. `labelKey` and the codes are unchanged. The wording is reviewed with the business before go-live.
 

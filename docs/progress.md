@@ -112,6 +112,7 @@
 | BR-138 (Ade, 4 December 2026) | Names for approval types: `GET /workflow/approval-types`, each type's label in the request's language (English in code, French draft-ai from `i18n/fr/approval-types.json` beside it, embedded). Tests: `ApprovalTypeNamesTests` (every declared type named, no stale translation, French for a French tenant, English otherwise, refused without `approval.read`). | Done; merge on green |
 | BR-156 (Ade, 4 December 2026) | Whether the signed-in user can approve each approval, and the code approving would refuse with: `myDecision` on the approvals list and read, from `ApprovalDecision.ApproveRefusal` (which `CanApprove` and so `decidable=true` now use). Test: `WorkflowTests.AnApproval_SaysWhetherTheSignedInUserCanApproveIt_AndWhyNot_AsApprovingWould_BR156` (each code matches what approving answers). | Done; merge on green after BR-138 |
 | BR-137 labels (Ade, 4 December 2026) | Every portal screen labelled for the public in English and French (`FunctionCatalogueSeed.PortalScreens`, `fr/function-catalogue.json`, `R__function_catalogue.sql` regenerated). Test: `FunctionCatalogueTests.PortalScreens_AreAllLabelledForThePublic_BR137`. The attention read is planned for batch 3. | Done; merge on green |
+| DE-035 and DE-029 (Ade, 4 December 2026) | Work lists: endorsements across policies by status (`GeneralListEndorsements`), and claim payment instructions across claims by status and hold (`ClaimsSearchInstructions`), in the caller's scope (`GeneralListsTests`). |
 
 ## Phase 1 review items
 

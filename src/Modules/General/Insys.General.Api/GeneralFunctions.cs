@@ -55,7 +55,7 @@ internal static class GeneralFunctions
         .Action("GENERAL_CLAIM_CLOSE", "GENERAL_CLAIMS", "GeneralClaimClose")
         .Action("GENERAL_CLAIM_REOPEN", "GENERAL_CLAIMS", "GeneralClaimReopen")
         .Action("GENERAL_OPEN_RECOVERY", "GENERAL_CLAIMS", "GeneralOpenRecovery")
-        .Screen("GENERAL_ENDORSEMENTS", "GENERAL_POLICY_ADMIN", "Endorsements (rated, approved)", "general/endorsements", "GeneralListPolicyEndorsements", "GeneralGetEndorsement")
+        .Screen("GENERAL_ENDORSEMENTS", "GENERAL_POLICY_ADMIN", "Endorsements (rated, approved)", "general/endorsements", "GeneralListEndorsements", "GeneralListPolicyEndorsements", "GeneralGetEndorsement")
         .Action("GENERAL_SUBMIT_ENDORSEMENT", "GENERAL_ENDORSEMENTS", "GeneralSubmitEndorsement")
         .Screen("GENERAL_POLICIES", "GENERAL_POLICY_ADMIN", "Policy issue", "general/policies", "GeneralListPolicies", "GeneralGetPolicy")
         .Screen("GENERAL_RENEWALS", "GENERAL_RENEWALS", "Risk & claims review", "general/renewals", "GeneralListRenewals", "GeneralGetRenewal")

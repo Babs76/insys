@@ -279,6 +279,11 @@ public sealed class GeneralModule : IModule
             .Produces<CursorPage<EndorsementView>>(StatusCodes.Status200OK)
             .WithName("GeneralListPolicyEndorsements").WithSummary("A policy's endorsements; 404 for a policy outside the caller's scope (BR-034)")
             .RequirePermission(GeneralPermissions.EndorsementRead);
+        general.MapGet("/endorsements", async (Guid? policyId, Domain.Policies.EndorsementStatus? status, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListEndorsements(policyId, status, after, size), ct), e => e.Id))
+            .Produces<CursorPage<EndorsementView>>(StatusCodes.Status200OK)
+            .WithName("GeneralListEndorsements").WithSummary("List endorsements across policies, by status or policy, on policies in the caller's scope (DE-035)")
+            .RequirePermission(GeneralPermissions.EndorsementRead);
         general.MapGet("/endorsements/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Query(new GetEndorsement(id), ct)).ToHttp(Results.Ok))
             .Produces<EndorsementView>(StatusCodes.Status200OK)
             .WithName("GeneralGetEndorsement").WithSummary("Get an endorsement").RequirePermission(GeneralPermissions.EndorsementRead);

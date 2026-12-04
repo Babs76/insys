@@ -220,6 +220,25 @@ public sealed class ClaimsFrameworkModule : IModule
             .WithSummary("A claim's payment instructions, oldest first, each with its payment once created (GAP-036)")
             .RequirePermission(ClaimsPermissions.InstructionRead);
 
+        claims.MapGet("/payment-instructions", async (Domain.Claims.InstructionStatus? status,
+                [System.ComponentModel.Description("true: only instructions held (heldReason set); false: only those not held")] bool? held, string? claimNumber,
+                string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
+            {
+                if (!Cursor.TryDecode(cursor, out var after))
+                {
+                    return Problems.For(BuildingBlocks.Domain.ErrorCodes.ValidationFailed, "The cursor is not valid.", StatusCodes.Status422UnprocessableEntity);
+                }
+
+                var size = Cursor.ClampLimit(limit);
+                return (await dispatcher.Query(new SearchInstructions(status, held, claimNumber, after, size), ct))
+                    .ToHttp(items => Results.Ok(new CursorPage<InstructionView>(items, items.Count == size ? Cursor.Encode(items[^1].Id) : null)));
+            })
+            .Produces<CursorPage<InstructionView>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithName("ClaimsSearchInstructions")
+            .WithSummary("List payment instructions across claims, by status, held or claim number, on claims in the caller's scope (DE-029)")
+            .RequirePermission(ClaimsPermissions.InstructionRead);
+
         claims.MapGet("/payment-instructions/{id:guid}", async (Guid id, IDispatcher dispatcher, CancellationToken ct) =>
                 (await dispatcher.Query(new GetInstruction(id), ct)).ToHttp(Results.Ok))
             .Produces<InstructionView>(StatusCodes.Status200OK)
