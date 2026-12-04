@@ -2,12 +2,16 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-137: portal screen labels (4 December 2026; branch `br-137-portal-labels`)
+No field changes. In `GetMyMenu`, the portal audiences' screen labels (`label`) are now written for the public: "Your clients" (`BROKER_PORTAL_PARTY_PARTIES`, was "Party parties"), "Your chronic condition registrations" (`CUSTOMER_PORTAL_HEALTH_CHRONIC`), "Your devices", "How we contact you" and so on, in English and French. `labelKey` and the codes are unchanged. The wording is reviewed with the business before go-live.
+
+## BR-156: whether you can approve, on the approval (4 December 2026; branch `br-156-approval-decidable`)
+An addition; nothing removed or renamed.
+- **`WorkflowApprovalView` gains `myDecision`** (`WorkflowApprovalDecidability`: `canApprove`, `refusalCode`) on `WorkflowListApprovals` (with or without `decidable=true`) and `WorkflowGetApproval`: whether the signed-in user could approve it now, by the same checks approving makes, and if not the error code approving would answer with (`APPROVAL_AUTHORITY_MISSING`: no authority for the type; `APPROVAL_AUTHORITY_EXCEEDED`: the amount above the limit; `MAKER_CHECKER_SAME_PERSON`; `OUT_OF_SCOPE`; `FORBIDDEN` or a segregation code for the permission the requester named; `FUNCTION_NOT_GRANTED`; `INVALID_STATE_TRANSITION` once it isn't waiting). Show the code's wording (`docs/api/error-codes.json`) beside a disabled Approve. Null on `/approvals/mine` (the requester's own) and for a service caller.
+
 ## BR-138: names for approval types (4 December 2026; branch `br-138-approval-type-names`)
 An addition; nothing removed or renamed.
 - **New `GET /api/v1/workflow/approval-types`** (`WorkflowListApprovalTypes`, permission `approval.read`, the Inbox's): an array of `WorkflowApprovalTypeName` (`code`, the `approvalType` enum; `label`), every type in code order. `label` is in the request's language among the tenant's languages (`Content-Language` says which), else English. The same for every user: cache it for the session. French names are AI-drafted until the translator's review (January 2027).
-
-## BR-137: portal screen labels (4 December 2026; branch `br-137-portal-labels`)
-No field changes. In `GetMyMenu`, the portal audiences' screen labels (`label`) are now written for the public: "Your clients" (`BROKER_PORTAL_PARTY_PARTIES`, was "Party parties"), "Your chronic condition registrations" (`CUSTOMER_PORTAL_HEALTH_CHRONIC`), "Your devices", "How we contact you" and so on, in English and French. `labelKey` and the codes are unchanged. The wording is reviewed with the business before go-live.
 
 ## Beta requests 1: names, currencies, frequencies and arrears (4 December 2026; branch `beta-requests-1`)
 All additions; nothing removed or renamed.

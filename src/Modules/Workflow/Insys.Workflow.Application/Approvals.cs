@@ -78,7 +78,8 @@ public sealed record ApprovalView(Guid Id, [property: BusinessRefTypeField] stri
     Guid MakerId, Guid? CheckerId, ApprovalStatus Status,
     decimal? Amount, string? Currency, string? Reason, string? DecisionReason, DateTimeOffset RequestedAt, DateTimeOffset? DecidedAt, DateTimeOffset? ExpiresAt,
     string? SubjectHash, string? RequiredPermission, long RowVersion, [property: BuildingBlocks.Contracts.AlwaysPresent] string? NotAppliedBy = null,
-    [property: BuildingBlocks.Contracts.AlwaysPresent] DateTimeOffset? NotAppliedAt = null)
+    [property: BuildingBlocks.Contracts.AlwaysPresent] DateTimeOffset? NotAppliedAt = null,
+    [property: BuildingBlocks.Contracts.AlwaysPresent] ApprovalDecidability? MyDecision = null)
 {
     [BuildingBlocks.Contracts.AlwaysPresent]
     public string? Screen => ApprovalKinds.ScreenFor(BusinessRefType);
@@ -98,6 +99,14 @@ public sealed record ApprovalView(Guid Id, [property: BusinessRefTypeField] stri
         new(a.Id, a.BusinessRefType, a.BusinessRefId, a.ApprovalType, a.MakerId, a.CheckerId, a.Status, a.Amount, a.Currency, a.Reason, a.DecisionReason,
             a.RequestedAt, a.DecidedAt, a.ExpiresAt, a.SubjectHash, a.RequiredPermission, a.RowVersion, a.NotAppliedBy, a.NotAppliedAt);
 }
+
+/// <summary>
+/// BR-156: whether the signed-in user could approve the approval now, by approving's own rules, and if not why: the error code approving would
+/// answer with (APPROVAL_AUTHORITY_MISSING: no authority for the type; APPROVAL_AUTHORITY_EXCEEDED: the amount above the limit; MAKER_CHECKER_SAME_PERSON:
+/// their own or one they contributed to; OUT_OF_SCOPE; FORBIDDEN or a segregation code: the permission the requester named; FUNCTION_NOT_GRANTED;
+/// INVALID_STATE_TRANSITION: not waiting; APPROVAL_EXPIRED and the like from the approval itself).
+/// </summary>
+public sealed record ApprovalDecidability(bool CanApprove, [property: BuildingBlocks.Contracts.AlwaysPresent] string? RefusalCode);
 
 public interface IApprovalQueries
 {
@@ -292,11 +301,37 @@ public sealed class ApprovalDecision(IUserRoleQuery roles, IAuthorityReader auth
     /// (decidable=true is a read under approval.read).
     /// </summary>
     public async Task<bool> CanApprove(Approval approval, Guid checkerId, CancellationToken cancellationToken) =>
-        execution.ScopeFor(WorkflowPermissions.ApprovalApprove).Covers(approval)
-        && (approval.RequiredPermission is not { } permission || execution.HasPermission(permission))
-        && await FunctionRefusal(approval, cancellationToken) is null
-        && !await Excluded(approval, checkerId, cancellationToken)
-        && approval.CanApprove(checkerId, await GrantsFor(approval, checkerId, cancellationToken), clock.UtcNow, await BaseCurrency(cancellationToken)).IsSuccess;
+        await ApproveRefusal(approval, checkerId, cancellationToken) is null;
+
+    /// <summary>
+    /// BR-156: why the checker couldn't approve the approval now, as the error code approving would answer with, checked in approving's order; null
+    /// when they could. APPROVAL_AUTHORITY_MISSING and APPROVAL_AUTHORITY_EXCEEDED are the authority's (none for the type; the amount above every limit).
+    /// </summary>
+    public async Task<string?> ApproveRefusal(Approval approval, Guid checkerId, CancellationToken cancellationToken)
+    {
+        if (!execution.ScopeFor(WorkflowPermissions.ApprovalApprove).Covers(approval))
+        {
+            return ErrorCodes.OutOfScope;
+        }
+
+        if (approval.RequiredPermission is { } permission && !execution.HasPermission(permission))
+        {
+            return scope.Functions?.BlockedPermissions?.GetValueOrDefault(permission) is { } block ? block.Code : ErrorCodes.Forbidden;
+        }
+
+        if (await FunctionRefusal(approval, cancellationToken) is { } refusal)
+        {
+            return refusal.Code;
+        }
+
+        if (await Excluded(approval, checkerId, cancellationToken))
+        {
+            return ErrorCodes.MakerCheckerSamePerson;
+        }
+
+        var allowed = approval.CanApprove(checkerId, await GrantsFor(approval, checkerId, cancellationToken), clock.UtcNow, await BaseCurrency(cancellationToken));
+        return allowed.IsSuccess ? null : allowed.Error.Code;
+    }
 
     /// <summary>
     /// The refusal of the function the owning module names for deciding the approval (ADR-026: functions come from the
@@ -540,14 +575,15 @@ internal sealed class ExpireApprovalHandler(IApprovalRepository approvals, Reque
     }
 }
 
-internal sealed class ListApprovalsHandler(IApprovalQueries queries, ApprovalDecision decision, IExecutionContext execution)
+internal sealed class ListApprovalsHandler(IApprovalQueries queries, IApprovalRepository approvals, ApprovalDecision decision, IExecutionContext execution)
     : IQueryHandler<ListApprovals, IReadOnlyList<ApprovalView>>
 {
     public async Task<Result<IReadOnlyList<ApprovalView>>> Handle(ListApprovals query, CancellationToken cancellationToken)
     {
         if (!query.Decidable)
         {
-            return Result.Success(await queries.List(query.Status, query.BusinessRefType, query.BusinessRefId, query.AfterId, query.Limit, cancellationToken));
+            var listed = await queries.List(query.Status, query.BusinessRefType, query.BusinessRefId, query.AfterId, query.Limit, cancellationToken);
+            return Result.Success<IReadOnlyList<ApprovalView>>(await MyDecisions.For(listed, approvals, decision, execution, cancellationToken));
         }
 
         var checker = Checker.Require(execution);
@@ -568,7 +604,7 @@ internal sealed class ListApprovalsHandler(IApprovalQueries queries, ApprovalDec
             {
                 if (await decision.CanApprove(approval, checker.Value, cancellationToken))
                 {
-                    page.Add(ApprovalView.Of(approval));
+                    page.Add(ApprovalView.Of(approval) with { MyDecision = new(true, null) });
                     if (page.Count == query.Limit)
                     {
                         break;
@@ -644,10 +680,37 @@ internal sealed class MyAuthorityHandler(ApprovalDecision decision, IExecutionCo
     }
 }
 
-internal sealed class GetApprovalHandler(IApprovalQueries queries) : IQueryHandler<GetApproval, ApprovalView>
+internal sealed class GetApprovalHandler(IApprovalQueries queries, IApprovalRepository approvals, ApprovalDecision decision, IExecutionContext execution)
+    : IQueryHandler<GetApproval, ApprovalView>
 {
     public async Task<Result<ApprovalView>> Handle(GetApproval query, CancellationToken cancellationToken) =>
-        await queries.Get(query.ApprovalId, cancellationToken) is { } view ? view : Error.NotFound(ErrorCodes.NotFound, "The approval was not found.");
+        await queries.Get(query.ApprovalId, cancellationToken) is { } view
+            ? (await MyDecisions.For([view], approvals, decision, execution, cancellationToken))[0]
+            : Error.NotFound(ErrorCodes.NotFound, "The approval was not found.");
+}
+
+/// <summary>BR-156: each approval's MyDecision for the signed-in user, by approving's rules; left null for a caller who isn't a user (a service).</summary>
+internal static class MyDecisions
+{
+    public static async Task<IReadOnlyList<ApprovalView>> For(IReadOnlyList<ApprovalView> views, IApprovalRepository approvals, ApprovalDecision decision,
+        IExecutionContext execution, CancellationToken cancellationToken)
+    {
+        if (Checker.Require(execution) is not { IsSuccess: true } checker)
+        {
+            return views;
+        }
+
+        var decided = new List<ApprovalView>(views.Count);
+        foreach (var view in views)
+        {
+            var refusal = await approvals.Get(view.Id, cancellationToken) is { } approval
+                ? await decision.ApproveRefusal(approval, checker.Value, cancellationToken)
+                : ErrorCodes.NotFound;
+            decided.Add(view with { MyDecision = new(refusal is null, refusal) });
+        }
+
+        return decided;
+    }
 }
 
 internal sealed class DueApprovalsHandler(IApprovalRepository approvals) : IQueryHandler<DueApprovals, IReadOnlyList<Guid>>

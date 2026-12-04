@@ -84058,6 +84058,24 @@
           }
         }
       },
+      "WorkflowApprovalDecidability": {
+        "required": [
+          "canApprove",
+          "refusalCode"
+        ],
+        "type": "object",
+        "properties": {
+          "canApprove": {
+            "type": "boolean"
+          },
+          "refusalCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "WorkflowApprovalStatus": {
         "enum": [
           "Requested",
@@ -84139,6 +84157,7 @@
           "rowVersion",
           "notAppliedBy",
           "notAppliedAt",
+          "myDecision",
           "screen",
           "subjectOperation",
           "subjectPath"
@@ -84323,6 +84342,16 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "myDecision": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkflowApprovalDecidability"
+              }
+            ]
           },
           "screen": {
             "type": [
