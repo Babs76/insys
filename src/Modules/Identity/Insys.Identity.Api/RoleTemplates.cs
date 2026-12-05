@@ -130,6 +130,9 @@ public static class RoleTemplates
     /// </summary>
     private const string AiDraftProvenance = "ASSIST_PRODUCT_DRAFT_PROVENANCE";
 
+    /// <summary>The only AI Assist functions a template may hold (Ade, 19 November 2026): the provenance report's read, and a run's review (OQ-190).</summary>
+    private static readonly HashSet<string> TemplatedAssist = new([AiDraftProvenance, "ASSIST_PRODUCT_DRAFT_REVIEW"], StringComparer.Ordinal);
+
     /// <summary>
     /// OQ-201 (Ade, 26 November 2026): turning broker disclosure acknowledgement on or off is the compliance officer's only, with a second person's approval
     /// (DISCLOSURE_SETTING_CHANGE). It sits in INTEGRATION_OPERATIONS, so the templates that cover that sub-domain exclude it. Its screen stays where it is.
@@ -296,7 +299,9 @@ public static class RoleTemplates
                     // DE-025, DE-044 (Ade, 25 November 2026): THE ONE "EVERY STAFF TEMPLATE" RULE. The caller's own tasks and requests
                     // (process area My work) are in every staff template, whatever its sub-domains; screens only for a read-only template.
                     || (template.ActorType == Audiences.Staff && f.ProcessArea == ProcessAreas.MyWork))
-                && f.SubDomain != "AI_ASSIST" // In no template: a tenant grants AI Assist's functions itself (addendum §5).
+                // In no template: a tenant grants AI Assist's functions itself (addendum §5), wherever their screen is (BR-148 put the premium
+                // Explain under RATING_CALCULATIONS), except the provenance report and a run's review (Ade, 19 November 2026; OQ-190).
+                && f.SubDomain != "AI_ASSIST" && (!f.Code.StartsWith("ASSIST_", StringComparison.Ordinal) || TemplatedAssist.Contains(f.Code))
                 && (!template.ScreensOnly || f.Kind == FunctionKind.Screen)
                 && !privileged.Contains(f.Code) && !excluded.Contains(f.Code) && !ReportsPendingTemplates.Contains(f.Code))
             .Select(f => f.Code)
