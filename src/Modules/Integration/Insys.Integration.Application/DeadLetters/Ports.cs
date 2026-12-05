@@ -48,14 +48,33 @@ public interface IDeadLetterReleases
 
 /// <param name="DiscardRequestedBy">DE-007: who asked for the discard of a money message that waits for a second person's approval (status DiscardRequested).</param>
 public sealed record DeadLetterSummary(Guid Id, string Source, string MessageRef, DeadLetterStatus Status, short Attempts, DateTimeOffset FirstFailedAt,
-    Guid? DiscardRequestedBy = null, DateTimeOffset? DiscardRequestedAt = null, string? DiscardReason = null);
+    Guid? DiscardRequestedBy = null, DateTimeOffset? DiscardRequestedAt = null, string? DiscardReason = null)
+{
+    [System.ComponentModel.Description("Whether ReplayMessage would accept it now: dead-lettered, and not a failed webhook delivery (OQ-066; DE-051).")]
+    public bool Replayable => DeadLetterReplay.Allowed(Status, Source);
+}
+
+/// <summary>DE-051: which dead letters a replay accepts, so a list offers Replay only where INSYS would do it.</summary>
+public static class DeadLetterReplay
+{
+    /// <summary>A failed webhook's source, whose payload is the webhook body, not an event envelope (OQ-066).</summary>
+    public const string WebhookSourcePrefix = "webhook:";
+
+    public static bool IsWebhook(string source) => source.StartsWith(WebhookSourcePrefix, StringComparison.Ordinal);
+
+    public static bool Allowed(DeadLetterStatus status, string source) => status == DeadLetterStatus.DeadLettered && !IsWebhook(source);
+}
 
 /// <param name="DiscardReason">Why it was discarded, or why its discard was asked for (DE-007).</param>
 /// <param name="DiscardApprovedBy">The second person who approved the discard of a money message (DE-007).</param>
 public sealed record DeadLetterDetail(
     Guid Id, string Source, string MessageRef, DeadLetterStatus Status, short Attempts, DateTimeOffset FirstFailedAt, string Error,
     System.Text.Json.JsonElement Payload, Guid? ResolvedBy, long RowVersion, Guid? DiscardRequestedBy = null, DateTimeOffset? DiscardRequestedAt = null,
-    string? DiscardReason = null, Guid? DiscardApprovedBy = null);
+    string? DiscardReason = null, Guid? DiscardApprovedBy = null)
+{
+    [System.ComponentModel.Description("Whether ReplayMessage would accept it now: dead-lettered, and not a failed webhook delivery (OQ-066; DE-051).")]
+    public bool Replayable => DeadLetterReplay.Allowed(Status, Source);
+}
 
 public interface IDeadLetterQueries
 {

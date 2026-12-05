@@ -103,7 +103,7 @@ internal sealed class ReplayMessageHandler(IDeadLetterRepository repository, IEv
 
         // A failed webhook's payload is the webhook body, not an event envelope, and a failed delivery cannot become
         // pending again (domain-model.json: Pending → Delivered or Failed only). TODO(spec): resending it (OQ-066).
-        if (deadLetter.Source.Value.StartsWith("webhook:", StringComparison.Ordinal))
+        if (DeadLetterReplay.IsWebhook(deadLetter.Source.Value))
         {
             return Error.Conflict(ErrorCodes.InvalidStateTransition,
                 "A failed webhook delivery cannot be replayed; discard it, or ask the partner to fetch the event (OQ-066).");

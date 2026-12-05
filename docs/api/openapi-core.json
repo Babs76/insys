@@ -76450,6 +76450,10 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "replayable": {
+            "type": "boolean",
+            "description": "Whether ReplayMessage would accept it now: dead-lettered, and not a failed webhook delivery (OQ-066; DE-051)."
           }
         }
       },
@@ -76531,6 +76535,10 @@
               "null",
               "string"
             ]
+          },
+          "replayable": {
+            "type": "boolean",
+            "description": "Whether ReplayMessage would accept it now: dead-lettered, and not a failed webhook delivery (OQ-066; DE-051)."
           }
         }
       },

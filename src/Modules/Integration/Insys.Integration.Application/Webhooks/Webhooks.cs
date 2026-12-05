@@ -160,7 +160,7 @@ internal sealed class WebhookHandlers(IWebhookRepository deliveries, IWebhookCod
 
         if (delivery.Status == WebhookDeliveryStatus.Failed)
         {
-            deadLetters.Add(DeadLetter.DeadLetterMessage(Guid.CreateVersion7(), new Source($"webhook:{delivery.SubscriptionId}"), new MessageRef(delivery.EventId.ToString()),
+            deadLetters.Add(DeadLetter.DeadLetterMessage(Guid.CreateVersion7(), new Source($"{DeadLetterReplay.WebhookSourcePrefix}{delivery.SubscriptionId}"), new MessageRef(delivery.EventId.ToString()),
                 delivery.Payload, new DeliveryError(delivery.Error ?? "Retries exhausted."), now, (short)delivery.Attempt));
         }
 

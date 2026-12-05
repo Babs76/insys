@@ -90,5 +90,36 @@ public sealed class DeadLetterReplayTests(DatabaseFixture fixture) : IClassFixtu
             .ShouldBe("RESOLVED");
         (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM document.document WHERE tenant_id = @t AND business_ref_id = @p", ("t", Tenant), ("p", policy)))
             .ShouldBe(1L, "the schedule the failed delivery should have made");
+        (await (await operatorClient.GetAsync($"/api/v1/integration/dead-letters/{deadLetter}")).Json()).GetProperty("replayable").GetBoolean()
+            .ShouldBeFalse("DE-051: replayed, so not again");
+    }
+
+    [Fact]
+    public async Task AFailedWebhookDelivery_IsNotReplayable_AndTheListSaysSo_DE051_OQ066()
+    {
+        var factory = await fixture.Host();
+        var webhook = Guid.CreateVersion7();
+        var ledger = Guid.CreateVersion7();
+        var webhookSource = $"webhook:{Guid.CreateVersion7()}";
+        foreach (var (id, source) in new[] { (webhook, webhookSource), (ledger, $"ledger:{Consumer}") })
+        {
+            await fixture.Database.ExecuteAsOwner("""
+                INSERT INTO integration.dead_letter_message
+                  (tenant_id, id, row_version, created_at, created_by, updated_at, updated_by, source, message_id, payload, error, first_failed_at, attempts)
+                VALUES (@t, @id, 1, now(), 'seed', now(), 'seed', @source, @id::text, '{}'::jsonb, 'ATTEMPT_LIMIT_REACHED', now(), 3)
+                """, ("t", Tenant), ("id", id), ("source", source));
+        }
+
+        await fixture.Database.UserWithPermissions(Tenant, "dlq-webhook-operator", IntegrationPermissions.DeadLetterRead, IntegrationPermissions.DeadLetterUpdate);
+        var client = factory.ClientFor(Tenant, "dlq-webhook-operator");
+        var found = await client.GetAsync($"/api/v1/integration/dead-letters/{webhook}");
+        (await found.Json()).GetProperty("replayable").GetBoolean().ShouldBeFalse();
+        (await client.Send(HttpMethod.Post, $"/api/v1/integration/dead-letters/{webhook}/replay", ifMatch: found.ETag())).StatusCode.ShouldBe(HttpStatusCode.Conflict,
+            "what the flag says is what INSYS does");
+        (await (await client.GetAsync($"/api/v1/integration/dead-letters/{ledger}")).Json()).GetProperty("replayable").GetBoolean().ShouldBeTrue();
+
+        var listed = (await (await client.GetAsync($"/api/v1/integration/dead-letters?source={Uri.EscapeDataString(webhookSource)}")).Json()).GetProperty("items")
+            .EnumerateArray().Single();
+        (listed.GetProperty("id").GetGuid(), listed.GetProperty("replayable").GetBoolean()).ShouldBe((webhook, false));
     }
 }

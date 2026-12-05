@@ -136,6 +136,7 @@
 | DE-061 FIC reports due (5 December 2026) | A true sanctions match is on the `reportsDue` list until its FIC report is recorded (`DueDiligenceTests`). |
 | DE-040 product draft runs (5 December 2026) | A user lists their own AI-1 runs, newest first, by status and product, and never a colleague's (`AssistProductDraftTests`). Notification on finish: OQ-216. |
 | DE-052 notice source types (5 December 2026) | Every source type a module queues a notice with is declared on the notifications list (`NotificationSourceTypeRuleTests`). Failed-notice follow-up: OQ-217. |
+| DE-051 replayable dead letters (5 December 2026) | A failed webhook delivery reads `replayable: false` and its replay is refused; a ledger dead letter reads true until replayed (`DeadLetterReplayTests`). |
 
 ## Phase 1 review items
 

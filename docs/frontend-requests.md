@@ -180,6 +180,7 @@ Each wave's batch report has the front-end readiness checklist and the independe
 | 222 (DE-061) | A reviewed hit that needs an FIC report and has none is on no list | Front end (dead-end sweep, 24 November) | Done (`de-061-fic-reports-due`): `reportsDue` filter and count on `PartyListDueDiligence`. |
 | 223 (DE-040) | No list of product draft runs; a run is found only by its address | Front end (dead-end sweep, 24 November) | Done in part (`de-040-product-draft-runs`): `AssistListProductDrafts` lists the user's own runs. Being told when one finishes waits on OQ-216. |
 | 224 (DE-052) | Failed notices reach nobody; the source-type filter leaves out three Health types | Front end (dead-end sweep, 24 November) | Done in part (`de-052-notice-sources`): the source types are declared in the contract (the API already took them). The follow-up and resend wait on OQ-217. |
+| 225 (DE-051) | Replay or Retry is offered where INSYS refuses it (a webhook dead letter) | Front end (dead-end sweep, 24 November) | Done in part (`de-051-replayable`): `replayable` on the dead letter views. No alert or task is raised for a dead letter: no rule says who is told, and a webhook resend is OQ-066. |
 
 ## Groups A and B of the front end's triage, 1 November 2026
 For the front end to close its gaps. Commits are on main. A commit named for a request that was only confirmed holds its test; the entry above says what was answered.

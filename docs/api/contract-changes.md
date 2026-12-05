@@ -2,6 +2,10 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-051: which dead letters can be replayed (5 December 2026; branch `de-051-replayable`)
+Additions only; nothing removed or renamed.
+- `DeadLetterSummary` (`ListDeadLetters`) and `DeadLetterDetail` (`GetDeadLetter`) have `replayable`. It is true when `ReplayMessage` would accept the dead letter now: still dead-lettered, and not a failed webhook delivery, which INSYS refuses to replay (409, OQ-066). The Replay action can follow it. The other parts of DE-051 (an alert or task on a dead letter, and summary figures that link to the lists) are not changed here.
+
 ## DE-052: the notifications list's source types (5 December 2026; branch `de-052-notice-sources`)
 Documentation of the contract only; no behaviour changed.
 - `CommunicationsListNotifications` declares its `sourceType` values (`x-known-values`): GENERAL_CLAIM, LIFE_CLAIM, HEALTH_CLAIM, HEALTH_PREAUTH, HEALTH_MEMBERSHIP, HEALTH_SCHEME, HEALTH_CHRONIC, HEALTH_RECOVERY, GENERAL_POLICY, BILLING_ACCOUNT and CASE. The API already accepted all of them. A failed notice's follow-up and resend are OQ-217.
