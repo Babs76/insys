@@ -186,6 +186,7 @@ Each wave's batch report has the front-end readiness checklist and the independe
 | 228 (DE-066) | A cession has no page; a commission recovery's policy is text | Front end (dead-end sweep, 24 November) | Done (`de-066-cession-read`): `ReinsuranceGetCession`, and `sourceDomain` on `CommissionRecoveryView`. |
 | 229 (DE-067) | A recovery on a remittance can't be opened; statement lines and offsets name claims by number only; a complex case's source kind isn't given | Front end (dead-end sweep, 24 November) | In part (`de-067-health-links`): `recoveryNumber` on `HealthListRecoveries`; `claimId` on statement lines; `recoveryId`, `originalClaimId` and `newClaimId` on offsets. The source kind is OQ-220. |
 | 230 (DE-069) | A migration batch code is typed | Front end (dead-end sweep, 24 November) | Not built: OQ-219 (no batch register). |
+| 231 (DE-022) | The case's redress row links neither its approval nor its payment | Front end (dead-end sweep, 24 November) | No change needed: `WorkflowListApprovals` by `businessRefType=CASE_REDRESS` and `businessRefId`, and `paymentId` on `CaseRedressView`. |
 
 ## Groups A and B of the front end's triage, 1 November 2026
 For the front end to close its gaps. Commits are on main. A commit named for a request that was only confirmed holds its test; the entry above says what was answered.

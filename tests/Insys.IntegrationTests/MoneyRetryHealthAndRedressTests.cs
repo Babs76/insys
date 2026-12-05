@@ -217,6 +217,9 @@ public sealed class MoneyRetryHealthAndRedressTests(DatabaseFixture fixture) : I
         await _factory.DrainOutbox();
 
         var approval = await (await _checker.GetAsync($"/api/v1/workflow/approvals/{await Approval(CaseApprovals.RedressBusinessRefType, redress)}")).Json();
+        // DE-022: the case's redress row finds its approval through the approvals list, by the redress's own reference.
+        var listed = await (await _checker.GetAsync($"/api/v1/workflow/approvals?businessRefType={CaseApprovals.RedressBusinessRefType}&businessRefId={redress}")).Json();
+        listed.GetProperty("items").EnumerateArray().Select(a => a.GetProperty("id").GetGuid()).ShouldBe([approval.GetProperty("id").GetGuid()]);
         approval.GetProperty("subjectOperation").GetString().ShouldBe("WorkflowGetRedress");
         var path = approval.GetProperty("subjectPath").GetString();
         path.ShouldBe($"/api/v1/workflow/case-redress/{redress}");
