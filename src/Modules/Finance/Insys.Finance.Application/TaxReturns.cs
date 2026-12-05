@@ -57,7 +57,7 @@ public sealed record TaxReturnView(Guid Id, string ReturnNumber, string TaxCode,
 
     /// <summary>The file. INSYS files nothing; finance to confirm this layout against the return's format.</summary>
     public static string Csv(TaxReturn r) => string.Create(CultureInfo.InvariantCulture,
-        $"return_number,tax_code,currency,period_start,period_end,output_total,input_total\n{r.ReturnNumber},{r.TaxCode},{r.Currency},{r.PeriodStart:yyyy-MM-dd},{r.PeriodEnd:yyyy-MM-dd},{r.OutputTotal:0.00},{r.InputTotal:0.00}\n");
+        $"return_number,tax_code,currency,period_start,period_end,output_total,input_total\n{CsvCell.Of(r.ReturnNumber)},{CsvCell.Of(r.TaxCode)},{CsvCell.Of(r.Currency)},{r.PeriodStart:yyyy-MM-dd},{r.PeriodEnd:yyyy-MM-dd},{r.OutputTotal:0.00},{r.InputTotal:0.00}\n");
 }
 
 public interface ITaxReturns

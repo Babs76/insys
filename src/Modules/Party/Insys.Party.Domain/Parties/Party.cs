@@ -109,7 +109,7 @@ public sealed record PartyMatchResolved(Guid PartyId, string Resolution, Guid? E
 public sealed record PartyMatchResolutionProposed(Guid PartyId, string Resolution, Guid ExistingPartyId, Guid RequestedBy, DateTimeOffset OccurredAt) : IDomainEvent;
 
 /// <summary>The details of an organisation (party.organisation).</summary>
-public sealed record OrganisationData(string LegalName, string? TradingName, [property: CodeList(Tables.LegalForms, "code")] string LegalFormCode, string? RegistrationNumber,
+public sealed record OrganisationData(string LegalName, string? TradingName, [property: CodeList(Tables.LegalForms, "code", Filter = "party_kind=ORGANISATION")] string LegalFormCode, string? RegistrationNumber,
     string? IndustryCode);
 
 /// <summary>A postal address (party.address).</summary>

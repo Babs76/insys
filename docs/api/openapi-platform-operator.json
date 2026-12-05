@@ -99056,6 +99056,10 @@
               "null",
               "string"
             ]
+          },
+          "sample": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -99142,6 +99146,10 @@
               "null",
               "string"
             ]
+          },
+          "sample": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

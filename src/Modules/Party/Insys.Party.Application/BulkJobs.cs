@@ -341,7 +341,8 @@ internal sealed class BulkJobHandlers(IEnumerable<BuildingBlocks.Application.Con
             var lines = new StringBuilder("domain,policy_number,product_code,policyholder_party_id,status,start_date,end_date,currency\n");
             foreach (var row in policies)
             {
-                lines.Append(CultureInfo.InvariantCulture, $"{row.Domain},{row.PolicyNumber},{row.ProductCode},{row.PolicyholderPartyId},{row.Status},{row.StartDate:yyyy-MM-dd},{row.EndDate:yyyy-MM-dd},{row.Currency}\n");
+                lines.Append(CsvCell.Row(row.Domain, row.PolicyNumber, row.ProductCode, row.PolicyholderPartyId.ToString(), row.Status.ToString(),
+                    row.StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), row.EndDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), row.Currency)).Append('\n');
             }
 
             return lines.ToString();
@@ -355,7 +356,7 @@ internal sealed class BulkJobHandlers(IEnumerable<BuildingBlocks.Application.Con
         var csv = new StringBuilder("id,party_number,display_name,status\n");
         foreach (var row in rows)
         {
-            csv.Append(row.Id).Append(',').Append(row.PartyNumber).Append(",\"").Append(row.DisplayName.Replace("\"", "\"\"", StringComparison.Ordinal)).Append("\",").Append(row.Status).Append('\n');
+            csv.Append(CsvCell.Row(row.Id.ToString(), row.PartyNumber, row.DisplayName, row.Status.ToString())).Append('\n'); // BR-133: a name can't run as a formula
         }
 
         return csv.ToString();

@@ -123,6 +123,17 @@ public sealed class FunctionCatalogueTests(DatabaseFixture fixture) : IClassFixt
             .Select(f => f.Function.Code).ToList().ShouldBeEmpty();
     }
 
+    /// <summary>BR-148: the premium Explain is an action of the premium calculations screen, so a rating reader granted it is offered it in the menu.</summary>
+    [Fact]
+    public async Task ThePremiumExplain_IsAnActionOfThePremiumCalculationsScreen_BR148()
+    {
+        await fixture.Host();
+        var explain = FunctionRegistry.All().Single(f => f.Function.Code == "ASSIST_EXPLAIN_PREMIUM").Function;
+        explain.Parent.ShouldBe("RATING_CALCULATIONS");
+        var screen = FunctionRegistry.All().Single(f => f.Function.Code == "RATING_CALCULATIONS").Function;
+        (explain.SubDomain, explain.ProcessArea).ShouldBe((screen.SubDomain, screen.ProcessArea));
+    }
+
     /// <summary>
     /// A permission only reaches a role through a function (ADR-026 §7), so one that is checked and that no function grants can
     /// never be held: its check always refuses. Checked means on an endpoint, named by AlsoChecks, or a constant of a

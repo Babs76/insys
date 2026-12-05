@@ -117,6 +117,9 @@
 | DE-035 and DE-029 (Ade, 4 December 2026) | Work lists: endorsements across policies by status (`GeneralListEndorsements`), and claim payment instructions across claims by status and hold (`ClaimsSearchInstructions`), in the caller's scope (`GeneralListsTests`). |
 | DE-053 rest (Ade, 4 December 2026) | `status` on processes, users, access reviews, data-subject requests, GL exports, tax returns and fraud cases (`StatusFilterTests`). |
 | BR-134 (Ade, 4 December 2026) | A client reports a failed screen with codes only (`POST /identity/me/client-errors`), logged with its tenant and user and rate limited per user (`ClientErrorTests`). |
+| BR-133 (Ade, 4 December 2026) | One rule for every CSV export (`CsvCell`): a cell that would run as a formula in a spreadsheet is written as text, an amount stays a number. Applied to the party and policy exports, GL exports, tax returns and bordereaux, and shared by the compliance CSVs (`CsvCellTests`, `ReadScopeTests`). |
+| BR-135 and BR-148 (Ade, 4 December 2026) | A tenant's `sample` mark on its summary and detail (`TenancyTests`); the premium Explain under the premium calculations screen (`FunctionCatalogueTests`). The refusal Explain is OQ-212, for Ade. |
+| BR-172 (Ade, 4 December 2026) | A legal form is offered only from the organisation rows (`x-code-list-filter`, `OpenApiContractTests`); the console filters role types, identifier types and subdivisions by the record (frontend-requests row 211). Relationship kinds: OQ-213. |
 
 ## Phase 1 review items
 

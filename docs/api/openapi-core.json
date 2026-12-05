@@ -80785,7 +80785,8 @@
           "legalFormCode": {
             "type": "string",
             "x-code-list": "party.ref_party_types_and_legal_forms",
-            "x-code-list-column": "code"
+            "x-code-list-column": "code",
+            "x-code-list-filter": "party_kind=ORGANISATION"
           },
           "registrationNumber": {
             "type": [

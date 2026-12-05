@@ -330,16 +330,7 @@ public static class ReportShaping
         return Encoding.UTF8.GetBytes(csv.ToString());
     }
 
-    private static string Cell(string? value)
-    {
-        if (string.IsNullOrEmpty(value))
-        {
-            return "";
-        }
-
-        var text = value.Length > 0 && "=+-@\t\r".Contains(value[0]) ? "'" + value : value;
-        return text.IndexOfAny([',', '"', '\r', '\n']) >= 0 || text != value ? "\"" + text.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"" : text;
-    }
+    private static string Cell(string? value) => CsvCell.Of(value); // BR-133: the shared rule
 }
 
 /// <summary>Whether the caller may run a report: the tenant's catalogue has it in force, and the caller holds one of its roles.</summary>

@@ -42,13 +42,14 @@ public interface ITenantRepository
     void Add(Tenant tenant);
 }
 
-public sealed record TenantSummary(Guid Id, string TenantCode, string LegalName, string IsolationProfile, TenantStatus Status, long RowVersion, string? TimeZone = null);
+/// <param name="Sample">BR-135: a tenant for sample data only, fixed for its life; it reaches no real channel or money.</param>
+public sealed record TenantSummary(Guid Id, string TenantCode, string LegalName, string IsolationProfile, TenantStatus Status, long RowVersion, string? TimeZone = null, bool Sample = false);
 
 public sealed record StatusChangeView(TenantStatus FromStatus, TenantStatus ToStatus, string Reason, Guid ChangedBy, DateTimeOffset ChangedAt);
 
 public sealed record TenantDetail(
     Guid Id, string TenantCode, string LegalName, string IsolationProfile, TenantStatus Status, string? OnboardingStep, [property: OneOf("IN_PROGRESS", "COMPLETED")] string? OnboardingStatus,
-    IReadOnlyList<string> OnboardingSteps, IReadOnlyList<StatusChangeView> StatusHistory, long RowVersion, string? TimeZone = null);
+    IReadOnlyList<string> OnboardingSteps, IReadOnlyList<StatusChangeView> StatusHistory, long RowVersion, string? TimeZone = null, bool Sample = false);
 
 public interface ITenantQueries
 {

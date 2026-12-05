@@ -164,6 +164,10 @@ Each wave's batch report has the front-end readiness checklist and the independe
 | 206 (DE-035, DE-029) | Work lists for endorsements and claim payment instructions | Front end (dead-end sweep, 24 November); Ade, 4 December | Done (`lists-de035-de029`): `GeneralListEndorsements` and `ClaimsSearchInstructions`, each by status, in scope. Still open: an accepted retention offer's view doesn't carry the endorsement it drafted (DE-035), and the `CLAIM_PAYMENT_HELD` task goes to `CLAIMS_MANAGER`, who can't list tasks (DE-029, a role template question). |
 | 207 (DE-053, rest) | A status filter on the other mixed lists | Front end (dead-end sweep, 24 November); Ade, 4 December | Done (`lists-de035-de029`): `status` on processes, users, access reviews, data-subject requests, GL exports, tax returns and fraud cases. Import batches already took it; the intermediary register is a configuration table. |
 | 212 (BR-134 / GAP-138) | A client error endpoint | Front end, group B (Ade) | Done (`br-134-client-errors`): `POST /identity/me/client-errors`, codes only, logged with the tenant and user, 10 a minute per user. The limit is a working value (TODO(spec)). |
+| 208 (BR-133 / GAP-137) | Are CSV exports safe in a spreadsheet? | Front end, group B; Ade, 4 December | Done (`br-133-csv-formulas`): every CSV export writes a cell that would run as a formula with a leading `'`; amounts stay numbers (`CsvCell`). Before, only the regulatory return and report CSVs did, and the party export wrote names as they were. |
+| 209 (BR-135 / GAP-140) | Say whether a tenant is a sample one | Front end, group B; Ade, 4 December | Done (`br-133-csv-formulas`): `sample` on the tenant summary and detail. |
+| 210 (BR-148 / GAP-152) | The Explain actions sit under AI Assist's settings screen | Front end, group A; Ade, 4 December | In part (`br-133-csv-formulas`): the premium Explain is under `RATING_CALCULATIONS`. The refusal Explain waits on Ade (OQ-212): under `RULE_DECISIONS`, or an action of no single screen (an ADR-026 change). |
+| 211 (BR-172 / GAP-024) | Filters for the party code lists that depend on the party | Front end, 1 December; Ade, 4 December | In part (`br-133-csv-formulas`). **Legal form:** `x-code-list-filter` `party_kind=ORGANISATION`, as the console already does. **Role type:** yes, filter by the record: offer the rows whose `allowed_party_kinds` holds the party's kind (and whose `domains` holds the role's domain); the back end refuses any other (`PartyCodes.RoleAllowed`). **Identifier type:** offer the rows whose `country` is the identifier's country; the back end refuses a type not in force for that country. **Subdivision:** offer the rows of `refdata.ref_country_subdivisions` whose `country` is the address's country; the back end checks only its length today. **Relationship type:** `party_kinds` is `IND_IND`, `IND_ORG` or `ORG_ORG`, with no `ORG_IND`, so which party is which is unspecified and the back end doesn't check it (OQ-213); offer all until it's settled. **Title and gender:** the specification gives no list codes (OQ-121, open for the business), so they stay typed. |
 
 ## Groups A and B of the front end's triage, 1 November 2026
 For the front end to close its gaps. Commits are on main. A commit named for a request that was only confirmed holds its test; the entry above says what was answered.
@@ -180,7 +184,6 @@ For the front end to close its gaps. Commits are on main. A commit named for a r
 | BR-031 | `c4a2474` | | | |
 
 **Group B, 26: 23 done, 2 blocked, 1 not planned.**
-| Request | Commit | | Request | Commit |
 |---|---|---|---|---|
 | BR-001 | `c054a5a` | | BR-063 | `ced62de` |
 | BR-002 | `c054a5a` | | BR-065 | `ced62de` |

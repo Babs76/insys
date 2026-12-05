@@ -8,6 +8,18 @@ One new operation; nothing removed or renamed.
 - **202** with no body. Free text or a missing field gives **422**. Past 10 reports a minute per user (`RateLimiting:ClientErrorsPerMinute`) it gives **429** with `Retry-After`. No `Idempotency-Key`: it creates no record.
 - The report is kept only in the API's log, with the caller's tenant and user ID, for support to find beside the requests it names. No personal data, free text or stack trace is accepted.
 
+## BR-172: a legal form is offered only from the organisation rows (4 December 2026; branch `br-133-csv-formulas`)
+One addition; nothing removed or renamed.
+- `PartyOrganisationData.legalFormCode` gains `x-code-list-filter` `party_kind=ORGANISATION`: offer only the rows of `party.ref_party_types_and_legal_forms` whose `party_kind` is `ORGANISATION`, the stored code V0002 gives for an organisation.
+- No other code field gains a filter. A role type, an identifier type and a subdivision depend on the record, not on a fixed value, so the console narrows them by the record's own field (see the back end's `frontend-requests.md` row 211). Title and gender stay without a list (OQ-121), and a relationship type's `party_kinds` waits on OQ-213.
+
+## BR-135 and BR-148: a tenant's sample mark; the premium Explain under premium calculations (4 December 2026; branch `br-133-csv-formulas`)
+Additions; nothing removed or renamed.
+- **BR-135:** `TenancyTenantSummary` (`ListTenants`) and `TenancyTenantDetail` (`GetTenant`) gain `sample` (boolean): a tenant for sample data only, fixed for its life, which reaches no real channel or money. The platform operator document only.
+- **BR-148:** in the function catalogue, `ASSIST_EXPLAIN_PREMIUM` is now an action of `RATING_CALCULATIONS` (sub-domain `RATING`, process area "Premium calculation"), not of AI Assist's settings screen. So `GetMyMenu` offers it under the premium calculations screen to whoever holds both. `ASSIST_EXPLAIN_REFUSAL` is unchanged until Ade decides OQ-212.
+
+## BR-133: CSV exports are safe to open in a spreadsheet (4 December 2026; branch `br-133-csv-formulas`)
+No field or operation changes; the CSV content changes. Every CSV INSYS exports (the party and policy exports, GL exports, tax returns, bordereaux, regulatory returns and reports) writes a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return with a leading `'`, so a spreadsheet shows it as text instead of running it. A cell that is a plain number, such as a negative amount, is left as it is. A cell is quoted only when it holds a comma, a quote or a line break: the party export's `display_name` was always quoted, and now is only when it needs to be. The console saves the bytes as they are, so nothing changes there.
 ## DE-035, DE-029 and DE-053: work lists, and status filters on more lists (4 December 2026; branch `lists-de035-de029`)
 Additions; nothing removed or renamed.
 - **New `GET /api/v1/general/endorsements`** (`GeneralListEndorsements`, permission `general.endorsement.read`, on the `GENERAL_ENDORSEMENTS` screen): endorsements across policies, by `status` (`GeneralEndorsementStatus`) and `policyId`, on policies in the caller's scope; a cursor page of `EndorsementView`. So Rated endorsements waiting to be submitted are one list.
@@ -1601,7 +1613,6 @@ Static data (generated endpoints): `identity/static/business-domains`, `business
 
 ### New endpoints
 
-| Endpoint | Permission | Notes |
 |---|---|---|
 | `GET /api/v1/communications/notifications?partyId&typeCode&status&sourceType&sourceId` (cursor) | `notification.read` | Summaries, oldest first, within the caller's F103 scope (the source record's product and node) |
 | `GET /api/v1/communications/notifications/{id}` | `notification.read` | The text as sent and every attempt `{attemptNo, channel, providerCode, providerRef, maskedAddress, status, failureCode, attemptedAt, statusAt}`; out of scope is 404 |
@@ -1636,7 +1647,6 @@ Static data (generated endpoints under `/api/v1/communications/static/…`): `ch
 
 ### New endpoints
 
-| Endpoint | Permission | Notes |
 |---|---|---|
 | `GET /api/v1/general/aggregation-alerts?zone&peril&zoneReference&from&to` (cursor) | `general_aggregation_alert.read` (new) | GAP-051. Each zone and peril at or above its alert level, once a day: `{id, zone, peril, currency, exposure, maxExposure, alertAtPct, percentUsed, asAt, raisedAt, zoneReference}`. Tenant-wide: not narrowed by F103 scope |
 | `GET /api/v1/general/aggregation-alerts/{id}` | `general_aggregation_alert.read` | GAP-051 |
@@ -1667,7 +1677,6 @@ Static data (generated endpoints under `/api/v1/communications/static/…`): `ch
 
 ### New endpoints
 
-| Endpoint | Permission | Notes |
 |---|---|---|
 | `GET /api/v1/portal/billing/invoices`, `…/invoices/{id}` | `invoice.read` | Member (accounts they pay), broker (its policies and sub-brokers') |
 | `GET /api/v1/portal/documents?businessRefType&businessRefId`, `…/{id}/content` | `document.read` | Any portal. Only categories whose `allowed_roles` include one of the caller's roles; each read logged with purpose `PORTAL` |
@@ -1899,7 +1908,6 @@ Every summary has one shape, `DashboardSummary {asOf, refreshedAt?, notIncluded?
 
 ### New endpoints
 
-| Endpoint | Permission | Item |
 |---|---|---|
 | `GET /api/v1/payments/payments?businessRefType&businessRefId` | `payment.read` | GAP-036: the payments for a record, from when each is created; cursor paging. Record types: refund `REFUND_REQUEST`, claim instruction `CLAIM_PAYMENT`, invoice `INVOICE`, `HEALTH_REMITTANCE`, `COMMISSION_STATEMENT`. `businessRefType` has `x-known-values` (GAP-037) |
 | `GET /api/v1/payments/payout-batches/{id}/payments` | `payout_batch.read` | GAP-036: a batch's payments |
@@ -1929,7 +1937,6 @@ Every summary has one shape, `DashboardSummary {asOf, refreshedAt?, notIncluded?
 
 ### New endpoints
 
-| Endpoint | Permission | Item |
 |---|---|---|
 | `GET /api/v1/integration/parked-deliveries` | `dead_letter.read` | ADR-022: deliveries parked for missing configuration, waiting behind them, or failing; by `status` (`Parked`, `Waiting`, `Failing`, `Retrying`, `DeadLettered`, `Resolved`, `Discarded`), `code`, `consumer`, `aggregateType`, `aggregateId`; cursor paging |
 | `GET /api/v1/integration/parked-deliveries/{id}` | `dead_letter.read` | One delivery, with its ETag |
@@ -1961,7 +1968,6 @@ Every summary has one shape, `DashboardSummary {asOf, refreshedAt?, notIncluded?
 
 ### New endpoints
 
-| Endpoint | Permission | Item |
 |---|---|---|
 | `GET /api/v1/party/search-log` | `audit_event.read` | The party search access log, for audit roles only, newest first. An identifier is shown by document type, country and hash. Retention: OQ-073. |
 | `POST /api/v1/finance/gl-exports` | `gl_export.create` | F055: export a date range's posted entries to the GL, summarised by date, account and currency (CSV). Idempotency-Key. |
@@ -1989,7 +1995,6 @@ Every summary has one shape, `DashboardSummary {asOf, refreshedAt?, notIncluded?
 
 ### New endpoints
 
-| Endpoint | Permission | Item |
 |---|---|---|
 | `POST /api/v1/party/parties/search` | `party.read` | GAP-022: by name (3+ characters), exact identifier (type, country, number), role in effect, status; summaries with cursor paging. POST so that an identifier number is never in a URL. Every search is written to the party access log, with an identifier by hash only. |
 | `GET /api/v1/product-factory/products` | `product.read` | GAP-023: one row per product: latest version, its status and dates, family and class codes, the version in force; by domain and status; cursor by product code |
@@ -2010,7 +2015,6 @@ Every summary has one shape, `DashboardSummary {asOf, refreshedAt?, notIncluded?
 
 ### New endpoints
 
-| Endpoint | Permission | Item |
 |---|---|---|
 | `GET /api/v1/identity/me` | signed-in user | GAP-003: profile, tenant, languages, role assignments, effective permissions with scopes. ETag. |
 | `PUT /api/v1/identity/me/preferred-language` | signed-in user | GAP-003: `{ "language": "zu" }` or null. If-Match. |

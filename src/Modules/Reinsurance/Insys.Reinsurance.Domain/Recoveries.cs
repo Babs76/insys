@@ -276,7 +276,7 @@ public sealed class Bordereau : AggregateRoot<Guid>
         var csv = new StringBuilder().AppendJoin(',', layout.Fields).Append('\n');
         foreach (var cession in cessions.Where(c => c.TreatyCode == layout.TreatyCode).OrderBy(c => c.CalculatedAt).ThenBy(c => c.Id))
         {
-            csv.AppendJoin(',', layout.Fields.Select(f => CessionFields[f](cession))).Append('\n');
+            csv.AppendJoin(',', layout.Fields.Select(f => CsvCell.Of(CessionFields[f](cession)))).Append('\n'); // BR-133
         }
 
         return new Bordereau

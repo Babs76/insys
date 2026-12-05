@@ -1800,3 +1800,13 @@ Raised by the read-scope sweep (`docs/reviews/read-scope-sweep.md`, at `06ecae1`
 - **Built so:** Ade asked that the demo accounts see Reports (30 November 2026). `DEMO_MAKER` and `DEMO_CHECKER` hold the report functions and are on every catalogue row but `FRAUD_CASES`, which stays the compliance officer's and the auditor's only (report 17, not exported).
 - **Open for Ade:** whether the demo roles also see the fraud cases. They hold almost every staff function already, the fraud investigation functions among them, so adding them would be one more catalogue version through `reports-access`.
 - **Decided, Ade, 1 December 2026: yes.** The seed's catalogue lists the demo roles on `FRAUD_CASES`, and `reports-access` widens OFTZA's row by a new version, as for the others.
+
+### OQ-212 Where the refusal Explain sits in the menu (BR-148; 4 December 2026)
+- **What happens:** `ASSIST_EXPLAIN_REFUSAL` is an action of AI Assist's settings screen (`ASSIST_SETTINGS_MANAGE`), and the menu shows an action only under a screen its user holds (ADR-026 §3). So only the settings managers are offered Explain on a refusal, though anyone granted it can call it. A refusal can be shown on almost any staff screen.
+- **Built so far:** the premium Explain moved under `RATING_CALCULATIONS` (BR-148), where a premium is read. The refusal Explain is unchanged.
+- **Open for Ade:** (a) put it under Rules' decisions screen (`RULE_DECISIONS`), so only users who hold that screen are offered it; or (b) allow an action that belongs to no single screen, listed once in the menu for every holder, as the front end asked. (b) changes ADR-026's rule that every action has a screen (`FunctionCatalogueTests.EveryScreenAndAction_RequiresAPermission_AndEveryActionHasAScreen_ADR026`) and adds a field to `MenuView`.
+
+### OQ-213 Which party a relationship type's party kinds describe (BR-172; 4 December 2026)
+- **The gap:** `party.ref_relationship_types.party_kinds` takes `IND_IND`, `IND_ORG` or `ORG_ORG` (V0002). There is no `ORG_IND`, so the specification doesn't say whether `IND_ORG` means the relationship's own party is the individual, or either way round.
+- **Working position:** the back end checks only that the relationship type is in force, not the kinds, and the console offers every type.
+- **Open, for the business:** whether `IND_ORG` is directional (and if so, which way), or symmetric. Once settled, the back end can refuse a type whose kinds don't fit the two parties, and the front end can narrow the list.

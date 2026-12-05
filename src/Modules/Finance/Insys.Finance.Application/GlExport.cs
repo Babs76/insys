@@ -121,7 +121,7 @@ public static class GlExportCsv
         var csv = new StringBuilder("accounting_date,account_code,currency,debit,credit,entries\n");
         foreach (var l in lines)
         {
-            csv.Append(CultureInfo.InvariantCulture, $"{l.AccountingDate:yyyy-MM-dd},{l.AccountCode},{l.Currency},{l.Debit:0.00},{l.Credit:0.00},{l.Entries}\n");
+            csv.Append(CultureInfo.InvariantCulture, $"{l.AccountingDate:yyyy-MM-dd},{CsvCell.Of(l.AccountCode)},{CsvCell.Of(l.Currency)},{l.Debit:0.00},{l.Credit:0.00},{l.Entries}\n");
         }
 
         return csv.ToString();
