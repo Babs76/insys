@@ -1829,3 +1829,8 @@ Raised by the read-scope sweep (`docs/reviews/read-scope-sweep.md`, at `06ecae1`
 - **What happens:** a notice that fails or is undeliverable publishes `communication.NotificationFailed`, which nothing consumes, and the model has no resend step. Staff see such notices only on the Failed and Undeliverable tabs.
 - **Built (DE-052):** the notifications list declares its source types in the contract (all eleven, the Health ones included), so the console's filter offers every one.
 - **Open, for Ade:** (1) whether a failed service notice raises a task, and for which role; (2) whether staff may resend one. A resend would be a new notice for the same source, with its own consent check, or a retry of the same notice. The communications addendum names neither.
+
+### OQ-218 Which period a posting exception belongs to (DE-068; 5 December 2026)
+- **What happens:** report 27 (JOURNALS, Ade, 28 November 2026) counts posting exceptions by the month they were raised (`created_at`). `FinanceListPostingExceptions?periodCode=` (DE-068) lists those whose event was to be posted on a day in the period (its accounting date). The two differ for an event refused late, for example into a period already closed.
+- **Built:** the list uses the accounting date, the period the posting belonged to; the report is unchanged.
+- **Open, for Ade:** whether the report should use the accounting date too, so the two agree.

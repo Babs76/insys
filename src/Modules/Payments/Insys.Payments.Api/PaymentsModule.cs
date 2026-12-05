@@ -257,7 +257,7 @@ public sealed class PaymentsModule : IModule
                 + "(from and to, inclusive), in id order; pass nextCursor back as cursor. An unmatched line's exception is under reconciliation-exceptions.")
             .RequirePermission(PaymentPermissions.ReconciliationRead);
 
-        payments.MapGet("/reconciliation-exceptions", async (string? status, string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
+        payments.MapGet("/reconciliation-exceptions", async (string? status, Guid? paymentId, string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
             {
                 if (!Cursor.TryDecode(cursor, out var afterId))
                 {
@@ -265,7 +265,7 @@ public sealed class PaymentsModule : IModule
                 }
 
                 var pageSize = Cursor.ClampLimit(limit);
-                return (await dispatcher.Query(new ListExceptions(status, afterId, pageSize), ct))
+                return (await dispatcher.Query(new ListExceptions(status, afterId, pageSize, paymentId), ct))
                     .ToHttp(items => Results.Ok(new CursorPage<ExceptionView>(items, items.Count == pageSize ? Cursor.Encode(items[^1].Id) : null)));
             })
             .Produces<CursorPage<ExceptionView>>(StatusCodes.Status200OK)
@@ -274,7 +274,7 @@ public sealed class PaymentsModule : IModule
             .WithSummary("Unmatched, ambiguous and failed items waiting for a person (PAY-005), in the order raised, a page at a time")
             .WithDescription("DE-031: a cursor page (pass nextCursor back as cursor), so every exception is reachable. DE-008: a failed outbound payment raises "
                 + "PAYMENT_FAILED, with the payment's reference and the record it paid; INSYS resolves it itself when a later attempt pays the record or its module "
-                + "gives the payout up (resolution says which).")
+                + "gives the payout up (resolution says which). paymentId lists one payment's own exceptions, for example an Unknown payment's (DE-068).")
             .RequirePermission(PaymentPermissions.ReconciliationRead);
 
         payments.MapGet("/reconciliation-exceptions/{id:guid}", async (Guid id, IDispatcher dispatcher, CancellationToken ct) =>

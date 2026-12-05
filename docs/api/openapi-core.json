@@ -17486,7 +17486,7 @@
           "Payments"
         ],
         "summary": "Unmatched, ambiguous and failed items waiting for a person (PAY-005), in the order raised, a page at a time",
-        "description": "DE-031: a cursor page (pass nextCursor back as cursor), so every exception is reachable. DE-008: a failed outbound payment raises PAYMENT_FAILED, with the payment\u0027s reference and the record it paid; INSYS resolves it itself when a later attempt pays the record or its module gives the payout up (resolution says which).",
+        "description": "DE-031: a cursor page (pass nextCursor back as cursor), so every exception is reachable. DE-008: a failed outbound payment raises PAYMENT_FAILED, with the payment\u0027s reference and the record it paid; INSYS resolves it itself when a later attempt pays the record or its module gives the payout up (resolution says which). paymentId lists one payment\u0027s own exceptions, for example an Unknown payment\u0027s (DE-068).",
         "operationId": "PaymentsListExceptions",
         "parameters": [
           {
@@ -17494,6 +17494,14 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "paymentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           },
           {
@@ -42974,6 +42982,7 @@
           "Finance"
         ],
         "summary": "Business events that could not be posted (FIN-007), oldest first, a cursor page (BR-044; was an array)",
+        "description": "periodCode (DE-068) lists one period\u0027s: those whose accounting date falls in it. An unknown period gives 404.",
         "operationId": "FinanceListPostingExceptions",
         "parameters": [
           {
@@ -42987,6 +42996,13 @@
               "OPEN",
               "RESOLVED"
             ]
+          },
+          {
+            "name": "periodCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           },
           {
             "name": "cursor",
@@ -43018,6 +43034,9 @@
                 }
               }
             }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
           },
           "401": {
             "$ref": "#/components/responses/Problem401"

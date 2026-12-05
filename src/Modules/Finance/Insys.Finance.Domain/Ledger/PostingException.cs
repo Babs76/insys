@@ -57,7 +57,8 @@ public sealed class PostingException : AggregateRoot<Guid>
     public Guid? JournalId { get; private set; }
 
     /// <summary>The business event as JSON, to post again.</summary>
-    public string BusinessEvent { get; private set; } = "{}";
+    /// <summary>The event to post again; null for an exception recorded before V0015 kept it (the column is nullable).</summary>
+    public string? BusinessEvent { get; private set; } = "{}";
 
     public static PostingException Record(Guid id, Guid sourceEventId, string eventType, string error, string businessEventJson, DateTimeOffset now)
     {

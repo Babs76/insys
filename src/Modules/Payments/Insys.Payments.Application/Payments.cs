@@ -85,7 +85,7 @@ public interface IPaymentRepository
     Task<ReconciliationException?> Exception(Guid id, CancellationToken cancellationToken);
 
     /// <summary>DE-031: in the order raised, after <paramref name="afterId"/> (a cursor), so every exception can be reached.</summary>
-    Task<IReadOnlyList<ReconciliationException>> Exceptions(string? status, Guid? afterId, int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ReconciliationException>> Exceptions(string? status, Guid? afterId, int limit, CancellationToken cancellationToken, Guid? paymentId = null);
 
     /// <summary>DE-008: the PAYMENT_FAILED exception of a payment, if one was raised.</summary>
     Task<ReconciliationException?> FailedPayoutException(Guid paymentId, CancellationToken cancellationToken);
@@ -272,7 +272,7 @@ public sealed record GetException(Guid ExceptionId) : IQuery<ExceptionView>;
 /// <summary>GAP-036: the payments in a payout batch.</summary>
 public sealed record ListBatchPayments(Guid BatchId) : IQuery<IReadOnlyList<PaymentView>>;
 
-public sealed record ListExceptions(string? Status, Guid? AfterId, int Limit) : IQuery<IReadOnlyList<ExceptionView>>;
+public sealed record ListExceptions(string? Status, Guid? AfterId, int Limit, Guid? PaymentId = null) : IQuery<IReadOnlyList<ExceptionView>>;
 
 /// <summary>DE-054: what a search of imported bank statement lines filters on; each is optional.</summary>
 /// <param name="MatchStatus">UNMATCHED, MATCHED or EXCEPTION.</param>
@@ -978,7 +978,7 @@ internal sealed class ListExceptionsHandler(IPaymentRepository payments) : IQuer
     public async Task<Result<IReadOnlyList<ExceptionView>>> Handle(ListExceptions query, CancellationToken cancellationToken)
     {
         var views = new List<ExceptionView>();
-        foreach (var exception in await payments.Exceptions(query.Status, query.AfterId, query.Limit, cancellationToken))
+        foreach (var exception in await payments.Exceptions(query.Status, query.AfterId, query.Limit, cancellationToken, query.PaymentId))
         {
             views.Add(await ExceptionView.Of(exception, payments, cancellationToken));
         }

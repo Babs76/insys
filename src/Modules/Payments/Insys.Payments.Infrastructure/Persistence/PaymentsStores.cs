@@ -180,9 +180,15 @@ internal sealed class PaymentRepository(PaymentsDbContext db) : IPaymentReposito
 
     public Task<ReconciliationException?> Exception(Guid id, CancellationToken cancellationToken) => db.Exceptions.SingleOrDefaultAsync(e => e.Id == id, cancellationToken);
 
-    public async Task<IReadOnlyList<ReconciliationException>> Exceptions(string? status, Guid? afterId, int limit, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ReconciliationException>> Exceptions(string? status, Guid? afterId, int limit, CancellationToken cancellationToken,
+        Guid? paymentId = null)
     {
         var query = db.Exceptions.AsNoTracking();
+        if (paymentId is { } payment)
+        {
+            query = query.Where(e => e.PaymentId == payment);
+        }
+
         if (status is not null && Enum.TryParse<ExceptionStatus>(status, ignoreCase: true, out var parsed))
         {
             query = query.Where(e => e.Status == parsed);

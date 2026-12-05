@@ -161,11 +161,13 @@ public sealed class FinanceModule : IModule
             .WithSummary("Debits, credits and balance per account and currency for a period")
             .RequirePermission(FinancePermissions.JournalRead);
 
-        finance.MapGet("/posting-exceptions", async (string? status, string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
-                await Page(cursor, limit, (after, size) => dispatcher.Query(new ListPostingExceptions(status, size, after), ct), e => e.Id))
+        finance.MapGet("/posting-exceptions", async (string? status, string? periodCode, string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => dispatcher.Query(new ListPostingExceptions(status, size, after, periodCode), ct), e => e.Id))
             .Produces<CursorPage<PostingExceptionView>>(StatusCodes.Status200OK)
             .WithName("FinanceListPostingExceptions")
             .WithSummary("Business events that could not be posted (FIN-007), oldest first, a cursor page (BR-044; was an array)")
+            .WithDescription("periodCode (DE-068) lists one period's: those whose accounting date falls in it. An unknown period gives 404.")
+            .ProducesProblem(StatusCodes.Status404NotFound)
             .WithKnownValues("status", ["OPEN", "RESOLVED"], "OPEN or RESOLVED.")
             .RequirePermission(FinancePermissions.PostingExceptionRead);
 

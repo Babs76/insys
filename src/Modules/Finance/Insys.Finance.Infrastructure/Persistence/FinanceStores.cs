@@ -148,8 +148,15 @@ internal sealed class PostingExceptions(FinanceDbContext db) : IPostingException
 {
     public Task<PostingException?> Get(Guid id, CancellationToken cancellationToken) => db.PostingExceptions.SingleOrDefaultAsync(e => e.Id == id, cancellationToken);
 
-    public async Task<IReadOnlyList<PostingException>> List(string? status, Guid? afterId, int limit, CancellationToken cancellationToken) =>
-        await db.PostingExceptions.AsNoTracking().Where(e => (status == null || e.Status == status) && (afterId == null || e.Id.CompareTo(afterId.Value) > 0))
+    public async Task<IReadOnlyList<PostingException>> List(string? status, Guid? afterId, int limit, CancellationToken cancellationToken,
+        (DateOnly From, DateOnly To)? accountingDates = null) =>
+        await (accountingDates is { } dates
+                // The accounting date is in the stored business event (V0015); an exception recorded before it has none, and is in no period.
+                ? db.PostingExceptions.FromSqlInterpolated($"""
+                    SELECT * FROM finance.posting_exception
+                    WHERE (business_event ->> 'accountingDate')::date BETWEEN {dates.From} AND {dates.To}
+                    """)
+                : db.PostingExceptions).AsNoTracking().Where(e => (status == null || e.Status == status) && (afterId == null || e.Id.CompareTo(afterId.Value) > 0))
             .OrderBy(e => e.Id).Take(limit).ToListAsync(cancellationToken);
 
     public void Add(PostingException exception) => db.PostingExceptions.Add(exception);

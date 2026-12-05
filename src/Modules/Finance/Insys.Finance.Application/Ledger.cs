@@ -99,7 +99,9 @@ public interface IPostingExceptions
 {
     Task<PostingException?> Get(Guid id, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<PostingException>> List(string? status, Guid? afterId, int limit, CancellationToken cancellationToken);
+    /// <param name="accountingDates">DE-068: only the exceptions whose event was to be posted on a day in this range, inclusive.</param>
+    Task<IReadOnlyList<PostingException>> List(string? status, Guid? afterId, int limit, CancellationToken cancellationToken,
+        (DateOnly From, DateOnly To)? accountingDates = null);
 
     void Add(PostingException exception);
 }
@@ -172,7 +174,8 @@ public sealed record GetPeriod(string PeriodCode) : IQuery<PeriodView>;
 /// <summary>DE-020: a period by its ID, the ID its PERIOD_REOPEN approval carries (GetPeriod takes its code).</summary>
 public sealed record GetPeriodById(Guid PeriodId) : IQuery<PeriodView>;
 
-public sealed record ListPostingExceptions(string? Status, int Limit, Guid? AfterId = null) : IQuery<IReadOnlyList<PostingExceptionView>>;
+/// <param name="PeriodCode">DE-068: only the exceptions whose accounting date falls in this period.</param>
+public sealed record ListPostingExceptions(string? Status, int Limit, Guid? AfterId = null, string? PeriodCode = null) : IQuery<IReadOnlyList<PostingExceptionView>>;
 
 /// <summary>BR-044: one posting exception.</summary>
 public sealed record GetPostingException(Guid ExceptionId) : IQuery<PostingExceptionView>;
@@ -398,6 +401,11 @@ internal sealed class RetryPostingHandler(IPostingExceptions exceptions, Posting
             return Error.Conflict(ErrorCodes.InvalidStateTransition, "The posting exception is already resolved.");
         }
 
+        if (exception.BusinessEvent is null)
+        {
+            return Error.Conflict(ErrorCodes.InvalidStateTransition, "The posting exception keeps no business event, so it cannot be posted again.");
+        }
+
         var stored = JsonSerializer.Deserialize<StoredEvent>(exception.BusinessEvent, EventPoster.Json)!;
         audit.Record(new AuditEntry("FINANCE", "RetryPosting", nameof(PostingException), exception.Id.ToString()));
         var journal = await posting.Post(stored.ToBusinessEvent(command.AccountingDate), cancellationToken);
@@ -413,7 +421,7 @@ internal sealed class RetryPostingHandler(IPostingExceptions exceptions, Posting
     /// <summary>The exception, with the failed event's amount, accounting date and business record (BR-044) from the event it keeps.</summary>
     internal static PostingExceptionView View(PostingException e)
     {
-        var stored = JsonSerializer.Deserialize<StoredEvent>(e.BusinessEvent, EventPoster.Json);
+        var stored = e.BusinessEvent is null ? null : JsonSerializer.Deserialize<StoredEvent>(e.BusinessEvent, EventPoster.Json);
         return new(e.Id, e.SourceEventId, e.EventType, e.Error, e.Status, e.ResolvedBy, e.ResolvedAt, e.JournalId, e.RowVersion, stored?.Amount, stored?.Currency,
             stored?.AccountingDate, stored?.TransactionType, stored?.BusinessRefType, stored?.BusinessRefId);
     }
@@ -504,11 +512,24 @@ internal sealed class ListPeriodsHandler(IAccountingPeriods periods, IPostingCon
     };
 }
 
-internal sealed class ListPostingExceptionsHandler(IPostingExceptions exceptions) : IQueryHandler<ListPostingExceptions, IReadOnlyList<PostingExceptionView>>,
-    IQueryHandler<GetPostingException, PostingExceptionView>
+internal sealed class ListPostingExceptionsHandler(IPostingExceptions exceptions, IAccountingPeriods periods)
+    : IQueryHandler<ListPostingExceptions, IReadOnlyList<PostingExceptionView>>, IQueryHandler<GetPostingException, PostingExceptionView>
 {
-    public async Task<Result<IReadOnlyList<PostingExceptionView>>> Handle(ListPostingExceptions query, CancellationToken cancellationToken) =>
-        (await exceptions.List(query.Status, query.AfterId, query.Limit, cancellationToken)).Select(RetryPostingHandler.View).ToList();
+    public async Task<Result<IReadOnlyList<PostingExceptionView>>> Handle(ListPostingExceptions query, CancellationToken cancellationToken)
+    {
+        (DateOnly, DateOnly)? dates = null;
+        if (query.PeriodCode is { } code)
+        {
+            if (await periods.ByCode(code, cancellationToken) is not { } period)
+            {
+                return Error.NotFound(ErrorCodes.NotFound, "The accounting period was not found.");
+            }
+
+            dates = (period.StartDate, period.EndDate);
+        }
+
+        return (await exceptions.List(query.Status, query.AfterId, query.Limit, cancellationToken, dates)).Select(RetryPostingHandler.View).ToList();
+    }
 
     public async Task<Result<PostingExceptionView>> Handle(GetPostingException query, CancellationToken cancellationToken) =>
         await exceptions.Get(query.ExceptionId, cancellationToken) is { } exception

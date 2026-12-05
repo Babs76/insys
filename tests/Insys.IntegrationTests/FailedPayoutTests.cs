@@ -91,6 +91,11 @@ public sealed class FailedPayoutTests(DatabaseFixture fixture) : IClassFixture<D
         await Publish("payment.PaymentFailed", failed, new PaymentFailed(failed, exception.GetProperty("paymentRef").GetString()!, "OUT", PaymentPurposes.Commission, 41.50m, "ZAR",
             Record, record, "BOUNCED"));
         (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM payment.reconciliation_exception WHERE payment_id = @p", ("p", failed))).ShouldBe(1);
+        // DE-068: the payment's own exceptions are listed by its id, and only they.
+        (await (await _maker.GetAsync($"/api/v1/payments/reconciliation-exceptions?paymentId={failed}")).Json()).GetProperty("items").EnumerateArray()
+            .Select(e => e.GetProperty("id").GetGuid()).ShouldBe([exception.GetProperty("id").GetGuid()]);
+        (await (await _maker.GetAsync($"/api/v1/payments/reconciliation-exceptions?paymentId={Guid.CreateVersion7()}")).Json()).GetProperty("items").GetArrayLength()
+            .ShouldBe(0);
 
         // The record's module asks again (its PAYOUT_RETRY approval granted): a new payment, paid through a new batch, resolves the failure.
         await Publish("payment.PayoutRequested", record, new PayoutRequested(Record, record, 2, PaymentPurposes.Commission, 41.50m, "ZAR", payee, account, false));

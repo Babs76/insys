@@ -137,6 +137,7 @@
 | DE-040 product draft runs (5 December 2026) | A user lists their own AI-1 runs, newest first, by status and product, and never a colleague's (`AssistProductDraftTests`). Notification on finish: OQ-216. |
 | DE-052 notice source types (5 December 2026) | Every source type a module queues a notice with is declared on the notifications list (`NotificationSourceTypeRuleTests`). Failed-notice follow-up: OQ-217. |
 | DE-051 replayable dead letters (5 December 2026) | A failed webhook delivery reads `replayable: false` and its replay is refused; a ledger dead letter reads true until replayed (`DeadLetterReplayTests`). |
+| DE-068 exception filters (5 December 2026) | A failed payout's exception is listed by its payment (`FailedPayoutTests`); a period's posting exceptions by accounting date, and an exception with no stored event reads without error (`FinancePostingExceptionListTests`). |
 
 ## Phase 1 review items
 

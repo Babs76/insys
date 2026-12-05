@@ -2,6 +2,13 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-068: an exception by its payment, a period's posting exceptions (5 December 2026; branch `de-068-exception-filters`)
+Additions only; nothing removed or renamed.
+- `PaymentsListExceptions` takes `paymentId`: that payment's own exceptions, for example an Unknown payment's.
+- `FinanceListPostingExceptions` takes `periodCode`: the exceptions whose event was to be posted on a day in that period. An unknown period gives 404. Report 27 counts them by the month they were raised instead (OQ-218).
+- Fixed: the posting exceptions list and read no longer fail with 500 on an exception that keeps no business event (recorded before V0015); its amount and dates are null, and retrying it gives 409.
+- Not built: overdue invoices across accounts. Invoices are still read per account; the accounts in arrears are the way in (the billing scope rule, OQ-081, applies per account).
+
 ## DE-051: which dead letters can be replayed (5 December 2026; branch `de-051-replayable`)
 Additions only; nothing removed or renamed.
 - `DeadLetterSummary` (`ListDeadLetters`) and `DeadLetterDetail` (`GetDeadLetter`) have `replayable`. It is true when `ReplayMessage` would accept the dead letter now: still dead-lettered, and not a failed webhook delivery, which INSYS refuses to replay (409, OQ-066). The Replay action can follow it. The other parts of DE-051 (an alert or task on a dead letter, and summary figures that link to the lists) are not changed here.
