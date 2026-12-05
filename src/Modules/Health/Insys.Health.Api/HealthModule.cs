@@ -740,6 +740,18 @@ public sealed class HealthModule : IModule
                 })
             .Produces<ChronicRegistrationView>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .WithName("PortalHealthRequestChronicRegistration").WithSummary("Request a chronic registration for a member, as yourself (F083)").RequirePermission(HealthPermissions.ChronicCreate).ForPortal(provider).RequireIdempotencyKey();
+        portal.MapGet("/chronic-registrations/requested", async (string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListPortalRequestedChronicRegistrations(after, size), ct), r => r.Id))
+            .Produces<CursorPage<ChronicRegistrationView>>(StatusCodes.Status200OK).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithName("PortalHealthListRequestedChronicRegistrations")
+            .WithSummary("The chronic registrations you requested, with their status and dates; no clinical detail (DE-041)")
+            .RequirePermission(HealthPermissions.ChronicRead).ForPortal(provider);
+        portal.MapGet("/chronic-registrations/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) =>
+                (await d.Query(new GetPortalRequestedChronicRegistration(id), ct)).ToHttp(Results.Ok))
+            .Produces<ChronicRegistrationView>(StatusCodes.Status200OK)
+            .WithName("PortalHealthGetRequestedChronicRegistration")
+            .WithSummary("A chronic registration you requested, as the request's Location names it; no clinical detail (DE-041)")
+            .RequirePermission(HealthPermissions.ChronicRead).ForPortal(provider);
         portal.MapGet("/chronic-registrations", async (IDispatcher d, CancellationToken ct) => (await d.Query(new ListPortalChronicRegistrations(), ct)).ToHttp(Results.Ok))
             .Produces<IReadOnlyList<PortalChronicRegistrationView>>(StatusCodes.Status200OK)
             .WithName("PortalHealthListChronicRegistrations").WithSummary("Your registrations and those of minors on your membership, and what remains of each entitlement this month (OQ-161)")

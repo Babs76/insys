@@ -351,6 +351,10 @@ internal sealed class HealthRepository(HealthDbContext db, IExecutionContext exe
             .OrderBy(r => r.Id).Take(limit).ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<ChronicRegistration>> ChronicRegistrationsRequestedBy(string providerId, Guid? afterId, int limit, CancellationToken cancellationToken) =>
+        await db.ChronicRegistrations.AsNoTracking().Where(r => r.RequestingProviderId == providerId && (afterId == null || r.Id.CompareTo(afterId.Value) > 0))
+            .OrderBy(r => r.Id).Take(limit).ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<ChronicRegistration>> MemberChronicRegistrations(Guid partyId, CancellationToken cancellationToken) =>
         await db.ChronicRegistrations.AsNoTracking().Include(r => r.Entitlements)
             .Where(r => r.PatientPartyId == partyId || db.Memberships.Any(m => m.Id == r.MembershipId && m.PrincipalPartyId == partyId)).OrderBy(r => r.Id).ToListAsync(cancellationToken);

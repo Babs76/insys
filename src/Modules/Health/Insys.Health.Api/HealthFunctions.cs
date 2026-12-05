@@ -146,6 +146,9 @@ internal static class HealthFunctions
         .Screen("PROVIDER_PORTAL_HEALTH_PREAUTHORISATIONS", "PROVIDER_PORTAL", "Preauthorisations", "portal/health/preauthorisations", "PortalHealthGetPreauthorisation")
         .Action("PROVIDER_PORTAL_HEALTH_REQUEST_AUTHORISATION", "PROVIDER_PORTAL_HEALTH_PREAUTHORISATIONS", "PortalHealthRequestAuthorisation")
         .Action("PROVIDER_PORTAL_HEALTH_REQUEST_CHRONIC", "PROVIDER_PORTAL_HEALTH_CLAIMS", "PortalHealthRequestChronicRegistration")
+        // DE-041: the registrations the provider requested, again; its own screen, so the claims screen needs no chronic read.
+        .Screen("PROVIDER_PORTAL_HEALTH_CHRONIC", "PROVIDER_PORTAL", "Chronic registrations", "portal/health/chronic-registrations/requested",
+            "PortalHealthListRequestedChronicRegistrations", "PortalHealthGetRequestedChronicRegistration")
         .Screen("PROVIDER_PORTAL_HEALTH_REFERRALS", "PROVIDER_PORTAL", "Referrals", "portal/health/referrals", "PortalHealthListReferrals")
         .Action("PROVIDER_PORTAL_HEALTH_REQUEST_REFERRAL", "PROVIDER_PORTAL_HEALTH_REFERRALS", "PortalHealthRequestReferral")
         .Action("PROVIDER_PORTAL_HEALTH_READ_REFERRAL_CLINICAL", "PROVIDER_PORTAL_HEALTH_REFERRALS", "PortalHealthReadReferralClinical")

@@ -191,6 +191,7 @@ public static class FunctionCatalogueSeed
         ["PROVIDER_PORTAL_DISPUTES"] = "Your disputes",
         ["PROVIDER_PORTAL_DOCUMENTS_CONTENT"] = "Open a document",
         ["PROVIDER_PORTAL_DOCUMENTS_LIST"] = "Your documents",
+        ["PROVIDER_PORTAL_HEALTH_CHRONIC"] = "Chronic registrations you requested",
         ["PROVIDER_PORTAL_HEALTH_CLAIMS"] = "Your claims",
         ["PROVIDER_PORTAL_HEALTH_CREDIT_NOTES"] = "Your credit notes",
         ["PROVIDER_PORTAL_HEALTH_PREAUTHORISATIONS"] = "Preauthorisations",

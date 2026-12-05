@@ -41233,6 +41233,127 @@
         ]
       }
     },
+    "/api/v1/portal/health/chronic-registrations/requested": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "The chronic registrations you requested, with their status and dates; no clinical detail (DE-041)",
+        "operationId": "PortalHealthListRequestedChronicRegistrations",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfHealthChronicRegistrationView"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "health_chronic.read",
+        "x-function": [
+          "PROVIDER_PORTAL_HEALTH_CHRONIC"
+        ]
+      }
+    },
+    "/api/v1/portal/health/chronic-registrations/{id}": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "A chronic registration you requested, as the request\u0027s Location names it; no clinical detail (DE-041)",
+        "operationId": "PortalHealthGetRequestedChronicRegistration",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthChronicRegistrationView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "health_chronic.read",
+        "x-function": [
+          "PROVIDER_PORTAL_HEALTH_CHRONIC"
+        ]
+      }
+    },
     "/api/v1/portal/health/referrals/{id}/clinical": {
       "get": {
         "tags": [

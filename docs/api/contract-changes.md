@@ -2,6 +2,11 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-041: a provider's chronic registration requests (5 December 2026; branch `de-041-provider-chronic`)
+Two new operations and one new function; nothing removed or renamed.
+- **`GET /api/v1/portal/health/chronic-registrations/requested`** (`PortalHealthListRequestedChronicRegistrations`) and **`GET /api/v1/portal/health/chronic-registrations/{id}`** (`PortalHealthGetRequestedChronicRegistration`), provider portal only, with `health_chronic.read`: the registrations the provider requested, as `ChronicRegistrationView` (status, dates, no clinical detail). Another provider's, or one staff requested, is 404. The read by ID is the Location `PortalHealthRequestChronicRegistration` already returns.
+- New screen function `PROVIDER_PORTAL_HEALTH_CHRONIC` (`PROVIDER_PORTAL`, route key `portal/health/chronic-registrations/requested`), labelled "Chronic registrations you requested" (French draft-ai), in the provider role template. The claims screen is unchanged.
+
 ## DE-033 and DE-034: documents that need someone (5 December 2026; branch `de-033-034-document-work-lists`)
 One new operation; nothing removed or renamed.
 - **`GET /api/v1/documents/documents/needing-action`** (`DocumentsListNeedingAction`), an operation of the `DOCUMENTS` screen, with `DocumentRead`: `reason` is required, `RETENTION_ENDED` (past the retention date by the business date, no legal hold, not disposed of) or `SCAN_FAILED` (an upload still PENDING after the scan job's five attempts). Cursor-paged `DocumentView` in id order, within the caller's scope (F103). An unknown `reason` is 422.

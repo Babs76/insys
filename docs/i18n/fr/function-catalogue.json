@@ -2468,6 +2468,11 @@
       "fr": "Vos documents",
       "status": "draft-ai"
     },
+    "function:PROVIDER_PORTAL_HEALTH_CHRONIC": {
+      "en": "Chronic registrations you requested",
+      "fr": "Enregistrements de maladies chroniques que vous avez demandés",
+      "status": "draft-ai"
+    },
     "function:PROVIDER_PORTAL_HEALTH_CLAIMS": {
       "en": "Your claims",
       "fr": "Vos demandes de remboursement",

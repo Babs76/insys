@@ -130,6 +130,7 @@
 | DE-054 group members (Ade, 4 December 2026) | Group members across schemes, by evidence status and whether current, within the caller's scope (`LifeGroupMemberListTests`). |
 | DE-057 awaiting reinstatement, lapsed chronic (Ade, 4 December 2026) | A membership suspended for arrears since paid is marked and listed for staff to decide on reinstatement (`HealthMembershipArrearsTests`); approved chronic registrations past their validTo are listed (`HealthChronicListTests`). |
 | DE-033, DE-034 document work lists (5 December 2026) | Documents past retention with no legal hold, and uploads that failed their scan five times, listed by reason within the caller's scope (`DocumentWorkListTests`); a disposal job and a rescan wait on OQ-215. |
+| DE-041 provider's chronic requests (5 December 2026) | A provider lists and reads the chronic registrations it requested, never another's, with no clinical detail (`HealthProviderChronicTests`). |
 
 ## Phase 1 review items
 
