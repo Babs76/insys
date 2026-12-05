@@ -664,6 +664,33 @@ public sealed class StaticDataTests(DatabaseFixture fixture) : IClassFixture<Dat
         (await (await maker.GetAsync(Policies)).Content.ReadAsStringAsync()).ShouldNotContain("PEND_DRAFT", Case.Sensitive, "the list in force leaves them out");
     }
 
+    /// <summary>DE-018, DE-048: a configuration table's withdrawn and retired versions are listed by asking for them, and never in the default list.</summary>
+    [Fact]
+    public async Task AConfigurationTablesWithdrawnAndRetiredVersions_AreListedOnlyWhenAskedFor_DE018_DE048()
+    {
+        var maker = _factory.ClientFor(DatabaseFixture.TenantA, "maker-a");
+        foreach (var code in new[] { "ENDED_WD", "ENDED_RT" })
+        {
+            (await maker.Send(HttpMethod.Post, Policies, Policy(code), idempotent: true)).StatusCode.ShouldBe(HttpStatusCode.Created);
+        }
+
+        // The ended states, as a withdrawal and a retirement leave them.
+        foreach (var (code, status) in new[] { ("ENDED_WD", "WITHDRAWN"), ("ENDED_RT", "RETIRED") })
+        {
+            await fixture.Database.ExecuteAsOwner("UPDATE iam.cfg_authentication_and_session_policies SET record_status = @s WHERE tenant_id = @t AND code = @c",
+                ("s", status), ("t", DatabaseFixture.TenantA), ("c", code));
+        }
+
+        async Task<List<string?>> Codes(string? status) =>
+            (await (await maker.GetAsync($"{Policies}/pending?limit=200{(status is null ? "" : $"&status={status}")}")).Json()).GetProperty("items").EnumerateArray()
+            .Select(v => v.GetProperty("code").GetString()).ToList();
+
+        (await Codes("WITHDRAWN")).ShouldBe(["ENDED_WD"]);
+        (await Codes("RETIRED")).ShouldBe(["ENDED_RT"]);
+        (await Codes(null)).ShouldNotContain(c => c!.StartsWith("ENDED_", StringComparison.Ordinal), "the default lists only versions still to go into force");
+        (await maker.GetAsync("/api/v1/general/static/salvage-disposal-methods/pending?status=WITHDRAWN")).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity, "a reference table has no withdrawn state");
+    }
+
     /// <summary>DE-017: the import batches list filters by status, and each batch's id is its import's batchId.</summary>
     [Fact]
     public async Task ImportBatches_AreFilteredByStatus_AndEachIdIsItsImportsBatchId_DE017()

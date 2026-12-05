@@ -173,7 +173,7 @@ public static class StaticDataEndpoints
                 .Secure(global, StaticDataPermissions.Read);
 
             // DE-015: the versions the list in force leaves out, for their maker and for whoever decides or activates them.
-            scope.MapGet("/pending", async ([System.ComponentModel.Description("DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted")]
+            scope.MapGet("/pending", async ([System.ComponentModel.Description("DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN")]
                     string? status, string? cursor, int? limit, StaticDataService<TDbContext> service, CancellationToken ct) =>
                 {
                     if (!Cursor.TryDecode(cursor, out var afterId))
@@ -187,11 +187,14 @@ public static class StaticDataEndpoints
                         PendingStatuses.Draft => [d.Lifecycle.Draft],
                         PendingStatuses.Submitted => d.Lifecycle.Submitted,
                         PendingStatuses.Approved => [d.Lifecycle.Approved],
+                        PendingStatuses.Retired => [d.Lifecycle.Retired],
+                        PendingStatuses.Withdrawn when !d.Lifecycle.IsInForce(d.Lifecycle.Deprecated) => [d.Lifecycle.Deprecated],
                         _ => null,
                     };
                     if (statuses is null)
                     {
-                        return Problems.For(ErrorCodes.ValidationFailed, "status is DRAFT, SUBMITTED or APPROVED.", StatusCodes.Status422UnprocessableEntity);
+                        return Problems.For(ErrorCodes.ValidationFailed, d.Lifecycle.IsInForce(d.Lifecycle.Deprecated)
+                            ? "status is DRAFT, SUBMITTED, APPROVED or RETIRED." : "status is DRAFT, SUBMITTED, APPROVED, WITHDRAWN or RETIRED.", StatusCodes.Status422UnprocessableEntity);
                     }
 
                     var pageSize = Cursor.ClampLimit(limit);
@@ -203,7 +206,8 @@ public static class StaticDataEndpoints
                 .WithName($"List{Pascal(d)}Pending{suffix}")
                 .WithSummary($"List the {owner} {entityName} versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated")
                 .WithDescription("DE-015: each version's code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft "
-                    + "here (edit, submit or discard it), and an approved version waiting for activate. The table's list (GET …/) shows only the versions in force.")
+                    + "here (edit, submit or discard it), and an approved version waiting for activate. The table's list (GET …/) shows only the versions in force. "
+                    + "DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.")
                 .Secure(global, StaticDataPermissions.Read);
 
             if (readOnly || (global ? !d.AllowsGlobalRows : !d.AllowsTenantRows))
@@ -358,6 +362,10 @@ public static class StaticDataEndpoints
         public const string Draft = "DRAFT";
         public const string Submitted = "SUBMITTED";
         public const string Approved = "APPROVED";
+
+        public const string Withdrawn = "WITHDRAWN";
+
+        public const string Retired = "RETIRED";
     }
 
     private static RouteHandlerBuilder Secure(this RouteHandlerBuilder builder, bool global, string permission) =>

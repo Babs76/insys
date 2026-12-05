@@ -72,13 +72,13 @@
           "Integration static data"
         ],
         "summary": "List the global (platform administrators) UI label and translation bundles versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListIntegrationUILabelAndTranslationBundlesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -875,13 +875,13 @@
           "Integration static data"
         ],
         "summary": "List the global (platform administrators) API catalogue entries versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListIntegrationAPICatalogueEntriesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -1678,13 +1678,13 @@
           "Integration static data"
         ],
         "summary": "List the global (platform administrators) Event schema versions versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListIntegrationEventSchemaVersionsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -2481,13 +2481,13 @@
           "Integration static data"
         ],
         "summary": "List the global (platform administrators) Rate limit policies versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListIntegrationRateLimitPoliciesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -3284,13 +3284,13 @@
           "Integration static data"
         ],
         "summary": "List the global (platform administrators) Retry and dead-letter policies versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListIntegrationRetryAndDeadLetterPoliciesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -4087,13 +4087,13 @@
           "Integration static data"
         ],
         "summary": "List the global (platform administrators) Error code catalogue versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListIntegrationErrorCodeCataloguePendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -4934,13 +4934,13 @@
           "StaticData static data"
         ],
         "summary": "List the global (platform administrators) Alert rules and thresholds versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListStaticDataAlertRulesAndThresholdsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -5737,13 +5737,13 @@
           "StaticData static data"
         ],
         "summary": "List the global (platform administrators) Backup and recovery policies versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListStaticDataBackupAndRecoveryPoliciesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -6540,13 +6540,13 @@
           "StaticData static data"
         ],
         "summary": "List the global (platform administrators) Dashboard definitions versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListStaticDataDashboardDefinitionsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -7343,13 +7343,13 @@
           "StaticData static data"
         ],
         "summary": "List the global (platform administrators) Environment configuration baselines versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListStaticDataEnvironmentConfigurationBaselinesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -8146,13 +8146,13 @@
           "StaticData static data"
         ],
         "summary": "List the global (platform administrators) Countries versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListStaticDataCountriesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -8949,13 +8949,13 @@
           "StaticData static data"
         ],
         "summary": "List the global (platform administrators) Country subdivisions versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListStaticDataCountrySubdivisionsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -9752,13 +9752,13 @@
           "StaticData static data"
         ],
         "summary": "List the global (platform administrators) Currencies versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListStaticDataCurrenciesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -10555,13 +10555,13 @@
           "StaticData static data"
         ],
         "summary": "List the global (platform administrators) Languages versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListStaticDataLanguagesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -11358,13 +11358,13 @@
           "StaticData static data"
         ],
         "summary": "List the global (platform administrators) Public holiday calendars versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListStaticDataPublicHolidayCalendarsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -12161,13 +12161,13 @@
           "StaticData static data"
         ],
         "summary": "List the global (platform administrators) Time zones versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListStaticDataTimeZonesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -12964,13 +12964,13 @@
           "StaticData static data"
         ],
         "summary": "List the global (platform administrators) Units of measure versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListStaticDataUnitsOfMeasurePendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -13767,13 +13767,13 @@
           "StaticData static data"
         ],
         "summary": "List the global (platform administrators) Static data entity register versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListStaticDataStaticDataEntityRegisterPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -14570,13 +14570,13 @@
           "StaticData static data"
         ],
         "summary": "List the global (platform administrators) Validation rule sets versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListStaticDataValidationRuleSetsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -15373,13 +15373,13 @@
           "StaticData static data"
         ],
         "summary": "List the global (platform administrators) External source register versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListStaticDataExternalSourceRegisterPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -16176,13 +16176,13 @@
           "Party static data"
         ],
         "summary": "List the global (platform administrators) Customer risk classes versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListPartyCustomerRiskClassesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -16979,13 +16979,13 @@
           "Party static data"
         ],
         "summary": "List the global (platform administrators) Customer risk factors versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListPartyCustomerRiskFactorsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -17782,13 +17782,13 @@
           "Party static data"
         ],
         "summary": "List the global (platform administrators) Due diligence gates versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListPartyDueDiligenceGatesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -18585,13 +18585,13 @@
           "Party static data"
         ],
         "summary": "List the global (platform administrators) Due diligence requirements versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListPartyDueDiligenceRequirementsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -19388,13 +19388,13 @@
           "Party static data"
         ],
         "summary": "List the global (platform administrators) Record retention policies versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListPartyRecordRetentionPoliciesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -20191,13 +20191,13 @@
           "Party static data"
         ],
         "summary": "List the global (platform administrators) Address formats and administrative regions versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListPartyAddressFormatsAndAdministrativeRegionsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -20994,13 +20994,13 @@
           "Party static data"
         ],
         "summary": "List the global (platform administrators) Contact channel types versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListPartyContactChannelTypesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -21797,13 +21797,13 @@
           "Party static data"
         ],
         "summary": "List the global (platform administrators) Customer status codes versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListPartyCustomerStatusCodesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -22600,13 +22600,13 @@
           "Party static data"
         ],
         "summary": "List the global (platform administrators) Identity document types versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListPartyIdentityDocumentTypesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -23403,13 +23403,13 @@
           "Party static data"
         ],
         "summary": "List the global (platform administrators) Party role types versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListPartyPartyRoleTypesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -24206,13 +24206,13 @@
           "Party static data"
         ],
         "summary": "List the global (platform administrators) Party types and legal forms versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListPartyPartyTypesAndLegalFormsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -25009,13 +25009,13 @@
           "Party static data"
         ],
         "summary": "List the global (platform administrators) Personal attribute code lists versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListPartyPersonalAttributeCodeListsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -25812,13 +25812,13 @@
           "Party static data"
         ],
         "summary": "List the global (platform administrators) Relationship types versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListPartyRelationshipTypesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -26615,13 +26615,13 @@
           "ProductFactory static data"
         ],
         "summary": "List the global (platform administrators) Product approval workflow settings versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListProductFactoryProductApprovalWorkflowSettingsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -27418,13 +27418,13 @@
           "Rating static data"
         ],
         "summary": "List the global (platform administrators) Rounding and currency precision rules versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListRatingRoundingAndCurrencyPrecisionRulesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -28221,13 +28221,13 @@
           "Workflow static data"
         ],
         "summary": "List the global (platform administrators) Appeal routes versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListWorkflowAppealRoutesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -29024,13 +29024,13 @@
           "Workflow static data"
         ],
         "summary": "List the global (platform administrators) Business calendars versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListWorkflowBusinessCalendarsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -29827,13 +29827,13 @@
           "Workflow static data"
         ],
         "summary": "List the global (platform administrators) Case categories versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListWorkflowCaseCategoriesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -30630,13 +30630,13 @@
           "Workflow static data"
         ],
         "summary": "List the global (platform administrators) Ombud schemes versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListWorkflowOmbudSchemesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -31621,13 +31621,13 @@
           "Documents static data"
         ],
         "summary": "List the global (platform administrators) Document categories versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListDocumentsDocumentCategoriesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -32424,13 +32424,13 @@
           "Documents static data"
         ],
         "summary": "List the global (platform administrators) Merge field dictionary versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListDocumentsMergeFieldDictionaryPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -33227,13 +33227,13 @@
           "Billing static data"
         ],
         "summary": "List the global (platform administrators) Billing frequencies versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListBillingBillingFrequenciesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -34030,13 +34030,13 @@
           "Billing static data"
         ],
         "summary": "List the global (platform administrators) Collection methods versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListBillingCollectionMethodsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -34833,13 +34833,13 @@
           "Payments static data"
         ],
         "summary": "List the global (platform administrators) Bank and branch directory versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListPaymentsBankAndBranchDirectoryPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -35636,13 +35636,13 @@
           "Payments static data"
         ],
         "summary": "List the global (platform administrators) Payment methods versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListPaymentsPaymentMethodsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -36439,13 +36439,13 @@
           "ClaimsFramework static data"
         ],
         "summary": "List the global (platform administrators) Claim status model versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListClaimsFrameworkClaimStatusModelPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -37242,13 +37242,13 @@
           "Life static data"
         ],
         "summary": "List the global (platform administrators) Beneficiary relationship types versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListLifeBeneficiaryRelationshipTypesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -38045,13 +38045,13 @@
           "Life static data"
         ],
         "summary": "List the global (platform administrators) Cause of event codes versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListLifeCauseOfEventCodesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -38848,13 +38848,13 @@
           "Life static data"
         ],
         "summary": "List the global (platform administrators) Life benefit types versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListLifeLifeBenefitTypesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -39651,13 +39651,13 @@
           "Life static data"
         ],
         "summary": "List the global (platform administrators) Life claim types versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListLifeLifeClaimTypesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -40454,13 +40454,13 @@
           "Life static data"
         ],
         "summary": "List the global (platform administrators) Policy status model versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListLifePolicyStatusModelPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -41257,13 +41257,13 @@
           "Life static data"
         ],
         "summary": "List the global (platform administrators) Proposal status codes versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListLifeProposalStatusCodesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -42060,13 +42060,13 @@
           "Life static data"
         ],
         "summary": "List the global (platform administrators) Underwriting decision codes versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListLifeUnderwritingDecisionCodesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -42863,13 +42863,13 @@
           "General static data"
         ],
         "summary": "List the global (platform administrators) Construction types versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListGeneralConstructionTypesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -43666,13 +43666,13 @@
           "General static data"
         ],
         "summary": "List the global (platform administrators) Driver licence categories versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListGeneralDriverLicenceCategoriesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -44469,13 +44469,13 @@
           "General static data"
         ],
         "summary": "List the global (platform administrators) Industry classification codes versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListGeneralIndustryClassificationCodesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -45272,13 +45272,13 @@
           "General static data"
         ],
         "summary": "List the global (platform administrators) Ports and places versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListGeneralPortsAndPlacesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -46075,13 +46075,13 @@
           "General static data"
         ],
         "summary": "List the global (platform administrators) Quote status codes versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListGeneralQuoteStatusCodesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -46878,13 +46878,13 @@
           "General static data"
         ],
         "summary": "List the global (platform administrators) Underwriting decision codes versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListGeneralUnderwritingDecisionCodesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -47681,13 +47681,13 @@
           "General static data"
         ],
         "summary": "List the global (platform administrators) Vehicle make, model and variant directory versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListGeneralVehicleMakeModelAndVariantDirectoryPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -48484,13 +48484,13 @@
           "General static data"
         ],
         "summary": "List the global (platform administrators) Vehicle valuation guide reference versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListGeneralVehicleValuationGuideReferencePendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -49287,13 +49287,13 @@
           "General static data"
         ],
         "summary": "List the global (platform administrators) Vessel types versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListGeneralVesselTypesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -50090,13 +50090,13 @@
           "Health static data"
         ],
         "summary": "List the global (platform administrators) Claim format definitions versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListHealthClaimFormatDefinitionsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -50893,13 +50893,13 @@
           "Health static data"
         ],
         "summary": "List the global (platform administrators) Claim adjustment reason codes versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListHealthClaimAdjustmentReasonCodesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -51696,13 +51696,13 @@
           "Health static data"
         ],
         "summary": "List the global (platform administrators) Diagnosis codes versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListHealthDiagnosisCodesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -52499,13 +52499,13 @@
           "Health static data"
         ],
         "summary": "List the global (platform administrators) Eligibility response codes versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListHealthEligibilityResponseCodesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -53302,13 +53302,13 @@
           "Health static data"
         ],
         "summary": "List the global (platform administrators) Membership status codes versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListHealthMembershipStatusCodesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -54105,13 +54105,13 @@
           "Health static data"
         ],
         "summary": "List the global (platform administrators) Procedure and service codes versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListHealthProcedureAndServiceCodesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -54908,13 +54908,13 @@
           "Health static data"
         ],
         "summary": "List the global (platform administrators) Provider types and specialties versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListHealthProviderTypesAndSpecialtiesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -55711,13 +55711,13 @@
           "Finance static data"
         ],
         "summary": "List the global (platform administrators) Exchange rates and rate types versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListFinanceExchangeRatesAndRateTypesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -56514,13 +56514,13 @@
           "Finance static data"
         ],
         "summary": "List the global (platform administrators) Transaction types versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListFinanceTransactionTypesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -57317,13 +57317,13 @@
           "Compliance static data"
         ],
         "summary": "List the global (platform administrators) Compliance register entries versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListComplianceComplianceRegisterEntriesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -58120,13 +58120,13 @@
           "Compliance static data"
         ],
         "summary": "List the global (platform administrators) Data classification scheme versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListComplianceDataClassificationSchemePendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -59371,13 +59371,13 @@
           "Tenancy static data"
         ],
         "summary": "List the global (platform administrators) Feature entitlements versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListTenancyFeatureEntitlementsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -60174,13 +60174,13 @@
           "Tenancy static data"
         ],
         "summary": "List the global (platform administrators) Isolation profile assignment versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListTenancyIsolationProfileAssignmentPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -60977,13 +60977,13 @@
           "Tenancy static data"
         ],
         "summary": "List the global (platform administrators) Operational limits versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListTenancyOperationalLimitsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -62677,13 +62677,13 @@
           "Identity static data"
         ],
         "summary": "List the global (platform administrators) Authentication and session policies versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListIdentityAuthenticationAndSessionPoliciesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -63480,13 +63480,13 @@
           "Identity static data"
         ],
         "summary": "List the global (platform administrators) Business domains versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListIdentityBusinessDomainsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -64283,13 +64283,13 @@
           "Identity static data"
         ],
         "summary": "List the global (platform administrators) Business sub-domains versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListIdentityBusinessSubDomainsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -65086,13 +65086,13 @@
           "Identity static data"
         ],
         "summary": "List the global (platform administrators) Function catalogue versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListIdentityFunctionCataloguePendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -65889,13 +65889,13 @@
           "Identity static data"
         ],
         "summary": "List the global (platform administrators) Permission catalogue versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListIdentityPermissionCataloguePendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -67013,13 +67013,13 @@
           "Audit static data"
         ],
         "summary": "List the global (platform administrators) Audit retention policies versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListAuditAuditRetentionPoliciesPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -67816,13 +67816,13 @@
           "Audit static data"
         ],
         "summary": "List the global (platform administrators) Audit event type catalogue versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListAuditAuditEventTypeCataloguePendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }
@@ -68619,13 +68619,13 @@
           "Communications static data"
         ],
         "summary": "List the global (platform administrators) Channels versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
-        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force.",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
         "operationId": "ListCommunicationsChannelsPendingGlobal",
         "parameters": [
           {
             "name": "status",
             "in": "query",
-            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
             "schema": {
               "type": "string"
             }

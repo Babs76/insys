@@ -2,6 +2,10 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-018 and DE-048: ended static data versions (5 December 2026; branch `de-018-048-ended-versions`)
+One addition; nothing removed or renamed.
+- Every static data table's `GET …/pending` (and `…/global/pending`) takes `status=RETIRED`, and for a configuration table `status=WITHDRAWN`. Neither is in the default, which stays DRAFT, SUBMITTED and APPROVED. `WITHDRAWN` on a reference table is 422, as reference data has no withdrawn state.
+
 ## DE-065: the policy that renewed another (5 December 2026; branch `de-065-renewed-by`)
 One addition; nothing removed or renamed.
 - `GeneralListPolicies` takes `renewalOfId`: the policies that renew the given one (each names it in its own renewal link), within the caller's scope. A policy page can link forward to its renewal.
