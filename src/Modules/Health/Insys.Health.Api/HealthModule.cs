@@ -526,6 +526,13 @@ public sealed class HealthModule : IModule
                 (await d.Send(r, ct)).ToHttp(v => Results.Created($"/api/v1/health/payment-runs/{v.Id}", v)))
             .Produces<PaymentRunView>(StatusCodes.Status201Created)
             .WithName("HealthOpenRun").WithSummary("Open a provider payment run").RequirePermission(HealthPermissions.RunUpdate).RequireIdempotencyKey();
+        health.MapGet("/payment-runs/awaiting", async (IDispatcher d, CancellationToken ct) => (await d.Query(new GetClaimsAwaitingRun(), ct)).ToHttp(v => Results.Ok(v)))
+            .Produces<ClaimsAwaitingRunView>(StatusCodes.Status200OK)
+            .WithName("HealthGetClaimsAwaitingRun").WithSummary("Claims approved for payment that wait for a run: a count and amount per currency (DE-057)")
+            .WithDescription("Counts and amounts only, as a run's calculation would take the claims (a member's claim, or a provider's, with an amount to pay), "
+                + "whatever the cut-off; no claim, member, provider or medical detail. allInYourScope is false when some are outside the caller's scope, "
+                + "so calculating a run would be refused (F103).")
+            .RequirePermission(HealthPermissions.RunRead);
         health.MapGet("/payment-runs/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Query(new GetPaymentRun(id), ct)).ToHttp(Results.Ok))
             .Produces<PaymentRunView>(StatusCodes.Status200OK)
             .WithName("HealthGetRun").WithSummary("Get a payment run").RequirePermission(HealthPermissions.RunRead);

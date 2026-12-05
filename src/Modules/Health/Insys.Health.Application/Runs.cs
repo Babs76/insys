@@ -47,6 +47,18 @@ public sealed record ReleasePaymentRun(Guid RunId) : ICommand<PaymentRunView>;
 public sealed record GetPaymentRun(Guid RunId) : IQuery<PaymentRunView>;
 
 /// <summary>
+/// DE-057: the claims approved for payment that wait for a run, as a run would take them (a member's claim, or a provider's, with an amount to pay),
+/// one total per currency: counts and amounts only, no claim, member, provider or medical detail (as Health's reports). AllInYourScope says whether
+/// the caller covers them all, which calculating a run needs (F103).
+/// </summary>
+public sealed record GetClaimsAwaitingRun : IQuery<ClaimsAwaitingRunView>;
+
+/// <param name="OldestApprovedAt">When the longest-waiting of them was approved for payment.</param>
+public sealed record AwaitingRunTotal(string Currency, int ClaimCount, decimal Amount, DateTimeOffset? OldestApprovedAt);
+
+public sealed record ClaimsAwaitingRunView(IReadOnlyList<AwaitingRunTotal> Totals, bool AllInYourScope);
+
+/// <summary>
 /// DE-008: pay a FAILED remittance of a released run again. <paramref name="PaymentRef"/> is the failed payment's reference, typed by the person;
 /// <paramref name="BankAccountId"/>, when given, another verified (ACTIVE) account of the provider in the run's currency.
 /// </summary>
@@ -266,6 +278,21 @@ internal sealed class PaymentRunHandlers(IHealthRepository health, IHealthCodes 
         audit.Record(new AuditEntry("HEALTH", operation, nameof(ProviderPaymentRun), run.Id.ToString(), details));
         var result = await change(run);
         return result.IsFailure ? result.Error : PaymentRunView.From(run);
+    }
+}
+
+internal sealed class GetClaimsAwaitingRunHandler(IHealthRepository health, IExecutionContext execution) : IQueryHandler<GetClaimsAwaitingRun, ClaimsAwaitingRunView>
+{
+    public async Task<Result<ClaimsAwaitingRunView>> Handle(GetClaimsAwaitingRun query, CancellationToken cancellationToken)
+    {
+        // The claims a run's calculation would pay (CalculatePaymentRun's filter), whatever the cut-off.
+        var claims = (await health.ClaimsAwaitingRun(cancellationToken))
+            .Where(c => (c.Source == ClaimSources.Member || c.ProviderId is not null) && (c.TotalPaid ?? 0) > 0).ToList();
+        var all = execution.CurrentScope.IsUnrestricted
+            || RunVisibility.CoversAll(claims, await health.MembershipScopes(claims.Select(c => c.MembershipId).Distinct().ToList(), cancellationToken), execution.CurrentScope);
+        var totals = claims.GroupBy(c => c.Currency, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal)
+            .Select(g => new AwaitingRunTotal(g.Key, g.Count(), g.Sum(c => c.TotalPaid!.Value), g.Min(c => c.ApprovedAt))).ToList();
+        return new ClaimsAwaitingRunView(totals, all);
     }
 }
 
