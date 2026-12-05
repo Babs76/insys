@@ -230,6 +230,28 @@ public sealed class GeneralListsTests(DatabaseFixture fixture) : IClassFixture<D
     }
 
     [Fact]
+    public async Task RecoveriesAcrossClaims_FilterByStatusAndClaim_OnClaimsWithinScope_DE054()
+    {
+        var claim = await Claim(In);
+        var other = await Claim(Out);
+        var open = await Recovery(claim, "OPEN");
+        var pursuing = await Recovery(claim, "PURSUING");
+        var openOut = await Recovery(other, "OPEN");
+
+        var openAll = await All(_all, "general/recoveries?status=Open");
+        openAll.ShouldContain(open);
+        openAll.ShouldContain(openOut);
+        openAll.ShouldNotContain(pursuing);
+        (await All(_all, $"general/recoveries?claimId={claim}")).ShouldBe(Sorted(open, pursuing));
+        (await All(_scoped, "general/recoveries?status=Open")).ShouldNotContain(openOut, "its claim is outside the caller's scope");
+        (await All(_scoped, $"general/recoveries?claimId={other}")).ShouldBeEmpty();
+        (await _all.GetAsync("/api/v1/general/recoveries?status=Lost")).StatusCode.ShouldBe(System.Net.HttpStatusCode.BadRequest);
+    }
+
+    private Task<Guid> Recovery(Guid claim, string status) => _rows.Insert(T, "general.recovery_case", ("claim_id", claim), ("recovery_type", "SALVAGE"),
+        ("expected_amount", 1000m), ("recovered_amount", 0m), ("status", status));
+
+    [Fact]
     public async Task PaymentInstructionsAcrossClaims_FilterByStatusAndHold_OnClaimsWithinScope_DE029()
     {
         var claim = await Registered("GENERAL", Guid.CreateVersion7(), DateTimeOffset.UtcNow, In);

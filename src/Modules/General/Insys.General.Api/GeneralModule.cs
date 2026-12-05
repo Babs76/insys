@@ -507,6 +507,11 @@ public sealed class GeneralModule : IModule
             .Produces<CursorPage<RecoveryView>>(StatusCodes.Status200OK)
             .WithName("GeneralListClaimRecoveries").WithSummary("A claim's recoveries, with their salvage (BR-032); 404 for a claim outside the caller's scope")
             .RequirePermission(GeneralPermissions.ClaimRead);
+        general.MapGet("/recoveries", async (Guid? claimId, Domain.Claims.RecoveryStatus? status, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListRecoveries(claimId, status, after, size), ct), r => r.Id))
+            .Produces<CursorPage<RecoveryView>>(StatusCodes.Status200OK)
+            .WithName("GeneralListRecoveries").WithSummary("List recoveries across claims, by status or claim, on claims in the caller's scope (DE-054)")
+            .RequirePermission(GeneralPermissions.ClaimRead);
         general.MapGet("/recoveries/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Query(new GetRecovery(id), ct)).ToHttp(Results.Ok))
             .Produces<RecoveryView>(StatusCodes.Status200OK)
             .WithName("GeneralGetRecovery").WithSummary("Get a recovery").RequirePermission(GeneralPermissions.ClaimRead);

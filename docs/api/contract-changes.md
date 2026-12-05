@@ -2,6 +2,10 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-054: General recoveries across claims (5 December 2026; branch `de-054-general-recoveries`)
+One new operation; nothing removed or renamed.
+- **`GET /api/v1/general/recoveries`** (`GeneralListRecoveries`), an operation of the `GENERAL_RECOVERIES` screen, with `claim.read`: recoveries across claims, filtered by `status` (`Open`, `Pursuing`, `Recovered`, `WrittenOff`, `Closed`; an unknown value is 400) and `claimId`, cursor-paged `RecoveryView` with salvage. Only recoveries on claims in the caller's scope (F103).
+
 ## DE-035, DE-029 and DE-053: work lists, and status filters on more lists (4 December 2026; branch `lists-de035-de029`)
 Additions; nothing removed or renamed.
 - **New `GET /api/v1/general/endorsements`** (`GeneralListEndorsements`, permission `general.endorsement.read`, on the `GENERAL_ENDORSEMENTS` screen): endorsements across policies, by `status` (`GeneralEndorsementStatus`) and `policyId`, on policies in the caller's scope; a cursor page of `EndorsementView`. So Rated endorsements waiting to be submitted are one list.
