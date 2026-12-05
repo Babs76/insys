@@ -143,7 +143,7 @@ internal static class HealthFunctions
         .. new FunctionMap([Audiences.Provider], Features.ProviderPortal)
         .Screen("PROVIDER_PORTAL_HEALTH_CLAIMS", "PROVIDER_PORTAL", "Claims", "portal/health/claims", "PortalHealthListClaims", "PortalHealthGetClaim")
         .Action("PROVIDER_PORTAL_HEALTH_SUBMIT_CLAIM", "PROVIDER_PORTAL_HEALTH_CLAIMS", "PortalHealthSubmitClaim")
-        .Screen("PROVIDER_PORTAL_HEALTH_PREAUTHORISATIONS", "PROVIDER_PORTAL", "Preauthorisations", "portal/health/preauthorisations", "PortalHealthGetPreauthorisation")
+        .Screen("PROVIDER_PORTAL_HEALTH_PREAUTHORISATIONS", "PROVIDER_PORTAL", "Preauthorisations", "portal/health/preauthorisations", "PortalHealthListPreauthorisations", "PortalHealthGetPreauthorisation")
         .Action("PROVIDER_PORTAL_HEALTH_REQUEST_AUTHORISATION", "PROVIDER_PORTAL_HEALTH_PREAUTHORISATIONS", "PortalHealthRequestAuthorisation")
         .Action("PROVIDER_PORTAL_HEALTH_REQUEST_CHRONIC", "PROVIDER_PORTAL_HEALTH_CLAIMS", "PortalHealthRequestChronicRegistration")
         // DE-041: the registrations the provider requested, again; its own screen, so the claims screen needs no chronic read.

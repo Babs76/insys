@@ -360,6 +360,10 @@ internal sealed class HealthRepository(HealthDbContext db, IExecutionContext exe
             .OrderBy(r => r.Id).Take(limit).ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Preauthorisation>> ProviderPreauthorisations(string providerId, Guid? afterId, int limit, CancellationToken cancellationToken) =>
+        await db.Preauthorisations.AsNoTracking().Include(p => p.Lines).Where(p => p.ProviderId == providerId && (afterId == null || p.Id.CompareTo(afterId.Value) > 0))
+            .OrderBy(p => p.Id).Take(limit).ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<ChronicRegistration>> ChronicRegistrationsRequestedBy(string providerId, Guid? afterId, int limit, CancellationToken cancellationToken) =>
         await db.ChronicRegistrations.AsNoTracking().Where(r => r.RequestingProviderId == providerId && (afterId == null || r.Id.CompareTo(afterId.Value) > 0))
             .OrderBy(r => r.Id).Take(limit).ToListAsync(cancellationToken);

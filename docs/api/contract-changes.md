@@ -2,6 +2,10 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-013: a provider's preauthorisations (5 December 2026; branch `de-013-provider-preauths`)
+One new operation; nothing removed or renamed.
+- **`GET /api/v1/portal/health/preauthorisations`** (`PortalHealthListPreauthorisations`), an operation of the provider portal's `PROVIDER_PORTAL_HEALTH_PREAUTHORISATIONS` screen, with `health_preauthorisation.read` (the screen's permissions are unchanged): the provider's own preauthorisations in id order, each as `PortalHealthGetPreauthorisation` gives it. Another provider's are never listed; a caller who isn't a provider gets an empty page (a member's portal has no access to it). A claim's preauthorisation can be chosen from it rather than typed.
+
 ## DE-017: an import batch's table route (5 December 2026; branch `de-017-batch-id`)
 Additions only; nothing removed or renamed. Migration V0163 adds one nullable column.
 - `StaticDataImportBatchView` (`ListImportBatches`) has `global` (whether the import was of the table's platform-global rows) and `entityRoute` (the table's route under /api/v1, as a change request's `entityRoute`, ending `/global` for global rows). The batch's lines are `GET /api/v1/{entityRoute}/imports/{batchId}`. Both are null for an import recorded before this change, except that `entityRoute` is still given for a table with only one kind of row.

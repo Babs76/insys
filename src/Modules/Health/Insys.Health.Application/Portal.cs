@@ -118,6 +118,9 @@ public sealed record ListPortalMedicalClaims(Guid? AfterId, int Limit) : IQuery<
 
 public sealed record GetPortalPreauthorisation(Guid PreauthorisationId) : IQuery<PortalPreauthorisationView>;
 
+/// <summary>DE-013: the provider's own preauthorisations, in id order, as the single read gives each.</summary>
+public sealed record ListPortalPreauthorisations(Guid? AfterId, int Limit) : IQuery<IReadOnlyList<PortalPreauthorisationView>>;
+
 public sealed record ListPortalRemittances(Guid? AfterId, int Limit) : IQuery<IReadOnlyList<PortalRemittanceView>>;
 
 /// <summary>DE-041: a chronic registration the provider requested, by ID; none of its clinical detail (HLT-008).</summary>
@@ -159,6 +162,7 @@ internal sealed class HealthPortalHandlers(IHealthRepository health, IHealthPort
     IQueryHandler<GetPortalMedicalClaim, PortalMedicalClaimView>,
     IQueryHandler<ListPortalMedicalClaims, IReadOnlyList<PortalMedicalClaimView>>,
     IQueryHandler<GetPortalPreauthorisation, PortalPreauthorisationView>,
+    IQueryHandler<ListPortalPreauthorisations, IReadOnlyList<PortalPreauthorisationView>>,
     IQueryHandler<ListPortalRemittances, IReadOnlyList<PortalRemittanceView>>,
     IQueryHandler<GetPortalRequestedChronicRegistration, ChronicRegistrationView>,
     IQueryHandler<ListPortalRequestedChronicRegistrations, IReadOnlyList<ChronicRegistrationView>>,
@@ -227,6 +231,12 @@ internal sealed class HealthPortalHandlers(IHealthRepository health, IHealthPort
         await health.Preauthorisation(query.PreauthorisationId, cancellationToken) is { } preauth && Who.Kind == ExternalSubject.Provider && preauth.ProviderId == Who.ProviderId
             ? PortalPreauthorisationView.From(preauth)
             : Error.NotFound(ErrorCodes.NotFound, "The preauthorisation was not found.");
+
+    public async Task<Result<IReadOnlyList<PortalPreauthorisationView>>> Handle(ListPortalPreauthorisations query, CancellationToken cancellationToken) =>
+        Who is { Kind: ExternalSubject.Provider, ProviderId: { } provider }
+            ? Result.Success<IReadOnlyList<PortalPreauthorisationView>>((await health.ProviderPreauthorisations(provider, query.AfterId, query.Limit, cancellationToken))
+                .Select(PortalPreauthorisationView.From).ToList())
+            : Result.Success<IReadOnlyList<PortalPreauthorisationView>>([]);
 
     public async Task<Result<ChronicRegistrationView>> Handle(GetPortalRequestedChronicRegistration query, CancellationToken cancellationToken) =>
         Who is { Kind: ExternalSubject.Provider, ProviderId: { } provider } && await health.ChronicRegistration(query.Id, cancellationToken) is { } registration

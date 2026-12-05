@@ -40955,6 +40955,139 @@
         ]
       }
     },
+    "/api/v1/portal/health/preauthorisations": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "The provider\u0027s own preauthorisations, as each one\u0027s read gives it (DE-013)",
+        "operationId": "PortalHealthListPreauthorisations",
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfHealthPortalPreauthorisationView"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "health_preauthorisation.read",
+        "x-function": [
+          "PROVIDER_PORTAL_HEALTH_PREAUTHORISATIONS"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "A provider requests a preauthorisation, as itself",
+        "operationId": "PortalHealthRequestAuthorisation",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique key for this operation. A retry with the same key returns the original response.",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealthPortalPreauthorisationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthPortalPreauthorisationView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "health_preauthorisation.create",
+        "x-function": [
+          "PROVIDER_PORTAL_HEALTH_REQUEST_AUTHORISATION"
+        ]
+      }
+    },
     "/api/v1/portal/health/preauthorisations/{id}": {
       "get": {
         "tags": [
@@ -41452,77 +41585,6 @@
         "x-permission": "health_referral.read",
         "x-function": [
           "PROVIDER_PORTAL_HEALTH_READ_REFERRAL_CLINICAL"
-        ]
-      }
-    },
-    "/api/v1/portal/health/preauthorisations": {
-      "post": {
-        "tags": [
-          "Health"
-        ],
-        "summary": "A provider requests a preauthorisation, as itself",
-        "operationId": "PortalHealthRequestAuthorisation",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "description": "A unique key for this operation. A retry with the same key returns the original response.",
-            "required": true,
-            "schema": {
-              "maxLength": 80,
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HealthPortalPreauthorisationRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthPortalPreauthorisationView"
-                }
-              }
-            }
-          },
-          "401": {
-            "$ref": "#/components/responses/Problem401"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem403"
-          },
-          "429": {
-            "$ref": "#/components/responses/Problem429"
-          },
-          "500": {
-            "$ref": "#/components/responses/Problem500"
-          },
-          "503": {
-            "$ref": "#/components/responses/Problem503"
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem400"
-          },
-          "409": {
-            "$ref": "#/components/responses/Problem409"
-          },
-          "422": {
-            "$ref": "#/components/responses/Problem422"
-          }
-        },
-        "x-permission": "health_preauthorisation.create",
-        "x-function": [
-          "PROVIDER_PORTAL_HEALTH_REQUEST_AUTHORISATION"
         ]
       }
     },
@@ -60642,6 +60704,27 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/HealthPortalMembershipView"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CursorPageOfHealthPortalPreauthorisationView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HealthPortalPreauthorisationView"
             }
           },
           "nextCursor": {

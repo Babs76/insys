@@ -142,6 +142,7 @@
 | DE-067 Health links (5 December 2026) | A recovery is found by its number, a statement line names its claim's id (null when not on our records) and a remittance's offset names its recovery and both claims by id (`HealthProcessTests`, HLT-002, HLT-009, F028 to F030). A complex case's source kind is OQ-220. DE-069's migration batch list is OQ-219, not built. |
 | DE-022 redress links (5 December 2026) | No change needed: a redress's approval is listed by its reference, and the redress names its payment (`MoneyRetryHealthAndRedressTests`, DE-022). |
 | DE-017 import batch route (5 December 2026) | An import batch keeps whether it was global (V0163) and names its table's route, so its lines open from the list; an older batch of a table with both kinds of row has none (`StaticDataTests`, DE-017). |
+| DE-013 provider preauthorisations (5 December 2026) | A provider lists its own preauthorisations, each as its read gives it; another provider lists none of them, and a member's portal is refused (`HealthProcessTests`, external user access). |
 
 ## Phase 1 review items
 

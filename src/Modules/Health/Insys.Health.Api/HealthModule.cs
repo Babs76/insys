@@ -714,6 +714,11 @@ public sealed class HealthModule : IModule
             .Produces<PortalMedicalClaimView>(StatusCodes.Status201Created)
             .WithName("PortalHealthSubmitClaim").WithSummary("A provider submits a claim, as itself").RequirePermission(HealthPermissions.ClaimCreate)
             .RequireIdempotencyKey().ForPortal(provider);
+        portal.MapGet("/preauthorisations", async (string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListPortalPreauthorisations(after, size), ct), r => r.Id))
+            .Produces<CursorPage<PortalPreauthorisationView>>(StatusCodes.Status200OK).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithName("PortalHealthListPreauthorisations").WithSummary("The provider's own preauthorisations, as each one's read gives it (DE-013)")
+            .RequirePermission(HealthPermissions.PreauthRead).ForPortal(provider);
         portal.MapGet("/preauthorisations/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) =>
                 (await d.Query(new GetPortalPreauthorisation(id), ct)).ToHttp(Results.Ok))
             .Produces<PortalPreauthorisationView>(StatusCodes.Status200OK)

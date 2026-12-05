@@ -91,6 +91,9 @@ public interface IHealthRepository
     Task<IReadOnlyList<ChronicRegistration>> ChronicRegistrations(Guid? membershipId, string? status, Guid? afterId, int limit, CancellationToken cancellationToken,
         DateOnly? approvedValidToBefore = null);
 
+    /// <summary>DE-013: a provider's preauthorisations, in id order, with their lines.</summary>
+    Task<IReadOnlyList<Preauthorisation>> ProviderPreauthorisations(string providerId, Guid? afterId, int limit, CancellationToken cancellationToken);
+
     /// <summary>DE-041: the registrations a provider requested through its portal, in id order.</summary>
     Task<IReadOnlyList<ChronicRegistration>> ChronicRegistrationsRequestedBy(string providerId, Guid? afterId, int limit, CancellationToken cancellationToken);
 

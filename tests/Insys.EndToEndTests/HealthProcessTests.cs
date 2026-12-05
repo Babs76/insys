@@ -1899,6 +1899,7 @@ public sealed class HealthProcessTests(PostgresServer server) : IAsyncLifetime
             .StatusCode.ShouldBe(HttpStatusCode.OK);
         var adultClaim = await Claim(mine, adult, 100m);
         var minorClaim = await Claim(mine, minor, 100m);
+        var preauth = await Authorisation(mine, me);
 
         await Seed("channel.cfg_channel_definitions", "EFFECTIVE", "CH-PRV", ("channel_code", "PRV"), ("audience", "PROVIDER"), ("name", "Provider portal"),
             ("client_ids", new[] { "provider-portal" }));
@@ -1922,6 +1923,14 @@ public sealed class HealthProcessTests(PostgresServer server) : IAsyncLifetime
         (await provider1.GetAsync($"/api/v1/portal/health/claims/{claimId}")).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await provider2.GetAsync($"/api/v1/portal/health/claims/{claimId}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         (await (await provider2.GetAsync("/api/v1/portal/health/claims")).Json()).GetProperty("items").GetArrayLength().ShouldBe(0);
+
+        // DE-013: a provider lists its own preauthorisations, as each one's read gives it; another provider lists none of them.
+        var listed = (await (await provider1.GetAsync("/api/v1/portal/health/preauthorisations")).Json()).GetProperty("items").EnumerateArray().ToList();
+        listed.Select(p => p.GetProperty("id").GetGuid()).ShouldBe([preauth]);
+        listed[0].GetRawText().ShouldBe((await (await provider1.GetAsync($"/api/v1/portal/health/preauthorisations/{preauth}")).Json()).GetRawText());
+        (await (await provider2.GetAsync("/api/v1/portal/health/preauthorisations")).Json()).GetProperty("items").GetArrayLength().ShouldBe(0);
+        (await _factory.ClientFor(Tenant, "member-1", "member-portal").GetAsync("/api/v1/portal/health/preauthorisations")).StatusCode.ShouldBe(HttpStatusCode.Forbidden,
+            "a member's portal has no preauthorisations list");
 
         // A member opens their own membership, not another's.
         var member = _factory.ClientFor(Tenant, "member-1", "member-portal");
