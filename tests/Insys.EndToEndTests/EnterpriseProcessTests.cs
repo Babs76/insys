@@ -987,6 +987,13 @@ public sealed class EnterpriseProcessTests(PostgresServer server) : IAsyncLifeti
         (await Entitlements(recovered)).ShouldContain(e => e.GetProperty("intermediaryCode").GetString() == "BRK-9", "the incoming broker earns the days");
         var seen = await (await _maker.GetAsync($"/api/v1/distribution/commission-recoveries?intermediaryCode={Broker}")).Json();
         seen.GetProperty("items").EnumerateArray().ShouldContain(r => r.GetProperty("policyRef").GetGuid() == recovered && r.GetProperty("owed").GetDecimal() == owed);
+        // DE-066: the recovery names its policy's domain, the recovered entitlement's.
+        var domain = await _db.ScalarAsOwner<string>("""
+            SELECT e.source_domain FROM commission.commission_recovery r JOIN commission.commission_entitlement e ON e.tenant_id = r.tenant_id AND e.id = r.entitlement_id
+            WHERE r.policy_ref = @p
+            """, ("p", recovered));
+        domain.ShouldNotBeNullOrEmpty();
+        seen.GetProperty("items").EnumerateArray().Single(r => r.GetProperty("policyRef").GetGuid() == recovered).GetProperty("sourceDomain").GetString().ShouldBe(domain);
 
         await Seed("commission.cfg_broker_change_settings", "EFFECTIVE", "KEEP", ("paid_commission", "KEEP"));
         var kept = await Changed();

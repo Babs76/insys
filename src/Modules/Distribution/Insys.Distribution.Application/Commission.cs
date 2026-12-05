@@ -55,6 +55,9 @@ public interface IDistributionRepository
     /// <summary>B-009: every recovery, newest first; with owedOnly, only what's still owed.</summary>
     Task<IReadOnlyList<CommissionRecovery>> Recoveries(string? intermediaryCode, bool owedOnly, Guid? beforeId, int limit, CancellationToken cancellationToken);
 
+    /// <summary>DE-066: the source domain of each of these entitlements.</summary>
+    Task<IReadOnlyDictionary<Guid, string>> EntitlementDomains(IReadOnlyCollection<Guid> entitlementIds, CancellationToken cancellationToken);
+
     void Add(CommissionRecovery recovery);
 
     Task<CommissionEntitlement?> Entitlement(Guid id, CancellationToken cancellationToken);
@@ -383,7 +386,9 @@ public static class BrokerChangePaidCommission
 }
 
 /// <summary>B-009: a broker's debt from a broker of record change, for finance.</summary>
-public sealed record CommissionRecoveryView(Guid Id, Guid EntitlementId, string IntermediaryCode, Guid PolicyRef, string Currency, decimal Amount, decimal RecoveredAmount, decimal OnStatementAmount, decimal Owed, Guid? StatementId)
+public sealed record CommissionRecoveryView(Guid Id, Guid EntitlementId, string IntermediaryCode, Guid PolicyRef, string Currency, decimal Amount, decimal RecoveredAmount, decimal OnStatementAmount, decimal Owed, Guid? StatementId,
+    [property: System.ComponentModel.Description("The policy's domain, from the entitlement recovered (DE-066), so the policy opens on its own screen.")]
+    [property: OneOf("GENERAL", "LIFE", "HEALTH")] string? SourceDomain = null)
 {
     public static CommissionRecoveryView From(CommissionRecovery r) => new(r.Id, r.EntitlementId, r.IntermediaryCode, r.PolicyRef, r.Currency, r.Amount, r.RecoveredAmount, r.OnStatementAmount, r.Owed, r.StatementId);
 }
@@ -392,8 +397,13 @@ public sealed record ListCommissionRecoveries(string? IntermediaryCode, bool Owe
 
 internal sealed class ListCommissionRecoveriesHandler(IDistributionRepository repository) : IQueryHandler<ListCommissionRecoveries, IReadOnlyList<CommissionRecoveryView>>
 {
-    public async Task<Result<IReadOnlyList<CommissionRecoveryView>>> Handle(ListCommissionRecoveries query, CancellationToken cancellationToken) =>
-        Result.Success<IReadOnlyList<CommissionRecoveryView>>((await repository.Recoveries(query.IntermediaryCode, query.OwedOnly, query.BeforeId, query.Limit, cancellationToken)).Select(CommissionRecoveryView.From).ToList());
+    public async Task<Result<IReadOnlyList<CommissionRecoveryView>>> Handle(ListCommissionRecoveries query, CancellationToken cancellationToken)
+    {
+        var recoveries = await repository.Recoveries(query.IntermediaryCode, query.OwedOnly, query.BeforeId, query.Limit, cancellationToken);
+        var domains = await repository.EntitlementDomains([.. recoveries.Select(r => r.EntitlementId).Distinct()], cancellationToken);
+        return Result.Success<IReadOnlyList<CommissionRecoveryView>>(recoveries
+            .Select(r => CommissionRecoveryView.From(r) with { SourceDomain = domains.GetValueOrDefault(r.EntitlementId) }).ToList());
+    }
 }
 
 internal sealed class ClawBackCommissionHandler(IDistributionRepository repository, IBusinessDate businessDate, IClock clock, IAuditTrail audit) : ICommandHandler<ClawBackCommission, EntitlementView>

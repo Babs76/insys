@@ -59,6 +59,9 @@ public interface IReinsuranceRepository
     /// <summary>BR-048: cessions by policy, treaty or the month they were calculated in, by ID after <paramref name="afterId"/>.</summary>
     Task<IReadOnlyList<Cession>> Cessions(CessionSearch search, Guid? afterId, int limit, CancellationToken cancellationToken);
 
+    /// <summary>DE-066: one cession, superseded or not.</summary>
+    Task<Cession?> CessionById(Guid id, CancellationToken cancellationToken);
+
     /// <summary>BR-047: bordereaux by treaty, period and status, by ID after <paramref name="afterId"/>.</summary>
     Task<IReadOnlyList<Bordereau>> Bordereaux(string? treatyCode, string? periodCode, BordereauStatus? status, Guid? afterId, int limit, CancellationToken cancellationToken);
 
@@ -123,6 +126,9 @@ public sealed record BordereauView(Guid Id, string TreatyCode, string PeriodCode
 
 public sealed record ListCessions(CessionSearch Search, Guid? AfterId, int Limit) : IQuery<IReadOnlyList<CessionView>>;
 
+/// <summary>DE-066: one cession by its id, so a recalculated one can open the one it supersedes.</summary>
+public sealed record GetCession(Guid CessionId) : IQuery<CessionView>;
+
 /// <summary>BR-047: bordereaux by treaty, period and status, oldest first.</summary>
 public sealed record ListBordereaux(string? TreatyCode, string? PeriodCode, BordereauStatus? Status, Guid? AfterId, int Limit) : IQuery<IReadOnlyList<BordereauView>>;
 
@@ -171,15 +177,21 @@ public sealed class PrepareBordereauValidator : AbstractValidator<PrepareBordere
 
 internal sealed class ReinsuranceQueries(IReinsuranceRepository repository, IBusinessDate businessDate) :
     IQueryHandler<ListCessions, IReadOnlyList<CessionView>>,
+    IQueryHandler<GetCession, CessionView>,
     IQueryHandler<GetRecovery, RecoveryView>,
     IQueryHandler<ListRecoveries, IReadOnlyList<RecoveryView>>,
     IQueryHandler<GetBordereau, BordereauView>,
     IQueryHandler<ListBordereaux, IReadOnlyList<BordereauView>>
 {
     public async Task<Result<IReadOnlyList<CessionView>>> Handle(ListCessions query, CancellationToken cancellationToken) =>
-        (await repository.Cessions(query.Search, query.AfterId, query.Limit, cancellationToken))
-            // BR-125: the month the periodCode filter finds it in: calculatedAt's, in the tenant's time zone.
-            .Select(c => CessionView.From(c) with { PeriodCode = businessDate.DateOf(c.CalculatedAt).ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture) }).ToList();
+        (await repository.Cessions(query.Search, query.AfterId, query.Limit, cancellationToken)).Select(View).ToList();
+
+    public async Task<Result<CessionView>> Handle(GetCession query, CancellationToken cancellationToken) =>
+        await repository.CessionById(query.CessionId, cancellationToken) is { } c ? View(c) : Error.NotFound(ErrorCodes.NotFound, "The cession was not found.");
+
+    // BR-125: the month the periodCode filter finds it in: calculatedAt's, in the tenant's time zone.
+    private CessionView View(Cession c) =>
+        CessionView.From(c) with { PeriodCode = businessDate.DateOf(c.CalculatedAt).ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture) };
 
     public async Task<Result<IReadOnlyList<BordereauView>>> Handle(ListBordereaux query, CancellationToken cancellationToken) =>
         (await repository.Bordereaux(query.TreatyCode, query.PeriodCode, query.Status, query.AfterId, query.Limit, cancellationToken)).Select(BordereauView.From).ToList();

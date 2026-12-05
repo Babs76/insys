@@ -2,6 +2,11 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-066: a cession by its id, a commission recovery's domain (5 December 2026; branch `de-066-cession-read`)
+One new operation and one new field; nothing removed or renamed.
+- **`GET /api/v1/reinsurance/cessions/{id}`** (`ReinsuranceGetCession`), an operation of the `REINSURANCE_CESSIONS` screen, with `cession.read` (the screen's permissions are unchanged): a cession as `CessionView`, superseded or not, so a recalculated cession opens the one it supersedes. An unknown id gives 404.
+- `CommissionRecoveryView` (`DistributionListCommissionRecoveries`) has `sourceDomain` (GENERAL, LIFE or HEALTH), the recovered entitlement's, so the policy opens on its own domain's screen.
+
 ## DE-068: an exception by its payment, a period's posting exceptions (5 December 2026; branch `de-068-exception-filters`)
 Additions only; nothing removed or renamed.
 - `PaymentsListExceptions` takes `paymentId`: that payment's own exceptions, for example an Unknown payment's.

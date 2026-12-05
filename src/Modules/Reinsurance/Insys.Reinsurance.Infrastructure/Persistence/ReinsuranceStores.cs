@@ -74,6 +74,8 @@ internal sealed class ReinsuranceRepository(ReinsuranceDbContext db, IBusinessDa
         db.ChangeTracker.Entries<ReinsuranceRecovery>().Select(e => e.Entity).FirstOrDefault(r => r.ClaimNumber == claimNumber && r.TreatyCode == treatyCode)
         ?? await db.Recoveries.SingleOrDefaultAsync(r => r.ClaimNumber == claimNumber && r.TreatyCode == treatyCode, cancellationToken);
 
+    public Task<Cession?> CessionById(Guid id, CancellationToken cancellationToken) => db.Cessions.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
+
     public async Task<IReadOnlyList<Cession>> Cessions(CessionSearch search, Guid? afterId, int limit, CancellationToken cancellationToken)
     {
         var query = db.Cessions.AsNoTracking();

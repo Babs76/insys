@@ -43,7 +43,7 @@ internal static class ReinsuranceFunctions
         .Action("REINSURANCE_PREPARE_BORDEREAU", "REINSURANCE_BORDEREAUX", "ReinsurancePrepareBordereau")
         .Action("REINSURANCE_SEND_BORDEREAU", "REINSURANCE_BORDEREAUX", "ReinsuranceSendBordereau")
         .Action("REINSURANCE_AGREE_BORDEREAU", "REINSURANCE_BORDEREAUX", "ReinsuranceAgreeBordereau")
-        .Screen("REINSURANCE_CESSIONS", "REINSURANCE", "Cessions", "reinsurance/cessions", "ReinsuranceListCessions")
+        .Screen("REINSURANCE_CESSIONS", "REINSURANCE", "Cessions", "reinsurance/cessions", "ReinsuranceListCessions", "ReinsuranceGetCession")
         .Screen("REINSURANCE_RECOVERIES", "REINSURANCE", "Recoveries", "reinsurance/recoveries", "ReinsuranceListRecoveries", "ReinsuranceGetRecovery")
         .Action("REINSURANCE_BILL_RECOVERY", "REINSURANCE_RECOVERIES", "ReinsuranceBillRecovery")
         .Action("REINSURANCE_SETTLE_RECOVERY", "REINSURANCE_RECOVERIES", "ReinsuranceSettleRecovery")

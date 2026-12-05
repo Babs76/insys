@@ -171,6 +171,9 @@ internal sealed class DistributionRepository(DistributionDbContext db) : IDistri
 
     public void Add(CommissionEntitlement entitlement) => db.Entitlements.Add(entitlement);
 
+    public async Task<IReadOnlyDictionary<Guid, string>> EntitlementDomains(IReadOnlyCollection<Guid> entitlementIds, CancellationToken cancellationToken) =>
+        await db.Entitlements.AsNoTracking().Where(e => entitlementIds.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => e.SourceDomain, cancellationToken);
+
     public void Add(CommissionStatement statement) => db.Statements.Add(statement);
 
     private IQueryable<CommissionEntitlement> Entitlements() => db.Entitlements.Include(e => e.Clawbacks);

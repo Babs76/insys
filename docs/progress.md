@@ -138,6 +138,7 @@
 | DE-052 notice source types (5 December 2026) | Every source type a module queues a notice with is declared on the notifications list (`NotificationSourceTypeRuleTests`). Failed-notice follow-up: OQ-217. |
 | DE-051 replayable dead letters (5 December 2026) | A failed webhook delivery reads `replayable: false` and its replay is refused; a ledger dead letter reads true until replayed (`DeadLetterReplayTests`). |
 | DE-068 exception filters (5 December 2026) | A failed payout's exception is listed by its payment (`FailedPayoutTests`); a period's posting exceptions by accounting date, and an exception with no stored event reads without error (`FinancePostingExceptionListTests`). |
+| DE-066 cession read, recovery domain (5 December 2026) | A cession reads by its id, superseded or not, and 404/403 as usual (`ReinsuranceCessionReadTests`); a commission recovery names its policy's domain (`EnterpriseProcessTests`, B-009). |
 
 ## Phase 1 review items
 

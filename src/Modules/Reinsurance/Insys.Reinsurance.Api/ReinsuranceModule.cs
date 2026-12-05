@@ -73,6 +73,12 @@ public sealed class ReinsuranceModule : IModule
             .WithKnownValues("sourceDomain", ["GENERAL", "LIFE", "HEALTH"], "The policy's domain.")
             .RequirePermission(ReinsurancePermissions.CessionRead);
 
+        reinsurance.MapGet("/cessions/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Query(new GetCession(id), ct)).ToHttp(Results.Ok))
+            .Produces<CessionView>(StatusCodes.Status200OK)
+            .WithName("ReinsuranceGetCession")
+            .WithSummary("A cession, superseded or not, with the treaty, rule and gross amounts it was calculated from (DE-066)")
+            .RequirePermission(ReinsurancePermissions.CessionRead);
+
         reinsurance.MapGet("/recoveries", async (string? claimNumber, RecoveryStatus? status, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
                 await Page(cursor, limit, (after, size) => d.Query(new ListRecoveries(claimNumber, status, after, size), ct), r => r.Id))
             .Produces<CursorPage<RecoveryView>>(StatusCodes.Status200OK)

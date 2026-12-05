@@ -44704,6 +44704,63 @@
         ]
       }
     },
+    "/api/v1/reinsurance/cessions/{id}": {
+      "get": {
+        "tags": [
+          "Reinsurance"
+        ],
+        "summary": "A cession, superseded or not, with the treaty, rule and gross amounts it was calculated from (DE-066)",
+        "operationId": "ReinsuranceGetCession",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReinsuranceCessionView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "cession.read",
+        "x-function": [
+          "REINSURANCE_CESSIONS"
+        ]
+      }
+    },
     "/api/v1/reinsurance/recoveries": {
       "get": {
         "tags": [
@@ -61875,6 +61932,19 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "sourceDomain": {
+            "enum": [
+              "GENERAL",
+              "LIFE",
+              "HEALTH",
+              null
+            ],
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The policy\u0027s domain, from the entitlement recovered (DE-066), so the policy opens on its own screen."
           }
         }
       },
