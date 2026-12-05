@@ -61,7 +61,7 @@ internal static class HealthFunctions
         .Action("HEALTH_MEMBERSHIP_REINSTATE", "HEALTH_MEMBERSHIPS", "HealthMembershipReinstate")
         .Action("HEALTH_MEMBERSHIP_TERMINATE", "HEALTH_MEMBERSHIPS", "HealthMembershipTerminate")
         .Screen("HEALTH_BENEFIT_ACCUMULATORS", "HEALTH_MEMBERSHIP", "Benefit accumulators", "health/accumulators", "HealthGetAccumulators")
-        .Screen("HEALTH_PAYMENT_RUNS", "HEALTH_PROVIDER_PAYMENTS", "Payment runs (second-person release)", "health/payment-runs", "HealthListRuns", "HealthGetRun")
+        .Screen("HEALTH_PAYMENT_RUNS", "HEALTH_PROVIDER_PAYMENTS", "Payment runs (second-person release)", "health/payment-runs", "HealthListRuns", "HealthGetRun", "HealthGetClaimsAwaitingRun")
         .Action("HEALTH_OPEN_RUN", "HEALTH_PAYMENT_RUNS", "HealthOpenRun")
         .Action("HEALTH_CUT_OFF_RUN", "HEALTH_PAYMENT_RUNS", "HealthCutOffRun")
         .Action("HEALTH_CALCULATE_RUN", "HEALTH_PAYMENT_RUNS", "HealthCalculateRun")

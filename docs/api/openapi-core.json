@@ -35482,6 +35482,47 @@
         ]
       }
     },
+    "/api/v1/health/payment-runs/awaiting": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Claims approved for payment that wait for a run: a count and amount per currency (DE-057)",
+        "description": "Counts and amounts only, as a run\u0027s calculation would take the claims (a member\u0027s claim, or a provider\u0027s, with an amount to pay), whatever the cut-off; no claim, member, provider or medical detail. allInYourScope is false when some are outside the caller\u0027s scope, so calculating a run would be refused (F103).",
+        "operationId": "HealthGetClaimsAwaitingRun",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthClaimsAwaitingRunView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "provider_payment_run.read",
+        "x-function": [
+          "HEALTH_PAYMENT_RUNS"
+        ]
+      }
+    },
     "/api/v1/health/payment-runs/{id}": {
       "get": {
         "tags": [
@@ -67500,6 +67541,43 @@
           }
         }
       },
+      "HealthAwaitingRunTotal": {
+        "required": [
+          "currency",
+          "claimCount",
+          "amount",
+          "oldestApprovedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "claimCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "oldestApprovedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "HealthCareNoteRequest": {
         "required": [
           "contactType",
@@ -68219,6 +68297,24 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "HealthClaimsAwaitingRunView": {
+        "required": [
+          "totals",
+          "allInYourScope"
+        ],
+        "type": "object",
+        "properties": {
+          "totals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HealthAwaitingRunTotal"
+            }
+          },
+          "allInYourScope": {
+            "type": "boolean"
           }
         }
       },

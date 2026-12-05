@@ -157,6 +157,9 @@ internal sealed class HealthRepository(HealthDbContext db, IExecutionContext exe
         await db.Claims.Where(c => c.Status == MedicalClaimStatus.ApprovedForPayment && c.PaymentRunId == null && c.ApprovedAt <= cutOff && c.Currency == currency)
             .OrderBy(c => c.Id).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<MedicalClaim>> ClaimsAwaitingRun(CancellationToken cancellationToken) =>
+        await db.Claims.AsNoTracking().Where(c => c.Status == MedicalClaimStatus.ApprovedForPayment && c.PaymentRunId == null).OrderBy(c => c.Id).ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<MedicalClaim>> ClaimsInRun(Guid runId, CancellationToken cancellationToken) =>
         await db.Claims.Where(c => c.PaymentRunId == runId).OrderBy(c => c.Id).ToListAsync(cancellationToken);
 

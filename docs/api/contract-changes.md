@@ -2,6 +2,12 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-057: Health claims awaiting a payment run (5 December 2026; branch `de-057-awaiting-run`)
+One new operation; nothing removed or renamed.
+- **`GET /api/v1/health/payment-runs/awaiting`** (`HealthGetClaimsAwaitingRun`), an operation of the `HEALTH_PAYMENT_RUNS` screen, with `RunRead`. It answers `totals`, one per currency (`currency`, `claimCount`, `amount`, `oldestApprovedAt`), and `allInYourScope`.
+- It counts the claims approved for payment and in no run, as a run's calculation would take them (a member's claim, or a provider's, with an amount to pay), whatever the cut-off. It gives no claim, member, provider or medical detail, as Health's reports carry counts and amounts only.
+- `allInYourScope` is false when some of them are outside the caller's product or organisation scope; calculating a run would then be refused (F103).
+
 ## DE-035, DE-029 and DE-053: work lists, and status filters on more lists (4 December 2026; branch `lists-de035-de029`)
 Additions; nothing removed or renamed.
 - **New `GET /api/v1/general/endorsements`** (`GeneralListEndorsements`, permission `general.endorsement.read`, on the `GENERAL_ENDORSEMENTS` screen): endorsements across policies, by `status` (`GeneralEndorsementStatus`) and `policyId`, on policies in the caller's scope; a cursor page of `EndorsementView`. So Rated endorsements waiting to be submitted are one list.

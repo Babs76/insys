@@ -106,6 +106,9 @@ public interface IHealthRepository
 
     Task<IReadOnlyList<MedicalClaim>> ClaimsForRun(DateTimeOffset cutOff, string currency, CancellationToken cancellationToken);
 
+    /// <summary>DE-057: every claim approved for payment and in no run yet, in any currency (without its lines).</summary>
+    Task<IReadOnlyList<MedicalClaim>> ClaimsAwaitingRun(CancellationToken cancellationToken);
+
     Task<IReadOnlyList<MedicalClaim>> ClaimsInRun(Guid runId, CancellationToken cancellationToken);
 
     Task<UtilisationCase?> UtilisationCase(Guid id, CancellationToken cancellationToken);
