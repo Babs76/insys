@@ -50,8 +50,9 @@ public sealed record ClaimSummary(Guid Id, string? ClaimNumber, Guid PolicyId, [
 /// <summary>Query ListQuotes: by proposer or quote number (every version of it), by ID with cursor paging.</summary>
 public sealed record ListQuotes(Guid? ProposerPartyId, string? QuoteNumber, Guid? AfterId, int Limit, QuoteStatus? Status = null) : IQuery<IReadOnlyList<QuoteSummary>>;
 
-/// <summary>Query ListPolicies: by policyholder or policy number, by ID with cursor paging.</summary>
-public sealed record ListPolicies(Guid? PolicyholderPartyId, string? PolicyNumber, Guid? AfterId, int Limit, PolicyStatus? Status = null) : IQuery<IReadOnlyList<PolicySummary>>;
+/// <summary>Query ListPolicies: by policyholder or policy number, by ID with cursor paging; RenewalOfId (DE-065) finds the policy that renewed a given one.</summary>
+public sealed record ListPolicies(Guid? PolicyholderPartyId, string? PolicyNumber, Guid? AfterId, int Limit, PolicyStatus? Status = null, Guid? RenewalOfId = null)
+    : IQuery<IReadOnlyList<PolicySummary>>;
 
 /// <summary>Query ListClaims: by policy or claim number, by ID with cursor paging.</summary>
 /// <param name="PartyId">Claims where the party is recorded on the claim, in any role (general.claim_party), or in <paramref name="PartyRole"/> only.</param>

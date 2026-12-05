@@ -2,6 +2,10 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-065: the policy that renewed another (5 December 2026; branch `de-065-renewed-by`)
+One addition; nothing removed or renamed.
+- `GeneralListPolicies` takes `renewalOfId`: the policies that renew the given one (each names it in its own renewal link), within the caller's scope. A policy page can link forward to its renewal.
+
 ## DE-054: General recoveries across claims (5 December 2026; branch `de-054-general-recoveries`)
 One new operation; nothing removed or renamed.
 - **`GET /api/v1/general/recoveries`** (`GeneralListRecoveries`), an operation of the `GENERAL_RECOVERIES` screen, with `claim.read`: recoveries across claims, filtered by `status` (`Open`, `Pursuing`, `Recovered`, `WrittenOff`, `Closed`; an unknown value is 400) and `claimId`, cursor-paged `RecoveryView` with salvage. Only recoveries on claims in the caller's scope (F103).

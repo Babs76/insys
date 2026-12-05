@@ -25804,7 +25804,7 @@
         "tags": [
           "General"
         ],
-        "summary": "List policies, by policyholder, policy number or status (GAP-032, DE-053)",
+        "summary": "List policies, by policyholder, policy number, status or the policy they renew (GAP-032, DE-053, DE-065)",
         "operationId": "GeneralListPolicies",
         "parameters": [
           {
@@ -25827,6 +25827,14 @@
             "in": "query",
             "schema": {
               "$ref": "#/components/schemas/GeneralPolicyStatus"
+            }
+          },
+          {
+            "name": "renewalOfId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           },
           {

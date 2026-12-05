@@ -237,10 +237,11 @@ public sealed class GeneralModule : IModule
                 + "and Analytics follow; each needs its tenant configuration (docs/runbooks/dead-letters-and-webhooks.md). The policy read lists the "
                 + "invoices, documents and cessions as they arrive (effects, BR-038).")
             .RequirePermission(GeneralPermissions.PolicyCreate).RequireIdempotencyKey();
-        general.MapGet("/policies", async (Guid? policyholderPartyId, string? policyNumber, Domain.Policies.PolicyStatus? status, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
-                await Page(cursor, limit, (after, size) => d.Query(new ListPolicies(policyholderPartyId, policyNumber, after, size, status), ct), p => p.Id))
+        general.MapGet("/policies", async (Guid? policyholderPartyId, string? policyNumber, Domain.Policies.PolicyStatus? status, Guid? renewalOfId, string? cursor, int? limit,
+                IDispatcher d, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListPolicies(policyholderPartyId, policyNumber, after, size, status, renewalOfId), ct), p => p.Id))
             .Produces<CursorPage<PolicySummary>>(StatusCodes.Status200OK)
-            .WithName("GeneralListPolicies").WithSummary("List policies, by policyholder, policy number or status (GAP-032, DE-053)").RequirePermission(GeneralPermissions.PolicyRead);
+            .WithName("GeneralListPolicies").WithSummary("List policies, by policyholder, policy number, status or the policy they renew (GAP-032, DE-053, DE-065)").RequirePermission(GeneralPermissions.PolicyRead);
         general.MapGet("/policies/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Query(new GetPolicy(id), ct)).ToHttp(Results.Ok))
             .Produces<PolicyView>(StatusCodes.Status200OK)
             .WithName("GeneralGetPolicy").WithSummary("Get a policy with its risks, coverages and cancellations").RequirePermission(GeneralPermissions.PolicyRead);

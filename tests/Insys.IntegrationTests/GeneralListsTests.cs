@@ -230,6 +230,19 @@ public sealed class GeneralListsTests(DatabaseFixture fixture) : IClassFixture<D
     }
 
     [Fact]
+    public async Task ThePolicyThatRenewedAnother_IsListedByTheOneItRenews_WithinScope_DE065()
+    {
+        var expired = await Policy(In);
+        var renewal = await _rows.Insert(T, "general.policy", ("product_code", In), ("currency", "ZAR"), ("renewal_of_id", expired));
+        var renewalOut = await _rows.Insert(T, "general.policy", ("product_code", Out), ("currency", "ZAR"), ("renewal_of_id", expired));
+        await Policy(In);
+
+        (await All(_all, $"general/policies?renewalOfId={expired}")).ShouldBe(Sorted(renewal, renewalOut));
+        (await All(_scoped, $"general/policies?renewalOfId={expired}")).ShouldBe([renewal], "the other renewal's product is outside the caller's scope");
+        (await All(_all, $"general/policies?renewalOfId={renewal}")).ShouldBeEmpty("nothing renewed the renewal yet");
+    }
+
+    [Fact]
     public async Task RecoveriesAcrossClaims_FilterByStatusAndClaim_OnClaimsWithinScope_DE054()
     {
         var claim = await Claim(In);

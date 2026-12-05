@@ -86,6 +86,12 @@ internal sealed class GeneralLists(GeneralDbContext db, IExecutionContext execut
             policies = policies.Where(p => p.Status == status);
         }
 
+        // DE-065: the policy that renewed this one, which names it; a policy names only the one it renews.
+        if (query.RenewalOfId is { } renewed)
+        {
+            policies = policies.Where(p => p.RenewalOfId == renewed);
+        }
+
         if (query.AfterId is { } after)
         {
             policies = policies.Where(p => p.Id.CompareTo(after) > 0);
