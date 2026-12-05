@@ -314,7 +314,9 @@ public sealed class PartyModule : IModule
         MapDueDiligence(parties);
         api.MapGet("/party/due-diligence", async (string? status, string? riskClass,
                 [Description("Records whose next review is on or before this day")] DateOnly? reviewDueBy,
-                [Description("true: only records with a hit waiting for review; false: only those without")] bool? openHits, string? cursor, int? limit,
+                [Description("true: only records with a hit waiting for review; false: only those without")] bool? openHits,
+                [Description("true: only records with a reviewed hit that needs an FIC report and has none yet (DE-061); false: only those without")] bool? reportsDue,
+                string? cursor, int? limit,
                 IDispatcher dispatcher, CancellationToken ct) =>
             {
                 if (!Cursor.TryDecode(cursor, out var beforeId))
@@ -323,7 +325,7 @@ public sealed class PartyModule : IModule
                 }
 
                 var pageSize = Cursor.ClampLimit(limit);
-                return (await dispatcher.Query(new ListDueDiligence(new DueDiligenceFilter(status, riskClass, reviewDueBy, openHits), beforeId, pageSize), ct))
+                return (await dispatcher.Query(new ListDueDiligence(new DueDiligenceFilter(status, riskClass, reviewDueBy, openHits, reportsDue), beforeId, pageSize), ct))
                     .ToHttp(items => Results.Ok(new CursorPage<DueDiligenceSummary>(items, items.Count == pageSize ? Cursor.Encode(items[^1].Id) : null)));
             })
             .WithTags(Name)
@@ -331,7 +333,7 @@ public sealed class PartyModule : IModule
             .WithName("PartyListDueDiligence")
             .WithSummary("The compliance work list: parties' due diligence by status, risk class, review date and open hits, newest first")
             .WithDescription("status is NOT_STARTED, IN_PROGRESS, CLEARED, REFERRED, BLOCKED or EXPIRED; riskClass LOW, MEDIUM or HIGH. Each row counts the hits "
-                + "waiting for review; the hits themselves are on the party's due diligence, for reviewers (addenda/due-diligence.md §9).")
+                + "waiting for review, and the reviewed hits that need an FIC report and have none yet (reportsDue, DE-061); the hits themselves are on the party's due diligence, for reviewers (addenda/due-diligence.md §9).")
             .RequirePermission(PartyPermissions.DueDiligenceRead);
 
         parties.MapPost("/{id:guid}/relationships", (Guid id, RelationshipRequest r, IDispatcher dispatcher, HttpContext http, CancellationToken ct) =>

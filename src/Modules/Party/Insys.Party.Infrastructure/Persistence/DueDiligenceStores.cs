@@ -69,6 +69,12 @@ internal sealed class DueDiligenceStore(PartyDbContext db) : IDueDiligenceStore
             query = open ? query.Where(d => d.Hits.Any(h => h.Review == null)) : query.Where(d => d.Hits.All(h => h.Review != null));
         }
 
+        if (filter.ReportsDue is { } due)
+        {
+            query = due ? query.Where(d => d.Hits.Any(h => h.ReportRequired && h.FicReference == null))
+                : query.Where(d => d.Hits.All(h => !h.ReportRequired || h.FicReference != null));
+        }
+
         if (beforeId is { } before)
         {
             query = query.Where(d => d.Id.CompareTo(before) < 0);

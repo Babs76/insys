@@ -137,8 +137,17 @@ public sealed class DueDiligenceTests(DatabaseFixture fixture) : IClassFixture<D
         (await Running(w, "DUE_DILIGENCE_HIT_REVIEW", party)).ShouldBe(0L);
         (await Gate(w, party, DueDiligenceSteps.Payout, "GENERAL")).Outstanding.ShouldContain("BLOCKED");
 
+        // DE-061: the reviewed hit that needs a report is on the work list until the report is recorded.
+        var due = (await (await w.Reviewer.GetAsync("/api/v1/party/due-diligence?reportsDue=true")).Json()).GetProperty("items").EnumerateArray().ToList();
+        due.Select(d => d.GetProperty("partyId").GetGuid()).ShouldBe([party]);
+        (due[0].GetProperty("reportsDue").GetInt32(), due[0].GetProperty("openHits").GetInt32()).ShouldBe((1, 0), "reviewed, so not an open hit, but still due a report");
+
         var reported = await w.Clerk.Send(HttpMethod.Post, $"/api/v1/party/parties/{party}/due-diligence/report", new { hitId = hit, reportType = "S28A", ficReference = "FIC-2026-0042" });
         reported.StatusCode.ShouldBe(HttpStatusCode.OK, await reported.Content.ReadAsStringAsync());
+        (await (await w.Reviewer.GetAsync("/api/v1/party/due-diligence?reportsDue=true")).Json()).GetProperty("items").GetArrayLength()
+            .ShouldBe(0, "reported, so no longer due");
+        (await (await w.Reviewer.GetAsync("/api/v1/party/due-diligence?reportsDue=false")).Json()).GetProperty("items").EnumerateArray()
+            .Select(d => d.GetProperty("partyId").GetGuid()).ShouldContain(party);
         (await DueDiligence(w.Reviewer, party)).GetProperty("hits")[0].GetProperty("ficReference").GetString().ShouldBe("FIC-2026-0042");
 
         // Unblocking is privileged and needs a second person: the requester cannot approve it; another holder of the permission can.

@@ -4240,7 +4240,7 @@
           "Party"
         ],
         "summary": "The compliance work list: parties\u0027 due diligence by status, risk class, review date and open hits, newest first",
-        "description": "status is NOT_STARTED, IN_PROGRESS, CLEARED, REFERRED, BLOCKED or EXPIRED; riskClass LOW, MEDIUM or HIGH. Each row counts the hits waiting for review; the hits themselves are on the party\u0027s due diligence, for reviewers (addenda/due-diligence.md \u00A79).",
+        "description": "status is NOT_STARTED, IN_PROGRESS, CLEARED, REFERRED, BLOCKED or EXPIRED; riskClass LOW, MEDIUM or HIGH. Each row counts the hits waiting for review, and the reviewed hits that need an FIC report and have none yet (reportsDue, DE-061); the hits themselves are on the party\u0027s due diligence, for reviewers (addenda/due-diligence.md \u00A79).",
         "operationId": "PartyListDueDiligence",
         "parameters": [
           {
@@ -4270,6 +4270,14 @@
             "name": "openHits",
             "in": "query",
             "description": "true: only records with a hit waiting for review; false: only those without",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "reportsDue",
+            "in": "query",
+            "description": "true: only records with a reviewed hit that needs an FIC report and has none yet (DE-061); false: only those without",
             "schema": {
               "type": "boolean"
             }
@@ -81153,6 +81161,16 @@
               "null",
               "string"
             ]
+          },
+          "reportsDue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Reviewed hits that need an FIC report and have none recorded yet (DE-061).",
+            "format": "int32",
+            "default": 0
           }
         }
       },

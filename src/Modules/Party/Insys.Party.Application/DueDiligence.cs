@@ -58,7 +58,7 @@ public interface IDueDiligenceStore
     void Add(BeneficialOwner owner);
 }
 
-public sealed record DueDiligenceFilter(string? Status, string? RiskClass, DateOnly? ReviewDueBy, bool? OpenHits);
+public sealed record DueDiligenceFilter(string? Status, string? RiskClass, DateOnly? ReviewDueBy, bool? OpenHits, bool? ReportsDue = null);
 
 /// <summary>A weighted risk factor (party.cfg_customer_risk_factors).</summary>
 public sealed record RiskFactor(string Factor, IReadOnlyList<string> MatchValues, int Weight);
@@ -383,9 +383,11 @@ public sealed record DueDiligenceView(Guid Id, Guid PartyId, [property: OneOf("N
 /// <summary>A row of the compliance work list (§9): no hit detail, only how many wait.</summary>
 public sealed record DueDiligenceSummary(Guid Id, Guid PartyId, [property: OneOf("NOT_STARTED", "IN_PROGRESS", "CLEARED", "REFERRED", "BLOCKED", "EXPIRED")] string Status,
     [property: OneOf("LOW", "MEDIUM", "HIGH")] string? RiskClass, [property: OneOf("SIMPLIFIED", "STANDARD", "ENHANCED")] string Level, DateOnly? NextReviewOn,
-    DateTimeOffset? LastScreenedAt, int OpenHits, string? PartyName = null, string? PartyNumber = null)
+    DateTimeOffset? LastScreenedAt, int OpenHits, string? PartyName = null, string? PartyNumber = null,
+    [property: System.ComponentModel.Description("Reviewed hits that need an FIC report and have none recorded yet (DE-061).")] int ReportsDue = 0)
 {
-    public static DueDiligenceSummary From(DueDiligence d, (string Name, string Number)? party = null) => new(d.Id, d.PartyId, d.Status, d.RiskClass, d.Level, d.NextReviewOn, d.LastScreenedAt, d.Hits.Count(h => h.Open), party?.Name, party?.Number);
+    public static DueDiligenceSummary From(DueDiligence d, (string Name, string Number)? party = null) => new(d.Id, d.PartyId, d.Status, d.RiskClass, d.Level, d.NextReviewOn, d.LastScreenedAt, d.Hits.Count(h => h.Open), party?.Name, party?.Number,
+        d.Hits.Count(h => h.ReportRequired && h.FicReference == null));
 }
 
 public sealed class RunDueDiligenceCheckValidator : AbstractValidator<RunDueDiligenceCheck>

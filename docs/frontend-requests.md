@@ -177,6 +177,7 @@ Each wave's batch report has the front-end readiness checklist and the independe
 | 219 (DE-041) | A provider never sees its chronic registration request again | Front end (dead-end sweep, 24 November) | Done (`de-041-provider-chronic`): a new provider screen `PROVIDER_PORTAL_HEALTH_CHRONIC` ("Chronic registrations you requested") with `PortalHealthListRequestedChronicRegistrations` and `PortalHealthGetRequestedChronicRegistration` (the request's Location), no clinical detail. |
 | 220 (DE-062) | A payout held for the payee's due diligence can't be listed by its held reason | Front end (dead-end sweep, 24 November) | Done (`de-062-held-reason`): `PaymentsList` takes `heldReason=DUE_DILIGENCE_NOT_CLEARED`. Linking the counterparty, already in `counterpartyPartyId`, is the front end's part. |
 | 221 (DE-060) | The party status select offers Merged, which returns nothing | Front end (dead-end sweep, 24 November) | Done (`de-060-merged-parties`): `PartySearchParties` with status `Merged` finds them, with `mergedIntoId`. |
+| 222 (DE-061) | A reviewed hit that needs an FIC report and has none is on no list | Front end (dead-end sweep, 24 November) | Done (`de-061-fic-reports-due`): `reportsDue` filter and count on `PartyListDueDiligence`. |
 
 ## Groups A and B of the front end's triage, 1 November 2026
 For the front end to close its gaps. Commits are on main. A commit named for a request that was only confirmed holds its test; the entry above says what was answered.

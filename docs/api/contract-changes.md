@@ -2,6 +2,11 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-061: hits that still need an FIC report (5 December 2026; branch `de-061-fic-reports-due`)
+Additions only; nothing removed or renamed.
+- `PartyListDueDiligence` takes `reportsDue`. True lists the records with a reviewed hit that needs an FIC report and has none recorded yet; false lists the records without one.
+- `DueDiligenceSummary` has `reportsDue`, the number of such hits. `openHits` still counts only the hits waiting for review.
+
 ## DE-060: merged parties in the party search (5 December 2026; branch `de-060-merged-parties`)
 Additions only; nothing removed or renamed.
 - `PartySearchParties` with `status: "Merged"` now finds parties merged into another. Before this, it returned nothing. Without that status, merged parties are still left out.
