@@ -125,6 +125,7 @@
 | DE-054 General recoveries (Ade, 4 December 2026) | Recoveries across claims, by status or claim, within the caller's scope (`GeneralListsTests`). |
 | DE-065 renewed by (Ade, 4 December 2026) | The policy that renewed another, by `renewalOfId` on the policies list (`GeneralListsTests`). |
 | DE-018, DE-048 ended versions (Ade, 4 December 2026) | A static data table's retired versions, and a configuration table's withdrawn ones, listed on request by the pending list (`StaticDataTests`). |
+| DE-054 bank statement lines (Ade, 4 December 2026) | Imported bank statement lines, matched or not, by match status, account and statement date (`MoneyFlowTests`). |
 
 ## Phase 1 review items
 

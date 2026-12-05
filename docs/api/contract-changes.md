@@ -2,6 +2,10 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-054: bank statement lines (5 December 2026; branch `de-054-statement-lines`)
+One new operation; nothing removed or renamed.
+- **`GET /api/v1/payments/bank-statement-lines`** (`PaymentsListStatementLines`), an operation of the `PAYMENT_RECONCILIATION` screen, with `ReconciliationRead`: the lines statement imports brought in, filtered by `matchStatus` (`UNMATCHED`, `MATCHED`, `EXCEPTION`), `accountRef`, and statement date `from` and `to` (inclusive), cursor-paged `StatementLineView` in id order. An unknown `matchStatus`, or `from` after `to`, is 422.
+
 ## DE-018 and DE-048: ended static data versions (5 December 2026; branch `de-018-048-ended-versions`)
 One addition; nothing removed or renamed.
 - Every static data table's `GET …/pending` (and `…/global/pending`) takes `status=RETIRED`, and for a configuration table `status=WITHDRAWN`. Neither is in the default, which stays DRAFT, SUBMITTED and APPROVED. `WITHDRAWN` on a reference table is 422, as reference data has no withdrawn state.

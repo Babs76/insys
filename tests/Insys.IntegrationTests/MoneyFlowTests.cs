@@ -398,6 +398,54 @@ public sealed class MoneyFlowTests(DatabaseFixture fixture) : IClassFixture<Data
         (await _maker.GetAsync($"/api/v1/payments/reconciliation-exceptions/{Guid.CreateVersion7()}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
+    /// <summary>DE-054: the imported statement lines are listed, matched or not, by match status, account and statement date.</summary>
+    [Fact]
+    public async Task ImportedStatementLines_AreListed_ByMatchStatusAccountAndDate_DE054()
+    {
+        var account = $"ST{Guid.NewGuid():N}"[..15];
+        var day = Today;
+        var today = day.ToString("yyyy-MM-dd");
+        (await _maker.Send(HttpMethod.Post, "/api/v1/payments/bank-statements", new
+        {
+            accountRef = account,
+            lines = new[]
+            {
+                new { date = day.AddDays(-3), amount = 10.10m, currency = "ZAR", reference = $"LINE-OLD-{Guid.NewGuid():N}"[..20] },
+                new { date = Today, amount = 20.20m, currency = "ZAR", reference = $"LINE-NEW-{Guid.NewGuid():N}"[..20] },
+            },
+        }, idempotent: true)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        async Task<JsonElement[]> Lines(string query)
+        {
+            var response = await _maker.GetAsync($"/api/v1/payments/bank-statement-lines?accountRef={account}&limit=200{query}");
+            response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+            return (await response.Json()).GetProperty("items").EnumerateArray().ToArray();
+        }
+
+        var all = await Lines("");
+        all.Select(l => (l.GetProperty("amount").GetDecimal(), l.GetProperty("matchStatus").GetString(), l.GetProperty("currency").GetString()))
+            .OrderBy(l => l.Item1).ShouldBe([(10.10m, "EXCEPTION", "ZAR"), (20.20m, "EXCEPTION", "ZAR")]);
+        (await Lines("&matchStatus=MATCHED")).ShouldBeEmpty();
+        (await Lines($"&from={today}")).Single().GetProperty("amount").GetDecimal().ShouldBe(20.20m);
+        (await Lines($"&to={day.AddDays(-1):yyyy-MM-dd}")).Single().GetProperty("amount").GetDecimal().ShouldBe(10.10m);
+
+        // One a page, every line is reached once.
+        var seen = new List<Guid>();
+        string? cursor = null;
+        do
+        {
+            var page = await (await _maker.GetAsync($"/api/v1/payments/bank-statement-lines?accountRef={account}&limit=1{(cursor is null ? "" : $"&cursor={cursor}")}")).Json();
+            seen.AddRange(page.GetProperty("items").EnumerateArray().Select(l => l.GetProperty("id").GetGuid()));
+            cursor = page.GetProperty("nextCursor").GetString() is { } next ? Uri.EscapeDataString(next) : null;
+        }
+        while (cursor is not null);
+        seen.Order().ShouldBe(all.Select(l => l.GetProperty("id").GetGuid()).Order());
+
+        (await (await _maker.GetAsync("/api/v1/payments/bank-statement-lines?matchStatus=SETTLED")).Code()).ShouldBe("VALIDATION_FAILED");
+        (await _maker.GetAsync($"/api/v1/payments/bank-statement-lines?from={today}&to={day.AddDays(-1):yyyy-MM-dd}")).StatusCode
+            .ShouldBe(HttpStatusCode.UnprocessableEntity);
+    }
+
     private async Task MatchedStatementLine(Guid payment)
     {
         var view = await (await _maker.GetAsync($"/api/v1/payments/payments/{payment}")).Json();

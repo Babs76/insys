@@ -54,7 +54,7 @@ internal static class PaymentsFunctions
         .Action("PAYMENTS_BUILD_BATCH", "PAYMENT_PAYOUT_BATCHES", "PaymentsBuildBatch")
         .Action("PAYMENTS_RELEASE_BATCH", "PAYMENT_PAYOUT_BATCHES", "PaymentsReleaseBatch")
         .Screen("PAYMENT_RECONCILIATION", "PAYMENTS", "Bank statement reconciliation", "payments/reconciliation-exceptions", "PaymentsListExceptions",
-            "PaymentsGetException")
+            "PaymentsGetException", "PaymentsListStatementLines")
         .Action("PAYMENTS_ASSIGN_EXCEPTION", "PAYMENT_RECONCILIATION", "PaymentsAssignException")
         .Action("PAYMENTS_RESOLVE_EXCEPTION", "PAYMENT_RECONCILIATION", "PaymentsResolveException")
         .Screen("PAYMENT_DASHBOARD", "PAYMENTS", "Collections (debit order)", "payments/summary", "PaymentsSummary")

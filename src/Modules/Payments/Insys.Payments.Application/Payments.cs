@@ -69,6 +69,9 @@ public interface IPaymentRepository
 
     Task<BankStatementLine?> StatementLine(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>DE-054: imported statement lines by match status, account and statement date, in id order.</summary>
+    Task<IReadOnlyList<BankStatementLine>> StatementLines(StatementLineSearch search, Guid? afterId, int limit, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<Guid>> PendingSince(DateTimeOffset before, int limit, CancellationToken cancellationToken);
 
     /// <summary>BR-042: a bank statement line matched to the payment, by reference and amount (PAY-003).</summary>
@@ -269,6 +272,26 @@ public sealed record GetException(Guid ExceptionId) : IQuery<ExceptionView>;
 public sealed record ListBatchPayments(Guid BatchId) : IQuery<IReadOnlyList<PaymentView>>;
 
 public sealed record ListExceptions(string? Status, Guid? AfterId, int Limit) : IQuery<IReadOnlyList<ExceptionView>>;
+
+/// <summary>DE-054: what a search of imported bank statement lines filters on; each is optional.</summary>
+/// <param name="MatchStatus">UNMATCHED, MATCHED or EXCEPTION.</param>
+/// <param name="From">The first statement date, inclusive.</param>
+/// <param name="To">The last statement date, inclusive.</param>
+public sealed record StatementLineSearch(string? MatchStatus, string? AccountRef, DateOnly? From, DateOnly? To);
+
+/// <summary>DE-054: the bank statement lines imported for reconciliation (PAY-003), matched or not, a page at a time.</summary>
+public sealed record ListStatementLines(StatementLineSearch Search, Guid? AfterId, int Limit) : IQuery<IReadOnlyList<StatementLineView>>;
+
+public sealed class ListStatementLinesValidator : AbstractValidator<ListStatementLines>
+{
+    public ListStatementLinesValidator()
+    {
+        RuleFor(q => q.Search.MatchStatus).Must(s => s is null or "UNMATCHED" or "MATCHED" or "EXCEPTION")
+            .WithMessage("matchStatus is UNMATCHED, MATCHED or EXCEPTION.");
+        RuleFor(q => q.Search.AccountRef).MaximumLength(15);
+        RuleFor(q => q.Search).Must(s => s.From is null || s.To is null || s.From <= s.To).WithMessage("from must not be after to.");
+    }
+}
 
 public sealed record PendingPayments(DateTimeOffset Before) : IQuery<IReadOnlyList<Guid>>;
 
@@ -966,6 +989,13 @@ internal sealed class ListExceptionsHandler(IPaymentRepository payments) : IQuer
         await payments.Exception(query.ExceptionId, cancellationToken) is { } exception
             ? await ExceptionView.Of(exception, payments, cancellationToken)
             : Error.NotFound(ErrorCodes.NotFound, "The reconciliation exception was not found.");
+}
+
+internal sealed class ListStatementLinesHandler(IPaymentRepository payments) : IQueryHandler<ListStatementLines, IReadOnlyList<StatementLineView>>
+{
+    public async Task<Result<IReadOnlyList<StatementLineView>>> Handle(ListStatementLines query, CancellationToken cancellationToken) =>
+        (await payments.StatementLines(query.Search, query.AfterId, query.Limit, cancellationToken))
+        .Select(l => new StatementLineView(l.Id, l.AccountRef, l.StatementDate, l.Amount, l.Currency, l.Reference, l.MatchStatus)).ToList();
 }
 
 internal sealed class PendingPaymentsHandler(IPaymentRepository payments) : IQueryHandler<PendingPayments, IReadOnlyList<Guid>>

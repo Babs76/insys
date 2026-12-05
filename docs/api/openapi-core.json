@@ -17292,6 +17292,101 @@
         ]
       }
     },
+    "/api/v1/payments/bank-statement-lines": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Imported bank statement lines, matched or not (PAY-003), a page at a time",
+        "description": "DE-054: the lines a statement import brought in, by matchStatus (UNMATCHED, MATCHED or EXCEPTION), accountRef and statement date (from and to, inclusive), in id order; pass nextCursor back as cursor. An unmatched line\u0027s exception is under reconciliation-exceptions.",
+        "operationId": "PaymentsListStatementLines",
+        "parameters": [
+          {
+            "name": "matchStatus",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accountRef",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfPaymentsStatementLineView"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "reconciliation.read",
+        "x-function": [
+          "PAYMENT_RECONCILIATION"
+        ]
+      }
+    },
     "/api/v1/payments/reconciliation-exceptions": {
       "get": {
         "tags": [
@@ -60474,6 +60569,27 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PaymentsPaymentView"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CursorPageOfPaymentsStatementLineView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentsStatementLineView"
             }
           },
           "nextCursor": {

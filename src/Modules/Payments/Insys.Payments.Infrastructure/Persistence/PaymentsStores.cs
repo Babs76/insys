@@ -133,6 +133,37 @@ internal sealed class PaymentRepository(PaymentsDbContext db) : IPaymentReposito
     public Task<BankStatementLine?> StatementLine(Guid id, CancellationToken cancellationToken) =>
         db.StatementLines.AsNoTracking().SingleOrDefaultAsync(l => l.Id == id, cancellationToken);
 
+    public async Task<IReadOnlyList<BankStatementLine>> StatementLines(StatementLineSearch search, Guid? afterId, int limit, CancellationToken cancellationToken)
+    {
+        var query = db.StatementLines.AsNoTracking();
+        if (search.MatchStatus is { } status)
+        {
+            query = query.Where(l => l.MatchStatus == status);
+        }
+
+        if (search.AccountRef is { } account)
+        {
+            query = query.Where(l => l.AccountRef == account);
+        }
+
+        if (search.From is { } from)
+        {
+            query = query.Where(l => l.StatementDate >= from);
+        }
+
+        if (search.To is { } to)
+        {
+            query = query.Where(l => l.StatementDate <= to);
+        }
+
+        if (afterId is { } after)
+        {
+            query = query.Where(l => l.Id.CompareTo(after) > 0);
+        }
+
+        return await query.OrderBy(l => l.Id).Take(limit).ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Payment>> InBatch(Guid batchId, CancellationToken cancellationToken) =>
         await Payments().Where(p => p.PayoutBatchId == batchId).OrderBy(p => p.Id).ToListAsync(cancellationToken);
 

@@ -230,6 +230,26 @@ public sealed class PaymentsModule : IModule
             .RequirePermission(PaymentPermissions.ReconciliationUpdate)
             .RequireIdempotencyKey();
 
+        payments.MapGet("/bank-statement-lines", async (string? matchStatus, string? accountRef, DateOnly? from, DateOnly? to, string? cursor, int? limit,
+                IDispatcher dispatcher, CancellationToken ct) =>
+            {
+                if (!Cursor.TryDecode(cursor, out var afterId))
+                {
+                    return Problems.For(BuildingBlocks.Domain.ErrorCodes.ValidationFailed, "The cursor is not valid.", StatusCodes.Status422UnprocessableEntity);
+                }
+
+                var pageSize = Cursor.ClampLimit(limit);
+                return (await dispatcher.Query(new ListStatementLines(new StatementLineSearch(matchStatus, accountRef, from, to), afterId, pageSize), ct))
+                    .ToHttp(items => Results.Ok(new CursorPage<StatementLineView>(items, items.Count == pageSize ? Cursor.Encode(items[^1].Id) : null)));
+            })
+            .Produces<CursorPage<StatementLineView>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithName("PaymentsListStatementLines")
+            .WithSummary("Imported bank statement lines, matched or not (PAY-003), a page at a time")
+            .WithDescription("DE-054: the lines a statement import brought in, by matchStatus (UNMATCHED, MATCHED or EXCEPTION), accountRef and statement date "
+                + "(from and to, inclusive), in id order; pass nextCursor back as cursor. An unmatched line's exception is under reconciliation-exceptions.")
+            .RequirePermission(PaymentPermissions.ReconciliationRead);
+
         payments.MapGet("/reconciliation-exceptions", async (string? status, string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
             {
                 if (!Cursor.TryDecode(cursor, out var afterId))
