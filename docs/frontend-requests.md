@@ -189,6 +189,7 @@ Each wave's batch report has the front-end readiness checklist and the independe
 | 231 (DE-022) | The case's redress row links neither its approval nor its payment | Front end (dead-end sweep, 24 November) | No change needed: `WorkflowListApprovals` by `businessRefType=CASE_REDRESS` and `businessRefId`, and `paymentId` on `CaseRedressView`. |
 | 232 (DE-017) | An import batch has no link to its lines; the contract doesn't say its `id` is its `batchId` | Front end (dead-end sweep, 24 November) | Done (`de-017-batch-id`): `entityRoute` and `global` on `StaticDataImportBatchView`; `batchId` required and described. |
 | 233 (DE-013) | The provider portal can't list its preauthorisations, so a claim's preauthorisation is typed | Front end (dead-end sweep, 24 November) | Done (`de-013-provider-preauths`): `PortalHealthListPreauthorisations`. |
+| 234 (DE-070) | A rule decision's rule set stays as text | Front end (dead-end sweep, 24 November) | Not built: OQ-221 (what a rule set page shows). |
 
 ## Groups A and B of the front end's triage, 1 November 2026
 For the front end to close its gaps. Commits are on main. A commit named for a request that was only confirmed holds its test; the entry above says what was answered.

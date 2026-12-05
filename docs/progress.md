@@ -143,6 +143,7 @@
 | DE-022 redress links (5 December 2026) | No change needed: a redress's approval is listed by its reference, and the redress names its payment (`MoneyRetryHealthAndRedressTests`, DE-022). |
 | DE-017 import batch route (5 December 2026) | An import batch keeps whether it was global (V0163) and names its table's route, so its lines open from the list; an older batch of a table with both kinds of row has none (`StaticDataTests`, DE-017). |
 | DE-013 provider preauthorisations (5 December 2026) | A provider lists its own preauthorisations, each as its read gives it; another provider lists none of them, and a member's portal is refused (`HealthProcessTests`, external user access). |
+| DE-070 rule set read (5 December 2026) | Not built: a rule set is the rules in force at evaluation, not a record; OQ-221 asks Ade what its page shows. |
 
 ## Phase 1 review items
 
