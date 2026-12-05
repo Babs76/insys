@@ -163,7 +163,7 @@ public sealed class StaticDataModule : IModule
             .RequirePermission(StaticDataGovernancePermissions.SettingUpdate);
 
         governance.MapGroup("/static-data/imports").WithTags(tag).MapGet("/", async ([System.ComponentModel.Description("COMMITTED (the lines were saved as drafts), REJECTED or DISCARDED (never submitted, then discarded as a whole, OQ-203); every import when omitted")] string? status,
-                string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
+                string? cursor, int? limit, IDispatcher dispatcher, IEnumerable<ModuleStaticDataTables> modules, CancellationToken ct) =>
             {
                 Domain.Changes.ImportStatus? only = null;
                 if (status is { Length: > 0 })
@@ -183,7 +183,8 @@ public sealed class StaticDataModule : IModule
 
                 var pageSize = Cursor.ClampLimit(limit);
                 return (await dispatcher.Query(new ListImportBatches(afterId, pageSize, only), ct))
-                    .ToHttp(items => Results.Ok(new CursorPage<ImportBatchView>(items, items.Count == pageSize ? Cursor.Encode(items[^1].Id) : null)));
+                    .ToHttp(items => Results.Ok(new CursorPage<ImportBatchView>(items.Select(b => b with { EntityRoute = ImportRoutes.Of(modules, b.EntityCode, b.Global) }).ToList(),
+                        items.Count == pageSize ? Cursor.Encode(items[^1].Id) : null)));
             })
             .Produces<CursorPage<ImportBatchView>>(StatusCodes.Status200OK)
             .WithName("ListImportBatches")
@@ -241,6 +242,17 @@ public sealed record SetupAbandonBody(string? Reason);
 /// change is for, as the table's own approve and reject route requires (FunctionChecks). It is found from the change
 /// request when the approval is decided, so an approval raised before this check is held to it too.
 /// </summary>
+/// <summary>DE-017: an import batch's table route, from the registered tables, as a change request's entityRoute.</summary>
+internal static class ImportRoutes
+{
+    public static string? Of(IEnumerable<ModuleStaticDataTables> modules, string entityCode, bool? global)
+    {
+        var table = modules.SelectMany(m => m.Descriptors).FirstOrDefault(d => d.EntityCode == entityCode);
+        var isGlobal = table is null ? null : global ?? (table.AllowsGlobalRows && !table.AllowsTenantRows ? true : table.AllowsTenantRows && !table.AllowsGlobalRows ? false : null);
+        return table is null || isGlobal is null ? null : $"{table.ModuleRoute}/static/{table.EntityRoute}{(isGlobal.Value ? "/global" : "")}";
+    }
+}
+
 internal sealed class StaticDataApprovalFunctions(IStaticDataChangeLookup lookup, IEnumerable<ModuleStaticDataTables> modules)
     : Workflow.Contracts.IApprovalFunctionSource
 {

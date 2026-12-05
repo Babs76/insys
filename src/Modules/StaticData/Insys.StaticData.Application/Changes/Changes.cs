@@ -238,10 +238,17 @@ public static class ChangeRequestLinks
 /// …/imports/{batchId} routes (read its lines, submit, activate).
 /// </param>
 /// <param name="Status">COMMITTED: its lines were saved as drafts, to be submitted and activated as one change; REJECTED: nothing was saved, see errors; DISCARDED: never submitted, then discarded as a whole and its lines deleted (OQ-203).</param>
-public sealed record ImportBatchView(Guid Id, string BatchNumber, string EntityCode, string FileRef, int RowCount, int RejectedCount, ImportStatus Status,
-    Guid SubmittedBy, IReadOnlyList<ImportLineError> Errors)
+public sealed record ImportBatchView(
+    [property: System.ComponentModel.Description("The import's batchId (DE-017): the batchId its import returned, its lines' importBatchId and the {batchId} of the table's …/imports/{batchId} routes.")]
+    Guid Id, string BatchNumber, string EntityCode, string FileRef, int RowCount, int RejectedCount, ImportStatus Status,
+    Guid SubmittedBy, IReadOnlyList<ImportLineError> Errors,
+    [property: AlwaysPresent, System.ComponentModel.Description("Whether the import was of the table's platform-global rows (DE-017); null for an import recorded before 5 December 2026.")]
+    bool? Global = null,
+    [property: AlwaysPresent, System.ComponentModel.Description("The table's API route under /api/v1 (DE-017), as a change request's entityRoute: for example \"billing/static/billing-frequencies\", ending \"/global\" for platform-global rows. The import's lines are GET {entityRoute}/imports/{batchId}. Null when it isn't known: a table no longer registered, or an older import of a table with both kinds of row.")]
+    string? EntityRoute = null)
 {
     /// <summary>DE-017: the same ID as <see cref="Id"/>, named as the table's import routes and the lines name it.</summary>
+    [AlwaysPresent, System.ComponentModel.Description("The same ID as id (DE-017), under the name the table's …/imports/{batchId} routes and the lines' importBatchId use.")]
     public Guid BatchId => Id;
 }
 
@@ -598,7 +605,7 @@ public sealed class StaticDataGovernancePolicies(IChangeRequestRepository change
     {
         if (!await changes.BatchExists(completed.BatchId, cancellationToken))
         {
-            changes.Add(ImportBatch.CommitImport(completed.BatchId, completed.EntityCode, completed.FileRef, completed.RowCount, completed.SubmittedBy));
+            changes.Add(ImportBatch.CommitImport(completed.BatchId, completed.EntityCode, completed.FileRef, completed.RowCount, completed.SubmittedBy, completed.Global));
         }
     }
 
@@ -616,7 +623,7 @@ public sealed class StaticDataGovernancePolicies(IChangeRequestRepository change
         if (!await changes.BatchExists(rejected.BatchId, cancellationToken))
         {
             changes.Add(ImportBatch.RejectImport(rejected.BatchId, rejected.EntityCode, rejected.FileRef, rejected.RowCount, rejected.SubmittedBy,
-                rejected.Errors.Select(e => (e.Line, e.Field, e.Message))));
+                rejected.Errors.Select(e => (e.Line, e.Field, e.Message)), rejected.Global));
         }
     }
 }

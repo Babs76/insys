@@ -107,7 +107,7 @@ internal sealed class ChangeRequestQueries(StaticDataDbContext db) : IChangeRequ
 
         return (await query.OrderBy(b => b.Id).Take(limit).ToListAsync(cancellationToken))
             .Select(b => new ImportBatchView(b.Id, b.BatchNumber, b.EntityCode, b.FileRef, b.RowCount, b.RejectedCount, b.Status, b.SubmittedBy,
-                b.Errors.OrderBy(e => e.LineNo).Select(e => new ImportLineError(e.LineNo, e.Field, e.Message)).ToList()))
+                b.Errors.OrderBy(e => e.LineNo).Select(e => new ImportLineError(e.LineNo, e.Field, e.Message)).ToList(), b.Global))
             .ToList();
     }
 

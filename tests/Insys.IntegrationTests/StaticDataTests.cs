@@ -691,9 +691,9 @@ public sealed class StaticDataTests(DatabaseFixture fixture) : IClassFixture<Dat
         (await maker.GetAsync("/api/v1/general/static/salvage-disposal-methods/pending?status=WITHDRAWN")).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity, "a reference table has no withdrawn state");
     }
 
-    /// <summary>DE-017: the import batches list filters by status, and each batch's id is its import's batchId.</summary>
+    /// <summary>DE-017: the import batches list filters by status, each batch's id is its import's batchId, and it names its table's route.</summary>
     [Fact]
-    public async Task ImportBatches_AreFilteredByStatus_AndEachIdIsItsImportsBatchId_DE017()
+    public async Task ImportBatches_AreFilteredByStatus_AndEachIdIsItsImportsBatchId_AndNamesItsTablesRoute_DE017()
     {
         var maker = _factory.ClientFor(DatabaseFixture.TenantA, "maker-a");
         var committed = await maker.Send(HttpMethod.Post, $"{Policies}/imports", new { fileRef = "de017.csv", lines = new[] { Policy("DE017_ONE") } }, idempotent: true);
@@ -714,6 +714,15 @@ public sealed class StaticDataTests(DatabaseFixture fixture) : IClassFixture<Dat
         (await Listed("REJECTED")).ShouldNotContain(b => b.GetProperty("id").GetGuid() == batch);
         (await maker.GetAsync("/api/v1/static-data/imports?status=SUBMITTED_LATER")).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
         (await (await maker.GetAsync($"{Policies}/imports/{batch}")).Json()).GetArrayLength().ShouldBe(1, "the id opens the import's lines");
+
+        // The batch names its table's route, so its lines open from the list; the table has global and tenant rows, so the route says which.
+        (found.GetProperty("global").GetBoolean(), found.GetProperty("entityRoute").GetString()).ShouldBe((false, "identity/static/authentication-and-session-policies"));
+        (await (await maker.GetAsync($"/api/v1/{found.GetProperty("entityRoute").GetString()}/imports/{batch}")).Json()).GetArrayLength().ShouldBe(1);
+
+        // An import recorded before batches kept their kind: for a table with both kinds of row, the route isn't known.
+        await fixture.Database.ExecuteAsOwner("UPDATE sdm.import_batch SET global = NULL WHERE tenant_id = @t AND id = @b", ("t", DatabaseFixture.TenantA), ("b", batch));
+        var older = (await Listed("COMMITTED")).Single(b => b.GetProperty("id").GetGuid() == batch);
+        (older.GetProperty("global").ValueKind, older.GetProperty("entityRoute").ValueKind).ShouldBe((JsonValueKind.Null, JsonValueKind.Null));
     }
 
     /// <summary>

@@ -90,11 +90,12 @@ public sealed record StaticDataImportDiscarded(Guid BatchId, StaticRecordRef Rec
 public sealed record ImportLineError(int Line, string Field, string Message);
 
 [IntegrationEvent("sdm.StaticDataImportCompleted")]
-public sealed record StaticDataImportCompleted(Guid BatchId, string EntityCode, string FileRef, int RowCount, Guid SubmittedBy) : IIntegrationEvent;
+/// <param name="Global">Whether the import was of the table's platform-global rows (DE-017); null in an event raised before it was added.</param>
+public sealed record StaticDataImportCompleted(Guid BatchId, string EntityCode, string FileRef, int RowCount, Guid SubmittedBy, bool? Global = null) : IIntegrationEvent;
 
 [IntegrationEvent("sdm.StaticDataImportRejected")]
 public sealed record StaticDataImportRejected(
-    Guid BatchId, string EntityCode, string FileRef, int RowCount, Guid SubmittedBy, IReadOnlyList<ImportLineError> Errors) : IIntegrationEvent;
+    Guid BatchId, string EntityCode, string FileRef, int RowCount, Guid SubmittedBy, IReadOnlyList<ImportLineError> Errors, bool? Global = null) : IIntegrationEvent;
 
 /// <summary>
 /// BR-016: an import submitted as one change. Record is its first line, which names the table (and whether the rows are

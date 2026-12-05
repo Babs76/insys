@@ -345403,12 +345403,16 @@
           "rejectedCount",
           "status",
           "submittedBy",
-          "errors"
+          "errors",
+          "global",
+          "entityRoute",
+          "batchId"
         ],
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
+            "description": "The import\u0027s batchId (DE-017): the batchId its import returned, its lines\u0027 importBatchId and the {batchId} of the table\u0027s \u2026/imports/{batchId} routes.",
             "format": "uuid"
           },
           "batchNumber": {
@@ -345449,8 +345453,23 @@
               "$ref": "#/components/schemas/ImportLineError"
             }
           },
+          "global": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether the import was of the table\u0027s platform-global rows (DE-017); null for an import recorded before 5 December 2026."
+          },
+          "entityRoute": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The table\u0027s API route under /api/v1 (DE-017), as a change request\u0027s entityRoute: for example \u0022billing/static/billing-frequencies\u0022, ending \u0022/global\u0022 for platform-global rows. The import\u0027s lines are GET {entityRoute}/imports/{batchId}. Null when it isn\u0027t known: a table no longer registered, or an older import of a table with both kinds of row."
+          },
           "batchId": {
             "type": "string",
+            "description": "The same ID as id (DE-017), under the name the table\u0027s \u2026/imports/{batchId} routes and the lines\u0027 importBatchId use.",
             "format": "uuid"
           }
         }

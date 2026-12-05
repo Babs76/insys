@@ -2,6 +2,12 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-017: an import batch's table route (5 December 2026; branch `de-017-batch-id`)
+Additions only; nothing removed or renamed. Migration V0163 adds one nullable column.
+- `StaticDataImportBatchView` (`ListImportBatches`) has `global` (whether the import was of the table's platform-global rows) and `entityRoute` (the table's route under /api/v1, as a change request's `entityRoute`, ending `/global` for global rows). The batch's lines are `GET /api/v1/{entityRoute}/imports/{batchId}`. Both are null for an import recorded before this change, except that `entityRoute` is still given for a table with only one kind of row.
+- `batchId` is now listed as required, and both `id` and `batchId` say they are the import's batchId.
+- The `StaticDataImportCompleted` and `StaticDataImportRejected` events carry `global` (optional).
+
 ## DE-067: a recovery by its number, claims named by id (5 December 2026; branch `de-067-health-links`)
 Additions only; nothing removed or renamed.
 - `HealthListRecoveries` (`GET /health/provider-recoveries`) takes `recoveryNumber`: the recovery with that number, as a remittance's offset names it. An unknown number gives an empty page.

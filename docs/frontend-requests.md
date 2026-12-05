@@ -187,6 +187,7 @@ Each wave's batch report has the front-end readiness checklist and the independe
 | 229 (DE-067) | A recovery on a remittance can't be opened; statement lines and offsets name claims by number only; a complex case's source kind isn't given | Front end (dead-end sweep, 24 November) | In part (`de-067-health-links`): `recoveryNumber` on `HealthListRecoveries`; `claimId` on statement lines; `recoveryId`, `originalClaimId` and `newClaimId` on offsets. The source kind is OQ-220. |
 | 230 (DE-069) | A migration batch code is typed | Front end (dead-end sweep, 24 November) | Not built: OQ-219 (no batch register). |
 | 231 (DE-022) | The case's redress row links neither its approval nor its payment | Front end (dead-end sweep, 24 November) | No change needed: `WorkflowListApprovals` by `businessRefType=CASE_REDRESS` and `businessRefId`, and `paymentId` on `CaseRedressView`. |
+| 232 (DE-017) | An import batch has no link to its lines; the contract doesn't say its `id` is its `batchId` | Front end (dead-end sweep, 24 November) | Done (`de-017-batch-id`): `entityRoute` and `global` on `StaticDataImportBatchView`; `batchId` required and described. |
 
 ## Groups A and B of the front end's triage, 1 November 2026
 For the front end to close its gaps. Commits are on main. A commit named for a request that was only confirmed holds its test; the entry above says what was answered.

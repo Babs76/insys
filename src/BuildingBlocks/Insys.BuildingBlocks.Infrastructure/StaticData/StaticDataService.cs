@@ -583,7 +583,7 @@ public sealed class StaticDataService<TDbContext>(
             await transaction.RollbackAsync(cancellationToken);
             context.ChangeTracker.Clear();
             await using var report = await context.Database.BeginTransactionAsync(cancellationToken);
-            context.Publish(new StaticDataImportRejected(batch, descriptor.EntityCode, fileRef, lines.Count, submittedBy, errors),
+            context.Publish(new StaticDataImportRejected(batch, descriptor.EntityCode, fileRef, lines.Count, submittedBy, errors, global),
                 "ImportBatch", batch, clock.UtcNow);
             await context.SaveChangesAsync(cancellationToken);
             await report.CommitAsync(cancellationToken);
@@ -591,7 +591,7 @@ public sealed class StaticDataService<TDbContext>(
                 errors.GroupBy(e => $"line {e.Line}").ToDictionary(g => g.Key, g => g.Select(e => $"{e.Field}: {e.Message}").ToArray()));
         }
 
-        context.Publish(new StaticDataImportCompleted(batch, descriptor.EntityCode, fileRef, lines.Count, submittedBy), "ImportBatch", batch, clock.UtcNow);
+        context.Publish(new StaticDataImportCompleted(batch, descriptor.EntityCode, fileRef, lines.Count, submittedBy, global), "ImportBatch", batch, clock.UtcNow);
         context.PublishAudit([new AuditEntry("STATIC_DATA", "CommitImport", descriptor.EntityCode, batch.ToString(),
             new Dictionary<string, string?> { ["rows"] = lines.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), ["global"] = global.ToString() })],
             AuditOutcome.Success);

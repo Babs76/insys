@@ -360,17 +360,20 @@ public sealed class ImportBatch : AggregateRoot<Guid>
 
     public Guid SubmittedBy { get; private set; }
 
+    /// <summary>DE-017: whether the import was of the table's platform-global rows; null for a batch recorded before V0163.</summary>
+    public bool? Global { get; private set; }
+
     public IReadOnlyList<ImportError> Errors => _errors;
 
     /// <summary>Commands SubmitImport, ValidateImport and CommitImport, recorded together once the owning module has committed.</summary>
-    public static ImportBatch CommitImport(Guid id, string entityCode, string fileRef, int rowCount, Guid submittedBy) =>
-        Create(id, entityCode, fileRef, rowCount, submittedBy, ImportStatus.Committed);
+    public static ImportBatch CommitImport(Guid id, string entityCode, string fileRef, int rowCount, Guid submittedBy, bool? global = null) =>
+        Create(id, entityCode, fileRef, rowCount, submittedBy, ImportStatus.Committed, global);
 
     /// <summary>Validating → Rejected on errors found: nothing was saved, and every rejected line is kept.</summary>
     public static ImportBatch RejectImport(Guid id, string entityCode, string fileRef, int rowCount, Guid submittedBy,
-        IEnumerable<(int Line, string Field, string Message)> errors)
+        IEnumerable<(int Line, string Field, string Message)> errors, bool? global = null)
     {
-        var batch = Create(id, entityCode, fileRef, rowCount, submittedBy, ImportStatus.Rejected);
+        var batch = Create(id, entityCode, fileRef, rowCount, submittedBy, ImportStatus.Rejected, global);
         foreach (var (line, field, message) in errors)
         {
             batch._errors.Add(ImportError.Create(id, line, field, message));
@@ -390,7 +393,7 @@ public sealed class ImportBatch : AggregateRoot<Guid>
         }
     }
 
-    private static ImportBatch Create(Guid id, string entityCode, string fileRef, int rowCount, Guid submittedBy, ImportStatus status)
+    private static ImportBatch Create(Guid id, string entityCode, string fileRef, int rowCount, Guid submittedBy, ImportStatus status, bool? global)
     {
         var batch = new ImportBatch
         {
@@ -401,6 +404,7 @@ public sealed class ImportBatch : AggregateRoot<Guid>
             RowCount = rowCount,
             SubmittedBy = submittedBy,
             Status = status,
+            Global = global,
         };
         batch.MarkChanged();
         return batch;
