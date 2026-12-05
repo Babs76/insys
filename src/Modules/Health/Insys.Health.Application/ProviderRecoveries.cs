@@ -91,13 +91,17 @@ public sealed record RemittanceClaimLine(Guid ClaimId, string ClaimNumber, decim
 /// <param name="OriginalClaimNumber">The claim first paid, then reversed.</param>
 /// <param name="ReversedOn">When it was reversed.</param>
 /// <param name="NewClaimNumber">The claim that replaced it, if any.</param>
-public sealed record RemittanceOffsetLine(string RecoveryNumber, string? OriginalClaimNumber, DateOnly? ReversedOn, string? NewClaimNumber, decimal Amount);
+/// <param name="RecoveryId">The recovery offset (DE-067).</param>
+/// <param name="OriginalClaimId">The claim the recovery arose from, when it arose from one (DE-067).</param>
+/// <param name="NewClaimId">The claim that replaced the original, when one did (DE-067).</param>
+public sealed record RemittanceOffsetLine(string RecoveryNumber, string? OriginalClaimNumber, DateOnly? ReversedOn, string? NewClaimNumber, decimal Amount,
+    Guid RecoveryId, [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? OriginalClaimId = null, [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? NewClaimId = null);
 
 /// <summary>A remittance as a provider reads it: the original, the reversal, the new claim and the net (5a.3).</summary>
 public sealed record RemittanceDetailView(Guid Id, Guid RunId, string RunCode, string ProviderId, string Currency, decimal GrossAmount, decimal OffsetAmount, decimal RepaidAmount, decimal NetAmount, bool PaymentDue,
     Guid? PaymentId, DateOnly? PaidOn, Guid? DocumentId, IReadOnlyList<RemittanceClaimLine> Claims, IReadOnlyList<RemittanceOffsetLine> Offsets);
 
-public sealed record ListProviderRecoveries(string? ProviderId, string? Status, Guid? AfterId, int Limit) : IQuery<IReadOnlyList<ProviderRecoveryView>>;
+public sealed record ListProviderRecoveries(string? ProviderId, string? Status, Guid? AfterId, int Limit, string? RecoveryNumber = null) : IQuery<IReadOnlyList<ProviderRecoveryView>>;
 
 public sealed record GetProviderRecovery(Guid RecoveryId) : IQuery<ProviderRecoveryView>;
 
@@ -226,7 +230,7 @@ internal sealed class RecoveryHandlers(IHealthRepository health, IHealthCodes co
     private Error? OutOfScope => execution.CurrentScope.IsUnrestricted ? null : Error.Forbidden(ErrorCodes.OutOfScope, "A provider's recoveries span products; they need unrestricted scope.");
 
     public async Task<Result<IReadOnlyList<ProviderRecoveryView>>> Handle(ListProviderRecoveries query, CancellationToken cancellationToken) =>
-        OutOfScope is { } refused ? refused : Result.Success<IReadOnlyList<ProviderRecoveryView>>((await health.Recoveries(query.ProviderId, query.Status, query.AfterId, query.Limit, cancellationToken)).Select(ProviderRecoveryView.From).ToList());
+        OutOfScope is { } refused ? refused : Result.Success<IReadOnlyList<ProviderRecoveryView>>((await health.Recoveries(query.ProviderId, query.Status, query.AfterId, query.Limit, cancellationToken, query.RecoveryNumber)).Select(ProviderRecoveryView.From).ToList());
 
     public async Task<Result<ProviderRecoveryView>> Handle(GetProviderRecovery query, CancellationToken cancellationToken) =>
         OutOfScope is { } refused ? refused : await health.Recovery(query.RecoveryId, cancellationToken) is { } recovery ? ProviderRecoveryView.From(recovery) : NotFound;
@@ -429,7 +433,8 @@ internal sealed class PortalRecoveryHandlers(IHealthRepository health, IHealthCo
             var original = recovery.ClaimId is { } claimId ? await health.Claim(claimId, cancellationToken) : null;
             var replacement = original?.ReplacedByClaimId is { } next ? await health.Claim(next, cancellationToken) : null;
             offsets.AddRange(recovery.Offsets.Where(o => o.RemittanceId == remittanceId && o.Status != OffsetStatuses.Released)
-                .Select(o => new RemittanceOffsetLine(recovery.RecoveryNumber, recovery.ClaimNumber, original?.ReversedAt is { } at ? businessDate.DateOf(at) : null, replacement?.ClaimNumber, o.Amount)));
+                .Select(o => new RemittanceOffsetLine(recovery.RecoveryNumber, recovery.ClaimNumber, original?.ReversedAt is { } at ? businessDate.DateOf(at) : null, replacement?.ClaimNumber, o.Amount,
+                    recovery.Id, recovery.ClaimId, replacement?.Id)));
         }
 
         return new RemittanceDetailView(remittance.Id, run.Id, run.RunCode, remittance.ProviderId, run.Currency, remittance.GrossAmount, remittance.OffsetAmount, remittance.RepaidAmount, remittance.Amount, remittance.Amount > 0,

@@ -128,7 +128,7 @@ public interface IHealthRepository
 
     Task<ProviderRecovery?> RecoveryForSource(string source, Guid sourceId, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<ProviderRecovery>> Recoveries(string? providerId, string? status, Guid? afterId, int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ProviderRecovery>> Recoveries(string? providerId, string? status, Guid? afterId, int limit, CancellationToken cancellationToken, string? recoveryNumber = null);
 
     /// <summary>What can be deducted from the provider's next payment, oldest first (OQ-139): not held, not being written off.</summary>
     Task<IReadOnlyList<ProviderRecovery>> OffsettableRecoveries(string providerId, string currency, CancellationToken cancellationToken);
@@ -210,6 +210,9 @@ public interface IHealthRepository
     /// <summary>Those of the provider's claims the references name that were paid and then reversed.</summary>
     Task<IReadOnlyList<(string ClaimNumber, decimal Paid, DateTimeOffset ReversedAt)>> ProviderReversedClaims(string providerId, IReadOnlyCollection<string> references,
         CancellationToken cancellationToken);
+
+    /// <summary>The IDs of those of the provider's claims the references name, by claim number (DE-067).</summary>
+    Task<IReadOnlyDictionary<string, Guid>> ProviderClaimIds(string providerId, IReadOnlyCollection<string> references, CancellationToken cancellationToken);
 
     Task<Domain.Providers.ProviderStatement?> ProviderStatement(Guid id, CancellationToken cancellationToken);
 

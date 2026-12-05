@@ -1834,3 +1834,13 @@ Raised by the read-scope sweep (`docs/reviews/read-scope-sweep.md`, at `06ecae1`
 - **What happens:** report 27 (JOURNALS, Ade, 28 November 2026) counts posting exceptions by the month they were raised (`created_at`). `FinanceListPostingExceptions?periodCode=` (DE-068) lists those whose event was to be posted on a day in the period (its accounting date). The two differ for an event refused late, for example into a period already closed.
 - **Built:** the list uses the accounting date, the period the posting belonged to; the report is unchanged.
 - **Open, for Ade:** whether the report should use the accounting date too, so the two agree.
+
+### OQ-219 A list of migration batches (DE-069; 5 December 2026)
+- **What happens:** a migration batch is only a code stamped on the records each import writes, in six modules. Nothing registers a batch, and the codes have no index, so a list of batches would scan every imported table.
+- **Built:** nothing; the console types the batch code.
+- **Open, for Ade:** either a batch register that each import writes (one row per batch: module, code, started, finished, counts), or partial indexes on the batch codes through a new migration and a totals read across the modules. The first is cleaner; both need a migration.
+
+### OQ-220 What a complex case's source names (DE-067; 5 December 2026)
+- **What happens:** a complex case is opened from a membership, a utilisation case or a high-cost claim (`openedFrom`), with an optional `sourceId`. The API checks neither the id nor its kind. The high-cost rule itself opens a utilisation case, not a complex case, so nothing says what a HIGH_COST case's source is: a claim, a claim line or the utilisation case. For MEMBERSHIP the source would be the membership, which the case already names.
+- **Built:** nothing new; the view returns `openedFrom` and `sourceId` as stored.
+- **Open, for Ade:** what each origin's source is, so the API can check it on opening and the view can name its kind.

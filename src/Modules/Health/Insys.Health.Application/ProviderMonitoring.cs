@@ -89,15 +89,18 @@ public sealed record ProviderStatementLineView(Guid Id, string Reference, decima
     [property: OneOf(StatementMatch.Matched, StatementMatch.AmountDiffers, StatementMatch.NotOnOurRecords, StatementMatch.NotOnStatement, StatementMatch.ReversedByUs)] string MatchResult,
     string? Resolution, Guid? ResolvedBy, DateTimeOffset? ResolvedAt,
     [property: BuildingBlocks.Contracts.AlwaysPresent] DateOnly? ReversedOn = null,
-    [property: OneOf(ReversalRecovery.Owed, ReversalRecovery.Offset, ReversalRecovery.Invoiced, ReversalRecovery.Recovered), BuildingBlocks.Contracts.AlwaysPresent] string? RecoveryStatus = null);
+    [property: OneOf(ReversalRecovery.Owed, ReversalRecovery.Offset, ReversalRecovery.Invoiced, ReversalRecovery.Recovered), BuildingBlocks.Contracts.AlwaysPresent] string? RecoveryStatus = null,
+    [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? ClaimId = null);
 
 public sealed record ProviderStatementView(Guid Id, string ProviderId, string StatementRef, DateOnly PeriodFrom, DateOnly PeriodTo, string Currency,
     [property: OneOf(StatementStatus.Exceptions, StatementStatus.Reconciled)] string Status, IReadOnlyList<ProviderStatementLineView> Lines, long RowVersion)
 {
-    public static ProviderStatementView From(ProviderStatement s, IReadOnlyDictionary<string, string>? recoveries = null) => new(s.Id, s.ProviderId, s.StatementRef, s.PeriodFrom, s.PeriodTo, s.Currency, s.Status,
+    /// <param name="claimIds">The provider's claims the lines name, by claim number: a line on our records gives its claim's ID (DE-067).</param>
+    public static ProviderStatementView From(ProviderStatement s, IReadOnlyDictionary<string, string>? recoveries = null, IReadOnlyDictionary<string, Guid>? claimIds = null) => new(s.Id, s.ProviderId, s.StatementRef, s.PeriodFrom, s.PeriodTo, s.Currency, s.Status,
         s.Lines.OrderBy(l => l.Reference, StringComparer.Ordinal).Select(l => new ProviderStatementLineView(l.Id, l.Reference, l.StatementAmount, l.OurAmount, l.MatchResult,
             l.Resolution, l.ResolvedBy, l.ResolvedAt, l.ReversedOn,
-            l.MatchResult == StatementMatch.ReversedByUs ? recoveries?.GetValueOrDefault(l.Reference) ?? ReversalRecovery.Owed : null)).ToList(), s.RowVersion);
+            l.MatchResult == StatementMatch.ReversedByUs ? recoveries?.GetValueOrDefault(l.Reference) ?? ReversalRecovery.Owed : null,
+            claimIds is not null && claimIds.TryGetValue(l.Reference, out var claimId) ? claimId : null)).ToList(), s.RowVersion);
 }
 
 public sealed class SubmitProviderStatementValidator : AbstractValidator<SubmitProviderStatement>
@@ -281,7 +284,7 @@ internal sealed class ProviderMonitoringHandlers(IHealthRepository health, IHeal
         health.Add(statement.Value);
         audit.Record(new AuditEntry("HEALTH", "RecordProviderStatement", nameof(ProviderStatement), statement.Value.Id.ToString(),
             new Dictionary<string, string?> { ["provider"] = providerId, ["statement"] = statementRef }));
-        return ProviderStatementView.From(statement.Value, await health.RecoveryStatusesByClaim(statement.Value.ProviderId, cancellationToken));
+        return await View(statement.Value, cancellationToken);
     }
 
     public async Task<Result<ProviderStatementView>> Handle(ResolveStatementLine command, CancellationToken cancellationToken)
@@ -305,13 +308,17 @@ internal sealed class ProviderMonitoringHandlers(IHealthRepository health, IHeal
 
         audit.Record(new AuditEntry("HEALTH", "ResolveStatementLine", nameof(ProviderStatement), statement.Id.ToString(),
             new Dictionary<string, string?> { ["line"] = command.LineId.ToString(), ["reason"] = command.Reason }));
-        return ProviderStatementView.From(statement, await health.RecoveryStatusesByClaim(statement.ProviderId, cancellationToken));
+        return await View(statement, cancellationToken);
     }
 
     public async Task<Result<ProviderStatementView>> Handle(GetProviderStatement query, CancellationToken cancellationToken) =>
         await health.ProviderStatement(query.Id, cancellationToken) is { } statement
-            ? ProviderStatementView.From(statement, await health.RecoveryStatusesByClaim(statement.ProviderId, cancellationToken))
+            ? await View(statement, cancellationToken)
             : Error.NotFound(ErrorCodes.NotFound, "The statement was not found.");
+
+    private async Task<ProviderStatementView> View(ProviderStatement statement, CancellationToken cancellationToken) =>
+        ProviderStatementView.From(statement, await health.RecoveryStatusesByClaim(statement.ProviderId, cancellationToken),
+            await health.ProviderClaimIds(statement.ProviderId, statement.Lines.Select(l => l.Reference).ToList(), cancellationToken));
 
     public async Task<Result<IReadOnlyList<ProviderStatementSummary>>> Handle(ListProviderStatements query, CancellationToken cancellationToken) =>
         Result.Success(await health.ProviderStatements(query.ProviderId, query.Status, query.AfterId, query.Limit, cancellationToken));

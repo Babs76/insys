@@ -636,8 +636,8 @@ public sealed class HealthModule : IModule
     /// <summary>Wave 5a §4.6, §4.7: credit notes and overpayment recoveries.</summary>
     private static void MapRecoveries(RouteGroupBuilder health)
     {
-        health.MapGet("/provider-recoveries", async (string? providerId, string? status, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
-                await Page(cursor, limit, (after, size) => d.Query(new ListProviderRecoveries(providerId, status, after, size), ct), r => r.Id))
+        health.MapGet("/provider-recoveries", async (string? providerId, string? status, string? recoveryNumber, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListProviderRecoveries(providerId, status, after, size, recoveryNumber), ct), r => r.Id))
             .Produces<CursorPage<ProviderRecoveryView>>(StatusCodes.Status200OK)
             .WithName("HealthListRecoveries").WithSummary("Overpayments owed by providers and members (F049)").RequirePermission(HealthPermissions.RecoveryRead);
         health.MapGet("/provider-recoveries/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Query(new GetProviderRecovery(id), ct)).ToHttp(Results.Ok))

@@ -2,6 +2,13 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-067: a recovery by its number, claims named by id (5 December 2026; branch `de-067-health-links`)
+Additions only; nothing removed or renamed.
+- `HealthListRecoveries` (`GET /health/provider-recoveries`) takes `recoveryNumber`: the recovery with that number, as a remittance's offset names it. An unknown number gives an empty page.
+- `ProviderStatementLineView` has `claimId`: the provider's claim the line's reference names, when we have it (null for a line not on our records).
+- `RemittanceOffsetLine` (`HealthGetRemittance`'s `offsets`) has `recoveryId`, `originalClaimId` and `newClaimId` beside the numbers.
+- Not built: which kind of record a complex case's `sourceId` names when it was opened from a membership or a high-cost claim. The API takes any id there today and checks none (OQ-220).
+
 ## DE-066: a cession by its id, a commission recovery's domain (5 December 2026; branch `de-066-cession-read`)
 One new operation and one new field; nothing removed or renamed.
 - **`GET /api/v1/reinsurance/cessions/{id}`** (`ReinsuranceGetCession`), an operation of the `REINSURANCE_CESSIONS` screen, with `cession.read` (the screen's permissions are unchanged): a cession as `CessionView`, superseded or not, so a recalculated cession opens the one it supersedes. An unknown id gives 404.

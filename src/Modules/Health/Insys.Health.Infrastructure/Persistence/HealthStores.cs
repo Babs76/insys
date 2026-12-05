@@ -272,6 +272,15 @@ internal sealed class HealthRepository(HealthDbContext db, IExecutionContext exe
         return rows.Select(c => (c.ClaimNumber, c.TotalPaid ?? 0, c.ServiceDate >= from && c.ServiceDate <= to)).ToList();
     }
 
+    public async Task<IReadOnlyDictionary<string, Guid>> ProviderClaimIds(string providerId, IReadOnlyCollection<string> references, CancellationToken cancellationToken)
+    {
+        var numbers = references.Distinct(StringComparer.Ordinal).ToList();
+        return numbers.Count == 0
+            ? new Dictionary<string, Guid>(StringComparer.Ordinal)
+            : await db.Claims.AsNoTracking().Where(c => c.ProviderId == providerId && numbers.Contains(c.ClaimNumber))
+                .ToDictionaryAsync(c => c.ClaimNumber, c => c.Id, StringComparer.Ordinal, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<(string ClaimNumber, decimal Paid, DateTimeOffset ReversedAt)>> ProviderReversedClaims(string providerId, IReadOnlyCollection<string> references,
         CancellationToken cancellationToken)
     {
@@ -414,9 +423,10 @@ internal sealed class HealthRepository(HealthDbContext db, IExecutionContext exe
     public Task<ProviderRecovery?> RecoveryForSource(string source, Guid sourceId, CancellationToken cancellationToken) =>
         db.ProviderRecoveries.Include(r => r.Offsets).SingleOrDefaultAsync(r => r.Source == source && r.SourceId == sourceId, cancellationToken);
 
-    public async Task<IReadOnlyList<ProviderRecovery>> Recoveries(string? providerId, string? status, Guid? afterId, int limit, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<ProviderRecovery>> Recoveries(string? providerId, string? status, Guid? afterId, int limit, CancellationToken cancellationToken, string? recoveryNumber = null) =>
         await db.ProviderRecoveries.AsNoTracking().Include(r => r.Offsets)
-            .Where(r => (providerId == null || r.ProviderId == providerId) && (status == null || r.Status == status) && (afterId == null || r.Id.CompareTo(afterId.Value) > 0))
+            .Where(r => (providerId == null || r.ProviderId == providerId) && (status == null || r.Status == status) && (recoveryNumber == null || r.RecoveryNumber == recoveryNumber)
+                && (afterId == null || r.Id.CompareTo(afterId.Value) > 0))
             .OrderBy(r => r.Id).Take(limit).ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<ProviderRecovery>> OffsettableRecoveries(string providerId, string currency, CancellationToken cancellationToken) =>

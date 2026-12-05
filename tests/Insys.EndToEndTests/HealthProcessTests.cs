@@ -456,6 +456,10 @@ public sealed class HealthProcessTests(PostgresServer server) : IAsyncLifetime
         var recoveryId = recovery.GetProperty("id").GetGuid();
         (recovery.GetProperty("basis").GetString(), recovery.GetProperty("status").GetString(), recovery.GetProperty("balance").GetDecimal()).ShouldBe(("OFFSET", "OPEN", paidAmount));
         DocumentedSchema.ResponseProblems(recovery, "core", "HealthGetRecovery").ShouldBeEmpty();
+        // DE-067: the recovery is found by its number, as a remittance names it.
+        var byNumber = (await Get($"/api/v1/health/provider-recoveries?recoveryNumber={recovery.GetProperty("recoveryNumber").GetString()}")).GetProperty("items");
+        byNumber.EnumerateArray().Select(r => r.GetProperty("id").GetGuid()).ShouldBe([recoveryId]);
+        (await Get("/api/v1/health/provider-recoveries?recoveryNumber=NO-SUCH-RECOVERY")).GetProperty("items").GetArrayLength().ShouldBe(0);
 
         // The provider reprocesses: the new claim names the reversed one, shown both ways.
         var replacement = await Created("/api/v1/health/claims", new
@@ -501,6 +505,8 @@ public sealed class HealthProcessTests(PostgresServer server) : IAsyncLifetime
         var offsetLine = detail.GetProperty("offsets")[0];
         (offsetLine.GetProperty("originalClaimNumber").GetString(), offsetLine.GetProperty("newClaimNumber").GetString(), offsetLine.GetProperty("amount").GetDecimal()).ShouldBe((originalNumber, replacementNumber, paidAmount));
         offsetLine.GetProperty("reversedOn").ValueKind.ShouldBe(JsonValueKind.String);
+        // DE-067: the offset names its recovery and both claims by ID too.
+        (offsetLine.GetProperty("recoveryId").GetGuid(), offsetLine.GetProperty("originalClaimId").GetGuid(), offsetLine.GetProperty("newClaimId").GetGuid()).ShouldBe((recoveryId, claim, replacement));
 
         // Recovered; the ledger balances: the receivable is nil and the bank paid only what really left it.
         (await Get($"/api/v1/health/provider-recoveries/{recoveryId}")).GetProperty("status").GetString().ShouldBe("RECOVERED");
@@ -1231,6 +1237,10 @@ public sealed class HealthProcessTests(PostgresServer server) : IAsyncLifetime
         lines[paidNumber!].GetProperty("matchResult").GetString().ShouldBe("MATCHED");
         lines["MC-UNKNOWN"].GetProperty("matchResult").GetString().ShouldBe("NOT_ON_OUR_RECORDS");
         lines[otherNumber!].GetProperty("matchResult").GetString().ShouldBe("NOT_ON_STATEMENT");
+        // DE-067: a line on our records names its claim by ID; one we have no record of names none.
+        (lines[paidNumber!].GetProperty("claimId").GetGuid(), lines[otherNumber!].GetProperty("claimId").GetGuid(), lines[reversedNumber!].GetProperty("claimId").GetGuid())
+            .ShouldBe((paid, other, reversedClaim));
+        lines["MC-UNKNOWN"].GetProperty("claimId").ValueKind.ShouldBe(JsonValueKind.Null);
         var onOurs = lines[reversedNumber!];
         (onOurs.GetProperty("matchResult").GetString(), onOurs.GetProperty("recoveryStatus").GetString(), onOurs.GetProperty("reversedOn").GetString(), onOurs.GetProperty("ourAmount").GetDecimal())
             .ShouldBe(("REVERSED_BY_US", "OWED", Today.ToString("yyyy-MM-dd"), 500m));

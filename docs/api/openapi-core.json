@@ -39799,6 +39799,13 @@
             }
           },
           {
+            "name": "recoveryNumber",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "cursor",
             "in": "query",
             "schema": {
@@ -73229,7 +73236,8 @@
           "resolvedBy",
           "resolvedAt",
           "reversedOn",
-          "recoveryStatus"
+          "recoveryStatus",
+          "claimId"
         ],
         "type": "object",
         "properties": {
@@ -73307,6 +73315,13 @@
               "null",
               "string"
             ]
+          },
+          "claimId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -73788,7 +73803,10 @@
           "originalClaimNumber",
           "reversedOn",
           "newClaimNumber",
-          "amount"
+          "amount",
+          "recoveryId",
+          "originalClaimId",
+          "newClaimId"
         ],
         "type": "object",
         "properties": {
@@ -73821,6 +73839,24 @@
               "string"
             ],
             "format": "double"
+          },
+          "recoveryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "originalClaimId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "newClaimId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
