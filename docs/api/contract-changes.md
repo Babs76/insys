@@ -2,11 +2,20 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## BR-134: a client reports a failed screen (4 December 2026; branch `br-134-client-errors`)
+## DE-054: General recoveries across claims (5 December 2026; branch `de-054-general-recoveries`)
 One new operation; nothing removed or renamed.
-- **`POST /api/v1/identity/me/client-errors`** (`IdentityReportClientError`), for any signed-in user, portal users included. Body: `errorType` (a code: capital letters, digits and `_`, at most 60), `screen` (the screen's function code, at most 80), `appVersion` (letters, digits and `. + _ -`, at most 40), `occurredAt` (an instant) and `lastCorrelationId` (optional: the `X-Correlation-Id` of the last response before the failure).
-- **202** with no body. Free text or a missing field gives **422**. Past 10 reports a minute per user (`RateLimiting:ClientErrorsPerMinute`) it gives **429** with `Retry-After`. No `Idempotency-Key`: it creates no record.
-- The report is kept only in the API's log, with the caller's tenant and user ID, for support to find beside the requests it names. No personal data, free text or stack trace is accepted.
+- **`GET /api/v1/general/recoveries`** (`GeneralListRecoveries`), an operation of the `GENERAL_RECOVERIES` screen, with `claim.read`: recoveries across claims, filtered by `status` (`Open`, `Pursuing`, `Recovered`, `WrittenOff`, `Closed`; an unknown value is 400) and `claimId`, cursor-paged `RecoveryView` with salvage. Only recoveries on claims in the caller's scope (F103).
+
+## DE-057: Health claims awaiting a payment run (5 December 2026; branch `de-057-awaiting-run`)
+One new operation; nothing removed or renamed.
+- **`GET /api/v1/health/payment-runs/awaiting`** (`HealthGetClaimsAwaitingRun`), an operation of the `HEALTH_PAYMENT_RUNS` screen, with `RunRead`. It answers `totals`, one per currency (`currency`, `claimCount`, `amount`, `oldestApprovedAt`), and `allInYourScope`.
+- It counts the claims approved for payment and in no run, as a run's calculation would take them (a member's claim, or a provider's, with an amount to pay), whatever the cut-off. It gives no claim, member, provider or medical detail, as Health's reports carry counts and amounts only.
+- `allInYourScope` is false when some of them are outside the caller's product or organisation scope; calculating a run would then be refused (F103).
+
+## DE-023 and DE-024: an approval names its outcome the record would not take (4 December 2026; branch `de-023-024-parked-approvals`)
+One addition; nothing removed or renamed.
+- `WorkflowApprovalView` gains `parkedOutcome` (always present, null when nothing waits), on `WorkflowListApprovals`, `WorkflowGetApproval`, `WorkflowListMyApprovals` and `WorkflowGetMyApproval`: `parkedDeliveryId`, `code` (`APPROVAL_NOT_APPLIED`: a grant the record would not take, the approval `NotApplied`; `APPROVAL_ENDING_NOT_APPLIED`: a rejection, expiry or withdrawal it would not take, the approval `Rejected`, `Expired` or `Withdrawn` and the record still waiting), `consumer` (the module) and `parkedAt`.
+- It is the delivery still open (parked, waiting, failing, retrying or dead-lettered). Once it is retried and applied, or discarded, `parkedOutcome` is null again. `GetParkedDelivery` and `RetryParkedDelivery` take `parkedDeliveryId`, for holders of `RETRY_PARKED_DELIVERY`.
 
 ## BR-172: a legal form is offered only from the organisation rows (4 December 2026; branch `br-133-csv-formulas`)
 One addition; nothing removed or renamed.
@@ -20,18 +29,12 @@ Additions; nothing removed or renamed.
 
 ## BR-133: CSV exports are safe to open in a spreadsheet (4 December 2026; branch `br-133-csv-formulas`)
 No field or operation changes; the CSV content changes. Every CSV INSYS exports (the party and policy exports, GL exports, tax returns, bordereaux, regulatory returns and reports) writes a text cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return with a leading `'`, so a spreadsheet shows it as text instead of running it. A cell that is a plain number, such as a negative amount, is left as it is. A cell is quoted only when it holds a comma, a quote or a line break: the party export's `display_name` was always quoted, and now is only when it needs to be. The console saves the bytes as they are, so nothing changes there.
-## DE-023 and DE-024: an approval names its outcome the record would not take (4 December 2026; branch `de-023-024-parked-approvals`)
-One addition; nothing removed or renamed.
-- `WorkflowApprovalView` gains `parkedOutcome` (always present, null when nothing waits), on `WorkflowListApprovals`, `WorkflowGetApproval`, `WorkflowListMyApprovals` and `WorkflowGetMyApproval`: `parkedDeliveryId`, `code` (`APPROVAL_NOT_APPLIED`: a grant the record would not take, the approval `NotApplied`; `APPROVAL_ENDING_NOT_APPLIED`: a rejection, expiry or withdrawal it would not take, the approval `Rejected`, `Expired` or `Withdrawn` and the record still waiting), `consumer` (the module) and `parkedAt`.
-- It is the delivery still open (parked, waiting, failing, retrying or dead-lettered). Once it is retried and applied, or discarded, `parkedOutcome` is null again. `GetParkedDelivery` and `RetryParkedDelivery` take `parkedDeliveryId`, for holders of `RETRY_PARKED_DELIVERY`.
-## DE-057: Health claims awaiting a payment run (5 December 2026; branch `de-057-awaiting-run`)
+
+## BR-134: a client reports a failed screen (4 December 2026; branch `br-134-client-errors`)
 One new operation; nothing removed or renamed.
-- **`GET /api/v1/health/payment-runs/awaiting`** (`HealthGetClaimsAwaitingRun`), an operation of the `HEALTH_PAYMENT_RUNS` screen, with `RunRead`. It answers `totals`, one per currency (`currency`, `claimCount`, `amount`, `oldestApprovedAt`), and `allInYourScope`.
-- It counts the claims approved for payment and in no run, as a run's calculation would take them (a member's claim, or a provider's, with an amount to pay), whatever the cut-off. It gives no claim, member, provider or medical detail, as Health's reports carry counts and amounts only.
-- `allInYourScope` is false when some of them are outside the caller's product or organisation scope; calculating a run would then be refused (F103).
-## DE-054: General recoveries across claims (5 December 2026; branch `de-054-general-recoveries`)
-One new operation; nothing removed or renamed.
-- **`GET /api/v1/general/recoveries`** (`GeneralListRecoveries`), an operation of the `GENERAL_RECOVERIES` screen, with `claim.read`: recoveries across claims, filtered by `status` (`Open`, `Pursuing`, `Recovered`, `WrittenOff`, `Closed`; an unknown value is 400) and `claimId`, cursor-paged `RecoveryView` with salvage. Only recoveries on claims in the caller's scope (F103).
+- **`POST /api/v1/identity/me/client-errors`** (`IdentityReportClientError`), for any signed-in user, portal users included. Body: `errorType` (a code: capital letters, digits and `_`, at most 60), `screen` (the screen's function code, at most 80), `appVersion` (letters, digits and `. + _ -`, at most 40), `occurredAt` (an instant) and `lastCorrelationId` (optional: the `X-Correlation-Id` of the last response before the failure).
+- **202** with no body. Free text or a missing field gives **422**. Past 10 reports a minute per user (`RateLimiting:ClientErrorsPerMinute`) it gives **429** with `Retry-After`. No `Idempotency-Key`: it creates no record.
+- The report is kept only in the API's log, with the caller's tenant and user ID, for support to find beside the requests it names. No personal data, free text or stack trace is accepted.
 
 ## DE-035, DE-029 and DE-053: work lists, and status filters on more lists (4 December 2026; branch `lists-de035-de029`)
 Additions; nothing removed or renamed.
