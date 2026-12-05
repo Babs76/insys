@@ -29,6 +29,9 @@ One new operation; nothing removed or renamed.
 - **`GET /api/v1/health/payment-runs/awaiting`** (`HealthGetClaimsAwaitingRun`), an operation of the `HEALTH_PAYMENT_RUNS` screen, with `RunRead`. It answers `totals`, one per currency (`currency`, `claimCount`, `amount`, `oldestApprovedAt`), and `allInYourScope`.
 - It counts the claims approved for payment and in no run, as a run's calculation would take them (a member's claim, or a provider's, with an amount to pay), whatever the cut-off. It gives no claim, member, provider or medical detail, as Health's reports carry counts and amounts only.
 - `allInYourScope` is false when some of them are outside the caller's product or organisation scope; calculating a run would then be refused (F103).
+## DE-054: General recoveries across claims (5 December 2026; branch `de-054-general-recoveries`)
+One new operation; nothing removed or renamed.
+- **`GET /api/v1/general/recoveries`** (`GeneralListRecoveries`), an operation of the `GENERAL_RECOVERIES` screen, with `claim.read`: recoveries across claims, filtered by `status` (`Open`, `Pursuing`, `Recovered`, `WrittenOff`, `Closed`; an unknown value is 400) and `claimId`, cursor-paged `RecoveryView` with salvage. Only recoveries on claims in the caller's scope (F103).
 
 ## DE-035, DE-029 and DE-053: work lists, and status filters on more lists (4 December 2026; branch `lists-de035-de029`)
 Additions; nothing removed or renamed.

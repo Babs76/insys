@@ -122,6 +122,7 @@
 | BR-172 (Ade, 4 December 2026) | A legal form is offered only from the organisation rows (`x-code-list-filter`, `OpenApiContractTests`); the console filters role types, identifier types and subdivisions by the record (frontend-requests row 211). Relationship kinds: OQ-213. |
 | DE-023 and DE-024 (Ade, 4 December 2026) | An approval names its outcome the record would not take, a grant or an ending, while the delivery waits (`parkedOutcome`, from Integration's `IParkedApprovalOutcomes`; `ApprovalEndingsMoneyTests`). Discard: OQ-214. |
 | DE-057 awaiting a run (Ade, 4 December 2026) | The payment run screen reads the claims approved for payment that wait for a run: a count and amount per currency, and whether the caller covers them all (`HealthAwaitingRunTests`). |
+| DE-054 General recoveries (Ade, 4 December 2026) | Recoveries across claims, by status or claim, within the caller's scope (`GeneralListsTests`). |
 
 ## Phase 1 review items
 

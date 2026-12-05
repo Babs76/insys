@@ -247,6 +247,29 @@ internal sealed class GeneralLists(GeneralDbContext db, IExecutionContext execut
         return await assessments.OrderBy(a => a.Id).Take(query.Limit).ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Domain.Claims.RecoveryCase>> Recoveries(ListRecoveries query, CancellationToken cancellationToken)
+    {
+        // DE-054: across claims, on claims in the caller's scope, in the query so paging holds.
+        var claims = db.Claims.AsNoTracking().InScope(execution.CurrentScope, c => c.ProductCode, c => c.OrgNodeCode);
+        var recoveries = db.Recoveries.AsNoTracking().Include(r => r.Salvage).Where(r => claims.Any(c => c.Id == r.ClaimId));
+        if (query.ClaimId is { } claim)
+        {
+            recoveries = recoveries.Where(r => r.ClaimId == claim);
+        }
+
+        if (query.Status is { } status)
+        {
+            recoveries = recoveries.Where(r => r.Status == status);
+        }
+
+        if (query.AfterId is { } after)
+        {
+            recoveries = recoveries.Where(r => r.Id.CompareTo(after) > 0);
+        }
+
+        return await recoveries.OrderBy(r => r.Id).Take(query.Limit).ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Domain.Claims.RecoveryCase>> Recoveries(Guid claimId, Guid? afterId, int limit, CancellationToken cancellationToken)
     {
         var recoveries = db.Recoveries.AsNoTracking().Include(r => r.Salvage).Where(r => r.ClaimId == claimId);
