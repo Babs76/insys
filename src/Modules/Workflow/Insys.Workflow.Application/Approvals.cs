@@ -79,7 +79,8 @@ public sealed record ApprovalView(Guid Id, [property: BusinessRefTypeField] stri
     decimal? Amount, string? Currency, string? Reason, string? DecisionReason, DateTimeOffset RequestedAt, DateTimeOffset? DecidedAt, DateTimeOffset? ExpiresAt,
     string? SubjectHash, string? RequiredPermission, long RowVersion, [property: BuildingBlocks.Contracts.AlwaysPresent] string? NotAppliedBy = null,
     [property: BuildingBlocks.Contracts.AlwaysPresent] DateTimeOffset? NotAppliedAt = null,
-    [property: BuildingBlocks.Contracts.AlwaysPresent] ApprovalDecidability? MyDecision = null)
+    [property: BuildingBlocks.Contracts.AlwaysPresent] ApprovalDecidability? MyDecision = null,
+    [property: BuildingBlocks.Contracts.AlwaysPresent] ApprovalParkedOutcome? ParkedOutcome = null)
 {
     [BuildingBlocks.Contracts.AlwaysPresent]
     public string? Screen => ApprovalKinds.ScreenFor(BusinessRefType);
@@ -98,6 +99,30 @@ public sealed record ApprovalView(Guid Id, [property: BusinessRefTypeField] stri
     public static ApprovalView Of(Approval a) =>
         new(a.Id, a.BusinessRefType, a.BusinessRefId, a.ApprovalType, a.MakerId, a.CheckerId, a.Status, a.Amount, a.Currency, a.Reason, a.DecisionReason,
             a.RequestedAt, a.DecidedAt, a.ExpiresAt, a.SubjectHash, a.RequiredPermission, a.RowVersion, a.NotAppliedBy, a.NotAppliedAt);
+}
+
+/// <summary>
+/// DE-023, DE-024: the approval's outcome its record would not take, still waiting in the parked deliveries: a grant (APPROVAL_NOT_APPLIED; the approval
+/// is NotApplied) or an ending (APPROVAL_ENDING_NOT_APPLIED; the approval is Rejected, Expired or Withdrawn, and the record still waits). A holder of
+/// RETRY_PARKED_DELIVERY retries it by <paramref name="ParkedDeliveryId"/> (GetParkedDelivery, RetryParkedDelivery). Null when none is waiting.
+/// </summary>
+/// <param name="Consumer">The module that would not take it.</param>
+public sealed record ApprovalParkedOutcome(Guid ParkedDeliveryId,
+    [property: OneOf(PrerequisiteCodes.ApprovalNotApplied, PrerequisiteCodes.ApprovalEndingNotApplied)] string Code, string Consumer, DateTimeOffset? ParkedAt);
+
+/// <summary>DE-023, DE-024: each approval's parked outcome, from Integration's public query, one read per page.</summary>
+public sealed class ParkedOutcomes(Integration.Contracts.IParkedApprovalOutcomes outcomes, ITenantContext tenant)
+{
+    public async Task<IReadOnlyList<ApprovalView>> Attach(IReadOnlyList<ApprovalView> views, CancellationToken cancellationToken)
+    {
+        if (views.Count == 0)
+        {
+            return views;
+        }
+
+        var parked = (await outcomes.Open(tenant.RequireTenantId(), views.Select(v => v.Id).ToList(), cancellationToken)).ToDictionary(o => o.ApprovalId);
+        return views.Select(v => parked.TryGetValue(v.Id, out var o) ? v with { ParkedOutcome = new(o.ParkedDeliveryId, o.Code, o.Consumer, o.ParkedAt) } : v).ToList();
+    }
 }
 
 /// <summary>
@@ -575,7 +600,8 @@ internal sealed class ExpireApprovalHandler(IApprovalRepository approvals, Reque
     }
 }
 
-internal sealed class ListApprovalsHandler(IApprovalQueries queries, IApprovalRepository approvals, ApprovalDecision decision, IExecutionContext execution)
+internal sealed class ListApprovalsHandler(IApprovalQueries queries, IApprovalRepository approvals, ApprovalDecision decision, IExecutionContext execution,
+    ParkedOutcomes parked)
     : IQueryHandler<ListApprovals, IReadOnlyList<ApprovalView>>
 {
     public async Task<Result<IReadOnlyList<ApprovalView>>> Handle(ListApprovals query, CancellationToken cancellationToken)
@@ -583,7 +609,7 @@ internal sealed class ListApprovalsHandler(IApprovalQueries queries, IApprovalRe
         if (!query.Decidable)
         {
             var listed = await queries.List(query.Status, query.BusinessRefType, query.BusinessRefId, query.AfterId, query.Limit, cancellationToken);
-            return Result.Success<IReadOnlyList<ApprovalView>>(await MyDecisions.For(listed, approvals, decision, execution, cancellationToken));
+            return Result.Success(await parked.Attach(await MyDecisions.For(listed, approvals, decision, execution, cancellationToken), cancellationToken));
         }
 
         var checker = Checker.Require(execution);
@@ -620,7 +646,7 @@ internal sealed class ListApprovalsHandler(IApprovalQueries queries, IApprovalRe
             after = batch[^1].Id;
         }
 
-        return page;
+        return Result.Success(await parked.Attach(page, cancellationToken));
     }
 }
 
@@ -680,12 +706,13 @@ internal sealed class MyAuthorityHandler(ApprovalDecision decision, IExecutionCo
     }
 }
 
-internal sealed class GetApprovalHandler(IApprovalQueries queries, IApprovalRepository approvals, ApprovalDecision decision, IExecutionContext execution)
+internal sealed class GetApprovalHandler(IApprovalQueries queries, IApprovalRepository approvals, ApprovalDecision decision, IExecutionContext execution,
+    ParkedOutcomes parked)
     : IQueryHandler<GetApproval, ApprovalView>
 {
     public async Task<Result<ApprovalView>> Handle(GetApproval query, CancellationToken cancellationToken) =>
         await queries.Get(query.ApprovalId, cancellationToken) is { } view
-            ? (await MyDecisions.For([view], approvals, decision, execution, cancellationToken))[0]
+            ? (await parked.Attach(await MyDecisions.For([view], approvals, decision, execution, cancellationToken), cancellationToken))[0]
             : Error.NotFound(ErrorCodes.NotFound, "The approval was not found.");
 }
 

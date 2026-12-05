@@ -275,3 +275,37 @@ internal sealed class ConfigurationOwner([FromKeyedServices(IntegrationDbContext
             ? own.ConfigurationOwnerRole
             : options.Value.DefaultConfigurationOwnerRole;
 }
+
+/// <summary>
+/// DE-023, DE-024: an approval's parked outcome, found by the approval's ID, which is the parked event's aggregate (workflow.ApprovalGranted,
+/// workflow.ApprovalRejected), and the two codes the modules park an approval outcome under. Only open deliveries: a resolved or discarded one is no longer waiting.
+/// </summary>
+internal sealed class ParkedApprovalOutcomes([FromKeyedServices(IntegrationDbContext.SchemaName)] NpgsqlDataSource dataSource) : Contracts.IParkedApprovalOutcomes
+{
+    public async Task<IReadOnlyList<Contracts.ParkedApprovalOutcome>> Open(Guid tenantId, IReadOnlyCollection<Guid> approvalIds, CancellationToken cancellationToken)
+    {
+        if (approvalIds.Count == 0)
+        {
+            return [];
+        }
+
+        return await ParkedRows.InTenant<IReadOnlyList<Contracts.ParkedApprovalOutcome>>(dataSource, tenantId, async (connection, transaction) =>
+        {
+            await using var command = ParkedRows.Command($"""
+                SELECT DISTINCT ON (aggregate_id) aggregate_id, id, prerequisite_code, consumer, parked_at FROM integration.parked_delivery
+                WHERE tenant_id = @tenant_id AND aggregate_id = ANY(@ids) AND status IN {ParkedRows.OpenStatuses}
+                  AND prerequisite_code IN ('{PrerequisiteCodes.ApprovalNotApplied}', '{PrerequisiteCodes.ApprovalEndingNotApplied}')
+                ORDER BY aggregate_id, parked_at DESC NULLS LAST, id DESC
+                """, connection, transaction, ("tenant_id", tenantId), ("ids", approvalIds.ToArray()));
+            var found = new List<Contracts.ParkedApprovalOutcome>();
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                found.Add(new(reader.GetGuid(0), reader.GetGuid(1), reader.GetString(2), reader.GetString(3),
+                    reader.IsDBNull(4) ? null : reader.GetFieldValue<DateTimeOffset>(4)));
+            }
+
+            return found;
+        }, cancellationToken);
+    }
+}

@@ -301,6 +301,17 @@ public abstract class ApprovalEndings(DatabaseFixture fixture) : IClassFixture<D
             WHERE tenant_id = @t AND status = 'PARKED' AND prerequisite_code = 'APPROVAL_NOT_APPLIED' AND prerequisite_item LIKE '%' || @a
             """, ("t", world.Tenant), ("a", approval.ToString()));
 
+        // DE-023: the approval names its parked delivery, so it can be retried from the approval (the requester's own reads attach it the same way).
+        foreach (var (client, path) in new[] { (world.Checker, $"/api/v1/workflow/approvals/{approval}") })
+        {
+            var read = await client.GetAsync(path);
+            read.StatusCode.ShouldBe(HttpStatusCode.OK, $"{path}: {await read.Content.ReadAsStringAsync()}");
+            var outcome = (await read.Json()).GetProperty("parkedOutcome");
+            outcome.GetProperty("parkedDeliveryId").GetGuid().ShouldBe(parked, path);
+            outcome.GetProperty("code").GetString().ShouldBe("APPROVAL_NOT_APPLIED", path);
+            outcome.GetProperty("consumer").GetString().ShouldNotBeNullOrEmpty(path);
+        }
+
         // The record is put right (the amount the approval was for), and an operator retries the parked delivery.
         await fixture.Database.ExecuteAsOwner("UPDATE billing.refund_request SET amount = 25 WHERE tenant_id = @t AND id = @id", ("t", world.Tenant),
             ("id", waiting.BusinessRefId));
@@ -316,6 +327,48 @@ public abstract class ApprovalEndings(DatabaseFixture fixture) : IClassFixture<D
         (await fixture.Database.ScalarAsOwner<string>("SELECT status FROM workflow.approval WHERE id = @a", ("a", approval))).ShouldBe(Approved);
         (await fixture.Database.ScalarAsOwner<string?>("SELECT not_applied_by FROM workflow.approval WHERE id = @a", ("a", approval))).ShouldBeNull();
         (await waiting.State()).ShouldBe("Approved");
+        (await (await world.Checker.GetAsync($"/api/v1/workflow/approvals/{approval}")).Json()).GetProperty("parkedOutcome").ValueKind
+            .ShouldBe(JsonValueKind.Null, "resolved, nothing waits");
+    }
+
+    /// <summary>
+    /// DE-024: a rejection the record would not take (parked APPROVAL_ENDING_NOT_APPLIED by its module) shows on the approval, in the list and by ID,
+    /// though the approval itself reads Rejected; once the delivery is discarded nothing waits and the approval shows none. The parked row stands in for
+    /// the module's refusal: which change makes a record refuse its ending differs by module, and the tests above prove none parks in the ordinary case.
+    /// </summary>
+    protected async Task ARejectionTheRecordWouldNotTake()
+    {
+        var @case = Cases[BillingApprovals.RefundApprovalType];
+        var world = await World.Create(fixture, _factory, @case);
+        var waiting = await @case.Setup(world);
+        await _factory.DrainOutbox();
+        var approval = (await fixture.Database.ScalarAsOwner<Guid?>("""
+            SELECT id FROM workflow.approval WHERE tenant_id = @t AND business_ref_type = @r AND business_ref_id = @i AND status = 'REQUESTED'
+            """, ("t", world.Tenant), ("r", waiting.BusinessRefType), ("i", waiting.BusinessRefId))).ShouldNotBeNull();
+        (await End(world, approval, Rejected)).ShouldBeNull();
+        await _factory.DrainOutbox();
+
+        var parked = Guid.CreateVersion7();
+        await fixture.Database.ExecuteAsOwner("""
+            INSERT INTO integration.parked_delivery (tenant_id, id, row_version, created_at, created_by, updated_at, updated_by, consumer, event_id, event_type,
+                event_version, occurred_at, aggregate_type, aggregate_id, correlation_id, payload, status, ledger_owned, attempts, failures, escalation_level,
+                prerequisite_code, prerequisite_item, parked_at)
+            VALUES (@t, @id, 1, now(), 'seed', now(), 'seed', 'billing.RefundApprovalPolicy', gen_random_uuid(), 'workflow.ApprovalRejected', 1, now(), 'Approval', @a,
+                gen_random_uuid(), '{}'::jsonb, 'PARKED', true, 1, 1, 0, 'APPROVAL_ENDING_NOT_APPLIED', @item, now())
+            """, ("t", world.Tenant), ("id", parked), ("a", approval), ("item", $"{BillingApprovals.RefundApprovalType}:{approval}"));
+
+        var view = await (await world.Checker.GetAsync($"/api/v1/workflow/approvals/{approval}")).Json();
+        view.GetProperty("status").GetString().ShouldBe("Rejected");
+        var outcome = view.GetProperty("parkedOutcome");
+        (outcome.GetProperty("parkedDeliveryId").GetGuid(), outcome.GetProperty("code").GetString(), outcome.GetProperty("consumer").GetString())
+            .ShouldBe((parked, "APPROVAL_ENDING_NOT_APPLIED", "billing.RefundApprovalPolicy"));
+        var listed = await (await world.Checker.GetAsync($"/api/v1/workflow/approvals?businessRefId={waiting.BusinessRefId}")).Json();
+        listed.GetProperty("items").EnumerateArray().Single(a => a.GetProperty("id").GetGuid() == approval).GetProperty("parkedOutcome")
+            .GetProperty("parkedDeliveryId").GetGuid().ShouldBe(parked, "the list shows it too");
+
+        await fixture.Database.ExecuteAsOwner("UPDATE integration.parked_delivery SET status = 'DISCARDED', discard_reason = 'test' WHERE tenant_id = @t AND id = @id",
+            ("t", world.Tenant), ("id", parked));
+        (await (await world.Checker.GetAsync($"/api/v1/workflow/approvals/{approval}")).Json()).GetProperty("parkedOutcome").ValueKind.ShouldBe(JsonValueKind.Null);
     }
 
     /// <summary>
@@ -1930,6 +1983,9 @@ public sealed class ApprovalEndingsMoneyTests(DatabaseFixture fixture) : Approva
 
     [Fact]
     public Task ARefusedGrant_OnceTheRecordIsPutRight_AndTheParkedDeliveryRetried_IsApprovedAgain_D5() => ARefusedGrantPutRight();
+
+    [Fact]
+    public Task ARejectionItsRecordWouldNotTake_ShowsOnTheApproval_UntilTheDeliveryIsDiscarded_DE024() => ARejectionTheRecordWouldNotTake();
 }
 
 /// <summary>Approval endings (OQ-113) and refused grants (D-5) of claims, underwriting, endorsements and product publication.</summary>

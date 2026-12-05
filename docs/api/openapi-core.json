@@ -84473,6 +84473,38 @@
           }
         }
       },
+      "WorkflowApprovalParkedOutcome": {
+        "required": [
+          "parkedDeliveryId",
+          "code",
+          "consumer",
+          "parkedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "parkedDeliveryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "enum": [
+              "APPROVAL_NOT_APPLIED",
+              "APPROVAL_ENDING_NOT_APPLIED"
+            ],
+            "type": "string"
+          },
+          "consumer": {
+            "type": "string"
+          },
+          "parkedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "WorkflowApprovalStatus": {
         "enum": [
           "Requested",
@@ -84555,6 +84587,7 @@
           "notAppliedBy",
           "notAppliedAt",
           "myDecision",
+          "parkedOutcome",
           "screen",
           "subjectOperation",
           "subjectPath"
@@ -84747,6 +84780,16 @@
               },
               {
                 "$ref": "#/components/schemas/WorkflowApprovalDecidability"
+              }
+            ]
+          },
+          "parkedOutcome": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkflowApprovalParkedOutcome"
               }
             ]
           },
