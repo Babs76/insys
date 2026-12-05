@@ -205,8 +205,10 @@ public sealed class HealthModule : IModule
                     .ToHttp(v => Results.Created($"/api/v1/health/chronic-registrations/{v.Id}", v)))
             .Produces<ChronicRegistrationView>(StatusCodes.Status201Created).ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .WithName("HealthRequestChronicRegistration").WithSummary("Request a chronic registration, with the diagnosis and a supporting note (F083)").RequirePermission(HealthPermissions.ChronicCreate).RequireIdempotencyKey();
-        health.MapGet("/chronic-registrations", async (Guid? membershipId, string? status, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
-                await Page(cursor, limit, (after, size) => d.Query(new ListChronicRegistrations(membershipId, status, after, size), ct), r => r.Id))
+        health.MapGet("/chronic-registrations", async (Guid? membershipId, string? status,
+                [System.ComponentModel.Description("DE-057: true lists the approved registrations whose validTo is before the business date (Approved, no longer in force)")]
+                bool? pastValidTo, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListChronicRegistrations(membershipId, status, after, size, pastValidTo ?? false), ct), r => r.Id))
             .Produces<CursorPage<ChronicRegistrationView>>(StatusCodes.Status200OK).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .WithName("HealthListChronicRegistrations").WithSummary("Chronic registrations, by membership or status; no clinical detail").RequirePermission(HealthPermissions.ChronicRead);
         health.MapGet("/chronic-registrations/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Query(new GetChronicRegistration(id), ct)).ToHttp(Results.Ok))
@@ -571,9 +573,11 @@ public sealed class HealthModule : IModule
     /// <summary>GAP-040: Health's lists, by party, number and status, with cursor paging; fraud cases by the claim they are about.</summary>
     private static void MapLists(RouteGroupBuilder health)
     {
-        health.MapGet("/memberships", async (Guid? principalPartyId, string? memberNumber, Guid? schemeId, Domain.Members.MembershipStatus? status, string? cursor, int? limit,
-                IDispatcher d, CancellationToken ct) =>
-                await Page(cursor, limit, (after, size) => d.Query(new ListMemberships(principalPartyId, memberNumber, schemeId, status, after, size), ct), m => m.Id))
+        health.MapGet("/memberships", async (Guid? principalPartyId, string? memberNumber, Guid? schemeId, Domain.Members.MembershipStatus? status,
+                [System.ComponentModel.Description("DE-057: true lists the memberships suspended for arrears since paid, which staff decide whether to reinstate")]
+                bool? awaitingReinstatement, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListMemberships(principalPartyId, memberNumber, schemeId, status, after, size, awaitingReinstatement), ct),
+                    m => m.Id))
             .Produces<CursorPage<MembershipSummary>>(StatusCodes.Status200OK).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .WithName("HealthListMemberships").WithSummary("List memberships, by principal member, number, scheme or status (GAP-040)")
             .RequirePermission(HealthPermissions.MembershipRead);

@@ -65,4 +65,36 @@ public sealed class HealthMembershipArrearsTests(DatabaseFixture fixture) : ICla
         var paid = await (await client.GetAsync($"/api/v1/health/memberships/{paidUp}")).Json();
         paid.GetProperty("arrears").ValueKind.ShouldBe(JsonValueKind.Null);
     }
+
+    /// <summary>
+    /// DE-057: a membership suspended for arrears that were then paid, where the grace rule does not reinstate on payment, waits for staff to decide; it is
+    /// marked, and listed by asking for it. One still in arrears is not.
+    /// </summary>
+    [Fact]
+    public async Task ASuspendedMembershipWhoseArrearsArePaid_IsMarkedAndListed_AsAwaitingReinstatement_DE057()
+    {
+        var factory = await fixture.Host();
+        var rows = new RowFiller(fixture.Database, DateTimeOffset.UtcNow);
+        await fixture.Database.UserWithPermissions(T, "de057-reader", [HealthPermissions.MembershipRead]);
+        var client = factory.ClientFor(T, "de057-reader");
+        var principal = Guid.NewGuid();
+        var paidWhileSuspended = await rows.Insert(T, "health.membership", ("principal_party_id", principal), ("currency", "ZAR"), ("status", "SUSPENDED"),
+            ("arrears_since", DBNull.Value), ("grace_until", DBNull.Value), ("suspend_on", DBNull.Value), ("suspended_for_arrears_on", new DateOnly(2026, 10, 1)),
+            ("termination_notice_ends", new DateOnly(2026, 12, 31)));
+        var stillOwing = await rows.Insert(T, "health.membership", ("principal_party_id", principal), ("currency", "ZAR"), ("status", "SUSPENDED"),
+            ("arrears_since", new DateOnly(2026, 8, 1)), ("grace_until", new DateOnly(2026, 8, 31)), ("suspend_on", new DateOnly(2026, 9, 1)),
+            ("suspended_for_arrears_on", new DateOnly(2026, 9, 1)), ("termination_notice_ends", new DateOnly(2026, 11, 30)));
+
+        var view = await (await client.GetAsync($"/api/v1/health/memberships/{paidWhileSuspended}")).Json();
+        (view.GetProperty("status").GetString(), view.GetProperty("awaitingReinstatement").GetBoolean(), view.GetProperty("arrears").ValueKind)
+            .ShouldBe(("Suspended", true, JsonValueKind.Null));
+        (await (await client.GetAsync($"/api/v1/health/memberships/{stillOwing}")).Json()).GetProperty("awaitingReinstatement").GetBoolean().ShouldBeFalse();
+
+        async Task<Guid[]> Listed(string filter) =>
+            (await (await client.GetAsync($"/api/v1/health/memberships?principalPartyId={principal}{filter}")).Json()).GetProperty("items").EnumerateArray()
+            .Select(m => m.GetProperty("id").GetGuid()).ToArray();
+        (await Listed("&awaitingReinstatement=true")).ShouldBe([paidWhileSuspended]);
+        (await Listed("&awaitingReinstatement=false")).ShouldBe([stillOwing]);
+        (await Listed("")).Length.ShouldBe(2);
+    }
 }

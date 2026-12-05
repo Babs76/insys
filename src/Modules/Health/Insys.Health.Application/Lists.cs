@@ -54,8 +54,9 @@ public sealed record FraudCaseSummary(Guid Id, string SubjectType, string Subjec
 public sealed record PaymentRunSummary(Guid Id, string RunCode, DateTimeOffset CutOff, int ClaimCount, decimal TotalAmount, RunStatus Status, string Currency,
     bool PartlyInScope = false);
 
-public sealed record ListMemberships(Guid? PrincipalPartyId, string? MemberNumber, Guid? SchemeId, MembershipStatus? Status, Guid? AfterId, int Limit)
-    : IQuery<IReadOnlyList<MembershipSummary>>;
+/// <param name="AwaitingReinstatement">DE-057: true lists the memberships suspended for arrears since paid, waiting for staff to decide whether to reinstate.</param>
+public sealed record ListMemberships(Guid? PrincipalPartyId, string? MemberNumber, Guid? SchemeId, MembershipStatus? Status, Guid? AfterId, int Limit,
+    bool? AwaitingReinstatement = null) : IQuery<IReadOnlyList<MembershipSummary>>;
 
 /// <summary>A Health scheme in a list (BR-067).</summary>
 public sealed record SchemeSummary(Guid Id, string SchemeNumber, [property: CodeList(HealthCodeLists.Sponsors, "sponsor_code")] string SponsorCode, SchemeStatus Status,

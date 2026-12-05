@@ -2,6 +2,12 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-057: memberships awaiting reinstatement, chronic registrations past validTo (5 December 2026; branch `de-057-awaiting-reinstatement`)
+Additions only; nothing removed or renamed.
+- `HealthMembershipView` (`HealthGetMembership` and the membership's commands) has `awaitingReinstatement`: true when the membership was suspended for arrears that have since been paid and the grace rule does not reinstate on payment, so staff decide whether to reinstate it.
+- `HealthListMemberships` takes `awaitingReinstatement` (true or false).
+- `HealthListChronicRegistrations` takes `pastValidTo`: true lists the approved registrations whose `validTo` is before the business date (still `APPROVED`, no longer in force).
+
 ## DE-054: group members across schemes (5 December 2026; branch `de-054-group-members`)
 One new operation; nothing removed or renamed.
 - **`GET /api/v1/life/group-members`** (`LifeListGroupMembers`), an operation of the `LIFE_GROUP_SCHEMES` screen, with `SchemeRead`: members across schemes, filtered by `schemeId`, `evidenceStatus` (`NOT_REQUIRED`, `REQUIRED`, `ACCEPTED`) and `current`, cursor-paged `GroupMemberSummary` in id order, with no salary. Only members of schemes in the caller's scope (F103). An unknown `evidenceStatus` is 422.

@@ -87,7 +87,9 @@ public interface IHealthRepository
     /// <summary>Approved registrations for the patient covering the day, with their entitlements.</summary>
     Task<IReadOnlyList<ChronicRegistration>> ChronicRegistrationsInForce(Guid patientPartyId, DateOnly day, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<ChronicRegistration>> ChronicRegistrations(Guid? membershipId, string? status, Guid? afterId, int limit, CancellationToken cancellationToken);
+    /// <param name="approvedValidToBefore">DE-057: only approved registrations whose validTo is before this day.</param>
+    Task<IReadOnlyList<ChronicRegistration>> ChronicRegistrations(Guid? membershipId, string? status, Guid? afterId, int limit, CancellationToken cancellationToken,
+        DateOnly? approvedValidToBefore = null);
 
     /// <summary>A member's own registrations and, as principal, their dependants'; the caller filters what it may show (OQ-161).</summary>
     Task<IReadOnlyList<ChronicRegistration>> MemberChronicRegistrations(Guid partyId, CancellationToken cancellationToken);
@@ -403,14 +405,16 @@ public sealed record MembershipView(Guid Id, string MemberNumber, Guid Principal
     string? ProductCode, int? ProductVersion, MembershipStatus Status,
     DateOnly StartDate, DateOnly? EndDate, string? MemberCategory, IReadOnlyList<WaitingPeriod> WaitingPeriods, IReadOnlyList<DependantView> Dependants, long RowVersion,
     [property: BuildingBlocks.Contracts.AlwaysPresent] IReadOnlyList<MembershipEventView>? Events = null, [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? PayerPartyId = null, [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? BillingAccountRef = null,
-    [property: BuildingBlocks.Contracts.AlwaysPresent] string? Currency = null, [property: BuildingBlocks.Contracts.AlwaysPresent] MembershipArrearsView? Arrears = null)
+    [property: BuildingBlocks.Contracts.AlwaysPresent] string? Currency = null, [property: BuildingBlocks.Contracts.AlwaysPresent] MembershipArrearsView? Arrears = null,
+    [property: System.ComponentModel.Description("DE-057: suspended for arrears that have since been paid, with the grace rule's reinstate on payment off: staff decide whether to reinstate it.")]
+    bool AwaitingReinstatement = false)
 {
     /// <summary>BR-070: the membership's lifecycle events in date order, its payer, billing account and currency (BR-068); its arrears (BR-163).</summary>
     public static MembershipView From(HealthMembership m) => new(m.Id, m.MemberNumber, m.PrincipalPartyId, m.SchemeId, m.PlanCode, m.OptionCode, m.PlanVersion,
         m.ProductCode, m.ProductVersion, m.Status, m.StartDate, m.EndDate, m.MemberCategory, m.WaitingPeriods,
         m.Dependants.Select(d => new DependantView(d.Id, d.PartyId, d.DependantType, d.Suffix, d.StartDate, d.EndDate, d.Status)).ToList(), m.RowVersion,
         m.Events.OrderBy(e => e.EffectiveDate).Select(e => new MembershipEventView(e.EventType, e.EffectiveDate, e.Reason)).ToList(), m.PayerPartyId, m.BillingAccountRef,
-        m.Currency, MembershipArrearsView.Of(m));
+        m.Currency, MembershipArrearsView.Of(m), m.AwaitingReinstatement);
 }
 
 /// <summary>

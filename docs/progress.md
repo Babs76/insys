@@ -128,6 +128,7 @@
 | DE-054 bank statement lines (Ade, 4 December 2026) | Imported bank statement lines, matched or not, by match status, account and statement date (`MoneyFlowTests`). |
 | DE-054 evidence requests (Ade, 4 December 2026) | Evidence requests across claims, outstanding or received, by type, domain and claim, within the caller's scope (`GeneralListsTests`). |
 | DE-054 group members (Ade, 4 December 2026) | Group members across schemes, by evidence status and whether current, within the caller's scope (`LifeGroupMemberListTests`). |
+| DE-057 awaiting reinstatement, lapsed chronic (Ade, 4 December 2026) | A membership suspended for arrears since paid is marked and listed for staff to decide on reinstatement (`HealthMembershipArrearsTests`); approved chronic registrations past their validTo are listed (`HealthChronicListTests`). |
 
 ## Phase 1 review items
 

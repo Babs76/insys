@@ -50,8 +50,10 @@ public sealed record EndChronicRegistration(Guid RegistrationId, DateOnly LastDa
 
 public sealed record GetChronicRegistration(Guid Id) : IQuery<ChronicRegistrationView>;
 
+/// <param name="PastValidTo">DE-057: true lists the approved registrations whose validTo is before the business date: still Approved, but no longer in force.</param>
 public sealed record ListChronicRegistrations(Guid? MembershipId,
-    [property: OneOf(ChronicStatus.Requested, ChronicStatus.Approved, ChronicStatus.Declined, ChronicStatus.Ended)] string? Status, Guid? AfterId, int Limit) : IQuery<IReadOnlyList<ChronicRegistrationView>>;
+    [property: OneOf(ChronicStatus.Requested, ChronicStatus.Approved, ChronicStatus.Declined, ChronicStatus.Ended)] string? Status, Guid? AfterId, int Limit,
+    bool PastValidTo = false) : IQuery<IReadOnlyList<ChronicRegistrationView>>;
 
 public sealed record ReadChronicRegistrationClinical(Guid Id, string? Purpose) : ICommand<ChronicRegistrationClinicalView>;
 
@@ -229,7 +231,8 @@ internal sealed class ChronicRegistrationHandlers(IHealthRepository health, IHea
         await health.ChronicRegistration(query.Id, cancellationToken) is { } registration ? ChronicRegistrationView.From(registration) : NotFound;
 
     public async Task<Result<IReadOnlyList<ChronicRegistrationView>>> Handle(ListChronicRegistrations query, CancellationToken cancellationToken) =>
-        Result.Success<IReadOnlyList<ChronicRegistrationView>>((await health.ChronicRegistrations(query.MembershipId, query.Status, query.AfterId, query.Limit, cancellationToken))
+        Result.Success<IReadOnlyList<ChronicRegistrationView>>((await health.ChronicRegistrations(query.MembershipId, query.Status, query.AfterId, query.Limit, cancellationToken,
+            query.PastValidTo ? businessDate.Today : null))
             .Select(ChronicRegistrationView.From).ToList());
 
     public async Task<Result<IReadOnlyList<PortalChronicRegistrationView>>> Handle(ListPortalChronicRegistrations query, CancellationToken cancellationToken)

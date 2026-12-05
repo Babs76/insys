@@ -31684,6 +31684,14 @@
             }
           },
           {
+            "name": "awaitingReinstatement",
+            "in": "query",
+            "description": "DE-057: true lists the memberships suspended for arrears since paid, which staff decide whether to reinstate",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "cursor",
             "in": "query",
             "schema": {
@@ -38325,6 +38333,14 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "pastValidTo",
+            "in": "query",
+            "description": "DE-057: true lists the approved registrations whose validTo is before the business date (Approved, no longer in force)",
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -70354,6 +70370,11 @@
                 "$ref": "#/components/schemas/HealthMembershipArrearsView"
               }
             ]
+          },
+          "awaitingReinstatement": {
+            "type": "boolean",
+            "description": "DE-057: suspended for arrears that have since been paid, with the grace rule\u0027s reinstate on payment off: staff decide whether to reinstate it.",
+            "default": false
           }
         }
       },

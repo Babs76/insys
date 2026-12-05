@@ -402,6 +402,11 @@ public sealed class HealthMembership : AggregateRoot<Guid>
     /// <summary>Whether the termination task was asked for once the notice ran out.</summary>
     public bool TerminationDueRaised { get; private set; }
 
+    /// <summary>
+    /// DE-057: suspended for arrears that have since been paid, where the grace rule does not reinstate on payment: staff decide whether to reinstate (F006).
+    /// </summary>
+    public bool AwaitingReinstatement => Status == MembershipStatus.Suspended && SuspendedForArrearsOn is not null && ArrearsSince is null;
+
     /// <summary>Whether a claim for a service on the day waits for the contributions in arrears (F006): held in grace, not declined.</summary>
     public bool HeldForArrears(DateOnly serviceDate) => ArrearsSince is { } since && serviceDate >= since && SuspendedForArrearsOn is null;
 

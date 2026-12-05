@@ -46,6 +46,14 @@ internal sealed class HealthLists(HealthDbContext db, IExecutionContext executio
         if (q.MemberNumber is { } number) rows = rows.Where(m => m.MemberNumber == number);
         if (q.SchemeId is { } scheme) rows = rows.Where(m => m.SchemeId == scheme);
         if (q.Status is { } status) rows = rows.Where(m => m.Status == status);
+        if (q.AwaitingReinstatement is { } awaiting)
+        {
+            // DE-057: as HealthMembership.AwaitingReinstatement, in the query so paging holds.
+            rows = awaiting
+                ? rows.Where(m => m.Status == Insys.Health.Domain.Members.MembershipStatus.Suspended && m.SuspendedForArrearsOn != null && m.ArrearsSince == null)
+                : rows.Where(m => !(m.Status == Insys.Health.Domain.Members.MembershipStatus.Suspended && m.SuspendedForArrearsOn != null && m.ArrearsSince == null));
+        }
+
         if (q.AfterId is { } after) rows = rows.Where(m => m.Id.CompareTo(after) > 0);
         return await rows.OrderBy(m => m.Id).Take(q.Limit)
             .Select(m => new MembershipSummary(m.Id, m.MemberNumber, m.PrincipalPartyId, m.SchemeId, m.PlanCode, m.OptionCode, m.Status, m.StartDate, m.EndDate))

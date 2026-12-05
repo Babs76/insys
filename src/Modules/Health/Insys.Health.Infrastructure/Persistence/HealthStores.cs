@@ -333,9 +333,15 @@ internal sealed class HealthRepository(HealthDbContext db, IExecutionContext exe
             .Where(r => r.PatientPartyId == patientPartyId && r.Status == ChronicStatus.Approved && r.ValidFrom <= day && (r.ValidTo == null || day <= r.ValidTo))
             .OrderBy(r => r.Id).ToListAsync(cancellationToken);
 
-    public async Task<IReadOnlyList<ChronicRegistration>> ChronicRegistrations(Guid? membershipId, string? status, Guid? afterId, int limit, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ChronicRegistration>> ChronicRegistrations(Guid? membershipId, string? status, Guid? afterId, int limit, CancellationToken cancellationToken,
+        DateOnly? approvedValidToBefore = null)
     {
         var rows = db.ChronicRegistrations.AsNoTracking();
+        if (approvedValidToBefore is { } day)
+        {
+            rows = rows.Where(r => r.Status == ChronicStatus.Approved && r.ValidTo != null && r.ValidTo < day);
+        }
+
         if (!execution.CurrentScope.IsUnrestricted)
         {
             rows = rows.Where(r => MembershipsInScope.Contains(r.MembershipId));
