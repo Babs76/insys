@@ -20727,6 +20727,95 @@
         ]
       }
     },
+    "/api/v1/life/group-members": {
+      "get": {
+        "tags": [
+          "Life"
+        ],
+        "summary": "List group members across schemes, by scheme, evidence status or whether current, on schemes in the caller\u0027s scope (DE-054)",
+        "description": "evidenceStatus=REQUIRED\u0026current=true lists the members whose cover waits for evidence. The salary is not listed; the scheme has it.",
+        "operationId": "LifeListGroupMembers",
+        "parameters": [
+          {
+            "name": "schemeId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "evidenceStatus",
+            "in": "query",
+            "description": "NOT_REQUIRED, REQUIRED (cover above the free cover limit waiting for evidence) or ACCEPTED",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "current",
+            "in": "query",
+            "description": "true: members who have not left; false: those who have",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfLifeGroupMemberSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "life_group_scheme.read",
+        "x-function": [
+          "LIFE_GROUP_SCHEMES"
+        ]
+      }
+    },
     "/api/v1/life/proposals/{id}": {
       "get": {
         "tags": [
@@ -60401,6 +60490,27 @@
           }
         }
       },
+      "CursorPageOfLifeGroupMemberSummary": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifeGroupMemberSummary"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CursorPageOfLifeGroupSchemeSummary": {
         "required": [
           "items",
@@ -77804,6 +77914,84 @@
           },
           "mandatory": {
             "type": "boolean"
+          }
+        }
+      },
+      "LifeGroupMemberSummary": {
+        "required": [
+          "id",
+          "schemeId",
+          "schemeNumber",
+          "partyId",
+          "categoryCode",
+          "coverAmount",
+          "currency",
+          "evidenceStatus",
+          "freeCoverLimit",
+          "joinedOn",
+          "leftOn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "schemeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "schemeNumber": {
+            "type": "string"
+          },
+          "partyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoryCode": {
+            "type": "string"
+          },
+          "coverAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "evidenceStatus": {
+            "enum": [
+              "NOT_REQUIRED",
+              "REQUIRED",
+              "ACCEPTED"
+            ],
+            "type": "string"
+          },
+          "freeCoverLimit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "joinedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "leftOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },

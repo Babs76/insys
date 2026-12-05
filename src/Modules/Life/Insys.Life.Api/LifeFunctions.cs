@@ -45,7 +45,8 @@ internal static class LifeFunctions
         .Action("LIFE_APPROVE_CLAIM", "LIFE_CLAIMS", "LifeApproveClaim")
         .Action("LIFE_DECLINE_CLAIM", "LIFE_CLAIMS", "LifeDeclineClaim")
         .Action("LIFE_CLOSE_CLAIM", "LIFE_CLAIMS", "LifeCloseClaim")
-        .Screen("LIFE_GROUP_SCHEMES", "LIFE_GROUP_SCHEMES", "Scheme setup", "life/group-schemes", "LifeListGroupSchemes", "LifeGetScheme")
+        .Screen("LIFE_GROUP_SCHEMES", "LIFE_GROUP_SCHEMES", "Scheme setup", "life/group-schemes", "LifeListGroupSchemes", "LifeGetScheme",
+            "LifeListGroupMembers")
         .Action("LIFE_SET_UP_SCHEME", "LIFE_GROUP_SCHEMES", "LifeSetUpScheme")
         .Action("LIFE_ENROL_MEMBER", "LIFE_GROUP_SCHEMES", "LifeEnrolMember")
         .Action("LIFE_CHANGE_MEMBER", "LIFE_GROUP_SCHEMES", "LifeChangeMember")

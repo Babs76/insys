@@ -24,6 +24,7 @@
  * UNAUTHORISED ACCESS, USE, COPYING OR DISCLOSURE IS PROHIBITED.
  * ============================================================================
  */
+using FluentValidation;
 using Insys.BuildingBlocks.Application.Messaging;
 using Insys.BuildingBlocks.Domain;
 using Insys.Life.Domain.Claims;
@@ -58,6 +59,24 @@ public sealed record LifeClaimSummary(Guid Id, string? ClaimNumber, Guid PolicyI
 public sealed record GroupSchemeSummary(Guid Id, string SchemeNumber, Guid EmployerPartyId, string ProductCode, SchemeStatus Status, DateOnly? StartDate,
     DateOnly RenewalDate);
 
+/// <summary>DE-054: a group member listed across schemes, with its scheme; the salary is left out (open the scheme for it).</summary>
+public sealed record GroupMemberSummary(Guid Id, Guid SchemeId, string SchemeNumber, Guid PartyId, string CategoryCode, decimal CoverAmount, string? Currency,
+    [property: OneOf("NOT_REQUIRED", "REQUIRED", "ACCEPTED")] string EvidenceStatus, decimal? FreeCoverLimit, DateOnly JoinedOn, DateOnly? LeftOn);
+
+/// <summary>
+/// DE-054: group members across schemes, by scheme, evidence status (REQUIRED: cover above the free cover limit waiting for evidence)
+/// and whether they are current, in id order, on schemes in the caller's scope (F103).
+/// </summary>
+public sealed record ListGroupMembers(Guid? SchemeId, [property: OneOf("NOT_REQUIRED", "REQUIRED", "ACCEPTED")] string? EvidenceStatus, bool? Current, Guid? AfterId,
+    int Limit) : IQuery<IReadOnlyList<GroupMemberSummary>>;
+
+public sealed class ListGroupMembersValidator : AbstractValidator<ListGroupMembers>
+{
+    public ListGroupMembersValidator() =>
+        RuleFor(q => q.EvidenceStatus).Must(s => s is null or "NOT_REQUIRED" or "REQUIRED" or "ACCEPTED")
+            .WithMessage("evidenceStatus is NOT_REQUIRED, REQUIRED or ACCEPTED.");
+}
+
 public sealed record ListLifeProposals(Guid? ApplicantPartyId, string? ProposalNumber, ProposalStatus? Status, Guid? AfterId, int Limit)
     : IQuery<IReadOnlyList<LifeProposalSummary>>;
 
@@ -86,6 +105,8 @@ public interface ILifeLists
 
     Task<IReadOnlyList<GroupSchemeSummary>> Schemes(ListGroupSchemes query, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<GroupMemberSummary>> Members(ListGroupMembers query, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<LifeLoanSummary>> Loans(ListPolicyLoans query, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<UnderwritingCaseSummary>> Cases(ListUnderwritingCases query, CancellationToken cancellationToken);
@@ -96,6 +117,7 @@ internal sealed class LifeListHandlers(ILifeLists lists) :
     IQueryHandler<ListLifePolicies, IReadOnlyList<LifePolicySummary>>,
     IQueryHandler<ListLifeClaims, IReadOnlyList<LifeClaimSummary>>,
     IQueryHandler<ListGroupSchemes, IReadOnlyList<GroupSchemeSummary>>,
+    IQueryHandler<ListGroupMembers, IReadOnlyList<GroupMemberSummary>>,
     IQueryHandler<ListPolicyLoans, IReadOnlyList<LifeLoanSummary>>,
     IQueryHandler<ListUnderwritingCases, IReadOnlyList<UnderwritingCaseSummary>>
 {
@@ -110,6 +132,9 @@ internal sealed class LifeListHandlers(ILifeLists lists) :
 
     public async Task<Result<IReadOnlyList<GroupSchemeSummary>>> Handle(ListGroupSchemes query, CancellationToken cancellationToken) =>
         Result.Success(await lists.Schemes(query, cancellationToken));
+
+    public async Task<Result<IReadOnlyList<GroupMemberSummary>>> Handle(ListGroupMembers query, CancellationToken cancellationToken) =>
+        Result.Success(await lists.Members(query, cancellationToken));
 
     public async Task<Result<IReadOnlyList<LifeLoanSummary>>> Handle(ListPolicyLoans query, CancellationToken cancellationToken) =>
         Result.Success(await lists.Loans(query, cancellationToken));

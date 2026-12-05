@@ -28,6 +28,7 @@ using Insys.BuildingBlocks.Application.Context;
 using Insys.BuildingBlocks.Infrastructure.Persistence;
 using Insys.Life.Application;
 using Insys.Life.Domain.Claims;
+using Insys.Life.Domain.Groups;
 using Insys.Life.Domain.Policies;
 using Insys.Life.Domain.Underwriting;
 using Microsoft.EntityFrameworkCore;
@@ -86,6 +87,22 @@ internal sealed class LifeLists(LifeDbContext db, IExecutionContext execution) :
         if (q.AfterId is { } after) rows = rows.Where(s => s.Id.CompareTo(after) > 0);
         return await rows.OrderBy(s => s.Id).Take(q.Limit)
             .Select(s => new GroupSchemeSummary(s.Id, s.SchemeNumber, s.EmployerPartyId, s.ProductCode, s.Status, s.StartDate, s.RenewalDate))
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>DE-054: a member is in scope when its scheme is.</summary>
+    public async Task<IReadOnlyList<GroupMemberSummary>> Members(ListGroupMembers q, CancellationToken cancellationToken)
+    {
+        var schemes = db.Schemes.AsNoTracking().InScope(execution.CurrentScope, s => s.ProductCode, s => s.OrgNodeCode);
+        var rows = db.Set<GroupMember>().AsNoTracking();
+        if (q.SchemeId is { } scheme) rows = rows.Where(m => m.SchemeId == scheme);
+        if (q.EvidenceStatus is { } evidence) rows = rows.Where(m => m.EvidenceStatus == evidence);
+        if (q.Current is { } current) rows = current ? rows.Where(m => m.LeftOn == null) : rows.Where(m => m.LeftOn != null);
+        if (q.AfterId is { } after) rows = rows.Where(m => m.Id.CompareTo(after) > 0);
+        return await rows.Join(schemes, m => m.SchemeId, s => s.Id, (m, s) => new { m, s.SchemeNumber, s.Currency })
+            .OrderBy(x => x.m.Id).Take(q.Limit)
+            .Select(x => new GroupMemberSummary(x.m.Id, x.m.SchemeId, x.SchemeNumber, x.m.PartyId, x.m.CategoryCode, x.m.CoverAmount, x.Currency, x.m.EvidenceStatus,
+                x.m.FreeCoverLimit, x.m.JoinedOn, x.m.LeftOn))
             .ToListAsync(cancellationToken);
     }
 

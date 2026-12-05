@@ -2,6 +2,10 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-054: group members across schemes (5 December 2026; branch `de-054-group-members`)
+One new operation; nothing removed or renamed.
+- **`GET /api/v1/life/group-members`** (`LifeListGroupMembers`), an operation of the `LIFE_GROUP_SCHEMES` screen, with `SchemeRead`: members across schemes, filtered by `schemeId`, `evidenceStatus` (`NOT_REQUIRED`, `REQUIRED`, `ACCEPTED`) and `current`, cursor-paged `GroupMemberSummary` in id order, with no salary. Only members of schemes in the caller's scope (F103). An unknown `evidenceStatus` is 422.
+
 ## DE-054: evidence requests across claims (5 December 2026; branch `de-054-evidence-requests`)
 One new operation; nothing removed or renamed.
 - **`GET /api/v1/claims/evidence-requests`** (`ClaimsSearchEvidenceRequests`), an operation of the `CLAIM_REGISTER` screen, with `ClaimRead`: evidence requests across claims, filtered by `status` (`REQUESTED`, still outstanding, or `RECEIVED`), `evidenceType`, `domain` (`LIFE`, `GENERAL`, `HEALTH`) and `claimNumber`, cursor-paged `EvidenceRequestView` in id order. Only those on claims in the caller's scope (F103). An unknown `status` or `domain` is 422.

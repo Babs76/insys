@@ -382,6 +382,16 @@ public sealed class LifeModule : IModule
                 await Page(cursor, limit, (after, size) => d.Query(new ListGroupSchemes(employerPartyId, schemeNumber, status, after, size), ct), s => s.Id))
             .Produces<CursorPage<GroupSchemeSummary>>(StatusCodes.Status200OK).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .WithName("LifeListGroupSchemes").WithSummary("List group schemes, by employer, number or status (GAP-040)").RequirePermission(LifePermissions.SchemeRead);
+        life.MapGet("/group-members", async (Guid? schemeId,
+                [System.ComponentModel.Description("NOT_REQUIRED, REQUIRED (cover above the free cover limit waiting for evidence) or ACCEPTED")] string? evidenceStatus,
+                [System.ComponentModel.Description("true: members who have not left; false: those who have")] bool? current, string? cursor, int? limit, IDispatcher d,
+                CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListGroupMembers(schemeId, evidenceStatus, current, after, size), ct), m => m.Id))
+            .Produces<CursorPage<GroupMemberSummary>>(StatusCodes.Status200OK).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithName("LifeListGroupMembers")
+            .WithSummary("List group members across schemes, by scheme, evidence status or whether current, on schemes in the caller's scope (DE-054)")
+            .WithDescription("evidenceStatus=REQUIRED&current=true lists the members whose cover waits for evidence. The salary is not listed; the scheme has it.")
+            .RequirePermission(LifePermissions.SchemeRead);
     }
 
     private static async Task<IResult> Page<T>(string? cursor, int? limit, Func<Guid?, int, Task<BuildingBlocks.Domain.Result<IReadOnlyList<T>>>> query, Func<T, Guid> id)

@@ -127,6 +127,7 @@
 | DE-018, DE-048 ended versions (Ade, 4 December 2026) | A static data table's retired versions, and a configuration table's withdrawn ones, listed on request by the pending list (`StaticDataTests`). |
 | DE-054 bank statement lines (Ade, 4 December 2026) | Imported bank statement lines, matched or not, by match status, account and statement date (`MoneyFlowTests`). |
 | DE-054 evidence requests (Ade, 4 December 2026) | Evidence requests across claims, outstanding or received, by type, domain and claim, within the caller's scope (`GeneralListsTests`). |
+| DE-054 group members (Ade, 4 December 2026) | Group members across schemes, by evidence status and whether current, within the caller's scope (`LifeGroupMemberListTests`). |
 
 ## Phase 1 review items
 

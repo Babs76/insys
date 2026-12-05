@@ -185,6 +185,7 @@ core	LifeCoverView.benefitCode	to declare
 core	LifeDecisionItemRequest.benefitCode	to declare
 core	LifeDisclosureInput.questionCode	to declare
 core	LifeEvidenceRequest.evidenceType	to declare
+core	LifeGroupMemberSummary.categoryCode	to declare
 core	LifeGroupSchemeSummary.productCode	to declare
 core	LifeInsuredLifeInput.occupationCode	to declare
 core	LifeInsuredLifeView.occupationCode	to declare
