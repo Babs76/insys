@@ -122,6 +122,26 @@ public sealed class DocumentsModule : IModule
             .WithSummary("List the documents of a business reference")
             .RequirePermission(DocumentPermissions.DocumentRead);
 
+        documents.MapGet("/needing-action", async ([System.ComponentModel.Description("RETENTION_ENDED: past the retention date with no legal hold, ready to dispose of; SCAN_FAILED: an upload the scanner failed on five times, kept in quarantine")]
+                string reason, string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
+            {
+                if (!Cursor.TryDecode(cursor, out var after))
+                {
+                    return Problems.For(BuildingBlocks.Domain.ErrorCodes.ValidationFailed, "The cursor is not valid.", StatusCodes.Status422UnprocessableEntity);
+                }
+
+                var size = Cursor.ClampLimit(limit);
+                return (await dispatcher.Query(new ListDocumentsNeedingAction(reason, after, size), ct))
+                    .ToHttp(items => Results.Ok(new CursorPage<DocumentView>(items, items.Count == size ? Cursor.Encode(items[^1].Id) : null)));
+            })
+            .Produces<CursorPage<DocumentView>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithName("DocumentsListNeedingAction")
+            .WithSummary("Documents across business records that need someone: retention ended, or an upload that failed its scan (DE-033, DE-034)")
+            .WithDescription("By the business date, in id order, a page at a time (pass nextCursor back as cursor); within the caller's scope. A document past its "
+                + "retention is disposed of with DocumentsDispose. An upload that failed its scan stays in quarantine: its content is never released.")
+            .RequirePermission(DocumentPermissions.DocumentRead);
+
         documents.MapGet("/{id:guid}", async (Guid id, IDispatcher dispatcher, HttpContext http, CancellationToken ct) =>
                 (await dispatcher.Query(new GetDocument(id), ct)).ToHttp(view =>
                 {

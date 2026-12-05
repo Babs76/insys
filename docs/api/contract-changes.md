@@ -2,6 +2,10 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-033 and DE-034: documents that need someone (5 December 2026; branch `de-033-034-document-work-lists`)
+One new operation; nothing removed or renamed.
+- **`GET /api/v1/documents/documents/needing-action`** (`DocumentsListNeedingAction`), an operation of the `DOCUMENTS` screen, with `DocumentRead`: `reason` is required, `RETENTION_ENDED` (past the retention date by the business date, no legal hold, not disposed of) or `SCAN_FAILED` (an upload still PENDING after the scan job's five attempts). Cursor-paged `DocumentView` in id order, within the caller's scope (F103). An unknown `reason` is 422.
+
 ## DE-057: memberships awaiting reinstatement, chronic registrations past validTo (5 December 2026; branch `de-057-awaiting-reinstatement`)
 Additions only; nothing removed or renamed.
 - `HealthMembershipView` (`HealthGetMembership` and the membership's commands) has `awaitingReinstatement`: true when the membership was suspended for arrears that have since been paid and the grace rule does not reinstate on payment, so staff decide whether to reinstate it.

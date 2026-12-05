@@ -13627,6 +13627,80 @@
         ]
       }
     },
+    "/api/v1/documents/documents/needing-action": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Documents across business records that need someone: retention ended, or an upload that failed its scan (DE-033, DE-034)",
+        "description": "By the business date, in id order, a page at a time (pass nextCursor back as cursor); within the caller\u0027s scope. A document past its retention is disposed of with DocumentsDispose. An upload that failed its scan stays in quarantine: its content is never released.",
+        "operationId": "DocumentsListNeedingAction",
+        "parameters": [
+          {
+            "name": "reason",
+            "in": "query",
+            "description": "RETENTION_ENDED: past the retention date with no legal hold, ready to dispose of; SCAN_FAILED: an upload the scanner failed on five times, kept in quarantine",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfDocumentsDocumentView"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "document.read",
+        "x-function": [
+          "DOCUMENTS"
+        ]
+      }
+    },
     "/api/v1/documents/documents/{id}": {
       "get": {
         "tags": [
@@ -59488,6 +59562,27 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DistributionStatementView"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CursorPageOfDocumentsDocumentView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentsDocumentView"
             }
           },
           "nextCursor": {

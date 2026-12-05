@@ -69,6 +69,22 @@ internal sealed class DocumentRepository(DocumentsDbContext db, BuildingBlocks.A
             .Where(d => d.BusinessRefType == businessRefType && d.BusinessRefId == businessRefId)
             .Where(d => !d.IsScoped || InScopeIds.Contains(d.Id)).OrderBy(d => d.Id).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Document>> NeedingAction(string reason, DateOnly today, Guid? afterId, int limit, CancellationToken cancellationToken)
+    {
+        var rows = db.Documents.AsNoTracking().Include(d => d.Deliveries).Include(d => d.Holds).Where(d => d.Status != DocumentStatus.Disposed);
+        rows = reason == DocumentWorkReasons.RetentionEnded
+            // As DisposeDocument allows: a retention date before today and no legal hold.
+            ? rows.Where(d => !d.LegalHold && d.RetentionUntil != null && d.RetentionUntil < today)
+            // As PendingScans leaves out: still PENDING after the last attempt the job makes.
+            : rows.Where(d => d.ScanStatus == ScanStatuses.Pending && d.ScanAttempts >= ScanAttempts.Max);
+        if (afterId is { } after)
+        {
+            rows = rows.Where(d => d.Id.CompareTo(after) > 0);
+        }
+
+        return await rows.Where(d => !d.IsScoped || InScopeIds.Contains(d.Id)).OrderBy(d => d.Id).Take(limit).ToListAsync(cancellationToken);
+    }
+
     /// <summary>The scoped documents the caller's scope allows, in the query so the list holds (F103).</summary>
     private IQueryable<Guid> InScopeIds =>
         db.Documents.AsNoTracking().Where(d => d.IsScoped).InScope(execution.CurrentScope, d => d.ProductCode, d => d.OrgNodeCode).Select(d => d.Id);

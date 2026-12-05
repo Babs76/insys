@@ -85,6 +85,9 @@ public interface IDocumentRepository
 
     Task<IReadOnlyList<Document>> ForBusinessRef(string businessRefType, Guid businessRefId, CancellationToken cancellationToken);
 
+    /// <summary>DE-033, DE-034: the documents a work list reason covers on <paramref name="today"/>, in id order, within the caller's scope.</summary>
+    Task<IReadOnlyList<Document>> NeedingAction(string reason, DateOnly today, Guid? afterId, int limit, CancellationToken cancellationToken);
+
     void Add(Document document);
 
     void Add(GenerationRequest request);
@@ -255,6 +258,27 @@ public sealed record DocumentHoldView(Guid DocumentId, [property: CodeList("docu
     Guid BusinessRefId, LegalHoldView Hold);
 
 public sealed record ListDocuments(string BusinessRefType, Guid BusinessRefId) : IQuery<IReadOnlyList<DocumentView>>;
+
+/// <summary>DE-033, DE-034: why a document is on a work list.</summary>
+public static class DocumentWorkReasons
+{
+    /// <summary>Its retention date has passed, no legal hold applies and it is not disposed of: it can be disposed of now (DOC-004).</summary>
+    public const string RetentionEnded = "RETENTION_ENDED";
+
+    /// <summary>An upload the scanner failed on <see cref="ScanAttempts.Max"/> times: it stays in quarantine (PENDING) and the job no longer tries it (AIA-010).</summary>
+    public const string ScanFailed = "SCAN_FAILED";
+}
+
+/// <summary>DE-033, DE-034: documents across business records that need someone, for one reason, in id order, within the caller's scope (F103).</summary>
+public sealed record ListDocumentsNeedingAction([property: OneOf(DocumentWorkReasons.RetentionEnded, DocumentWorkReasons.ScanFailed)] string Reason, Guid? AfterId,
+    int Limit) : IQuery<IReadOnlyList<DocumentView>>;
+
+public sealed class ListDocumentsNeedingActionValidator : AbstractValidator<ListDocumentsNeedingAction>
+{
+    public ListDocumentsNeedingActionValidator() =>
+        RuleFor(q => q.Reason).Must(r => r is DocumentWorkReasons.RetentionEnded or DocumentWorkReasons.ScanFailed)
+            .WithMessage("reason is RETENTION_ENDED or SCAN_FAILED.");
+}
 
 /// <summary>
 /// The business reference types INSYS files the documents it generates under (GAP-033): a General policy and endorsement,
@@ -670,6 +694,21 @@ internal sealed class GetDocumentHandler(IDocumentRepository documents, Workflow
         await documents.Get(query.DocumentId, cancellationToken) is { } document
             ? await DocumentView.With(document, history, cancellationToken)
             : Error.NotFound(ErrorCodes.NotFound, "The document was not found.");
+}
+
+internal sealed class ListDocumentsNeedingActionHandler(IDocumentRepository documents, Workflow.Contracts.IApprovalHistory history, IBusinessDate businessDate)
+    : IQueryHandler<ListDocumentsNeedingAction, IReadOnlyList<DocumentView>>
+{
+    public async Task<Result<IReadOnlyList<DocumentView>>> Handle(ListDocumentsNeedingAction query, CancellationToken cancellationToken)
+    {
+        var views = new List<DocumentView>();
+        foreach (var document in await documents.NeedingAction(query.Reason, businessDate.Today, query.AfterId, query.Limit, cancellationToken))
+        {
+            views.Add(await DocumentView.With(document, history, cancellationToken));
+        }
+
+        return views;
+    }
 }
 
 internal sealed class ListDocumentsHandler(IDocumentRepository documents, Workflow.Contracts.IApprovalHistory history) : IQueryHandler<ListDocuments, IReadOnlyList<DocumentView>>
