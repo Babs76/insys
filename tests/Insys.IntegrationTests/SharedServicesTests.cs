@@ -189,6 +189,15 @@ public sealed class SharedServicesTests(DatabaseFixture fixture) : IClassFixture
         var merged = await (await client.GetAsync($"/api/v1/party/parties/{duplicate}")).Json();
         merged.GetProperty("status").GetString().ShouldBe("Merged");
         merged.GetProperty("mergedIntoId").GetGuid().ShouldBe(survivor);
+
+        // DE-060: a merged party is found only when the search asks for status Merged, with the party it is now read through.
+        var number = merged.GetProperty("partyNumber").GetString();
+        var found = await (await client.Send(HttpMethod.Post, "/api/v1/party/parties/search", new { partyNumber = number, status = "Merged" })).Json();
+        var item = found.GetProperty("items").EnumerateArray().Single();
+        item.GetProperty("id").GetGuid().ShouldBe(duplicate);
+        item.GetProperty("mergedIntoId").GetGuid().ShouldBe(survivor);
+        (await (await client.Send(HttpMethod.Post, "/api/v1/party/parties/search", new { partyNumber = number })).Json())
+            .GetProperty("items").GetArrayLength().ShouldBe(0, "without status Merged, a merged party stays out of the results");
         (await client.Send(HttpMethod.Post, $"/api/v1/party/parties/{duplicate}/contact-points", new { channelType = "EMAIL", value = "s@example.com", isPrimary = true },
             ifMatch: "\"2\"")).StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM party.merge_history WHERE merged_id = @m AND survivor_id = @s", ("m", duplicate), ("s", survivor)))

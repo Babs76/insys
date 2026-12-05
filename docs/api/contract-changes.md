@@ -2,6 +2,11 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-060: merged parties in the party search (5 December 2026; branch `de-060-merged-parties`)
+Additions only; nothing removed or renamed.
+- `PartySearchParties` with `status: "Merged"` now finds parties merged into another. Before this, it returned nothing. Without that status, merged parties are still left out.
+- `PartySummary` has `mergedIntoId`: the survivor a Merged party is now read through, otherwise null.
+
 ## DE-062: payments held for the payee's due diligence (5 December 2026; branch `de-062-held-reason`)
 One new query parameter; nothing removed or renamed.
 - `PaymentsList` takes `heldReason`. Its one known value is `DUE_DILIGENCE_NOT_CLEARED`: payouts waiting outside the batches until their payee is cleared. Any other value is refused (422 `VALIDATION_FAILED`). It combines with the other filters. `PaymentView.heldReason` and `counterpartyPartyId` are unchanged, so the front end can link the counterparty to its party record.

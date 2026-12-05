@@ -137,7 +137,8 @@ public sealed class PartyModule : IModule
             .WithName("PartySearchParties")
             .WithSummary("Search parties")
             .WithDescription("By name (at least 3 characters, anywhere in the display name), an exact identifier (document type, country and number), "
-                + "a role in effect today, and status; at least one, all that are given must match. Results are summaries ordered by ID with cursor "
+                + "a role in effect today, and status; at least one, all that are given must match. Parties merged into another are found only with status "
+                + "Merged, each with the mergedIntoId it is now read through (DE-060). Results are summaries ordered by ID with cursor "
                 + "paging; open a party for its details. Every search is written to the party access log (PTY-003, PTY-005): who, when, the filters "
                 + "and the number of results, with an identifier by its keyed hash only. POST, so the identifier number is never in a URL.")
             .RequirePermission(PartyPermissions.PartyRead);

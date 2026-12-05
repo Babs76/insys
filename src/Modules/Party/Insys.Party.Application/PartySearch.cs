@@ -65,7 +65,8 @@ public sealed class SearchPartiesValidator : AbstractValidator<SearchParties>
 /// A party in search results: only what is needed to pick the right one (PTY-005). Open the party for its details;
 /// identifiers, birth date and contact details are not in results.
 /// </summary>
-public sealed record PartySummary(Guid Id, string PartyNumber, PartyKind Kind, string DisplayName, PartyStatus Status, IReadOnlyList<string> Roles);
+public sealed record PartySummary(Guid Id, string PartyNumber, PartyKind Kind, string DisplayName, PartyStatus Status, IReadOnlyList<string> Roles,
+    [property: System.ComponentModel.Description("The party this one was merged into, for a Merged party (DE-060); otherwise null.")] Guid? MergedIntoId = null);
 
 /// <summary>A party search in the access log, for audit roles (GAP-022): the identifier as document type, country and keyed hash only.</summary>
 public sealed record PartySearchLogEntry(Guid Id, DateTimeOffset SearchedAt, string SearchedBy, string? NameFilter, string? IdentifierDocType,

@@ -32,14 +32,14 @@ namespace Insys.Party.Infrastructure.Persistence;
 
 /// <summary>
 /// Party search (GAP-022) on the existing indexes: the display name's trigram index (ix_party_1), the identifier's keyed
-/// hash, and party roles by party (ix_party_role_1). Parties merged into another are left out.
+/// hash, and party roles by party (ix_party_role_1). Parties merged into another are left out, unless the search asks for status Merged (DE-060).
 /// </summary>
 internal sealed class PartySearchStore(PartyDbContext db) : IPartySearch
 {
     public async Task<IReadOnlyList<PartySummary>> Search(string? name, (string DocType, string Country, string Hash)? identifier, string? roleCode,
         PartyStatus? status, DateOnly today, Guid? afterId, int limit, CancellationToken cancellationToken, string? partyNumber = null)
     {
-        var parties = db.Parties.AsNoTracking().Where(p => p.MergedIntoId == null);
+        var parties = status == PartyStatus.Merged ? db.Parties.AsNoTracking() : db.Parties.AsNoTracking().Where(p => p.MergedIntoId == null);
         if (name is not null)
         {
             var pattern = "%" + name.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal)
@@ -75,11 +75,11 @@ internal sealed class PartySearchStore(PartyDbContext db) : IPartySearch
         var page = await parties.OrderBy(p => p.Id).Take(limit)
             .Select(p => new
             {
-                p.Id, p.PartyNumber, p.Kind, p.DisplayName, p.Status,
+                p.Id, p.PartyNumber, p.Kind, p.DisplayName, p.Status, p.MergedIntoId,
                 Roles = p.Roles.Where(r => r.ValidFrom <= today && (r.ValidTo == null || r.ValidTo > today)).Select(r => r.RoleCode).Distinct().ToList(),
             })
             .ToListAsync(cancellationToken);
-        return page.Select(p => new PartySummary(p.Id, p.PartyNumber, p.Kind, p.DisplayName, p.Status, [.. p.Roles.Order(StringComparer.Ordinal)])).ToList();
+        return page.Select(p => new PartySummary(p.Id, p.PartyNumber, p.Kind, p.DisplayName, p.Status, [.. p.Roles.Order(StringComparer.Ordinal)], p.MergedIntoId)).ToList();
     }
 
     public void Log(PartySearchLog entry) => db.Set<PartySearchLog>().Add(entry);
