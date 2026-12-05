@@ -153,7 +153,8 @@ public sealed record AllocationView(Guid Id, Guid InvoiceId, decimal Amount, str
 /// <param name="Reference">The payment's own reference (paymentRef) or the provider's (externalRef), exactly.</param>
 /// <param name="From">Initiated at or after this instant.</param>
 /// <param name="To">Initiated before this instant.</param>
-public sealed record PaymentSearch(string? BusinessRefType, Guid? BusinessRefId, string? Reference, PaymentStatus? Status, DateTimeOffset? From, DateTimeOffset? To);
+public sealed record PaymentSearch(string? BusinessRefType, Guid? BusinessRefId, string? Reference, PaymentStatus? Status, DateTimeOffset? From, DateTimeOffset? To,
+    string? HeldReason = null);
 
 public sealed record PaymentView(Guid Id, string PaymentRef, string Direction, [property: OneOf(PaymentPurposes.Premium, PaymentPurposes.Refund, PaymentPurposes.ClaimPayout, PaymentPurposes.Recovery, PaymentPurposes.Commission, PaymentPurposes.CaseRedress)] string Purpose, string MethodCode, string ProviderCode, decimal Amount, string Currency,
     PaymentStatus Status, string? ExternalRef, string IdempotencyKey, DateOnly? ValueDate, string? BusinessRefType, Guid? BusinessRefId, Guid? PayoutBatchId,

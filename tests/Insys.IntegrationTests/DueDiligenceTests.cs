@@ -25,6 +25,7 @@
  * ============================================================================
  */
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Insys.Billing.Contracts;
 using Insys.BuildingBlocks.Application.Context;
@@ -843,11 +844,24 @@ public sealed class DueDiligenceTests(DatabaseFixture fixture) : IClassFixture<D
         await w.Factory.DrainOutbox();
         (await Held(refund)).ShouldBe("DUE_DILIGENCE_NOT_CLEARED", "held, not refused: the payment exists and waits outside the batches");
 
+        // DE-062: the held payout is found by its held reason, and an unknown reason is refused.
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        await fixture.Database.UserWithPermissions(w.Tenant, $"dd-payments-{suffix}", [Insys.Payments.Contracts.PaymentPermissions.PaymentRead]);
+        var payments = w.Factory.ClientFor(w.Tenant, $"dd-payments-{suffix}");
+        var heldList = await payments.GetAsync("/api/v1/payments/payments?heldReason=DUE_DILIGENCE_NOT_CLEARED");
+        heldList.StatusCode.ShouldBe(HttpStatusCode.OK, await heldList.Content.ReadAsStringAsync());
+        var heldItems = (await heldList.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("items").EnumerateArray().ToList();
+        heldItems.Select(i => i.GetProperty("idempotencyKey").GetString()).ShouldBe([$"REFUND:{refund:N}"]);
+        heldItems.Single().GetProperty("heldReason").GetString().ShouldBe("DUE_DILIGENCE_NOT_CLEARED");
+        (await payments.GetAsync("/api/v1/payments/payments?heldReason=SOMETHING_ELSE")).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+
         var hit = (await DueDiligence(w.Reviewer, payee)).GetProperty("hits").EnumerateArray().Single().GetProperty("id").GetGuid();
         (await w.Reviewer.Send(HttpMethod.Post, $"/api/v1/party/parties/{payee}/due-diligence/hits/{hit}/review", new { outcome = "FALSE_POSITIVE", reason = "Not the same person" },
             ifMatch: await ETag(w.Reviewer, payee))).StatusCode.ShouldBe(HttpStatusCode.OK);
         await w.Factory.DrainOutbox();
         (await Held(refund)).ShouldBeNull("released for the next batch once the payee is cleared for a payout");
+        (await (await payments.GetAsync("/api/v1/payments/payments?heldReason=DUE_DILIGENCE_NOT_CLEARED")).Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("items").GetArrayLength().ShouldBe(0, "a released payout is no longer listed as held");
     }
 
     [Fact]

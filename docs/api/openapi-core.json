@@ -16303,7 +16303,7 @@
           "Payments"
         ],
         "summary": "Payments, oldest first: a business record\u0027s (GAP-036), or found by reference, status and initiation time (BR-050)",
-        "description": "By business record: a refund (REFUND_REQUEST), claim payment instruction (CLAIM_PAYMENT), invoice (INVOICE), remittance, commission statement or case redress (CASE_REDRESS), businessRefType and businessRefId together. Or without one (BR-050): reference (paymentRef or externalRef, exactly), status (Unknown included) and from/to (initiated at or after from, before to, as instants); every filter optional. Only payments in the caller\u0027s scope are listed. A payment is listed from when it is created, before it completes.",
+        "description": "By business record: a refund (REFUND_REQUEST), claim payment instruction (CLAIM_PAYMENT), invoice (INVOICE), remittance, commission statement or case redress (CASE_REDRESS), businessRefType and businessRefId together. Or without one (BR-050): reference (paymentRef or externalRef, exactly), status (Unknown included), heldReason (DUE_DILIGENCE_NOT_CLEARED: payouts waiting outside the batches for their payee\u0027s due diligence, DE-062) and from/to (initiated at or after from, before to, as instants); every filter optional. Only payments in the caller\u0027s scope are listed. A payment is listed from when it is created, before it completes.",
         "operationId": "PaymentsList",
         "parameters": [
           {
@@ -16359,6 +16359,17 @@
               "type": "string",
               "format": "date-time"
             }
+          },
+          {
+            "name": "heldReason",
+            "in": "query",
+            "description": "Why a payout is held outside the batches (DE-062); another value is refused (422).",
+            "schema": {
+              "type": "string"
+            },
+            "x-known-values": [
+              "DUE_DILIGENCE_NOT_CLEARED"
+            ]
           },
           {
             "name": "cursor",

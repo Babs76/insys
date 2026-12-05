@@ -2,6 +2,10 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-062: payments held for the payee's due diligence (5 December 2026; branch `de-062-held-reason`)
+One new query parameter; nothing removed or renamed.
+- `PaymentsList` takes `heldReason`. Its one known value is `DUE_DILIGENCE_NOT_CLEARED`: payouts waiting outside the batches until their payee is cleared. Any other value is refused (422 `VALIDATION_FAILED`). It combines with the other filters. `PaymentView.heldReason` and `counterpartyPartyId` are unchanged, so the front end can link the counterparty to its party record.
+
 ## DE-041: a provider's chronic registration requests (5 December 2026; branch `de-041-provider-chronic`)
 Two new operations and one new function; nothing removed or renamed.
 - **`GET /api/v1/portal/health/chronic-registrations/requested`** (`PortalHealthListRequestedChronicRegistrations`) and **`GET /api/v1/portal/health/chronic-registrations/{id}`** (`PortalHealthGetRequestedChronicRegistration`), provider portal only, with `health_chronic.read`: the registrations the provider requested, as `ChronicRegistrationView` (status, dates, no clinical detail). Another provider's, or one staff requested, is 404. The read by ID is the Location `PortalHealthRequestChronicRegistration` already returns.

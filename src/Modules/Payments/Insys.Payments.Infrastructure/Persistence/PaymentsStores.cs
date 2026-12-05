@@ -85,6 +85,11 @@ internal sealed class PaymentRepository(PaymentsDbContext db) : IPaymentReposito
             query = query.Where(p => p.Status == status);
         }
 
+        if (search.HeldReason is { } heldReason)
+        {
+            query = query.Where(p => p.HeldReason == heldReason);
+        }
+
         if (search.From is { } from)
         {
             query = query.Where(p => p.InitiatedAt >= from);

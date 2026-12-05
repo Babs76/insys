@@ -101,15 +101,20 @@ public sealed class PaymentsModule : IModule
             .AlsoChecks(PaymentPermissions.CommissionPayoutRead, "a commission payout is found only by a caller who also holds it");
 
         payments.MapGet("/payments", async (string? businessRefType, Guid? businessRefId, string? reference, PaymentStatus? status, DateTimeOffset? from, DateTimeOffset? to,
-                string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
+                string? heldReason, string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
             {
                 if (!Cursor.TryDecode(cursor, out var afterId))
                 {
                     return Problems.For(BuildingBlocks.Domain.ErrorCodes.ValidationFailed, "The cursor is not valid.", StatusCodes.Status422UnprocessableEntity);
                 }
 
+                if (heldReason is not null && heldReason != Payment.DueDiligenceNotCleared)
+                {
+                    return Problems.For(BuildingBlocks.Domain.ErrorCodes.ValidationFailed, "heldReason is not a known held reason.", StatusCodes.Status422UnprocessableEntity);
+                }
+
                 var pageSize = Cursor.ClampLimit(limit);
-                return (await dispatcher.Query(new ListPayments(new PaymentSearch(businessRefType, businessRefId, reference, status, from, to), afterId, pageSize), ct))
+                return (await dispatcher.Query(new ListPayments(new PaymentSearch(businessRefType, businessRefId, reference, status, from, to, heldReason), afterId, pageSize), ct))
                     .ToHttp(items => Results.Ok(new CursorPage<PaymentView>(items, items.Count == pageSize ? Cursor.Encode(items[^1].Id) : null)));
             })
             .Produces<CursorPage<PaymentView>>(StatusCodes.Status200OK)
@@ -119,9 +124,11 @@ public sealed class PaymentsModule : IModule
             .AlsoChecks(PaymentPermissions.CommissionPayoutRead, "commission payouts are listed only to a caller who also holds it")
             .WithDescription("By business record: a refund (REFUND_REQUEST), claim payment instruction (CLAIM_PAYMENT), invoice (INVOICE), remittance, commission statement "
                 + "or case redress (CASE_REDRESS), businessRefType and businessRefId together. Or without one (BR-050): reference (paymentRef or externalRef, exactly), "
-                + "status (Unknown included) and from/to (initiated at or after from, before to, as instants); every filter optional. Only payments in the caller's "
+                + "status (Unknown included), heldReason (DUE_DILIGENCE_NOT_CLEARED: payouts waiting outside the batches for their payee's due diligence, DE-062) "
+                + "and from/to (initiated at or after from, before to, as instants); every filter optional. Only payments in the caller's "
                 + "scope are listed. A payment is listed from when it is created, before it completes.")
             .WithKnownValues("businessRefType", PaymentReferenceTypes.Known, "The business record types INSYS itself pays or collects for (GAP-037).")
+            .WithKnownValues("heldReason", [Payment.DueDiligenceNotCleared], "Why a payout is held outside the batches (DE-062); another value is refused (422).")
             .RequirePermission(PaymentPermissions.PaymentRead);
 
         payments.MapGet("/summary", async (IDispatcher dispatcher, CancellationToken ct) =>
