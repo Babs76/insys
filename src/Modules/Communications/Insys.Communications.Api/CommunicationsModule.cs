@@ -83,6 +83,7 @@ public sealed class CommunicationsModule : IModule
                 + "sourceReference is that record's own number. sourceId needs sourceType (BR-090): sourceId alone is refused with 422 "
                 + "VALIDATION_FAILED, since record IDs are unique only within a source type.")
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithKnownValues("sourceType", NotificationSourceTypes.Known, "The records INSYS's own notices are about (DE-052).")
             .RequirePermission(CommunicationPermissions.NotificationRead);
 
         communications.MapGet("/notifications/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Query(new GetNotification(id), ct)).ToHttp(Results.Ok))

@@ -52583,9 +52583,23 @@
           {
             "name": "sourceType",
             "in": "query",
+            "description": "The records INSYS\u0027s own notices are about (DE-052).",
             "schema": {
               "type": "string"
-            }
+            },
+            "x-known-values": [
+              "GENERAL_CLAIM",
+              "LIFE_CLAIM",
+              "HEALTH_CLAIM",
+              "HEALTH_PREAUTH",
+              "HEALTH_MEMBERSHIP",
+              "HEALTH_SCHEME",
+              "HEALTH_CHRONIC",
+              "HEALTH_RECOVERY",
+              "GENERAL_POLICY",
+              "BILLING_ACCOUNT",
+              "CASE"
+            ]
           },
           {
             "name": "sourceId",

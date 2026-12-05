@@ -1824,3 +1824,8 @@ Raised by the read-scope sweep (`docs/reviews/read-scope-sweep.md`, at `06ecae1`
 - **What happens:** nothing tells anyone when an AI-1 run ends (DRAFTED, REFUSED or FAILED). Only the requester can read a run (security review of 7.4), but its drafted values are reviewed under ASSIST_PRODUCT_DRAFT_REVIEW (the product manager's template).
 - **Built (DE-040):** the requester's own runs are listed (`AssistListProductDrafts`), newest first, so a run is found again without its address.
 - **Open, for Ade:** whether a finished run raises a task for the requester alone, or for the product manager's queue as well. The second would show a run's existence to people who cannot read it.
+
+### OQ-217 Who is told of a failed notice, and whether it can be resent (DE-052; 5 December 2026)
+- **What happens:** a notice that fails or is undeliverable publishes `communication.NotificationFailed`, which nothing consumes, and the model has no resend step. Staff see such notices only on the Failed and Undeliverable tabs.
+- **Built (DE-052):** the notifications list declares its source types in the contract (all eleven, the Health ones included), so the console's filter offers every one.
+- **Open, for Ade:** (1) whether a failed service notice raises a task, and for which role; (2) whether staff may resend one. A resend would be a new notice for the same source, with its own consent check, or a retry of the same notice. The communications addendum names neither.

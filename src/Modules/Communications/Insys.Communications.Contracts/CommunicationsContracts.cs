@@ -63,6 +63,18 @@ public static class NotificationCategories
     public const string Marketing = "MARKETING";
 }
 
+/// <summary>
+/// The records INSYS's own notices are about (a notification's sourceType, addenda/communications.md §1, §6), so a list can offer them (DE-052).
+/// </summary>
+public static class NotificationSourceTypes
+{
+    public static readonly IReadOnlyList<string> Known =
+    [
+        "GENERAL_CLAIM", "LIFE_CLAIM", "HEALTH_CLAIM", "HEALTH_PREAUTH", "HEALTH_MEMBERSHIP", "HEALTH_SCHEME", "HEALTH_CHRONIC", "HEALTH_RECOVERY",
+        "GENERAL_POLICY", "BILLING_ACCOUNT", "CASE",
+    ];
+}
+
 /// <summary>The service notification types the platform triggers (§2, §6); a tenant configures each in cfg_notification_types.</summary>
 public static class NotificationTypes
 {
