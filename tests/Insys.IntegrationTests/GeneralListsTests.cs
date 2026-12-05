@@ -286,6 +286,39 @@ public sealed class GeneralListsTests(DatabaseFixture fixture) : IClassFixture<D
         (await _all.GetAsync("/api/v1/claims/payment-instructions?status=NotAStatus")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
+    [Fact]
+    public async Task EvidenceRequestsAcrossClaims_FilterByStatusTypeAndDomain_OnClaimsWithinScope_DE054()
+    {
+        var type = "E" + Guid.NewGuid().ToString("N")[..10].ToUpperInvariant();
+        var general = await Registered("GENERAL", Guid.CreateVersion7(), DateTimeOffset.UtcNow, In);
+        var life = await Registered("LIFE", Guid.CreateVersion7(), DateTimeOffset.UtcNow, In);
+        var outside = await Registered("GENERAL", Guid.CreateVersion7(), DateTimeOffset.UtcNow, Out);
+        var outstanding = await Evidence(general.Number, type, received: false);
+        var received = await Evidence(general.Number, type, received: true);
+        var lifeOutstanding = await Evidence(life.Number, type, received: false);
+        var outsideOutstanding = await Evidence(outside.Number, type, received: false);
+
+        (await All(_all, $"claims/evidence-requests?evidenceType={type}&status=REQUESTED")).ShouldBe(Sorted(outstanding, lifeOutstanding, outsideOutstanding));
+        (await All(_all, $"claims/evidence-requests?evidenceType={type}&status=RECEIVED")).ShouldBe([received]);
+        (await All(_all, $"claims/evidence-requests?evidenceType={type}&domain=LIFE")).ShouldBe([lifeOutstanding]);
+        (await All(_all, $"claims/evidence-requests?claimNumber={general.Number}")).ShouldBe(Sorted(outstanding, received));
+        (await All(_scoped, $"claims/evidence-requests?evidenceType={type}&status=REQUESTED")).ShouldBe(Sorted(outstanding, lifeOutstanding),
+            "the one on a claim outside the caller's scope is left out");
+
+        var item = (await (await _all.GetAsync($"/api/v1/claims/evidence-requests?claimNumber={life.Number}")).Json()).GetProperty("items")[0];
+        (item.GetProperty("claimNumber").GetString(), item.GetProperty("domain").GetString(), item.GetProperty("evidenceType").GetString(), item.GetProperty("status").GetString())
+            .ShouldBe((life.Number, "LIFE", type, "REQUESTED"));
+        (await _all.GetAsync("/api/v1/claims/evidence-requests?status=LOST")).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+    }
+
+    private async Task<Guid> Evidence(string claimNumber, string type, bool received)
+    {
+        (string, object)[] values = [("claim_number", claimNumber), ("evidence_type", type), ("status", received ? "RECEIVED" : "REQUESTED"),
+            ("requested_at", DateTimeOffset.UtcNow)];
+        return await _rows.Insert(T, "claims.claim_evidence",
+            received ? [.. values, ("received_at", DateTimeOffset.UtcNow), ("document_id", Guid.CreateVersion7())] : values);
+    }
+
     private static async Task<List<Guid>> All(HttpClient client, string list, string idProperty = "id")
     {
         var seen = new List<Guid>();

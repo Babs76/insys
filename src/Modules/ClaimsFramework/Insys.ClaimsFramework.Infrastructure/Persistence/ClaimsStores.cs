@@ -74,6 +74,43 @@ internal sealed class ClaimRegisterSearch(ClaimsFrameworkDbContext db, IExecutio
         return await instructions.OrderBy(i => i.Id).Take(query.Limit).ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<EvidenceRequestView>> EvidenceRequests(SearchEvidenceRequests query, CancellationToken cancellationToken)
+    {
+        // DE-054: on claims in the caller's scope, joined in the query so paging holds.
+        var claims = db.Claims.AsNoTracking().InScope(execution.CurrentScope, c => c.ProductCode, c => c.OrgNodeCode);
+        if (query.Domain is { } domain)
+        {
+            claims = claims.Where(c => c.Domain == domain);
+        }
+
+        if (query.ClaimNumber is { } number)
+        {
+            claims = claims.Where(c => c.ClaimNumber == number);
+        }
+
+        var evidence = db.Set<EvidenceItem>().AsNoTracking();
+        if (query.Status is { } status)
+        {
+            evidence = evidence.Where(e => e.Status == status);
+        }
+
+        if (query.EvidenceType is { } type)
+        {
+            evidence = evidence.Where(e => e.EvidenceType == type);
+        }
+
+        if (query.AfterId is { } after)
+        {
+            evidence = evidence.Where(e => e.Id.CompareTo(after) > 0);
+        }
+
+        return await evidence.Join(claims, e => e.ClaimNumber, c => c.ClaimNumber, (e, c) => new { Evidence = e, c.Domain })
+            .OrderBy(x => x.Evidence.Id).Take(query.Limit)
+            .Select(x => new EvidenceRequestView(x.Evidence.Id, x.Evidence.ClaimNumber, x.Domain, x.Evidence.EvidenceType, x.Evidence.Status, x.Evidence.DocumentId,
+                x.Evidence.RequestedAt, x.Evidence.ReceivedAt))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<ClaimRegisterSummary>> Search(SearchClaimRegister query, CancellationToken cancellationToken)
     {
         var claims = db.Claims.AsNoTracking().InScope(execution.CurrentScope, c => c.ProductCode, c => c.OrgNodeCode);

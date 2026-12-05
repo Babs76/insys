@@ -2,6 +2,10 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-054: evidence requests across claims (5 December 2026; branch `de-054-evidence-requests`)
+One new operation; nothing removed or renamed.
+- **`GET /api/v1/claims/evidence-requests`** (`ClaimsSearchEvidenceRequests`), an operation of the `CLAIM_REGISTER` screen, with `ClaimRead`: evidence requests across claims, filtered by `status` (`REQUESTED`, still outstanding, or `RECEIVED`), `evidenceType`, `domain` (`LIFE`, `GENERAL`, `HEALTH`) and `claimNumber`, cursor-paged `EvidenceRequestView` in id order. Only those on claims in the caller's scope (F103). An unknown `status` or `domain` is 422.
+
 ## DE-054: bank statement lines (5 December 2026; branch `de-054-statement-lines`)
 One new operation; nothing removed or renamed.
 - **`GET /api/v1/payments/bank-statement-lines`** (`PaymentsListStatementLines`), an operation of the `PAYMENT_RECONCILIATION` screen, with `ReconciliationRead`: the lines statement imports brought in, filtered by `matchStatus` (`UNMATCHED`, `MATCHED`, `EXCEPTION`), `accountRef`, and statement date `from` and `to` (inclusive), cursor-paged `StatementLineView` in id order. An unknown `matchStatus`, or `from` after `to`, is 422.

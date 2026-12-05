@@ -18705,6 +18705,101 @@
         ]
       }
     },
+    "/api/v1/claims/evidence-requests": {
+      "get": {
+        "tags": [
+          "ClaimsFramework"
+        ],
+        "summary": "List evidence requests across claims, by status, evidence type, domain or claim number, on claims in the caller\u0027s scope (DE-054)",
+        "description": "status=REQUESTED lists the evidence still outstanding. In id order, a page at a time: pass nextCursor back as cursor.",
+        "operationId": "ClaimsSearchEvidenceRequests",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "REQUESTED (still outstanding) or RECEIVED",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "evidenceType",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "domain",
+            "in": "query",
+            "description": "LIFE, GENERAL or HEALTH",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "claimNumber",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfClaimsFrameworkEvidenceRequestView"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "claim_register.read",
+        "x-function": [
+          "CLAIM_REGISTER"
+        ]
+      }
+    },
     "/api/v1/claims/claims/{claimNumber}/evidence-requests": {
       "post": {
         "tags": [
@@ -57036,6 +57131,69 @@
           }
         }
       },
+      "ClaimsFrameworkEvidenceRequestView": {
+        "required": [
+          "id",
+          "claimNumber",
+          "domain",
+          "evidenceType",
+          "status",
+          "documentId",
+          "requestedAt",
+          "receivedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "claimNumber": {
+            "type": "string"
+          },
+          "domain": {
+            "enum": [
+              "LIFE",
+              "GENERAL",
+              "HEALTH"
+            ],
+            "type": "string"
+          },
+          "evidenceType": {
+            "type": "string",
+            "x-code-list": "claims.ref_evidence_types",
+            "x-code-list-column": "code"
+          },
+          "status": {
+            "enum": [
+              "REQUESTED",
+              "RECEIVED"
+            ],
+            "type": "string"
+          },
+          "documentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "requestedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "receivedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "ClaimsFrameworkEvidenceView": {
         "required": [
           "evidenceType",
@@ -59078,6 +59236,27 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ClaimsFrameworkClaimRegisterSummary"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CursorPageOfClaimsFrameworkEvidenceRequestView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClaimsFrameworkEvidenceRequestView"
             }
           },
           "nextCursor": {

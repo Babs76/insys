@@ -245,6 +245,37 @@ public interface IClaimRegisterSearch
     Task<IReadOnlyList<ClaimRegisterSummary>> Search(SearchClaimRegister query, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<ClaimPaymentInstruction>> Instructions(SearchInstructions query, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<EvidenceRequestView>> EvidenceRequests(SearchEvidenceRequests query, CancellationToken cancellationToken);
+}
+
+/// <summary>DE-054: a claim's evidence request, listed across claims: the claim it is on, with that claim's domain.</summary>
+public sealed record EvidenceRequestView(Guid Id, string ClaimNumber, [property: OneOf("LIFE", "GENERAL", "HEALTH")] string Domain,
+    [property: CodeList(CodeLists.EvidenceTypes, "code")] string EvidenceType, [property: OneOf("REQUESTED", "RECEIVED")] string Status, Guid? DocumentId,
+    DateTimeOffset? RequestedAt, DateTimeOffset? ReceivedAt);
+
+/// <summary>
+/// DE-054: evidence requests across claims, by status (REQUESTED: still outstanding), evidence type, domain and claim number, in id order,
+/// on claims in the caller's scope (F103), so outstanding evidence is on a work list and not only on each claim.
+/// </summary>
+public sealed record SearchEvidenceRequests([property: OneOf("REQUESTED", "RECEIVED")] string? Status, string? EvidenceType,
+    [property: OneOf("LIFE", "GENERAL", "HEALTH")] string? Domain, string? ClaimNumber, Guid? AfterId, int Limit) : IQuery<IReadOnlyList<EvidenceRequestView>>;
+
+public sealed class SearchEvidenceRequestsValidator : AbstractValidator<SearchEvidenceRequests>
+{
+    public SearchEvidenceRequestsValidator()
+    {
+        RuleFor(q => q.Status).Must(s => s is null or "REQUESTED" or "RECEIVED").WithMessage("status is REQUESTED or RECEIVED.");
+        RuleFor(q => q.Domain).Must(d => d is null or "LIFE" or "GENERAL" or "HEALTH").WithMessage("domain is LIFE, GENERAL or HEALTH.");
+        RuleFor(q => q.EvidenceType).MaximumLength(20);
+        RuleFor(q => q.ClaimNumber).MaximumLength(25);
+    }
+}
+
+internal sealed class SearchEvidenceRequestsHandler(IClaimRegisterSearch register) : IQueryHandler<SearchEvidenceRequests, IReadOnlyList<EvidenceRequestView>>
+{
+    public async Task<Result<IReadOnlyList<EvidenceRequestView>>> Handle(SearchEvidenceRequests query, CancellationToken cancellationToken) =>
+        Result.Success(await register.EvidenceRequests(query, cancellationToken));
 }
 
 /// <summary>

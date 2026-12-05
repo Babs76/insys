@@ -42,7 +42,8 @@ internal static class ClaimsFrameworkFunctions
         .Action("CLAIM_OPEN_FRAUD_CASE", "CLAIM_FRAUD_CASES", "ClaimsOpenFraudCase")
         .Action("CLAIM_ASSIGN_FRAUD_INVESTIGATOR", "CLAIM_FRAUD_CASES", "ClaimsAssignFraudInvestigator")
         .Action("CLAIM_CONCLUDE_FRAUD_CASE", "CLAIM_FRAUD_CASES", "ClaimsConcludeFraudCase")
-        .Screen("CLAIM_REGISTER", "CLAIM_REGISTER", "Registration from all domains", "claims/claims", "ClaimsSearchRegister", "ClaimsGet", "ClaimsListCommunications")
+        .Screen("CLAIM_REGISTER", "CLAIM_REGISTER", "Registration from all domains", "claims/claims", "ClaimsSearchRegister", "ClaimsGet", "ClaimsListCommunications",
+            "ClaimsSearchEvidenceRequests")
         .Action("CLAIMS_ALLOCATE_NUMBER", "CLAIM_REGISTER", "ClaimsAllocateNumber")
         .Action("CLAIMS_REQUEST_EVIDENCE", "CLAIM_REGISTER", "ClaimsRequestEvidence")
         .Action("CLAIMS_RECORD_EVIDENCE", "CLAIM_REGISTER", "ClaimsRecordEvidence")

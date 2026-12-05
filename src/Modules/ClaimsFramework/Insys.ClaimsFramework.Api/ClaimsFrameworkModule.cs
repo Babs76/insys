@@ -147,6 +147,26 @@ public sealed class ClaimsFrameworkModule : IModule
             .WithDescription("Notices sent by Communications are logged here as outbound on their channel. The claim's view keeps the count.")
             .RequirePermission(ClaimsPermissions.ClaimRead);
 
+        claims.MapGet("/evidence-requests", async ([System.ComponentModel.Description("REQUESTED (still outstanding) or RECEIVED")] string? status,
+                string? evidenceType, [System.ComponentModel.Description("LIFE, GENERAL or HEALTH")] string? domain, string? claimNumber, string? cursor, int? limit,
+                IDispatcher dispatcher, CancellationToken ct) =>
+            {
+                if (!Cursor.TryDecode(cursor, out var after))
+                {
+                    return Problems.For(BuildingBlocks.Domain.ErrorCodes.ValidationFailed, "The cursor is not valid.", StatusCodes.Status422UnprocessableEntity);
+                }
+
+                var size = Cursor.ClampLimit(limit);
+                return (await dispatcher.Query(new SearchEvidenceRequests(status, evidenceType, domain?.ToUpperInvariant(), claimNumber, after, size), ct))
+                    .ToHttp(items => Results.Ok(new CursorPage<EvidenceRequestView>(items, items.Count == size ? Cursor.Encode(items[^1].Id) : null)));
+            })
+            .Produces<CursorPage<EvidenceRequestView>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithName("ClaimsSearchEvidenceRequests")
+            .WithSummary("List evidence requests across claims, by status, evidence type, domain or claim number, on claims in the caller's scope (DE-054)")
+            .WithDescription("status=REQUESTED lists the evidence still outstanding. In id order, a page at a time: pass nextCursor back as cursor.")
+            .RequirePermission(ClaimsPermissions.ClaimRead);
+
         claims.MapPost("/claims/{claimNumber}/evidence-requests", async (string claimNumber, EvidenceRequest r, IDispatcher dispatcher, CancellationToken ct) =>
                 (await dispatcher.Send(new RequestEvidence(claimNumber, r.EvidenceType), ct)).ToHttp(Results.Ok))
             .Produces<ClaimView>(StatusCodes.Status200OK)
