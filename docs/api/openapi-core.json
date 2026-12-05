@@ -48604,6 +48604,91 @@
         "x-function": [
           "ASSIST_PRODUCT_DRAFT_RUN"
         ]
+      },
+      "get": {
+        "tags": [
+          "Assist"
+        ],
+        "summary": "Your product draft runs, newest first (DE-040), by status and product; open a run for its documents and values",
+        "description": "Only the caller\u0027s own runs are listed, as only they read them. status is QUEUED, RUNNING, DRAFTED, REFUSED or FAILED (another value gives 422); productCode matches exactly. Cursor-paged.",
+        "operationId": "AssistListProductDrafts",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "A run\u0027s status.",
+            "schema": {
+              "type": "string"
+            },
+            "x-known-values": [
+              "QUEUED",
+              "RUNNING",
+              "DRAFTED",
+              "REFUSED",
+              "FAILED"
+            ]
+          },
+          {
+            "name": "productCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfAssistProductDraftRunSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "assist_product_draft.review",
+        "x-function": [
+          "ASSIST_PRODUCT_DRAFT_REVIEW"
+        ]
       }
     },
     "/api/v1/assist/product-drafts/{id}": {
@@ -54293,6 +54378,71 @@
           }
         }
       },
+      "AssistProductDraftRunSummary": {
+        "required": [
+          "id",
+          "productCode",
+          "status",
+          "requestedAt",
+          "startedAt",
+          "finishedAt",
+          "outcomeCode",
+          "draftVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productCode": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "QUEUED",
+              "RUNNING",
+              "DRAFTED",
+              "REFUSED",
+              "FAILED"
+            ],
+            "type": "string"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "finishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "outcomeCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "draftVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "AssistProductDraftRunView": {
         "required": [
           "id",
@@ -59478,6 +59628,27 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          }
+        }
+      },
+      "CursorPageOfAssistProductDraftRunSummary": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistProductDraftRunSummary"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

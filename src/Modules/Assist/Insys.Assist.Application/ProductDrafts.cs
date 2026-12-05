@@ -63,6 +63,10 @@ public interface IProductDraftRuns
 
     /// <summary>The tenant's runs still queued or running, oldest first.</summary>
     Task<IReadOnlyList<ProductDraftRun>> Open(int limit, CancellationToken cancellationToken);
+
+    /// <summary>DE-040: the runs one user requested, newest first, by status and product.</summary>
+    Task<IReadOnlyList<ProductDraftRun>> RequestedBy(string requestedBy, string? status, string? productCode, Guid? beforeId, int limit,
+        CancellationToken cancellationToken);
 }
 
 /// <summary>A document for a run, and the uploader's confirmation that it holds no customer personal data (D-16): without it, the run is refused.</summary>
@@ -76,6 +80,20 @@ public sealed record DraftDocumentConfirmation(Guid DocumentId, bool ConfirmsNoP
 public sealed record QueueProductDraft(string ProductCode, IReadOnlyList<DocumentFacts> Documents, string Subject) : ICommand<ProductDraftRunView>;
 
 public sealed record GetProductDraft(Guid RunId) : IQuery<ProductDraftRunView>;
+
+/// <summary>DE-040: the caller's own runs, newest first, so a run is found again without its address.</summary>
+public sealed record ListProductDrafts(string? Status, string? ProductCode, Guid? BeforeId, int Limit) : IQuery<IReadOnlyList<ProductDraftRunSummary>>;
+
+/// <summary>A row of the caller's runs (DE-040): no documents, items or quotes; open the run for those.</summary>
+public sealed record ProductDraftRunSummary(Guid Id, string ProductCode,
+    [property: OneOf(ProductDraftStatuses.Queued, ProductDraftStatuses.Running, ProductDraftStatuses.Drafted, ProductDraftStatuses.Refused, ProductDraftStatuses.Failed)] string Status,
+    DateTimeOffset RequestedAt, DateTimeOffset? StartedAt, DateTimeOffset? FinishedAt, string? OutcomeCode, int? DraftVersion)
+{
+    public static readonly IReadOnlyList<string> Statuses =
+        [ProductDraftStatuses.Queued, ProductDraftStatuses.Running, ProductDraftStatuses.Drafted, ProductDraftStatuses.Refused, ProductDraftStatuses.Failed];
+
+    public static ProductDraftRunSummary From(ProductDraftRun r) => new(r.Id, r.ProductCode, r.Status, r.RequestedAt, r.StartedAt, r.FinishedAt, r.OutcomeCode, r.DraftVersion);
+}
 
 public sealed record ProductDraftDocumentView(Guid DocumentId, string? FileName, string Sha256, long SizeBytes, string ConfirmedBy, DateTimeOffset ConfirmedAt, string? Kind,
     IReadOnlyList<int> UnreadablePages, IReadOnlyList<IdentifierFound> Identifiers, string? RefusalCode)
@@ -232,6 +250,14 @@ internal sealed class GetProductDraftHandler(IProductDraftRuns runs, IExecutionC
         await runs.Run(query.RunId, cancellationToken) is { } run && (execution.ActorType == ActorType.Service || run.RequestedBy == execution.ActorId)
             ? ProductDraftRunView.From(run, await runs.Documents(run.Id, cancellationToken), await runs.Items(run.Id, cancellationToken))
             : Error.NotFound(ErrorCodes.NotFound, "The run was not found.");
+}
+
+/// <summary>DE-040: only the caller's own runs are listed, as only they read them (security review of 7.4).</summary>
+internal sealed class ListProductDraftsHandler(IProductDraftRuns runs, IExecutionContext execution) : IQueryHandler<ListProductDrafts, IReadOnlyList<ProductDraftRunSummary>>
+{
+    public async Task<Result<IReadOnlyList<ProductDraftRunSummary>>> Handle(ListProductDrafts query, CancellationToken cancellationToken) =>
+        (await runs.RequestedBy(execution.ActorId, query.Status, query.ProductCode, query.BeforeId, query.Limit, cancellationToken))
+            .Select(ProductDraftRunSummary.From).ToList();
 }
 
 /// <summary>The job's own steps, as a service: list the open runs, claim one, record its end. Nothing here writes outside Assist.</summary>

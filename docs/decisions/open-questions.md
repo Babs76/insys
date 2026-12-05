@@ -1819,3 +1819,8 @@ Raised by the read-scope sweep (`docs/reviews/read-scope-sweep.md`, at `06ecae1`
 - **What happens:** a document past its retention date waits until someone disposes of it (`DocumentsDispose`); no job does. An upload the scanner failed on five times stays PENDING in quarantine, and the scan job no longer tries it; nothing rescans or releases it.
 - **Built (DE-033, DE-034):** both are listed (`DocumentsListNeedingAction`, `reason=RETENTION_ENDED` or `SCAN_FAILED`), within the caller's scope.
 - **Open, for Ade:** (1) whether a job disposes of documents past retention by itself (DOC-004 says they are disposed of; the spec names no actor), or a person always does; (2) whether a quarantined upload may be rescanned (its attempts reset, so the job tries again), and by whom. Releasing it unscanned is not proposed: AIA-010 releases content only when clean.
+
+### OQ-216 Who is told when a product draft run finishes (DE-040; 5 December 2026)
+- **What happens:** nothing tells anyone when an AI-1 run ends (DRAFTED, REFUSED or FAILED). Only the requester can read a run (security review of 7.4), but its drafted values are reviewed under ASSIST_PRODUCT_DRAFT_REVIEW (the product manager's template).
+- **Built (DE-040):** the requester's own runs are listed (`AssistListProductDrafts`), newest first, so a run is found again without its address.
+- **Open, for Ade:** whether a finished run raises a task for the requester alone, or for the product manager's queue as well. The second would show a run's existence to people who cannot read it.

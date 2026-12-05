@@ -278,6 +278,28 @@ internal sealed class ProductDraftRuns(AssistDbContext db) : Application.IProduc
     public async Task<IReadOnlyList<ProductDraftRun>> Open(int limit, CancellationToken cancellationToken) =>
         await db.ProductDraftRuns.AsNoTracking().Where(r => r.Status == ProductDraftStatuses.Queued || r.Status == ProductDraftStatuses.Running)
             .OrderBy(r => r.RequestedAt).Take(limit).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<ProductDraftRun>> RequestedBy(string requestedBy, string? status, string? productCode, Guid? beforeId, int limit,
+        CancellationToken cancellationToken)
+    {
+        var query = db.ProductDraftRuns.AsNoTracking().Where(r => r.RequestedBy == requestedBy);
+        if (status is not null)
+        {
+            query = query.Where(r => r.Status == status);
+        }
+
+        if (productCode is not null)
+        {
+            query = query.Where(r => r.ProductCode == productCode);
+        }
+
+        if (beforeId is { } before)
+        {
+            query = query.Where(r => r.Id.CompareTo(before) < 0);
+        }
+
+        return await query.OrderByDescending(r => r.Id).Take(limit).ToListAsync(cancellationToken);
+    }
 }
 
 internal sealed class SetupRuns(AssistDbContext db) : Application.ISetupRuns

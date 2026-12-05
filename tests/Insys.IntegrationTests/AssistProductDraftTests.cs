@@ -444,4 +444,30 @@ public sealed class AssistProductDraftTests(DatabaseFixture fixture) : IClassFix
         await fixture.Database.UserWithFunctions(w.Tenant, "ad-colleague", Functions);
         (await w.Host.ClientFor(w.Tenant, "ad-colleague").GetAsync($"{Drafts}/{id}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task TheUsersRuns_AreListedNewestFirst_ByStatusAndProduct_AndNoOneElsesAre_DE040()
+    {
+        var w = await Ready("ad-list");
+        var first = (await (await Start(w, await Upload(w, SampleDocuments.Pdf(Wording)))).Json()).GetProperty("id").GetGuid();
+        var second = (await (await Start(w, await Upload(w, SampleDocuments.Pdf(Wording)))).Json()).GetProperty("id").GetGuid();
+
+        var listed = await (await w.User.GetAsync(Drafts)).Json();
+        listed.GetProperty("items").EnumerateArray().Select(r => r.GetProperty("id").GetGuid()).ShouldBe([second, first], "newest first");
+        var row = listed.GetProperty("items")[0];
+        (row.GetProperty("productCode").GetString(), row.GetProperty("status").GetString()).ShouldBe((w.Product, "QUEUED"));
+        row.TryGetProperty("documents", out _).ShouldBeFalse("a row carries no document names or quotes");
+
+        (await (await w.User.GetAsync($"{Drafts}?status=QUEUED&productCode={w.Product}")).Json()).GetProperty("items").GetArrayLength().ShouldBe(2);
+        (await (await w.User.GetAsync($"{Drafts}?status=DRAFTED")).Json()).GetProperty("items").GetArrayLength().ShouldBe(0);
+        (await (await w.User.GetAsync($"{Drafts}?productCode=OTHER")).Json()).GetProperty("items").GetArrayLength().ShouldBe(0);
+        (await w.User.GetAsync($"{Drafts}?status=DONE")).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
+        var page = await (await w.User.GetAsync($"{Drafts}?limit=1")).Json();
+        var next = await (await w.User.GetAsync($"{Drafts}?limit=1&cursor={page.GetProperty("nextCursor").GetString()}")).Json();
+        next.GetProperty("items")[0].GetProperty("id").GetGuid().ShouldBe(first);
+
+        await fixture.Database.UserWithFunctions(w.Tenant, "ad-list-colleague", Functions);
+        (await (await w.Host.ClientFor(w.Tenant, "ad-list-colleague").GetAsync(Drafts)).Json()).GetProperty("items").GetArrayLength()
+            .ShouldBe(0, "another user's runs are theirs");
+    }
 }

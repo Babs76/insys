@@ -134,6 +134,7 @@
 | DE-062 payments held for due diligence (5 December 2026) | `PaymentsList` filters by `heldReason`; the held refund is listed until its payee is cleared, and an unknown reason gives 422 (`DueDiligenceTests`). |
 | DE-060 merged parties (5 December 2026) | The party search finds a merged party only with status Merged, with its survivor (`SharedServicesTests`). |
 | DE-061 FIC reports due (5 December 2026) | A true sanctions match is on the `reportsDue` list until its FIC report is recorded (`DueDiligenceTests`). |
+| DE-040 product draft runs (5 December 2026) | A user lists their own AI-1 runs, newest first, by status and product, and never a colleague's (`AssistProductDraftTests`). Notification on finish: OQ-216. |
 
 ## Phase 1 review items
 

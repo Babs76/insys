@@ -59,7 +59,7 @@ internal static class AssistFunctions
         // Ade, 19 November 2026 (OQ-190): reading a run and deciding its values need no feature, so a review can always be finished and submission's hold
         // never blocks a version for good. Under PRODUCTS, with Product Factory's sub-domain, so it is in the product manager's template, as the configurator's.
         new FunctionDeclaration("ASSIST_PRODUCT_DRAFT_REVIEW", FunctionKind.Action, "PRODUCT_FACTORY", "Definitions & versions", "PRODUCTS", [Audiences.Staff], null,
-            null, false, ["AssistGetProductDraft", "AssistDecideProductDraftItem", "AssistProductDraftSimulationCases"], [AssistPermissions.ProductDraftReview]),
+            null, false, ["AssistListProductDrafts", "AssistGetProductDraft", "AssistDecideProductDraftItem", "AssistProductDraftSimulationCases"], [AssistPermissions.ProductDraftReview]),
         // Ade, 19 November 2026: under Product Factory's PRODUCTS screen, where the approver works, so its sub-domain and process area are that screen's; no
         // feature, so a report stays readable with AI Assist off. In the product manager's, compliance officer's and auditor's templates.
         new FunctionDeclaration("ASSIST_PRODUCT_DRAFT_PROVENANCE", FunctionKind.Action, "PRODUCT_FACTORY", "Definitions & versions", "PRODUCTS", [Audiences.Staff], null,

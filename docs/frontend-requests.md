@@ -178,6 +178,7 @@ Each wave's batch report has the front-end readiness checklist and the independe
 | 220 (DE-062) | A payout held for the payee's due diligence can't be listed by its held reason | Front end (dead-end sweep, 24 November) | Done (`de-062-held-reason`): `PaymentsList` takes `heldReason=DUE_DILIGENCE_NOT_CLEARED`. Linking the counterparty, already in `counterpartyPartyId`, is the front end's part. |
 | 221 (DE-060) | The party status select offers Merged, which returns nothing | Front end (dead-end sweep, 24 November) | Done (`de-060-merged-parties`): `PartySearchParties` with status `Merged` finds them, with `mergedIntoId`. |
 | 222 (DE-061) | A reviewed hit that needs an FIC report and has none is on no list | Front end (dead-end sweep, 24 November) | Done (`de-061-fic-reports-due`): `reportsDue` filter and count on `PartyListDueDiligence`. |
+| 223 (DE-040) | No list of product draft runs; a run is found only by its address | Front end (dead-end sweep, 24 November) | Done in part (`de-040-product-draft-runs`): `AssistListProductDrafts` lists the user's own runs. Being told when one finishes waits on OQ-216. |
 
 ## Groups A and B of the front end's triage, 1 November 2026
 For the front end to close its gaps. Commits are on main. A commit named for a request that was only confirmed holds its test; the entry above says what was answered.

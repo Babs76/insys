@@ -164,6 +164,30 @@ public sealed class AssistModule : IModule
             .WithSummary("Start AI-1 for a product with uploaded documents (AIA-010): PDF, DOCX or XLSX, at most 20 MB each and 10 a run, each cleared by the malware scan and "
                 + "confirmed to hold no customer personal data (D-16). Returns 202 and the run; a job drafts the version as you (AIA-017)")
             .RequirePermission(AssistPermissions.ProductDraftRun).RequireIdempotencyKey();
+        drafts.MapGet("/", async (string? status, string? productCode, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
+            {
+                if (!Cursor.TryDecode(cursor, out var beforeId))
+                {
+                    return Problems.For(BuildingBlocks.Domain.ErrorCodes.ValidationFailed, "The cursor is not valid.", StatusCodes.Status422UnprocessableEntity);
+                }
+
+                if (status is not null && !ProductDraftRunSummary.Statuses.Contains(status))
+                {
+                    return Problems.For(BuildingBlocks.Domain.ErrorCodes.ValidationFailed, "status is not a run status.", StatusCodes.Status422UnprocessableEntity);
+                }
+
+                var pageSize = Cursor.ClampLimit(limit);
+                return (await d.Query(new ListProductDrafts(status, productCode, beforeId, pageSize), ct))
+                    .ToHttp(items => Results.Ok(new CursorPage<ProductDraftRunSummary>(items, items.Count == pageSize ? Cursor.Encode(items[^1].Id) : null)));
+            })
+            .Produces<CursorPage<ProductDraftRunSummary>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithName("AssistListProductDrafts")
+            .WithSummary("Your product draft runs, newest first (DE-040), by status and product; open a run for its documents and values")
+            .WithDescription("Only the caller's own runs are listed, as only they read them. status is QUEUED, RUNNING, DRAFTED, REFUSED or FAILED (another value gives 422); "
+                + "productCode matches exactly. Cursor-paged.")
+            .WithKnownValues("status", ProductDraftRunSummary.Statuses, "A run's status.")
+            .RequirePermission(AssistPermissions.ProductDraftReview);
         drafts.MapGet("/{id:guid}", async (Guid id, IDispatcher d, HttpContext http, CancellationToken ct) => (await d.Query(new GetProductDraft(id), ct)).ToHttp(view =>
             {
                 Concurrency.SetETag(http, view.RowVersion);

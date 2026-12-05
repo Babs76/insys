@@ -2,6 +2,10 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## DE-040: your product draft runs (5 December 2026; branch `de-040-product-draft-runs`)
+One new operation; nothing removed or renamed.
+- **`GET /api/v1/assist/product-drafts`** (`AssistListProductDrafts`), an operation of `ASSIST_PRODUCT_DRAFT_REVIEW` with `assist_product_draft.review` (that function's permissions are unchanged). It lists the caller's own runs, newest first, as `ProductDraftRunSummary`: id, productCode, status, requestedAt, startedAt, finishedAt, outcomeCode and draftVersion, with no documents or values. It filters by `status` (QUEUED, RUNNING, DRAFTED, REFUSED or FAILED; another value gives 422) and `productCode`, cursor-paged. Who is told when a run finishes is OQ-216.
+
 ## DE-061: hits that still need an FIC report (5 December 2026; branch `de-061-fic-reports-due`)
 Additions only; nothing removed or renamed.
 - `PartyListDueDiligence` takes `reportsDue`. True lists the records with a reviewed hit that needs an FIC report and has none recorded yet; false lists the records without one.
