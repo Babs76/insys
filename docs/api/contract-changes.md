@@ -2,6 +2,14 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-137: a portal user's "needs my attention" read (21 December 2026; branch `br-137-attention`)
+One new operation; nothing removed or renamed.
+- **`GET /api/v1/identity/me/attention`** (`GetMyAttention`), for any signed-in user, like `GetMe` and `GetMyMenu`: `{ groups: [{ kind, functionCode, items: [{ id, reference, date }], more }] }`. A portal user gets one group for each kind their portal reaches, on a screen of their menu they may use now (`functionCode`): up to five records, oldest first, and `more` when there are others. Each record is exactly one that screen's list shows them; open it with the screen's read by `id`. An empty `items` means nothing of that kind waits. A staff user gets no groups.
+  - `RENEWAL_TO_ANSWER`: a General renewal offered on acceptance, not yet answered (`OFFERED` with `needsAcceptance`). `reference` is the policy number, `date` the period end. Screens `CUSTOMER_PORTAL_GENERAL_RENEWALS`, `BROKER_PORTAL_GENERAL_RENEWALS`.
+  - `INVOICE_TO_PAY`: an invoice issued, part paid or overdue. `reference` is the invoice number, `date` the due date. Screens `CUSTOMER_PORTAL_BILLING_INVOICES`, `BROKER_PORTAL_BILLING_INVOICES`.
+  - `CASE_AWAITING_YOU`: a complaint, enquiry or dispute waiting for the user's answer (`AwaitingComplainant`). `reference` is the case number, `date` null. Screens `CUSTOMER_PORTAL_CASES`, `BROKER_PORTAL_CASES`, `PROVIDER_PORTAL_DISPUTES`.
+- Notices to acknowledge are not a kind yet: nothing records which notices a party still has to acknowledge (OQ-222).
+
 ## DE-013: a provider's preauthorisations (5 December 2026; branch `de-013-provider-preauths`)
 One new operation; nothing removed or renamed.
 - **`GET /api/v1/portal/health/preauthorisations`** (`PortalHealthListPreauthorisations`), an operation of the provider portal's `PROVIDER_PORTAL_HEALTH_PREAUTHORISATIONS` screen, with `health_preauthorisation.read` (the screen's permissions are unchanged): the provider's own preauthorisations in id order, each as `PortalHealthGetPreauthorisation` gives it. Another provider's are never listed; a caller who isn't a provider gets an empty page (a member's portal has no access to it). A claim's preauthorisation can be chosen from it rather than typed.

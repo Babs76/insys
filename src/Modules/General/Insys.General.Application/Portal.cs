@@ -106,7 +106,7 @@ public interface IGeneralPortalQueries
     Task<IReadOnlyList<GeneralPolicy>> Policies(ExternalSubject who, Guid? afterId, int limit, CancellationToken cancellationToken);
 
     /// <summary>Wave 4 §4.6: the renewals of the caller's policies, once invited (never one under review).</summary>
-    Task<IReadOnlyList<Domain.Renewals.Renewal>> Renewals(ExternalSubject who, Guid? afterId, int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Domain.Renewals.Renewal>> Renewals(ExternalSubject who, Guid? afterId, int limit, CancellationToken cancellationToken, bool awaitingAnswerOnly = false);
 
     Task<IReadOnlyList<GeneralQuote>> Quotes(ExternalSubject who, Guid? afterId, int limit, CancellationToken cancellationToken);
 

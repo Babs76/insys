@@ -62,7 +62,8 @@ public sealed record PortalCaseSummaryView(Guid Id, string CaseNumber, string Ca
 public interface ICasePortalQueries
 {
     /// <param name="brokeredPolicies">For a broker: the policies it brokers, whose shared cases it sees.</param>
-    Task<IReadOnlyList<ServiceCase>> List(ExternalSubject who, IReadOnlyCollection<Guid> brokeredPolicies, Guid? afterId, int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ServiceCase>> List(ExternalSubject who, IReadOnlyCollection<Guid> brokeredPolicies, Guid? afterId, int limit, CancellationToken cancellationToken,
+        CaseStatus? status = null);
 
     Task<IReadOnlyList<CaseMessage>> Messages(Guid caseId, CancellationToken cancellationToken);
 }
@@ -84,7 +85,8 @@ public sealed record PortalCaseCategoryOption(string Code, string Family, string
 
 public sealed record PortalCaseOptions(IReadOnlyList<PortalCaseTypeOption> Types, IReadOnlyList<PortalCaseCategoryOption> Categories);
 
-public sealed record ListPortalCases(Guid? AfterId, int Limit) : IQuery<IReadOnlyList<PortalCaseSummaryView>>;
+/// <param name="Status">BR-137: only cases in this state; null for all.</param>
+public sealed record ListPortalCases(Guid? AfterId, int Limit, CaseStatus? Status = null) : IQuery<IReadOnlyList<PortalCaseSummaryView>>;
 
 public sealed record GetPortalCase(Guid CaseId) : IQuery<PortalCaseView>;
 
@@ -185,7 +187,7 @@ internal sealed class CasePortalHandlers(ICaseRepository cases, ICasePortalQueri
     private Guid? UserId => Guid.TryParse(execution.ActorId, out var id) ? id : null;
 
     public async Task<Result<IReadOnlyList<PortalCaseSummaryView>>> Handle(ListPortalCases query, CancellationToken cancellationToken) =>
-        Result.Success<IReadOnlyList<PortalCaseSummaryView>>((await queries.List(Who, await Brokered(cancellationToken), query.AfterId, query.Limit, cancellationToken))
+        Result.Success<IReadOnlyList<PortalCaseSummaryView>>((await queries.List(Who, await Brokered(cancellationToken), query.AfterId, query.Limit, cancellationToken, query.Status))
             .Select(c => new PortalCaseSummaryView(c.Id, c.CaseNumber, c.CaseTypeCode, c.Family, c.Status, c.Outcome, c.ReceivedAt, c.ExpectedBy)).ToList());
 
     public async Task<Result<PortalCaseView>> Handle(GetPortalCase query, CancellationToken cancellationToken)

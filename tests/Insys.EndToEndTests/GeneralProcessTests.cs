@@ -820,6 +820,14 @@ public sealed class GeneralProcessTests(PostgresServer server) : IAsyncLifetime
         listed.Select(r => r.GetProperty("policyId").GetGuid()).ShouldBe([accepting]);
         (listed[0].GetProperty("status").GetString(), listed[0].GetProperty("needsAcceptance").GetBoolean()).ShouldBe(("OFFERED", true));
         listed[0].TryGetProperty("factor", out _).ShouldBeFalse("the review is not shown");
+        // BR-137: the invitation waiting for the member's answer needs their attention, by its policy number and period end.
+        var attention = await Attention(member);
+        var toAnswer = attention.SingleOrDefault(g => g.GetProperty("kind").GetString() == "RENEWAL_TO_ANSWER");
+        toAnswer.ValueKind.ShouldBe(JsonValueKind.Object, string.Join(" ", attention));
+        toAnswer.GetProperty("functionCode").GetString().ShouldBe("CUSTOMER_PORTAL_GENERAL_RENEWALS");
+        var due = toAnswer.GetProperty("items").EnumerateArray().Single();
+        (due.GetProperty("id").GetGuid(), due.GetProperty("reference").GetString(), due.GetProperty("date").GetString())
+            .ShouldBe((listed[0].GetProperty("id").GetGuid(), listed[0].GetProperty("policyNumber").GetString(), listed[0].GetProperty("periodEnd").GetString()));
         var other = await RenewalOf(lapsing);
         (await member.Send(HttpMethod.Post, $"/api/v1/portal/general/renewals/{other.GetProperty("id").GetGuid()}/accept",
             ifMatch: $"\"{other.GetProperty("rowVersion").GetInt64()}\"")).StatusCode.ShouldBe(HttpStatusCode.NotFound, "another member's renewal");
@@ -833,6 +841,8 @@ public sealed class GeneralProcessTests(PostgresServer server) : IAsyncLifetime
         var accepted = await member.Send(HttpMethod.Post, $"{renewalUrl}/accept", ifMatch: etag);
         accepted.StatusCode.ShouldBe(HttpStatusCode.OK, await accepted.Content.ReadAsStringAsync());
         (await accepted.Json()).GetProperty("status").GetString().ShouldBe("ACCEPTED");
+        (await Attention(member)).Single(g => g.GetProperty("kind").GetString() == "RENEWAL_TO_ANSWER").GetProperty("items").GetArrayLength()
+            .ShouldBe(0, "BR-137: answered");
 
         // The period ends: the accepted one renews; the other lapses, and its policy expires as LAPSED.
         await _db.ExecuteAsOwner("UPDATE general.policy SET period_end = @e WHERE id IN (@a, @b)", ("e", Today.AddDays(-1)), ("a", accepting), ("b", lapsing));
@@ -1171,6 +1181,21 @@ public sealed class GeneralProcessTests(PostgresServer server) : IAsyncLifetime
         (await member.GetAsync($"/api/v1/portal/billing/invoices/{invoiceB}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
         var invoiceView = await (await brokerB.GetAsync($"/api/v1/portal/billing/invoices/{invoiceB}")).Json();
         invoiceView.TryGetProperty("allocatedAmount", out _).ShouldBeFalse();
+
+        // BR-137: the invoices still to pay need attention: the member's of the accounts they pay, the broker's of its policies.
+        async Task<string> ToPay(HttpClient client, string screen)
+        {
+            var group = (await Attention(client)).Single(g => g.GetProperty("kind").GetString() == "INVOICE_TO_PAY");
+            group.GetProperty("functionCode").GetString().ShouldBe(screen);
+            return string.Join(",", group.GetProperty("items").EnumerateArray().Select(i => i.GetProperty("id").GetGuid()));
+        }
+
+        Task<string?> Unpaid(Guid policy) => _db.ScalarAsOwner<string>("SELECT coalesce(string_agg(id::text, ',' ORDER BY id), '') FROM (SELECT id FROM billing.invoice "
+            + "WHERE policy_ref = @p AND document_type = 'INVOICE' AND status IN ('ISSUED', 'PART_PAID', 'OVERDUE') ORDER BY id LIMIT 5) unpaid", ("p", policy));
+        var memberUnpaid = await Unpaid(policyA);
+        memberUnpaid.ShouldNotBeNullOrEmpty("the policy's first invoice is issued");
+        (await ToPay(member, "CUSTOMER_PORTAL_BILLING_INVOICES")).ShouldBe(memberUnpaid);
+        (await ToPay(brokerB, "BROKER_PORTAL_BILLING_INVOICES")).ShouldBe(await Unpaid(policyB));
 
         // Documents: only categories that name a portal role (the policy schedule's does not), and only the relationship's.
         string Documents(Guid policy) => $"/api/v1/portal/documents?businessRefType=GENERAL_POLICY&businessRefId={policy}";
@@ -2755,4 +2780,12 @@ public sealed class GeneralProcessTests(PostgresServer server) : IAsyncLifetime
 
     private static List<(string?, string?, string?, int?, string)> Notices(IReadOnlyList<Insys.BuildingBlocks.Contracts.DisclosureNotice> notices) =>
         [.. notices.Select(n => ((string?)n.NoticeType, (string?)n.Jurisdiction, n.Language, n.TextVersion, string.Join(',', n.AvailableLanguages)))];
+
+    /// <summary>BR-137: the user's attention groups.</summary>
+    private static async Task<List<JsonElement>> Attention(HttpClient client)
+    {
+        var read = await client.GetAsync("/api/v1/identity/me/attention");
+        read.StatusCode.ShouldBe(HttpStatusCode.OK, await read.Content.ReadAsStringAsync());
+        return (await read.Json()).GetProperty("groups").EnumerateArray().ToList();
+    }
 }

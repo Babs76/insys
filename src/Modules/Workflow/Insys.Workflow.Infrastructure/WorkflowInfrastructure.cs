@@ -168,6 +168,7 @@ public static class WorkflowInfrastructure
         services.AddScoped<CaseOpening>();
         services.AddScoped<CaseNoticeTexts>();
         services.AddScoped<Contracts.ICaseNotices, CaseNotices>();
+        services.AddScoped<BuildingBlocks.Application.Context.IPortalAttention, Application.PortalCaseAttention>(); // BR-137
         services.AddScoped<Contracts.IClaimAppealRoutes, ClaimAppealRoutes>(); // OQ-101, OQ-102
         services.AddIntegrationEventHandler<Contracts.ApprovalGranted, CaseRedressPolicies, WorkflowDbContext>(schema);
         services.AddIntegrationEventHandler<Contracts.ApprovalRejected, CaseRedressPolicies, WorkflowDbContext>(schema);

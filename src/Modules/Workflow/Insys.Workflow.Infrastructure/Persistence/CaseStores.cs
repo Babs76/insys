@@ -325,7 +325,7 @@ internal sealed class CaseQueries(WorkflowDbContext db, IExecutionContext execut
 internal sealed class CasePortalQueries(WorkflowDbContext db) : ICasePortalQueries
 {
     public async Task<IReadOnlyList<ServiceCase>> List(ExternalSubject who, IReadOnlyCollection<Guid> brokeredPolicies, Guid? afterId, int limit,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, CaseStatus? status = null)
     {
         var query = db.Cases.AsNoTracking();
         if (who.Kind == ExternalSubject.Party && who.PartyId is { } party)
@@ -348,6 +348,7 @@ internal sealed class CasePortalQueries(WorkflowDbContext db) : ICasePortalQueri
             return [];
         }
 
+        query = status is { } wanted ? query.Where(c => c.Status == wanted) : query;
         query = afterId is { } after ? query.Where(c => c.Id.CompareTo(after) > 0) : query;
         return await query.OrderBy(c => c.Id).Take(limit).ToListAsync(cancellationToken);
     }

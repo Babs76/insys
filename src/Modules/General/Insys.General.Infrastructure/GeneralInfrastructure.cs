@@ -86,6 +86,7 @@ public static class GeneralInfrastructure
         services.AddDomainEventMapper<GeneralEventMapper>(schema);
         services.AddScoped<IGeneralRepository, GeneralRepository>();
         services.AddScoped<Workflow.Contracts.IPortalCaseLinks, Application.PortalGeneralClaimCaseLinks>();
+        services.AddScoped<BuildingBlocks.Application.Context.IPortalAttention, Application.PortalRenewalAttention>(); // BR-137
         services.AddSingleton<Contracts.IGeneralClaimRecipients, GeneralClaimRecipients>();
         services.AddSingleton<ClaimsFramework.Contracts.IClaimLineSource, GeneralClaimLines>();
         services.AddSingleton<Workflow.Contracts.IApprovalScopeSource, GeneralApprovalScopes>();

@@ -131,6 +131,18 @@ public sealed class IdentityModule : IModule
             .ForPortal(BuildingBlocks.Application.Context.ExternalSubject.Party, BuildingBlocks.Application.Context.ExternalSubject.Intermediary,
                 BuildingBlocks.Application.Context.ExternalSubject.Provider);
 
+        me.MapGet("/attention", async (IDispatcher dispatcher, CancellationToken ct) =>
+                (await dispatcher.Query(new GetMyAttention(), ct)).ToHttp(view => Results.Ok(view)))
+            .Produces<AttentionView>(StatusCodes.Status200OK)
+            .WithName("GetMyAttention")
+            .WithSummary("What needs the signed-in portal user's attention: renewals to answer, invoices to pay, cases awaiting them (BR-137)")
+            .WithDescription("One group per kind the user's portal reaches, each on a screen of their menu (functionCode) they may use now: up to five records, "
+                + "oldest first, with more when there are others. Each record is exactly one the screen's list shows them; open it with that screen's read by its id. "
+                + "A group with no items means nothing of that kind waits. A staff user gets no groups.")
+            .RequireSignedInUser()
+            .ForPortal(BuildingBlocks.Application.Context.ExternalSubject.Party, BuildingBlocks.Application.Context.ExternalSubject.Intermediary,
+                BuildingBlocks.Application.Context.ExternalSubject.Provider);
+
         me.MapPut("/preferred-language", (PreferredLanguageRequest request, IDispatcher dispatcher, HttpContext http, CancellationToken ct) =>
                 Versioned(http, v => dispatcher.Send(new ChangeMyPreferredLanguage(request.Language, v), ct)))
             .Produces(StatusCodes.Status204NoContent)

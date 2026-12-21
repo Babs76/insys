@@ -98,6 +98,7 @@ public static class BillingInfrastructure
 
         services.AddScoped<IBillingPortalQueries, BillingPortalQueries>();
         services.AddSingleton<BuildingBlocks.Application.Context.IPortalRecordRelations, BillingPortalRelations>(); // external-user access §2
+        services.AddScoped<BuildingBlocks.Application.Context.IPortalAttention, Application.PortalInvoiceAttention>(); // BR-137
         // Onboarding readiness (addenda/onboarding-readiness.md §2): the configuration this module owns.
         BuildingBlocks.Infrastructure.Readiness.ReadinessRegistration.AddStaticReadiness(services, Persistence.BillingDbContext.SchemaName, BillingStaticData.Descriptors,
             new BuildingBlocks.Infrastructure.Readiness.StaticCheck("PAYMENTS_AND_DISTRIBUTION", "COLLECTION_METHODS", "billing.ref_collection_methods", "Collection methods, billing frequencies, document numbering and ageing buckets covering every day to the last action"),

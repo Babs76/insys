@@ -145,6 +145,7 @@
 | DE-013 provider preauthorisations (5 December 2026) | A provider lists its own preauthorisations, each as its read gives it; another provider lists none of them, and a member's portal is refused (`HealthProcessTests`, external user access). |
 | DE-070 rule set read (5 December 2026) | Not built: a rule set is the rules in force at evaluation, not a record; OQ-221 asks Ade what its page shows. |
 | Microsoft.Bcl.Cryptography 10.0.16 (21 December 2026) | Advisory GHSA-jhxf-6qff-p2jg (high) now covers every 10.0.x release before 10.0.16, so the restore failed with NU1903 as an error, main included. Pinned to 10.0.16 (MIT, 8 December 2026) in `Directory.Packages.props` and referenced by BuildingBlocks.Api. Build clean; architecture tests 958 of 958. |
+| BR-137 attention read (21 December 2026) | `GET /identity/me/attention`: what a portal user should act on, each module answering from its own portal read under that read's permission, screen and record scope (`IPortalAttention`, `ActingUser.Check`): renewals to answer, invoices to pay, cases awaiting them. Tests: `CaseTests.APortalMember_RaisesAndSeesOnlyTheirOwnCases_AndAppealsADecision_Cases5` (a case awaiting the member, not another member, none for staff), `GeneralProcessTests` F022 (an invitation until answered) and external-user access (a member's and a broker's invoices to pay). Notices to acknowledge: OQ-222. |
 
 ## Phase 1 review items
 

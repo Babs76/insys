@@ -43,7 +43,8 @@ public sealed record PortalInvoiceView(Guid Id, string InvoiceNumber, [property:
         i.Outstanding, i.Status);
 }
 
-public sealed record ListPortalInvoices(Guid? AfterId, int Limit) : IQuery<IReadOnlyList<PortalInvoiceView>>;
+/// <param name="UnpaidOnly">BR-137: only invoices still to pay (issued, part paid or overdue).</param>
+public sealed record ListPortalInvoices(Guid? AfterId, int Limit, bool UnpaidOnly = false) : IQuery<IReadOnlyList<PortalInvoiceView>>;
 
 public sealed record GetPortalInvoice(Guid InvoiceId) : IQuery<PortalInvoiceView>;
 
@@ -51,7 +52,8 @@ public sealed record GetPortalInvoice(Guid InvoiceId) : IQuery<PortalInvoiceView
 public interface IBillingPortalQueries
 {
     /// <summary>Invoices of accounts the party pays, or of the policies given; by ID after <paramref name="afterId"/>.</summary>
-    Task<IReadOnlyList<Invoice>> Invoices(Guid? payerPartyId, IReadOnlyCollection<Guid> policyRefs, Guid? afterId, int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Invoice>> Invoices(Guid? payerPartyId, IReadOnlyCollection<Guid> policyRefs, Guid? afterId, int limit, CancellationToken cancellationToken,
+        bool unpaidOnly = false);
 
     Task<Invoice?> Invoice(Guid id, CancellationToken cancellationToken);
 
@@ -77,7 +79,7 @@ internal sealed class PortalInvoiceHandlers(IBillingPortalQueries queries, IEnum
         }
 
         var payer = who.Kind == ExternalSubject.Party ? who.PartyId : null;
-        var invoices = payer is null && policies.Count == 0 ? [] : await queries.Invoices(payer, policies, query.AfterId, query.Limit, cancellationToken);
+        var invoices = payer is null && policies.Count == 0 ? [] : await queries.Invoices(payer, policies, query.AfterId, query.Limit, cancellationToken, query.UnpaidOnly);
         return Result.Success<IReadOnlyList<PortalInvoiceView>>(invoices.Select(PortalInvoiceView.From).ToList());
     }
 

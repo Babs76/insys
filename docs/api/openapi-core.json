@@ -49470,6 +49470,44 @@
         "x-permission": "signed-in user"
       }
     },
+    "/api/v1/identity/me/attention": {
+      "get": {
+        "tags": [
+          "Identity"
+        ],
+        "summary": "What needs the signed-in portal user\u0027s attention: renewals to answer, invoices to pay, cases awaiting them (BR-137)",
+        "description": "One group per kind the user\u0027s portal reaches, each on a screen of their menu (functionCode) they may use now: up to five records, oldest first, with more when there are others. Each record is exactly one the screen\u0027s list shows them; open it with that screen\u0027s read by its id. A group with no items means nothing of that kind waits. A staff user gets no groups.",
+        "operationId": "GetMyAttention",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityAttentionView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "signed-in user"
+      }
+    },
     "/api/v1/identity/me/preferred-language": {
       "put": {
         "tags": [
@@ -74791,6 +74829,84 @@
           "Rejected",
           "Revoked"
         ]
+      },
+      "IdentityAttentionGroupView": {
+        "required": [
+          "kind",
+          "functionCode",
+          "items",
+          "more"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "enum": [
+              "RENEWAL_TO_ANSWER",
+              "INVOICE_TO_PAY",
+              "CASE_AWAITING_YOU"
+            ],
+            "type": "string"
+          },
+          "functionCode": {
+            "enum": [
+              "CUSTOMER_PORTAL_GENERAL_RENEWALS",
+              "BROKER_PORTAL_GENERAL_RENEWALS",
+              "CUSTOMER_PORTAL_BILLING_INVOICES",
+              "BROKER_PORTAL_BILLING_INVOICES",
+              "CUSTOMER_PORTAL_CASES",
+              "BROKER_PORTAL_CASES",
+              "PROVIDER_PORTAL_DISPUTES"
+            ],
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdentityAttentionItemView"
+            }
+          },
+          "more": {
+            "type": "boolean"
+          }
+        }
+      },
+      "IdentityAttentionItemView": {
+        "required": [
+          "id",
+          "reference",
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reference": {
+            "type": "string"
+          },
+          "date": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "IdentityAttentionView": {
+        "required": [
+          "groups"
+        ],
+        "type": "object",
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IdentityAttentionGroupView"
+            }
+          }
+        }
       },
       "IdentityDisplayNameView": {
         "required": [

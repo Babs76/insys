@@ -48,7 +48,8 @@ public sealed record PortalAcceptRenewal(Guid RenewalId) : ICommand<PortalRenewa
 
 public sealed record PortalDeclineRenewal(Guid RenewalId) : ICommand<PortalRenewalView>;
 
-public sealed record ListPortalRenewals(Guid? AfterId, int Limit) : IQuery<IReadOnlyList<PortalRenewalView>>;
+/// <param name="AwaitingAnswerOnly">BR-137: only renewals offered on acceptance that the customer hasn't answered yet.</param>
+public sealed record ListPortalRenewals(Guid? AfterId, int Limit, bool AwaitingAnswerOnly = false) : IQuery<IReadOnlyList<PortalRenewalView>>;
 
 public sealed record GetPortalRenewal(Guid RenewalId) : IQuery<PortalRenewalView>;
 
@@ -104,7 +105,7 @@ internal sealed class RenewalResponseHandlers(IGeneralRepository general, IGener
         Portal(command.RenewalId, "PortalDeclineRenewal", (r, user, channel) => r.Decline(user, channel, clock.UtcNow), cancellationToken);
 
     public async Task<Result<IReadOnlyList<PortalRenewalView>>> Handle(ListPortalRenewals query, CancellationToken cancellationToken) =>
-        Result.Success<IReadOnlyList<PortalRenewalView>>((await portal.Renewals(Related.Require(execution), query.AfterId, query.Limit, cancellationToken))
+        Result.Success<IReadOnlyList<PortalRenewalView>>((await portal.Renewals(Related.Require(execution), query.AfterId, query.Limit, cancellationToken, query.AwaitingAnswerOnly))
             .Select(PortalRenewalView.From).ToList());
 
     public async Task<Result<PortalRenewalView>> Handle(GetPortalRenewal query, CancellationToken cancellationToken) =>

@@ -282,6 +282,21 @@ public sealed class CaseTests(DatabaseFixture fixture) : IClassFixture<DatabaseF
         (staffView.GetProperty("raisedByAudience").GetString(), staffView.GetProperty("complainantPartyId").GetGuid(), staffView.GetProperty("receivedChannel").GetString())
             .ShouldBe(("CUSTOMER", party, "PORTAL"));
         (await Act(_clerk, id, "acknowledge")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        // BR-137: a case waiting for the member's answer needs their attention, and not another member's; staff have none.
+        (await Act(_clerk, id, "start")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await Attention(member)).Single().GetProperty("items").GetArrayLength().ShouldBe(0, "a case in progress waits for the firm");
+        (await Act(_clerk, id, "await-complainant")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var awaiting = (await Attention(member)).Single();
+        (awaiting.GetProperty("kind").GetString(), awaiting.GetProperty("functionCode").GetString(), awaiting.GetProperty("more").GetBoolean())
+            .ShouldBe(("CASE_AWAITING_YOU", "CUSTOMER_PORTAL_CASES", false));
+        var item = awaiting.GetProperty("items").EnumerateArray().Single();
+        (item.GetProperty("id").GetGuid(), item.GetProperty("reference").GetString(), item.GetProperty("date").ValueKind)
+            .ShouldBe((id, staffView.GetProperty("caseNumber").GetString(), JsonValueKind.Null));
+        (await Attention(other)).Single().GetProperty("items").GetArrayLength().ShouldBe(0);
+        (await Attention(_clerk)).ShouldBeEmpty();
+        (await Act(_clerk, id, "resume")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await Attention(member)).Single().GetProperty("items").GetArrayLength().ShouldBe(0);
         (await Act(_clerk, id, "decide", new { outcome = "REJECTED", reasons = "Within our service standards." })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
         var view = await (await member.GetAsync($"{Portal}/{id}")).Json();
@@ -1011,6 +1026,14 @@ public sealed class CaseTests(DatabaseFixture fixture) : IClassFixture<DatabaseF
         var response = await client.GetAsync($"{Cases}/{id}");
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         return await response.Json();
+    }
+
+    /// <summary>BR-137: the user's attention groups.</summary>
+    private static async Task<List<JsonElement>> Attention(HttpClient client)
+    {
+        var read = await client.GetAsync("/api/v1/identity/me/attention");
+        read.StatusCode.ShouldBe(HttpStatusCode.OK, await read.Content.ReadAsStringAsync());
+        return (await read.Json()).GetProperty("groups").EnumerateArray().ToList();
     }
 
     private static async Task<HttpResponseMessage> Act(HttpClient client, Guid id, string action, object? body = null)

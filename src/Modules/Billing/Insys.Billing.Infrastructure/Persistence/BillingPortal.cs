@@ -37,12 +37,17 @@ namespace Insys.Billing.Infrastructure.Persistence;
 internal sealed class BillingPortalQueries(BillingDbContext db, IExecutionContext execution) : IBillingPortalQueries
 {
     public async Task<IReadOnlyList<Invoice>> Invoices(Guid? payerPartyId, IReadOnlyCollection<Guid> policyRefs, Guid? afterId, int limit,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool unpaidOnly = false)
     {
         var policies = policyRefs.ToList();
         var rows = db.Invoices.AsNoTracking().Where(i => i.DocumentType == DocumentType.Invoice)
             .InScope(execution.CurrentScope, i => i.ProductCode, i => i.OrgNodeCode)
             .Where(i => (payerPartyId != null && db.Accounts.Any(a => a.Id == i.BillingAccountId && a.PayerPartyId == payerPartyId)) || policies.Contains(i.PolicyRef));
+        if (unpaidOnly)
+        {
+            rows = rows.Where(i => i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartPaid || i.Status == InvoiceStatus.Overdue);
+        }
+
         if (afterId is { } after)
         {
             rows = rows.Where(i => i.Id.CompareTo(after) > 0);
