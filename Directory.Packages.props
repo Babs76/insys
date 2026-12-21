@@ -37,6 +37,10 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.13" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.13" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.13" />
+    <!-- Microsoft.Bcl.Cryptography: MIT. Comes through JwtBearer's Microsoft.IdentityModel.Tokens 8.19.2, which asks for 10.0.2. Every release
+         10.0.0 to 10.0.15 carries advisory GHSA-jhxf-6qff-p2jg (high), which fails the restore (NU1903 as an error); 10.0.16 (8 December 2026)
+         is the first without it. Referenced directly by BuildingBlocks.Api so every project gets it. Checked on nuget.org, 21 December 2026. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.13" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.13" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.13" />

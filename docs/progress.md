@@ -144,6 +144,7 @@
 | DE-017 import batch route (5 December 2026) | An import batch keeps whether it was global (V0163) and names its table's route, so its lines open from the list; an older batch of a table with both kinds of row has none (`StaticDataTests`, DE-017). |
 | DE-013 provider preauthorisations (5 December 2026) | A provider lists its own preauthorisations, each as its read gives it; another provider lists none of them, and a member's portal is refused (`HealthProcessTests`, external user access). |
 | DE-070 rule set read (5 December 2026) | Not built: a rule set is the rules in force at evaluation, not a record; OQ-221 asks Ade what its page shows. |
+| Microsoft.Bcl.Cryptography 10.0.16 (21 December 2026) | Advisory GHSA-jhxf-6qff-p2jg (high) now covers every 10.0.x release before 10.0.16, so the restore failed with NU1903 as an error, main included. Pinned to 10.0.16 (MIT, 8 December 2026) in `Directory.Packages.props` and referenced by BuildingBlocks.Api. Build clean; architecture tests 958 of 958. |
 
 ## Phase 1 review items
 
