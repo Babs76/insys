@@ -35,7 +35,8 @@ Every test class in tests/Insys.IntegrationTests is assigned, so a new class alw
 seed run in their own jobs and are left out. A class weighs its measured seconds from the timings file (TIMINGS, or the file named by
 INSYS_SHARD_TIMINGS): the time it held a parallel slot in a full run, from its first test's start to its last test's
 finish. Every CI run measures its shards and publishes the merged file as the "integration-timings" artifact; the next
-run balances from the latest one on main, so no weight is edited by hand. Only a class never measured is estimated from
+run balances from the latest successful run's, on any branch (main's own push run is cancelled after each merge), so no
+weight is edited by hand. Only a class never measured is estimated from
 its tests. Classes are placed heaviest first on the lightest shard, so the split is stable for a given timings file.
 """
 import datetime
