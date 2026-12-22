@@ -111,7 +111,7 @@ public sealed record EntryView(int LineNo, string AccountCode, decimal Debit, de
 
 /// <param name="ReversedByJournalId">The journal that reverses this one (BR-043); null when it is not reversed.</param>
 /// <param name="BaseCurrency">The tenant's base currency on the accounting date, which each line's baseAmount is in (BR-043).</param>
-public sealed record JournalView(Guid Id, string JournalNumber, DateOnly AccountingDate, string PeriodCode, Guid SourceEventId, string SourceDomain, [property: OneOf("POSTED")] string Status,
+public sealed record JournalView(Guid Id, string JournalNumber, DateOnly AccountingDate, [property: CodeList("finance.cfg_accounting_calendar_and_periods", "period_code")] string PeriodCode, Guid SourceEventId, string SourceDomain, [property: OneOf("POSTED")] string Status,
     DateTimeOffset PostedAt, Guid? ReversesJournalId, IReadOnlyList<EntryView> Lines, Guid? ReversedByJournalId = null, string? BaseCurrency = null)
 {
     public static JournalView From(Journal j) => new(j.Id, j.JournalNumber, j.AccountingDate, j.PeriodCode, j.SourceEventId, j.SourceDomain, j.Status, j.PostedAt,
@@ -125,7 +125,7 @@ public sealed record JournalSearch(string? BusinessRefType, Guid? BusinessRefId,
 /// <param name="Id">Null for a period of the calendar not yet acted on (Future, BR-045).</param>
 /// <param name="ReopenRequestedAt">When a reopen of the soft-closed period was asked for (BR-045).</param>
 /// <param name="ReopenApprovalId">The Workflow approval of the reopen while it waits for a decision (BR-045).</param>
-public sealed record PeriodView(Guid? Id, string PeriodCode, DateOnly StartDate, DateOnly EndDate, PeriodStatus Status, Guid? ClosedBy, DateTimeOffset? ClosedAt,
+public sealed record PeriodView(Guid? Id, [property: CodeList("finance.cfg_accounting_calendar_and_periods", "period_code")] string PeriodCode, DateOnly StartDate, DateOnly EndDate, PeriodStatus Status, Guid? ClosedBy, DateTimeOffset? ClosedAt,
     Guid? ReopenRequestedBy, long RowVersion, Workflow.Contracts.LatestRejection? LatestRejection = null, DateTimeOffset? ReopenRequestedAt = null,
     Guid? ReopenApprovalId = null)
 {

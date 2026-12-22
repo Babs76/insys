@@ -2,6 +2,12 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-105: organisation nodes and accounting periods name their code list (22 December 2026; branch `br105-codes-3`)
+No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
+- 8 `orgNodeCode` fields (claim number allocation, notifications, General quotes, Health enrolment, Life proposal capture and group scheme set-up, cases): `tenant.mst_organisation_structure`, column `node_code`.
+- 4 Finance `periodCode` fields (GL export request and view, journals, periods): `finance.cfg_accounting_calendar_and_periods`, column `period_code`.
+- The other `periodCode` fields (commission statements, compliance returns, bordereaux) stay to declare: which calendar their periods come from is not settled here.
+
 ## BR-105: intermediary and category codes name their code list (22 December 2026; branch `br105-codes-2`)
 No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
 - 17 `intermediaryCode` fields: `commission.mst_intermediary_register`, column `intermediary_code` (Distribution's statements, entitlements and checks; General's quotes, endorsements and portal reads; Identity's subject links and `GetMe`'s external subject; Life's proposal capture, alterations and policy reads).

@@ -154,7 +154,7 @@ public sealed record InstructionView(Guid Id, string ClaimNumber, string Instruc
 /// <summary>Command AllocateClaimNumber; a repeat for the same domain claim returns the same number (CLM-005).</summary>
 /// <param name="ProductCode">The domain claim's product, and <paramref name="OrgNodeCode"/> its organisation node: they scope the claim's records (F103).</param>
 public sealed record AllocateClaimNumber([property: OneOf("LIFE", "GENERAL", "HEALTH")] string Domain, Guid DomainClaimId, Guid PolicyRef, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string? ProductCode = null,
-    string? OrgNodeCode = null) : ICommand<ClaimView>;
+    [property: CodeList("tenant.mst_organisation_structure", "node_code")] string? OrgNodeCode = null) : ICommand<ClaimView>;
 
 public sealed record RequestEvidence(string ClaimNumber, [property: CodeList(CodeLists.EvidenceTypes, "code")] string EvidenceType) : ICommand<ClaimView>;
 

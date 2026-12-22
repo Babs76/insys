@@ -40,7 +40,7 @@ namespace Insys.Life.Application;
 
 /// <param name="OrgNodeCode">The organisation node (normally a branch) that owns the scheme (F103); when omitted, the caller's one node, else the root.</param>
 public sealed record SetUpGroupScheme(Guid EmployerPartyId, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int? ProductVersion, [property: BuildingBlocks.Domain.CodeList(LifeCodeLists.SchemeTypes, "code")] string SchemeType, DateOnly StartDate, DateOnly RenewalDate,
-    string Currency, string? OrgNodeCode = null) : ICommand<SchemeView>;
+    string Currency, [property: CodeList("tenant.mst_organisation_structure", "node_code")] string? OrgNodeCode = null) : ICommand<SchemeView>;
 
 /// <param name="Facts">The member's facts the category's eligibility rule reads (for example their grade), as a JSON object.</param>
 public sealed record EnrolGroupMember(Guid SchemeId, Guid PartyId, string CategoryCode, decimal? AnnualSalary, DateOnly JoinedOn, JsonElement? Facts)

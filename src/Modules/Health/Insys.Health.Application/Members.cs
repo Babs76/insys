@@ -60,7 +60,7 @@ public sealed record GetHealthScheme(Guid SchemeId) : IQuery<SchemeView>;
 /// </param>
 public sealed record EnrolHealthMember(Guid PrincipalPartyId, Guid? SchemeId, [property: CodeList(HealthCodeLists.SchemeCategories, "category_code")] string? MemberCategory,
     [property: CodeList(HealthCodeLists.PlansAndOptions, "plan_code")] string PlanCode, [property: CodeList(HealthCodeLists.PlansAndOptions, "option_code")] string OptionCode, DateOnly StartDate, string Currency,
-    Guid? PayerPartyId, Guid? BillingAccountId, [property: CodeList(HealthCodeLists.CollectionMethods, "method_code")] string CollectionMethod, JsonElement? Facts, string? OrgNodeCode = null) : ICommand<MembershipView>;
+    Guid? PayerPartyId, Guid? BillingAccountId, [property: CodeList(HealthCodeLists.CollectionMethods, "method_code")] string CollectionMethod, JsonElement? Facts, [property: CodeList("tenant.mst_organisation_structure", "node_code")] string? OrgNodeCode = null) : ICommand<MembershipView>;
 
 public sealed record AddHealthDependant(Guid MembershipId, Guid PartyId, [property: CodeList(HealthCodeLists.DependantTypes, "type_code")] string DependantType, bool Student, DateOnly StartDate) : ICommand<MembershipView>;
 

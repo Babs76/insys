@@ -44,7 +44,7 @@ public sealed record GlExportLine(DateOnly AccountingDate, string AccountCode, s
 
 /// <param name="SentAt">When the batch was sent to the general ledger (BR-046).</param>
 /// <param name="SentBy">The user who sent it (BR-046); null for a batch a job sent.</param>
-public sealed record GlExportView(Guid Id, string LayoutCode, string PeriodCode, DateOnly FromDate, DateOnly ToDate, int LineCount, GlExportStatus Status,
+public sealed record GlExportView(Guid Id, string LayoutCode, [property: CodeList("finance.cfg_accounting_calendar_and_periods", "period_code")] string PeriodCode, DateOnly FromDate, DateOnly ToDate, int LineCount, GlExportStatus Status,
     string? TargetRef, string? RejectionReason, long RowVersion, DateTimeOffset? SentAt = null, Guid? SentBy = null)
 {
     public static GlExportView From(GlExportBatch b) =>

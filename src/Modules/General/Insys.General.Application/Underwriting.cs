@@ -67,7 +67,7 @@ public sealed record GetRiskObject(Guid RiskObjectId) : IQuery<RiskObjectView>;
 /// each instalment beside the annual premium; otherwise it shows the annual premium, labelled ANNUAL.
 /// </param>
 public sealed record CreateQuote([property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int? ProductVersion, Guid ProposerPartyId, [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string? IntermediaryCode, string Currency, DateOnly PeriodStart,
-    DateOnly PeriodEnd, IReadOnlyList<RiskRequest> Risks, Guid? FromQuoteId, string? OrgNodeCode = null,
+    DateOnly PeriodEnd, IReadOnlyList<RiskRequest> Risks, Guid? FromQuoteId, [property: CodeList("tenant.mst_organisation_structure", "node_code")] string? OrgNodeCode = null,
     [property: CodeList(CodeLists.BillingFrequencies, "code")] string? Frequency = null) : ICommand<QuoteView>;
 
 public enum QuoteAction

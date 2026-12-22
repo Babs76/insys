@@ -55,7 +55,7 @@ public sealed record DisclosureInput(Guid InsuredPartyId, string QuestionCode, i
 /// </param>
 public sealed record CaptureProposal([property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int? ProductVersion, Guid ApplicantPartyId, [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string? IntermediaryCode, string ChannelCode, string Currency,
     DateOnly InceptionDate, [property: BuildingBlocks.Domain.CodeList(LifeCodeLists.Frequencies, "code")] string Frequency, [property: BuildingBlocks.Domain.CodeList(LifeCodeLists.CollectionMethods, "method_code")] string CollectionMethod, Guid? PayerPartyId, IReadOnlyList<InsuredLifeInput> Lives, IReadOnlyList<CoverRequest> Covers,
-    IReadOnlyList<DisclosureInput>? Disclosures, IReadOnlyList<BeneficiaryNomination>? Nominations, string? OrgNodeCode = null) : ICommand<ProposalView>;
+    IReadOnlyList<DisclosureInput>? Disclosures, IReadOnlyList<BeneficiaryNomination>? Nominations, [property: CodeList("tenant.mst_organisation_structure", "node_code")] string? OrgNodeCode = null) : ICommand<ProposalView>;
 
 public sealed record SubmitLifeProposal(Guid ProposalId) : ICommand<ProposalView>;
 

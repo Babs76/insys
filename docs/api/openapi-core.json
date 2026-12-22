@@ -57554,7 +57554,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "tenant.mst_organisation_structure",
+            "x-code-list-column": "node_code"
           }
         }
       },
@@ -58986,7 +58988,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "tenant.mst_organisation_structure",
+            "x-code-list-column": "node_code"
           },
           "channels": {
             "type": "array",
@@ -63443,7 +63447,9 @@
             "type": "string"
           },
           "periodCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "finance.cfg_accounting_calendar_and_periods",
+            "x-code-list-column": "period_code"
           },
           "fromDate": {
             "type": "string",
@@ -63485,7 +63491,9 @@
             "type": "string"
           },
           "periodCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "finance.cfg_accounting_calendar_and_periods",
+            "x-code-list-column": "period_code"
           },
           "fromDate": {
             "type": "string",
@@ -63569,7 +63577,9 @@
             "format": "date"
           },
           "periodCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "finance.cfg_accounting_calendar_and_periods",
+            "x-code-list-column": "period_code"
           },
           "sourceEventId": {
             "type": "string",
@@ -63769,7 +63779,9 @@
             "format": "uuid"
           },
           "periodCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "finance.cfg_accounting_calendar_and_periods",
+            "x-code-list-column": "period_code"
           },
           "startDate": {
             "type": "string",
@@ -64866,7 +64878,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "tenant.mst_organisation_structure",
+            "x-code-list-column": "node_code"
           },
           "frequency": {
             "type": [
@@ -67124,7 +67138,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "tenant.mst_organisation_structure",
+            "x-code-list-column": "node_code"
           },
           "proposalId": {
             "type": [
@@ -70215,7 +70231,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "tenant.mst_organisation_structure",
+            "x-code-list-column": "node_code"
           }
         }
       },
@@ -77980,7 +77998,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "tenant.mst_organisation_structure",
+            "x-code-list-column": "node_code"
           }
         }
       },
@@ -80731,7 +80751,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "tenant.mst_organisation_structure",
+            "x-code-list-column": "node_code"
           }
         }
       },
@@ -87307,7 +87329,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "tenant.mst_organisation_structure",
+            "x-code-list-column": "node_code"
           },
           "acknowledgedAt": {
             "type": [

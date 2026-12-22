@@ -386,7 +386,7 @@ public sealed record RatingIssueView(string Code, string Reason)
 /// <param name="RatingIssue">Why it could not be priced, while it stays Draft (BR-095); null otherwise.</param>
 public sealed record QuoteView(Guid Id, string QuoteNumber, int QuoteVersion, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int ProductVersion, Guid ProposerPartyId, [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string? IntermediaryCode,
     QuoteStatus Status, DateOnly ValidUntil, DateOnly PeriodStart, DateOnly PeriodEnd, decimal? Premium, string Currency, Guid? RatingRequestId, int? RatingVersion,
-    IReadOnlyList<RiskView> Risks, IReadOnlyList<ReferralView> Referrals, long RowVersion, string? OrgNodeCode = null, Guid? ProposalId = null,
+    IReadOnlyList<RiskView> Risks, IReadOnlyList<ReferralView> Referrals, long RowVersion, [property: CodeList("tenant.mst_organisation_structure", "node_code")] string? OrgNodeCode = null, Guid? ProposalId = null,
     bool PricedOnCreation = false, RatingIssueView? RatingIssue = null, string PremiumFrequency = QuotePricing.Annual, decimal? InstalmentPremium = null,
     decimal? TotalPayable = null)
 {

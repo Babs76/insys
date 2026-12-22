@@ -14,7 +14,6 @@ core	AssistExplanationBasis.recordType	the record type a refusal was about, echo
 core	AssistStarterPackView.packCode	a starter pack's own code, from its pack file (base, a country such as NG, a line such as GENERAL_MOTOR): packs are reference data held by Assist (D-18), not a code list
 core	AssistSetupFinding.rowCode	a static data row's own code from the setup's draft (any table's, as its pack gives it): rows of many tables, so no one code list (AIA-085)
 core	AuditEventView.targetType	to declare
-core	ClaimsFrameworkAllocateClaimNumber.orgNodeCode	to declare
 core	ClaimsFrameworkFraudHitView.indicatorCode	to declare
 core	ClaimsFrameworkFraudIndicatorFactsView.indicatorCode	to declare
 core	ClaimsFrameworkSkippedIndicatorView.errorCode	an error code from the error catalogue (docs/api), not static data
@@ -25,7 +24,6 @@ core	CommunicationsDeliveryAttemptView.failureCode	to declare
 core	CommunicationsDeliveryAttemptView.providerCode	to declare
 core	CommunicationsNotificationSummary.sourceType	to declare
 core	CommunicationsNotificationSummary.typeCode	to declare
-core	CommunicationsNotificationView.orgNodeCode	to declare
 core	CommunicationsNotificationView.sourceType	to declare
 core	CommunicationsNotificationView.typeCode	to declare
 core	CommunicationsPortalNotificationView.sourceType	to declare
@@ -58,21 +56,15 @@ core	FinanceEntryView.accountCode	to declare
 core	FinanceEntryView.businessRefType	to declare
 core	FinanceEntryView.postingRuleCode	to declare
 core	FinanceGlExportRequest.layoutCode	to declare
-core	FinanceGlExportRequest.periodCode	to declare
 core	FinanceGlExportView.layoutCode	to declare
-core	FinanceGlExportView.periodCode	to declare
-core	FinanceJournalView.periodCode	to declare
-core	FinancePeriodView.periodCode	to declare
 core	FinancePostingExceptionView.businessRefType	to declare
 core	FinancePostingExceptionView.eventType	to declare
 core	FinancePostingExceptionView.transactionType	to declare
 core	FinanceTrialBalanceLine.accountCode	to declare
 core	GeneralCoverageRequest.excessScheduleCode	to declare
 core	GeneralCoverageView.excessScheduleCode	to declare
-core	GeneralCreateQuote.orgNodeCode	to declare
 core	GeneralPortalRiskObjectRequest.postalCode	free text: part of an address, not static data
 core	GeneralPortalRiskObjectView.postalCode	free text: part of an address, not static data
-core	GeneralQuoteView.orgNodeCode	to declare
 core	GeneralRegisterRiskObject.postalCode	free text: part of an address, not static data
 core	GeneralRiskObjectView.postalCode	free text: part of an address, not static data
 core	HealthApproveClaimRequest.reasonCode	to declare
@@ -82,7 +74,6 @@ core	HealthClaimLineView.tariffCode	to declare
 core	HealthDependantView.dependantType	to declare
 core	HealthEligibilityView.responseCode	to declare
 core	HealthEligibilityView.serviceType	to declare
-core	HealthEnrolHealthMember.orgNodeCode	to declare
 core	HealthFraudCaseSummary.indicatorCodes	to declare
 core	HealthFraudCaseSummary.subjectType	to declare
 core	HealthFraudCaseView.indicatorCodes	to declare
@@ -139,7 +130,6 @@ core	LifeBeneficiaryView.relationshipCode	to declare
 core	LifeBenefitView.benefitCode	to declare
 core	LifeBenefitView.exclusionCodes	to declare
 core	LifeCaptureProposal.channelCode	to declare
-core	LifeCaptureProposal.orgNodeCode	to declare
 core	LifeCaseView.decisionCode	to declare
 core	LifeCaseView.rulesetCode	to declare
 core	LifeClaimSummary.claimType	to declare
@@ -165,7 +155,6 @@ core	LifePortalLifeClaimView.claimType	to declare
 core	LifeProposalView.rulesetCode	to declare
 core	LifeRequirementView.evidenceType	to declare
 core	LifeSchemeView.schemeType	to declare
-core	LifeSetUpGroupScheme.orgNodeCode	to declare
 core	LifeUnderwritingCaseSummary.decisionCode	to declare
 core	PartyAddressData.addressType	to declare
 core	PartyAddressData.postalCode	free text: part of an address, not static data
@@ -217,7 +206,6 @@ core	WorkflowAuthorityView.roleCode	to declare
 core	WorkflowCaseSummaryView.caseTypeCode	to declare
 core	WorkflowCaseView.caseTypeCode	to declare
 core	WorkflowCaseView.ombudSchemeCode	to declare
-core	WorkflowCaseView.orgNodeCode	to declare
 core	WorkflowCaseView.raisedByIntermediaryCode	to declare
 core	WorkflowMyTaskView.processCode	to declare
 core	WorkflowMyTaskView.queueCode	to declare

@@ -179,7 +179,7 @@ public sealed record CaseView(Guid Id, string CaseNumber, string CaseTypeCode, [
     [property: System.ComponentModel.Description(CaseChannels.Description)] string ReceivedChannel, Guid? ComplainantPartyId, string? ComplainantName, string? ComplainantContact, Guid? OnBehalfOfPartyId,
     [property: AllowedValues("STAFF", "CUSTOMER", "BROKER", "PROVIDER")] string RaisedByAudience, Guid? RaisedByUserId, string? RaisedByIntermediaryCode,
     string? RaisedByProviderId, bool SharedWithBroker, [property: CodeList("workflow.ref_case_categories", "category_code")] string? CategoryCode, string Summary, bool UpheldAtReceipt, bool? Reportable, string? DecisionReasons,
-    Guid? DecidedBy, DateTimeOffset? DecidedAt, Guid? ParentCaseId, Guid? ProcessInstanceId, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string? ProductCode, string? OrgNodeCode, DateTimeOffset? AcknowledgedAt,
+    Guid? DecidedBy, DateTimeOffset? DecidedAt, Guid? ParentCaseId, Guid? ProcessInstanceId, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string? ProductCode, [property: CodeList("tenant.mst_organisation_structure", "node_code")] string? OrgNodeCode, DateTimeOffset? AcknowledgedAt,
     DateTimeOffset? ExpectedBy, bool Overdue, DateTimeOffset? ClosedAt, DateOnly? RetainUntil, bool LegalHold, string? OmbudSchemeCode, string? OmbudReference,
     DateTimeOffset? OmbudReferredAt, [property: AllowedValues("UPHELD", "PARTLY_UPHELD", "REJECTED", "SETTLED", "DISMISSED")] string? OmbudOutcome,
     DateTimeOffset? OmbudOutcomeAt, IReadOnlyList<CaseLinkView> Links, IReadOnlyList<CaseHistoryView> History, IReadOnlyList<CaseMessageView> Messages,
