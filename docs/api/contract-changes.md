@@ -2,6 +2,16 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-105: chronic conditions, claim formats, export layouts, treaties, identity providers and ombud schemes name their code list (23 December 2026; branch `br105-codes-9`)
+No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
+- 4 Health chronic registration `conditionCode` fields: `health.cfg_chronic_condition_list` (`condition_code`).
+- A medical claim submission's `formatCode`: `health.cfg_claim_format_definitions` (`format_code`).
+- 2 GL export `layoutCode` fields: `finance.cfg_gl_export_layouts`; 2 bordereau `layoutCode` fields: `reinsurance.cfg_bordereaux_layouts` (`layout_code`).
+- 3 Reinsurance `treatyCode` fields (bordereau, cession, recovery): `reinsurance.cfg_treaty_definitions` (`treaty_code`).
+- 4 `idpCode` fields (provisioning a user, the user read, a tenant administrator person and its view): `iam.cfg_identity_provider_configurations` (`idp_code`).
+- An ombud referral's `schemeCode`: `workflow.ref_ombud_schemes` (`scheme_code`).
+- The claim format and ombud scheme tables' own codes define the code and stay on the allowances list.
+
 ## BR-105: plan options, product families, banks, procedures and menu functions name their code list (23 December 2026; branch `br105-codes-8`)
 No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
 - 3 Health membership `optionCode` fields: `health.cfg_plans_and_options`, column `option_code`.

@@ -68,7 +68,7 @@ public sealed record GetAuthorisation(Guid PreauthorisationId) : IQuery<Preautho
 /// </summary>
 public sealed record ReadAuthorisationClinical(Guid PreauthorisationId, string? Purpose) : ICommand<PreauthorisationClinicalView>;
 
-public sealed record SubmitMedicalClaim(string Source, string? ProviderId, Guid MembershipId, Guid PatientPartyId, DateOnly ServiceDate, string FormatCode, string Currency,
+public sealed record SubmitMedicalClaim(string Source, string? ProviderId, Guid MembershipId, Guid PatientPartyId, DateOnly ServiceDate, [property: CodeList("health.cfg_claim_format_definitions", "format_code")] string FormatCode, string Currency,
     Guid? PreauthorisationId, IReadOnlyList<ClaimLineRequest> Lines, Guid? ReplacesClaimId = null, string? MigrationBatch = null, string? SourceReference = null) : ICommand<MedicalClaimView>;
 
 public sealed record ValidateMedicalClaim(Guid ClaimId) : ICommand<MedicalClaimView>;

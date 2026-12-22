@@ -93,9 +93,9 @@ public sealed record CareNoteRequest([property: BuildingBlocks.Domain.OneOf("PRO
 
 public sealed record DecideReferralRequest(bool Approved, string? Reason);
 
-public sealed record RequestChronicRegistrationRequest(Guid MembershipId, Guid PatientPartyId, string ConditionCode, [property: BuildingBlocks.Domain.CodeList("health.ref_diagnosis_codes", "code")] string? DiagnosisCode, string SupportingNote);
+public sealed record RequestChronicRegistrationRequest(Guid MembershipId, Guid PatientPartyId, [property: BuildingBlocks.Domain.CodeList("health.cfg_chronic_condition_list", "condition_code")] string ConditionCode, [property: BuildingBlocks.Domain.CodeList("health.ref_diagnosis_codes", "code")] string? DiagnosisCode, string SupportingNote);
 
-public sealed record PortalChronicRequest(string MemberNumber, string? DependantSuffix, string ConditionCode, [property: BuildingBlocks.Domain.CodeList("health.ref_diagnosis_codes", "code")] string? DiagnosisCode, string SupportingNote);
+public sealed record PortalChronicRequest(string MemberNumber, string? DependantSuffix, [property: BuildingBlocks.Domain.CodeList("health.cfg_chronic_condition_list", "condition_code")] string ConditionCode, [property: BuildingBlocks.Domain.CodeList("health.ref_diagnosis_codes", "code")] string? DiagnosisCode, string SupportingNote);
 
 public sealed record ApproveChronicRequest(DateOnly ValidFrom, DateOnly? ValidTo, DateOnly? ReviewOn, IReadOnlyList<Domain.Care.EntitlementRequest> Entitlements);
 

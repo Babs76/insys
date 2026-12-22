@@ -46,7 +46,7 @@ namespace Insys.Identity.Application.Tenants;
 /// </summary>
 /// <param name="IdpCode">The identity provider's code, from iam/static/identity-provider-configurations (KEYCLOAK for INSYS's own realm).</param>
 /// <param name="Email">For INSYS's own realm (idpCode KEYCLOAK): INSYS creates the Keycloak user on approval and sends the invitation here.</param>
-public sealed record TenantAdministratorPersonInput(string Username, string DisplayName, string IdpCode, string? ExternalSubject, bool MfaEnrolled,
+public sealed record TenantAdministratorPersonInput(string Username, string DisplayName, [property: CodeList("iam.cfg_identity_provider_configurations", "idp_code")] string IdpCode, string? ExternalSubject, bool MfaEnrolled,
     string? Email = null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
@@ -139,7 +139,7 @@ public enum AdministratorIdentityState
 /// Why the identity is parked or failed, for display: the parking code, then the item (for example "KEYCLOAK_USER_CONFLICT username"). The code
 /// is a parking code (the error code catalogue); null unless Parked or Failed.
 /// </param>
-public sealed record TenantAdministratorPersonView(string Username, string DisplayName, string IdpCode, string? ExternalSubject, bool MfaEnrolled, Guid? UserId,
+public sealed record TenantAdministratorPersonView(string Username, string DisplayName, [property: CodeList("iam.cfg_identity_provider_configurations", "idp_code")] string IdpCode, string? ExternalSubject, bool MfaEnrolled, Guid? UserId,
     [property: BuildingBlocks.Contracts.AlwaysPresent] AdministratorIdentityState? IdentityState,
     [property: BuildingBlocks.Contracts.AlwaysPresent] string? IdentityReason);
 

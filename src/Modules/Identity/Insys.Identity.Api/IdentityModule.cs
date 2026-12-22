@@ -49,7 +49,7 @@ namespace Insys.Identity.Api;
 
 /// <param name="ExternalSubject">For a federated identity provider: the user's subject there. Not given for INSYS's own realm (idpCode KEYCLOAK).</param>
 /// <param name="Email">For INSYS's own realm: INSYS creates the Keycloak user and Keycloak sends the invitation here.</param>
-public sealed record ProvisionUserRequest(string Username, string DisplayName, string IdpCode, string? ExternalSubject, bool MfaEnrolled, string? Email = null);
+public sealed record ProvisionUserRequest(string Username, string DisplayName, [property: CodeList("iam.cfg_identity_provider_configurations", "idp_code")] string IdpCode, string? ExternalSubject, bool MfaEnrolled, string? Email = null);
 
 /// <summary>A new tenant's first administrator (OQ-067): the user, and the functions of the tenant's TENANT_ADMIN role (ADR-026, OQ-099).</summary>
 /// <param name="Administrators">Exactly two people (BR-013), each with a username of their own.</param>

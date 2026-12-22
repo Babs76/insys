@@ -143,7 +143,7 @@ public sealed record ScopedAssignmentView(Guid AssignmentId, Guid UserId, string
 public sealed record ListScopedAssignments : IQuery<IReadOnlyList<ScopedAssignmentView>>;
 
 public sealed record UserView(
-    Guid Id, string Username, string DisplayName, string IdpCode, string? ExternalSubject, UserStatus Status, bool MfaEnrolled, DateTimeOffset? LastLoginAt,
+    Guid Id, string Username, string DisplayName, [property: CodeList("iam.cfg_identity_provider_configurations", "idp_code")] string IdpCode, string? ExternalSubject, UserStatus Status, bool MfaEnrolled, DateTimeOffset? LastLoginAt,
     IReadOnlyList<RoleAssignmentView> RoleAssignments, long RowVersion, string? Email = null,
     [property: BuildingBlocks.Contracts.AlwaysPresent] ExternalSubjectLinkView? ExternalSubjectLink = null);
 

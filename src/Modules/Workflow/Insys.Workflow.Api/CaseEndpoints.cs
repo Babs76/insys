@@ -72,7 +72,7 @@ public sealed record CaseRedressRequest([property: System.ComponentModel.DataAnn
 public sealed record RetryRedressPayoutRequest(string PaymentRef, string Reason, Guid? BankAccountId = null);
 
 /// <param name="SchemeCode">One of the ombud schemes the case type names (workflow/static/ombud-schemes).</param>
-public sealed record OmbudReferralRequest(string SchemeCode, string? OmbudReference, DateTimeOffset? ReferredAt);
+public sealed record OmbudReferralRequest([property: CodeList("workflow.ref_ombud_schemes", "scheme_code")] string SchemeCode, string? OmbudReference, DateTimeOffset? ReferredAt);
 
 /// <param name="Outcome">UPHELD, PARTLY_UPHELD, REJECTED, SETTLED or DISMISSED.</param>
 public sealed record OmbudOutcomeRequest(

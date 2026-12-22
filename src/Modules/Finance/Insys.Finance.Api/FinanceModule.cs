@@ -278,7 +278,7 @@ public sealed class FinanceModule : IModule
     }
 }
 
-public sealed record GlExportRequest(string LayoutCode, [property: BuildingBlocks.Domain.CodeList("finance.cfg_accounting_calendar_and_periods", "period_code")] string PeriodCode, DateOnly FromDate, DateOnly ToDate);
+public sealed record GlExportRequest([property: BuildingBlocks.Domain.CodeList("finance.cfg_gl_export_layouts", "layout_code")] string LayoutCode, [property: BuildingBlocks.Domain.CodeList("finance.cfg_accounting_calendar_and_periods", "period_code")] string PeriodCode, DateOnly FromDate, DateOnly ToDate);
 
 public sealed record GlAcknowledgementRequest(bool Accepted, string? Reason);
 

@@ -63444,7 +63444,9 @@
         "type": "object",
         "properties": {
           "layoutCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "finance.cfg_gl_export_layouts",
+            "x-code-list-column": "layout_code"
           },
           "periodCode": {
             "type": "string",
@@ -63488,7 +63490,9 @@
             "format": "uuid"
           },
           "layoutCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "finance.cfg_gl_export_layouts",
+            "x-code-list-column": "layout_code"
           },
           "periodCode": {
             "type": "string",
@@ -69166,7 +69170,9 @@
             "format": "uuid"
           },
           "conditionCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_chronic_condition_list",
+            "x-code-list-column": "condition_code"
           },
           "diagnosisCode": {
             "type": [
@@ -71815,7 +71821,9 @@
             "format": "uuid"
           },
           "conditionCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_chronic_condition_list",
+            "x-code-list-column": "condition_code"
           },
           "status": {
             "type": "string"
@@ -71862,7 +71870,9 @@
             ]
           },
           "conditionCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_chronic_condition_list",
+            "x-code-list-column": "condition_code"
           },
           "diagnosisCode": {
             "type": [
@@ -74303,7 +74313,9 @@
             "format": "uuid"
           },
           "conditionCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_chronic_condition_list",
+            "x-code-list-column": "condition_code"
           },
           "diagnosisCode": {
             "type": [
@@ -74619,7 +74631,9 @@
             "format": "date"
           },
           "formatCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_claim_format_definitions",
+            "x-code-list-column": "format_code"
           },
           "currency": {
             "type": "string"
@@ -75736,7 +75750,9 @@
             "type": "string"
           },
           "idpCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "iam.cfg_identity_provider_configurations",
+            "x-code-list-column": "idp_code"
           },
           "externalSubject": {
             "type": [
@@ -76644,7 +76660,9 @@
             "type": "string"
           },
           "idpCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "iam.cfg_identity_provider_configurations",
+            "x-code-list-column": "idp_code"
           },
           "externalSubject": {
             "type": [
@@ -85514,13 +85532,17 @@
             "format": "uuid"
           },
           "treatyCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "reinsurance.cfg_treaty_definitions",
+            "x-code-list-column": "treaty_code"
           },
           "periodCode": {
             "type": "string"
           },
           "layoutCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "reinsurance.cfg_bordereaux_layouts",
+            "x-code-list-column": "layout_code"
           },
           "rowCount": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -85585,7 +85607,9 @@
             "format": "uuid"
           },
           "treatyCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "reinsurance.cfg_treaty_definitions",
+            "x-code-list-column": "treaty_code"
           },
           "treatyVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -85708,7 +85732,9 @@
         "type": "object",
         "properties": {
           "layoutCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "reinsurance.cfg_bordereaux_layouts",
+            "x-code-list-column": "layout_code"
           },
           "periodCode": {
             "type": "string"
@@ -85767,7 +85793,9 @@
             "format": "uuid"
           },
           "treatyCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "reinsurance.cfg_treaty_definitions",
+            "x-code-list-column": "treaty_code"
           },
           "cessionId": {
             "type": [
@@ -88178,7 +88206,9 @@
         "type": "object",
         "properties": {
           "schemeCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "workflow.ref_ombud_schemes",
+            "x-code-list-column": "scheme_code"
           },
           "ombudReference": {
             "type": [

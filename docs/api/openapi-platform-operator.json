@@ -80695,7 +80695,9 @@
             "type": "string"
           },
           "idpCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "iam.cfg_identity_provider_configurations",
+            "x-code-list-column": "idp_code"
           },
           "externalSubject": {
             "type": [
@@ -80734,7 +80736,9 @@
             "type": "string"
           },
           "idpCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "iam.cfg_identity_provider_configurations",
+            "x-code-list-column": "idp_code"
           },
           "externalSubject": {
             "type": [

@@ -94,7 +94,7 @@ public interface IReinsuranceCodes
 public sealed record CessionSearch(string? SourceDomain, Guid? PolicyRef, string? TreatyCode, string? PeriodCode);
 
 /// <param name="SourceType">The kind of record ceded: a policy of the domain (BR-048).</param>
-public sealed record CessionView(Guid Id, string TreatyCode, int? TreatyVersion, string? ArrangementCode,
+public sealed record CessionView(Guid Id, [property: CodeList("reinsurance.cfg_treaty_definitions", "treaty_code")] string TreatyCode, int? TreatyVersion, string? ArrangementCode,
     [property: OneOf("GENERAL_POLICY", "LIFE_POLICY", "HEALTH_POLICY")] string SourceType, Guid PolicyRef, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode,
     DateOnly PeriodStart, DateOnly PeriodEnd, decimal GrossSumInsured, decimal GrossPremium, decimal CededShare, decimal CededSumInsured, decimal CededPremium,
     string Currency, string RuleCode, int RuleVersion, DateTimeOffset CalculatedAt, Guid? SupersedesId, string? PeriodCode = null)
@@ -107,7 +107,7 @@ public sealed record CessionView(Guid Id, string TreatyCode, int? TreatyVersion,
 /// <param name="BilledBy">The user who billed it (BR-049); null when billed automatically when identified.</param>
 /// <param name="SettledBy">The user who recorded the reinsurer's settlement (BR-049).</param>
 public sealed record RecoveryView(Guid Id, string ClaimNumber, Guid ClaimId, [property: OneOf("GENERAL", "LIFE", "HEALTH")] string SourceDomain, Guid PolicyRef,
-    string TreatyCode, Guid? CessionId, decimal PaidAmount, decimal Recoverable, string Currency, RecoveryStatus Status, DateOnly? BilledOn, decimal? SettledAmount,
+    [property: CodeList("reinsurance.cfg_treaty_definitions", "treaty_code")] string TreatyCode, Guid? CessionId, decimal PaidAmount, decimal Recoverable, string Currency, RecoveryStatus Status, DateOnly? BilledOn, decimal? SettledAmount,
     DateOnly? SettledOn, decimal? Difference, long RowVersion, Guid? BilledBy = null, Guid? SettledBy = null)
 {
     public static RecoveryView From(ReinsuranceRecovery r) => new(r.Id, r.ClaimNumber, r.ClaimId, r.SourceDomain, r.PolicyRef, r.TreatyCode, r.CessionId, r.PaidAmount,
@@ -115,7 +115,7 @@ public sealed record RecoveryView(Guid Id, string ClaimNumber, Guid ClaimId, [pr
 }
 
 /// <param name="FileName">The name the content is downloaded under (BR-047): bordereau-{treaty}-{period}.csv.</param>
-public sealed record BordereauView(Guid Id, string TreatyCode, string PeriodCode, string LayoutCode, int RowCount, BordereauStatus Status, string Content, string? PartnerRef,
+public sealed record BordereauView(Guid Id, [property: CodeList("reinsurance.cfg_treaty_definitions", "treaty_code")] string TreatyCode, string PeriodCode, [property: CodeList("reinsurance.cfg_bordereaux_layouts", "layout_code")] string LayoutCode, int RowCount, BordereauStatus Status, string Content, string? PartnerRef,
     long RowVersion, string FileName = "")
 {
     public static BordereauView From(Bordereau b) => new(b.Id, b.TreatyCode, b.PeriodCode, b.LayoutCode, b.RowCount, b.Status, b.Content, b.PartnerRef,
@@ -155,7 +155,7 @@ public sealed record BillRecovery(Guid RecoveryId) : ICommand<RecoveryView>;
 public sealed record SettleRecovery(Guid RecoveryId, decimal Amount, DateOnly SettledOn) : ICommand<RecoveryView>;
 
 /// <summary>Command PrepareBordereau for a layout and a period (yyyy-MM, or yyyy-Qn for a quarterly layout); one per treaty and period.</summary>
-public sealed record PrepareBordereau(string LayoutCode, string PeriodCode) : ICommand<BordereauView>;
+public sealed record PrepareBordereau([property: CodeList("reinsurance.cfg_bordereaux_layouts", "layout_code")] string LayoutCode, string PeriodCode) : ICommand<BordereauView>;
 
 public sealed record SendBordereau(Guid BordereauId) : ICommand<BordereauView>;
 
