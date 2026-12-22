@@ -484,7 +484,7 @@ public sealed record ClaimLineView(int LineNo, string TariffCode, int Quantity, 
     Guid? PreauthLineId, [property: BuildingBlocks.Contracts.AlwaysPresent] int? PaidQuantity = null);
 
 /// <summary>A line as the audited clinical read shows it (HLT-008).</summary>
-public sealed record ClaimLineClinicalView(int LineNo, string Code, string? DiagnosisCode, bool Pharmacy, string? ActiveIngredient, string? FormularyTier, int? DaysSupply, string? PrescriptionNumber,
+public sealed record ClaimLineClinicalView(int LineNo, string Code, [property: CodeList("health.ref_diagnosis_codes", "code")] string? DiagnosisCode, bool Pharmacy, string? ActiveIngredient, string? FormularyTier, int? DaysSupply, string? PrescriptionNumber,
     string? Prescriber, DateOnly? PrescribedOn, int? RepeatNumber, int? RepeatsAuthorised);
 
 public sealed record MedicalClaimClinicalView(Guid ClaimId, string ClaimNumber, IReadOnlyList<ClaimLineClinicalView> Lines)
@@ -509,7 +509,7 @@ public sealed record MedicalClaimView(Guid Id, string ClaimNumber, string Source
         c.DecisionOutcome, c.DecisionReasonCode, c.ApprovedBy, c.ApprovedAt, c.ReplacesClaimId, c.ReplacedByClaimId);
 }
 
-public sealed record UtilisationCaseView(Guid Id, Guid MembershipId, string RuleCode, UtilisationStatus Status, Guid? ReviewerId, string? Outcome, Guid? ClaimId, long RowVersion,
+public sealed record UtilisationCaseView(Guid Id, Guid MembershipId, [property: CodeList("health.cfg_utilisation_rules", "rule_code")] string RuleCode, UtilisationStatus Status, Guid? ReviewerId, string? Outcome, Guid? ClaimId, long RowVersion,
     [property: BuildingBlocks.Contracts.AlwaysPresent] DateTimeOffset? OpenedAt = null, [property: BuildingBlocks.Contracts.AlwaysPresent] DateTimeOffset? ConcludedAt = null)
 {
     /// <summary>BR-079: when the case was opened and concluded.</summary>

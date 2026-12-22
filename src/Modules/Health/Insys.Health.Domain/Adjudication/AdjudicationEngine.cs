@@ -120,7 +120,7 @@ public sealed record LimitDefinition(string Category, string Period, decimal Amo
 public sealed record ExclusionRule(string Code, IReadOnlyList<string> DiagnosisCodes, IReadOnlyList<string> ProcedureCodes);
 
 /// <summary>A waiting period fixed at enrolment: until <see cref="EndsOn"/> (exclusive), except for the exception categories.</summary>
-public sealed record WaitingPeriod(string RuleCode, string Type, DateOnly EndsOn, IReadOnlyList<string> Exceptions, IReadOnlyList<string> DiagnosisCodes,
+public sealed record WaitingPeriod([property: CodeList("health.cfg_health_waiting_period_rules", "rule_code")] string RuleCode, string Type, DateOnly EndsOn, IReadOnlyList<string> Exceptions, IReadOnlyList<string> DiagnosisCodes,
     IReadOnlyList<string> ProcedureCodes);
 
 /// <summary>A service needing preauthorisation above a threshold (health.cfg_preauthorisation_required_lists): a tariff code or a benefit category.</summary>

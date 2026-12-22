@@ -2,6 +2,13 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-105: diagnoses, Health rules and Life benefits name their code list (23 December 2026; branch `br105-codes-6`)
+No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
+- 5 Health `diagnosisCode` fields (claim lines and their clinical view, chronic registrations from staff and portal): `health.ref_diagnosis_codes`, column `code`, as the authorisations already gave.
+- 3 utilisation case `ruleCode` fields: `health.cfg_utilisation_rules`, column `rule_code`; a membership's waiting period `ruleCode`: `health.cfg_health_waiting_period_rules`, column `rule_code`.
+- 5 Life `benefitCode` fields (covers, benefits, underwriting decision items, the portal's benefits): `product.cfg_coverage_and_benefit_library`, column `code`. A proposal still takes only the benefits of its product version.
+- The rounding rules and validation rule sets tables' own `ruleCode` define the code and stay on the allowances list.
+
 ## BR-105: case types, business calendars, payment methods and bank branches name their code list (22 December 2026; branch `br105-codes-5`)
 No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
 - 6 case `caseTypeCode` fields (staff and portal case reads, opening a case): `workflow.cfg_case_types`, column `case_type_code`.

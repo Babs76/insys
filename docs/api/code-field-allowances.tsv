@@ -68,7 +68,6 @@ core	GeneralPortalRiskObjectView.postalCode	free text: part of an address, not s
 core	GeneralRegisterRiskObject.postalCode	free text: part of an address, not static data
 core	GeneralRiskObjectView.postalCode	free text: part of an address, not static data
 core	HealthApproveClaimRequest.reasonCode	to declare
-core	HealthClaimLineRequest.diagnosisCode	to declare
 core	HealthClaimLineRequest.tariffCode	to declare
 core	HealthClaimLineView.tariffCode	to declare
 core	HealthDependantView.dependantType	to declare
@@ -86,7 +85,6 @@ core	HealthMembershipSummary.planCode	to declare
 core	HealthMembershipView.optionCode	to declare
 core	HealthMembershipView.planCode	to declare
 core	HealthOpenPaymentRun.runCode	to declare
-core	HealthOpenUtilisationCase.ruleCode	to declare
 core	HealthPaymentRunSummary.runCode	to declare
 core	HealthPaymentRunView.runCode	to declare
 core	HealthPortalClaimLineView.tariffCode	to declare
@@ -101,11 +99,8 @@ core	HealthPreauthLineView.procedureCode	to declare
 core	HealthPreauthorisationView.serviceType	to declare
 core	HealthSchemeView.sponsorCode	to declare
 core	HealthSubmitMedicalClaim.formatCode	to declare
-core	HealthUtilisationCaseSummary.ruleCode	to declare
-core	HealthUtilisationCaseView.ruleCode	to declare
 core	HealthWaitingPeriod.diagnosisCodes	to declare
 core	HealthWaitingPeriod.procedureCodes	to declare
-core	HealthWaitingPeriod.ruleCode	to declare
 core	IdentityMeTenant.tenantCode	to declare
 core	IdentityMenuAction.functionCode	to declare
 core	IdentityMenuScreen.functionCode	to declare
@@ -117,7 +112,6 @@ core	IntegrationParkedDeliveryView.eventType	to declare
 core	IntegrationParkedDeliveryView.prerequisiteCode	to declare
 core	IntegrationWebhookDeliveryView.eventType	to declare
 core	LifeBeneficiaryView.relationshipCode	to declare
-core	LifeBenefitView.benefitCode	to declare
 core	LifeBenefitView.exclusionCodes	to declare
 core	LifeCaptureProposal.channelCode	to declare
 core	LifeCaseView.decisionCode	to declare
@@ -126,9 +120,6 @@ core	LifeClaimSummary.claimType	to declare
 core	LifeClaimView.causeCode	to declare
 core	LifeClaimView.claimType	to declare
 core	LifeClaimView.reserveType	to declare
-core	LifeCoverRequest.benefitCode	to declare
-core	LifeCoverView.benefitCode	to declare
-core	LifeDecisionItemRequest.benefitCode	to declare
 core	LifeDisclosureInput.questionCode	to declare
 core	LifeEvidenceRequest.evidenceType	to declare
 core	LifeGroupMemberSummary.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
@@ -140,7 +131,6 @@ core	LifeMemberChangeRequest.categoryCode	a category of the member's own group s
 core	LifeMemberRequest.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
 core	LifeMemberView.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
 core	LifePortalBeneficiaryView.relationshipCode	to declare
-core	LifePortalLifeBenefitView.benefitCode	to declare
 core	LifePortalLifeClaimView.claimType	to declare
 core	LifeProposalView.rulesetCode	to declare
 core	LifeRequirementView.evidenceType	to declare
@@ -279,8 +269,8 @@ platform-operator	PaymentsBankAndBranchDirectoryInput.bankCode	to declare
 platform-operator	PaymentsBankAndBranchDirectoryInput.branchCode	defines the code: bank accounts name it
 platform-operator	PaymentsPaymentMethods.methodCode	defines the code: payments name it
 platform-operator	PaymentsPaymentMethodsInput.methodCode	defines the code: payments name it
-platform-operator	RatingRoundingAndCurrencyPrecisionRules.ruleCode	to declare
-platform-operator	RatingRoundingAndCurrencyPrecisionRulesInput.ruleCode	to declare
+platform-operator	RatingRoundingAndCurrencyPrecisionRules.ruleCode	defines the code: the table's own rounding rules
+platform-operator	RatingRoundingAndCurrencyPrecisionRulesInput.ruleCode	defines the code: the table's own rounding rules
 platform-operator	StaticDataAlertRulesAndThresholds.alertCode	to declare
 platform-operator	StaticDataAlertRulesAndThresholdsInput.alertCode	to declare
 platform-operator	StaticDataCountries.diallingCode	an attribute of the country record itself, not a code from another table
@@ -296,9 +286,9 @@ platform-operator	StaticDataPublicHolidayCalendarsInput.calendarCode	defines the
 platform-operator	StaticDataUnitsOfMeasure.unitCode	to declare
 platform-operator	StaticDataUnitsOfMeasureInput.unitCode	to declare
 platform-operator	StaticDataValidationRuleSets.entityCode	to declare
-platform-operator	StaticDataValidationRuleSets.ruleCode	to declare
+platform-operator	StaticDataValidationRuleSets.ruleCode	defines the code: the table's own validation rule sets
 platform-operator	StaticDataValidationRuleSetsInput.entityCode	to declare
-platform-operator	StaticDataValidationRuleSetsInput.ruleCode	to declare
+platform-operator	StaticDataValidationRuleSetsInput.ruleCode	defines the code: the table's own validation rule sets
 platform-operator	TenancyOperationalLimits.limitType	to declare
 platform-operator	TenancyOperationalLimitsInput.limitType	to declare
 platform-operator	TenancyRegisterTenantRequest.tenantCode	to declare
@@ -318,15 +308,11 @@ core	FinancePrepareTaxReturnRequest.taxCode	to declare
 core	FinanceTaxReturnView.taxCode	to declare
 core	FinanceTaxReturnView.accountCode	to declare
 core	HealthChronicRegistrationClinicalView.conditionCode	to declare
-core	HealthChronicRegistrationClinicalView.diagnosisCode	to declare
-core	HealthClaimLineClinicalView.diagnosisCode	to declare
 core	HealthEnrolInProgrammeRequest.programmeCode	to declare
 core	HealthPortalChronicRegistrationView.conditionCode	to declare
 core	HealthPortalChronicRequest.conditionCode	to declare
-core	HealthPortalChronicRequest.diagnosisCode	to declare
 core	HealthProgrammeEnrolmentClinicalView.programmeCode	to declare
 core	HealthRequestChronicRegistrationRequest.conditionCode	to declare
-core	HealthRequestChronicRegistrationRequest.diagnosisCode	to declare
 core	IntegrationAcknowledgeDisclosure.noticeType	to declare
 core	IntegrationAcknowledgeDisclosure.businessRefType	to declare
 core	IntegrationDisclosureAcknowledgementView.noticeType	to declare

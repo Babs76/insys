@@ -61,7 +61,7 @@ public enum UnderwritingOutcome
 /// Value object DecisionItem's terms for one benefit: a loading (percent or per mille), an exclusion, or a
 /// postponement. A decision code that requires terms (requires_terms) needs at least one.
 /// </summary>
-public sealed record DecisionItemRequest(string BenefitCode, [property: BuildingBlocks.Domain.CodeList("life.ref_underwriting_decision_codes", "code")] string DecisionCode, decimal? LoadingPct, decimal? LoadingPerMille,
+public sealed record DecisionItemRequest([property: CodeList("product.cfg_coverage_and_benefit_library", "code")] string BenefitCode, [property: BuildingBlocks.Domain.CodeList("life.ref_underwriting_decision_codes", "code")] string DecisionCode, decimal? LoadingPct, decimal? LoadingPerMille,
     [property: BuildingBlocks.Domain.CodeList("product.cfg_exclusion_library", "code")] string? ExclusionCode,
     DateOnly? PostponedUntil)
 {

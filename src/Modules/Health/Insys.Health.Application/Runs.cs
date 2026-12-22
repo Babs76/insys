@@ -64,7 +64,7 @@ public sealed record ClaimsAwaitingRunView(IReadOnlyList<AwaitingRunTotal> Total
 /// </summary>
 public sealed record ReissueRemittance(Guid RunId, Guid RemittanceId, string PaymentRef, string Reason, Guid? BankAccountId) : ICommand<PaymentRunView>;
 
-public sealed record OpenUtilisationCase(Guid MembershipId, string RuleCode, Guid? ClaimId) : ICommand<UtilisationCaseView>;
+public sealed record OpenUtilisationCase(Guid MembershipId, [property: CodeList("health.cfg_utilisation_rules", "rule_code")] string RuleCode, Guid? ClaimId) : ICommand<UtilisationCaseView>;
 
 public sealed record ReviewUtilisationCase(Guid CaseId) : ICommand<UtilisationCaseView>;
 

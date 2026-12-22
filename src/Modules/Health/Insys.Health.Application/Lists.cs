@@ -45,7 +45,7 @@ public sealed record PreauthorisationSummary(Guid Id, string AuthNumber, Guid Me
 public sealed record MedicalClaimSummary(Guid Id, string ClaimNumber, Guid MembershipId, Guid PatientPartyId, string? ProviderId, DateOnly ServiceDate,
     MedicalClaimStatus Status, decimal TotalClaimed, decimal? TotalPaid, string Currency);
 
-public sealed record UtilisationCaseSummary(Guid Id, Guid MembershipId, string RuleCode, UtilisationStatus Status, Guid? ClaimId, DateTimeOffset OpenedAt);
+public sealed record UtilisationCaseSummary(Guid Id, Guid MembershipId, [property: CodeList("health.cfg_utilisation_rules", "rule_code")] string RuleCode, UtilisationStatus Status, Guid? ClaimId, DateTimeOffset OpenedAt);
 
 /// <summary>A fraud case: <c>SubjectType</c> CLAIM with the medical claim's number as <c>SubjectRef</c>.</summary>
 public sealed record FraudCaseSummary(Guid Id, string SubjectType, string SubjectRef, IReadOnlyList<string> IndicatorCodes, FraudStatus Status, DateTimeOffset OpenedAt);

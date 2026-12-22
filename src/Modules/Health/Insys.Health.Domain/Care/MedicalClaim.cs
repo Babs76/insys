@@ -73,7 +73,7 @@ public static class ClaimSources
     public const string Member = "MEMBER";
 }
 
-public sealed record ClaimLineRequest(string TariffCode, string? DiagnosisCode, int Quantity, decimal ClaimedAmount, IReadOnlyList<string>? Modifiers, PharmacyLineRequest? Pharmacy = null);
+public sealed record ClaimLineRequest(string TariffCode, [property: CodeList("health.ref_diagnosis_codes", "code")] string? DiagnosisCode, int Quantity, decimal ClaimedAmount, IReadOnlyList<string>? Modifiers, PharmacyLineRequest? Pharmacy = null);
 
 /// <summary>What a pharmacy format adds to a line (OQ-147); the line's tariffCode is then the product code. Prescriber is recorded, not checked (OQ-148).</summary>
 public sealed record PharmacyLineRequest(int? DaysSupply, string? PrescriptionNumber, string? Prescriber, DateOnly? PrescribedOn, int? RepeatNumber, int? RepeatsAuthorised);

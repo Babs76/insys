@@ -196,7 +196,7 @@ internal static class Ages
 
 public sealed record InsuredLifeView(Guid Id, Guid PartyId, string LifeRole, int AgeNext, string SmokerStatus, string? OccupationCode);
 
-public sealed record CoverView(Guid Id, Guid InsuredLifeId, string BenefitCode, decimal SumAssured, int TermYears, decimal Premium);
+public sealed record CoverView(Guid Id, Guid InsuredLifeId, [property: CodeList("product.cfg_coverage_and_benefit_library", "code")] string BenefitCode, decimal SumAssured, int TermYears, decimal Premium);
 
 public sealed record ProposalView(Guid Id, string ProposalNumber, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int ProductVersion, Guid ApplicantPartyId, ProposalStatus Status, string Currency,
     string Frequency, DateOnly? InceptionDate, decimal? QuotedPremium, Guid? RatingRequestId, int? RatingVersion, string? EligibilityOutcome, string? RulesetCode,
@@ -227,7 +227,7 @@ public sealed record CaseView(Guid Id, Guid ProposalId, CaseStatus Status, strin
         c.Items.Select(i => i.ToRequest()).ToList(), c.RowVersion, null, c.RequestedBy, c.ApprovalId, c.DecidedAt, c.AssignedTo);
 }
 
-public sealed record BenefitView(Guid Id, Guid? InsuredLifeId, string BenefitCode, decimal SumAssured, decimal Premium, IReadOnlyList<string> ExclusionCodes,
+public sealed record BenefitView(Guid Id, Guid? InsuredLifeId, [property: CodeList("product.cfg_coverage_and_benefit_library", "code")] string BenefitCode, decimal SumAssured, decimal Premium, IReadOnlyList<string> ExclusionCodes,
     DateOnly StartDate, DateOnly? EndDate, [property: OneOf("ACTIVE", "CLAIMED", "ENDED")] string Status);
 
 public sealed record BeneficiaryView(Guid PartyId, string RelationshipCode, decimal SharePct, DateOnly ValidFrom, DateOnly? ValidTo);

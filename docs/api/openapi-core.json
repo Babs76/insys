@@ -69172,7 +69172,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "health.ref_diagnosis_codes",
+            "x-code-list-column": "code"
           },
           "supportingNote": {
             "type": "string"
@@ -69308,7 +69310,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "health.ref_diagnosis_codes",
+            "x-code-list-column": "code"
           },
           "pharmacy": {
             "type": "boolean"
@@ -69390,7 +69394,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "health.ref_diagnosis_codes",
+            "x-code-list-column": "code"
           },
           "quantity": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -71435,7 +71441,9 @@
             "format": "uuid"
           },
           "ruleCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_utilisation_rules",
+            "x-code-list-column": "rule_code"
           },
           "claimId": {
             "type": [
@@ -71852,7 +71860,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "health.ref_diagnosis_codes",
+            "x-code-list-column": "code"
           },
           "supportingNote": {
             "type": "string"
@@ -74281,7 +74291,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "health.ref_diagnosis_codes",
+            "x-code-list-column": "code"
           },
           "supportingNote": {
             "type": "string"
@@ -74728,7 +74740,9 @@
             "format": "uuid"
           },
           "ruleCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_utilisation_rules",
+            "x-code-list-column": "rule_code"
           },
           "status": {
             "$ref": "#/components/schemas/HealthUtilisationStatus"
@@ -74770,7 +74784,9 @@
             "format": "uuid"
           },
           "ruleCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_utilisation_rules",
+            "x-code-list-column": "rule_code"
           },
           "status": {
             "$ref": "#/components/schemas/HealthUtilisationStatus"
@@ -74838,7 +74854,9 @@
         "type": "object",
         "properties": {
           "ruleCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_health_waiting_period_rules",
+            "x-code-list-column": "rule_code"
           },
           "type": {
             "type": "string"
@@ -77867,7 +77885,9 @@
             "format": "uuid"
           },
           "benefitCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_coverage_and_benefit_library",
+            "x-code-list-column": "code"
           },
           "sumAssured": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
@@ -78631,7 +78651,9 @@
             "format": "uuid"
           },
           "benefitCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_coverage_and_benefit_library",
+            "x-code-list-column": "code"
           },
           "sumAssured": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
@@ -78671,7 +78693,9 @@
             "format": "uuid"
           },
           "benefitCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_coverage_and_benefit_library",
+            "x-code-list-column": "code"
           },
           "sumAssured": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
@@ -78711,7 +78735,9 @@
         "type": "object",
         "properties": {
           "benefitCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_coverage_and_benefit_library",
+            "x-code-list-column": "code"
           },
           "decisionCode": {
             "type": "string",
@@ -80066,7 +80092,9 @@
         "type": "object",
         "properties": {
           "benefitCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_coverage_and_benefit_library",
+            "x-code-list-column": "code"
           },
           "sumAssured": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",

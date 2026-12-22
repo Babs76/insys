@@ -67,7 +67,7 @@ public sealed record ChronicRegistrationView(Guid Id, string RegistrationNumber,
     public static ChronicRegistrationView From(ChronicRegistration r) => new(r.Id, r.RegistrationNumber, r.MembershipId, r.PatientPartyId, r.Status, r.ValidFrom, r.ValidTo, r.ReviewOn, r.DecidedBy, r.DecidedAt, r.RowVersion);
 }
 
-public sealed record ChronicRegistrationClinicalView(Guid Id, string ConditionCode, string? DiagnosisCode, string SupportingNote, string? DeclineReason, IReadOnlyList<EntitlementRequest> Entitlements);
+public sealed record ChronicRegistrationClinicalView(Guid Id, string ConditionCode, [property: CodeList("health.ref_diagnosis_codes", "code")] string? DiagnosisCode, string SupportingNote, string? DeclineReason, IReadOnlyList<EntitlementRequest> Entitlements);
 
 public sealed record PortalEntitlementView([property: CodeList("product.cfg_product_definitions_and_versions", "code")] string? ProductCode, string? ActiveIngredient, int MonthlyQuantity, int RemainingThisMonth);
 

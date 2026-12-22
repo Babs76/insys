@@ -60,7 +60,7 @@ public sealed record LifeProductTerms(string ProductCode, int Version, IReadOnly
 
 public sealed record InsuredLifeRequest(Guid PartyId, string LifeRole, int AgeNext, string SmokerStatus, string? OccupationCode);
 
-public sealed record CoverRequest(Guid InsuredPartyId, string BenefitCode, decimal SumAssured, int TermYears);
+public sealed record CoverRequest(Guid InsuredPartyId, [property: CodeList("product.cfg_coverage_and_benefit_library", "code")] string BenefitCode, decimal SumAssured, int TermYears);
 
 /// <param name="Answer">The answer as JSON text; the application checks it is JSON.</param>
 public sealed record DisclosureRequest(Guid InsuredPartyId, string QuestionCode, int QuestionVersion, string Answer);

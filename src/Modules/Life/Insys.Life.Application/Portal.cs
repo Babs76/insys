@@ -40,7 +40,7 @@ namespace Insys.Life.Application;
 // the policyholder (privacy check, 28 October 2026).
 
 /// <param name="Premium">The benefit's premium; null for an insured life who is not the policyholder.</param>
-public sealed record PortalLifeBenefitView(string BenefitCode, decimal SumAssured, decimal? Premium, DateOnly StartDate, DateOnly? EndDate, string Status);
+public sealed record PortalLifeBenefitView([property: CodeList("product.cfg_coverage_and_benefit_library", "code")] string BenefitCode, decimal SumAssured, decimal? Premium, DateOnly StartDate, DateOnly? EndDate, string Status);
 
 public sealed record PortalBeneficiaryView(Guid PartyId, string RelationshipCode, decimal SharePct);
 
