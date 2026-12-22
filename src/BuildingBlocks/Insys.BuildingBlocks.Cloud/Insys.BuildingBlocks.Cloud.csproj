@@ -34,6 +34,7 @@
   <ItemGroup>
     <!-- Apache-2.0 (Huawei Technologies). Pinned to a release at least two weeks old. -->
     <PackageReference Include="HuaweiCloud.SDK.Kms" />
+    <PackageReference Include="YamlDotNet" />
     <!-- Apache-2.0 (Amazon). OBS is reached through its S3-compatible API. -->
     <PackageReference Include="AWSSDK.S3" />
     <!-- Apache-2.0 (Anthropic). The Claude API, for AI Assist (Wave 7, ai-assist.md §5): only this project may reference it (ADR-027's SDK guard). -->
