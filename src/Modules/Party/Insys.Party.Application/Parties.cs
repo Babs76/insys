@@ -183,7 +183,7 @@ public sealed record GetBankAccount(Guid BankAccountId) : IQuery<BankAccountView
 public sealed record ListBankAccountsPendingVerification(Guid? AfterId, int Limit) : IQuery<IReadOnlyList<BankAccountView>>;
 
 /// <summary>A bank account without its number: the last four digits only.</summary>
-public sealed record BankAccountView(Guid Id, Guid PartyId, string Last4, string BankCode, string? BranchCode, string AccountType, string Currency, [property: OneOf("PENDING_VERIFICATION", "ACTIVE", "SUPERSEDED", "REJECTED")] string Status,
+public sealed record BankAccountView(Guid Id, Guid PartyId, string Last4, string BankCode, [property: CodeList("payment.ref_bank_and_branch_directory", "branch_code")] string? BranchCode, string AccountType, string Currency, [property: OneOf("PENDING_VERIFICATION", "ACTIVE", "SUPERSEDED", "REJECTED")] string Status,
     DateTimeOffset? VerifiedAt, Guid? SupersededById, Workflow.Contracts.LatestRejection? LatestRejection = null)
 {
     /// <param name="latestRejection">The account's latest verification that ended without being granted (OQ-113).</param>

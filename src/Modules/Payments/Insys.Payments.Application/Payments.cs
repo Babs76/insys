@@ -156,7 +156,7 @@ public sealed record AllocationView(Guid Id, Guid InvoiceId, decimal Amount, str
 public sealed record PaymentSearch(string? BusinessRefType, Guid? BusinessRefId, string? Reference, PaymentStatus? Status, DateTimeOffset? From, DateTimeOffset? To,
     string? HeldReason = null);
 
-public sealed record PaymentView(Guid Id, string PaymentRef, string Direction, [property: OneOf(PaymentPurposes.Premium, PaymentPurposes.Refund, PaymentPurposes.ClaimPayout, PaymentPurposes.Recovery, PaymentPurposes.Commission, PaymentPurposes.CaseRedress)] string Purpose, string MethodCode, string ProviderCode, decimal Amount, string Currency,
+public sealed record PaymentView(Guid Id, string PaymentRef, string Direction, [property: OneOf(PaymentPurposes.Premium, PaymentPurposes.Refund, PaymentPurposes.ClaimPayout, PaymentPurposes.Recovery, PaymentPurposes.Commission, PaymentPurposes.CaseRedress)] string Purpose, [property: CodeList("payment.ref_payment_methods", "method_code")] string MethodCode, string ProviderCode, decimal Amount, string Currency,
     PaymentStatus Status, string? ExternalRef, string IdempotencyKey, DateOnly? ValueDate, string? BusinessRefType, Guid? BusinessRefId, Guid? PayoutBatchId,
     IReadOnlyList<StatusChangeView> History, IReadOnlyList<AllocationView> Allocations, ResolutionRequestView? ResolutionRequest, DateTimeOffset InitiatedAt,
     Guid? CounterpartyPartyId, Guid? BankAccountId, string? FailureReason, long RowVersion,

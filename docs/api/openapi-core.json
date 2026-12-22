@@ -77348,7 +77348,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "workflow.ref_business_calendars",
+            "x-code-list-column": "calendar_code"
           },
           "moneyFirst": {
             "type": "string"
@@ -77384,7 +77386,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "workflow.ref_business_calendars",
+            "x-code-list-column": "calendar_code"
           },
           "moneyFirst": {
             "type": "string"
@@ -81003,7 +81007,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "payment.ref_bank_and_branch_directory",
+            "x-code-list-column": "branch_code"
           },
           "accountHolderName": {
             "type": "string"
@@ -81050,7 +81056,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "payment.ref_bank_and_branch_directory",
+            "x-code-list-column": "branch_code"
           },
           "accountType": {
             "type": "string"
@@ -83844,7 +83852,9 @@
             "type": "string"
           },
           "methodCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "payment.ref_payment_methods",
+            "x-code-list-column": "method_code"
           },
           "amount": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
@@ -83984,7 +83994,9 @@
             "type": "string"
           },
           "methodCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "payment.ref_payment_methods",
+            "x-code-list-column": "method_code"
           },
           "providerCode": {
             "type": "string"
@@ -87056,7 +87068,9 @@
             "type": "string"
           },
           "caseTypeCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "workflow.cfg_case_types",
+            "x-code-list-column": "case_type_code"
           },
           "family": {
             "enum": [
@@ -87188,7 +87202,9 @@
             "type": "string"
           },
           "caseTypeCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "workflow.cfg_case_types",
+            "x-code-list-column": "case_type_code"
           },
           "family": {
             "enum": [
@@ -88126,7 +88142,9 @@
         "type": "object",
         "properties": {
           "caseTypeCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "workflow.cfg_case_types",
+            "x-code-list-column": "case_type_code"
           },
           "receivedChannel": {
             "type": "string",
@@ -88334,7 +88352,9 @@
         "type": "object",
         "properties": {
           "caseTypeCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "workflow.cfg_case_types",
+            "x-code-list-column": "case_type_code"
           },
           "categoryCode": {
             "type": [
@@ -88386,7 +88406,9 @@
             "type": "string"
           },
           "caseTypeCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "workflow.cfg_case_types",
+            "x-code-list-column": "case_type_code"
           },
           "family": {
             "enum": [
@@ -88495,7 +88517,9 @@
             "type": "string"
           },
           "caseTypeCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "workflow.cfg_case_types",
+            "x-code-list-column": "case_type_code"
           },
           "family": {
             "enum": [

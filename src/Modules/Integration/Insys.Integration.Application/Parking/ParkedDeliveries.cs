@@ -46,7 +46,7 @@ public sealed record ParkedDeliveryCount(Guid TenantId, string? TenantCode, stri
     DateTimeOffset OldestParkedAt);
 
 /// <summary>A tenant's escalation of parked deliveries (ADR-022 decision 6). Durations are ISO 8601 in business time.</summary>
-public sealed record ParkingSettingView(string ConfigurationOwnerRole, string? CalendarCode, string MoneyFirst, string MoneySecond, string OtherFirst,
+public sealed record ParkingSettingView(string ConfigurationOwnerRole, [property: CodeList("workflow.ref_business_calendars", "calendar_code")] string? CalendarCode, string MoneyFirst, string MoneySecond, string OtherFirst,
     string OtherSecond, bool IsDefault, long RowVersion);
 
 public sealed record ParkedDeliveryFilter(LedgerStatus? Status, string? Code, string? Consumer, string? AggregateType, Guid? AggregateId);

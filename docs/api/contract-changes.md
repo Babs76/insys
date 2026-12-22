@@ -2,6 +2,14 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-105: case types, business calendars, payment methods and bank branches name their code list (22 December 2026; branch `br105-codes-5`)
+No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
+- 6 case `caseTypeCode` fields (staff and portal case reads, opening a case): `workflow.cfg_case_types`, column `case_type_code`.
+- 2 `calendarCode` fields on a parked-delivery setting: `workflow.ref_business_calendars`, column `calendar_code`.
+- 2 Payments `methodCode` fields (starting a payment, the payment read): `payment.ref_payment_methods`, column `method_code`.
+- 2 `branchCode` fields on a party's bank account: `payment.ref_bank_and_branch_directory`, column `branch_code` (with the account's bank code, it picks one row).
+- The static data tables' own codes (collection and payment methods, the bank and branch directory, public holiday and business calendars) define the code and stay on the allowances list with that reason.
+
 ## BR-105: role codes name their code list (22 December 2026; branch `br105-codes-4`)
 No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
 - 10 `roleCode` fields name `iam.cfg_roles_and_permission_sets`, column `role_code`: assigning and revoking a role, role and assignment reads, `GetMe`'s roles and permission scopes, access review items, a tenant administrator request (platform operator), and an approval authority.

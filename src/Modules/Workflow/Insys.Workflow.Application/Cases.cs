@@ -174,7 +174,7 @@ public static class CaseChannels
     public const string Description = "How it came in: a communication.ref_channels code, or PORTAL, PHONE, WALK_IN, LETTER or OMBUD.";
 }
 
-public sealed record CaseView(Guid Id, string CaseNumber, string CaseTypeCode, [property: AllowedValues("ENQUIRY", "COMPLAINT", "DISPUTE", "APPEAL")] string Family,
+public sealed record CaseView(Guid Id, string CaseNumber, [property: CodeList("workflow.cfg_case_types", "case_type_code")] string CaseTypeCode, [property: AllowedValues("ENQUIRY", "COMPLAINT", "DISPUTE", "APPEAL")] string Family,
     CaseStatus Status, [property: AllowedValues("UPHELD", "PARTLY_UPHELD", "REJECTED", "WITHDRAWN", "ANSWERED")] string? Outcome, DateTimeOffset ReceivedAt,
     [property: System.ComponentModel.Description(CaseChannels.Description)] string ReceivedChannel, Guid? ComplainantPartyId, string? ComplainantName, string? ComplainantContact, Guid? OnBehalfOfPartyId,
     [property: AllowedValues("STAFF", "CUSTOMER", "BROKER", "PROVIDER")] string RaisedByAudience, Guid? RaisedByUserId, string? RaisedByIntermediaryCode,
@@ -187,7 +187,7 @@ public sealed record CaseView(Guid Id, string CaseNumber, string CaseTypeCode, [
     [property: AllowedValues("ACKNOWLEDGE", "RESOLVE", "REVIEW"), BuildingBlocks.Contracts.AlwaysPresent] string? CurrentStep = null, int Extensions = 0);
 
 /// <summary>A case in a list: no free text.</summary>
-public sealed record CaseSummaryView(Guid Id, string CaseNumber, string CaseTypeCode, [property: AllowedValues("ENQUIRY", "COMPLAINT", "DISPUTE", "APPEAL")] string Family,
+public sealed record CaseSummaryView(Guid Id, string CaseNumber, [property: CodeList("workflow.cfg_case_types", "case_type_code")] string CaseTypeCode, [property: AllowedValues("ENQUIRY", "COMPLAINT", "DISPUTE", "APPEAL")] string Family,
     CaseStatus Status, [property: AllowedValues("UPHELD", "PARTLY_UPHELD", "REJECTED", "WITHDRAWN", "ANSWERED")] string? Outcome, [property: CodeList("workflow.ref_case_categories", "category_code")] string? CategoryCode,
     DateTimeOffset ReceivedAt, DateTimeOffset? ExpectedBy, bool Overdue, Guid? ComplainantPartyId, Guid? ParentCaseId, long RowVersion);
 

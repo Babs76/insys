@@ -54,7 +54,7 @@ public sealed record DeadLetterDiscardRequest(string MessageRef, string Reason);
 /// <summary>DE-039, OQ-201: the tenant's disclosure setting.</summary>
 public sealed record DisclosureSettingRequest(bool? BrokerAcknowledgementAllowed);
 
-public sealed record ParkingSettingRequest(string ConfigurationOwnerRole, string? CalendarCode, string MoneyFirst, string MoneySecond, string OtherFirst, string OtherSecond);
+public sealed record ParkingSettingRequest(string ConfigurationOwnerRole, [property: BuildingBlocks.Domain.CodeList("workflow.ref_business_calendars", "calendar_code")] string? CalendarCode, string MoneyFirst, string MoneySecond, string OtherFirst, string OtherSecond);
 
 public sealed class IntegrationModule : IModule
 {

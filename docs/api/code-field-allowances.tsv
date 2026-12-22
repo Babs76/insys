@@ -115,8 +115,6 @@ core	IdentityUserView.idpCode	to declare
 core	IntegrationParkedDeliveryView.aggregateType	to declare
 core	IntegrationParkedDeliveryView.eventType	to declare
 core	IntegrationParkedDeliveryView.prerequisiteCode	to declare
-core	IntegrationParkingSettingRequest.calendarCode	to declare
-core	IntegrationParkingSettingView.calendarCode	to declare
 core	IntegrationWebhookDeliveryView.eventType	to declare
 core	LifeBeneficiaryView.relationshipCode	to declare
 core	LifeBenefitView.benefitCode	to declare
@@ -154,10 +152,8 @@ core	PartyAddressView.addressType	to declare
 core	PartyAddressView.postalCode	free text: part of an address, not static data
 core	PartyBankAccountRequest.accountType	to declare
 core	PartyBankAccountRequest.bankCode	to declare
-core	PartyBankAccountRequest.branchCode	to declare
 core	PartyBankAccountView.accountType	to declare
 core	PartyBankAccountView.bankCode	to declare
-core	PartyBankAccountView.branchCode	to declare
 core	PartyDueDiligenceCheckView.partnerCode	to declare
 core	PartyOrganisationData.industryCode	to declare
 core	PartyPortalIdentifier.docType	to declare
@@ -166,11 +162,9 @@ core	PartyRoleView.contextType	to declare
 core	PartySearchLogEntry.identifierDocType	to declare
 core	PaymentsCallbackEndpointView.providerCode	to declare
 core	PaymentsInitiatePaymentRequest.businessRefType	to declare
-core	PaymentsInitiatePaymentRequest.methodCode	to declare
 core	PaymentsIssueCallbackEndpointRequest.providerCode	to declare
 core	PaymentsExceptionView.businessRefType	to declare (DE-008: the paid record's type, as on PaymentsPaymentView)
 core	PaymentsPaymentView.businessRefType	to declare
-core	PaymentsPaymentView.methodCode	to declare
 core	PaymentsPaymentView.providerCode	to declare
 core	ProductFactoryEditConfigurationRequest.eligibilityRulesetCode	to declare
 core	ProductFactoryProductSummary.classCode	to declare
@@ -194,8 +188,6 @@ core	ReinsurancePrepareBordereau.layoutCode	to declare
 core	ReinsurancePrepareBordereau.periodCode	to declare
 core	ReinsuranceRecoveryView.treatyCode	to declare
 core	RulesRuleDecisionView.rulesetCode	to declare
-core	WorkflowCaseSummaryView.caseTypeCode	to declare
-core	WorkflowCaseView.caseTypeCode	to declare
 core	WorkflowCaseView.ombudSchemeCode	to declare
 core	WorkflowCaseView.raisedByIntermediaryCode	to declare
 core	WorkflowMyTaskView.processCode	to declare
@@ -205,10 +197,6 @@ core	WorkflowMyTaskView.storedBusinessRefType	permanent (Ade, 26 November 2026, 
 core	WorkflowMyTaskView.taskType	to declare
 core	WorkflowStaticDraftDiscardNotice.entityCode	a static data table's entity code (any module's table, as a change request's entityCode): the discarded draft's table (DE-016, OQ-204)
 core	WorkflowOmbudReferralRequest.schemeCode	to declare
-core	WorkflowOpenCaseRequest.caseTypeCode	to declare
-core	WorkflowPortalCaseRequest.caseTypeCode	to declare
-core	WorkflowPortalCaseSummaryView.caseTypeCode	to declare
-core	WorkflowPortalCaseView.caseTypeCode	to declare
 core	WorkflowPortalCaseView.ombudSchemeCode	to declare
 core	WorkflowProcessView.processCode	to declare
 core	WorkflowProcessView.storedBusinessRefType	permanent (Ade, 26 November 2026, BR-170): the stored record type of a process, shown only when businessRefType shows another (the declared type it folds to, an equivalent, or UNDECLARED); the field holds stored values outside the declared list by definition, so it has no enum
@@ -218,8 +206,8 @@ core	WorkflowTaskView.slaCode	to declare
 core	WorkflowTaskView.taskType	to declare
 platform-operator	AuditEventTypeCatalogue.eventType	to declare
 platform-operator	AuditEventTypeCatalogueInput.eventType	to declare
-platform-operator	BillingCollectionMethods.methodCode	to declare
-platform-operator	BillingCollectionMethodsInput.methodCode	to declare
+platform-operator	BillingCollectionMethods.methodCode	defines the code: collection methods name it
+platform-operator	BillingCollectionMethodsInput.methodCode	defines the code: collection methods name it
 platform-operator	ClaimsFrameworkClaimStatusModel.statusCode	to declare
 platform-operator	ClaimsFrameworkClaimStatusModelInput.statusCode	to declare
 platform-operator	ComplianceDataClassificationScheme.classCode	to declare
@@ -286,11 +274,11 @@ platform-operator	PartyRelationshipTypesInput.inverseCode	to declare
 platform-operator	PartyRoleTypes.roleCode	defines the code: party roles name it
 platform-operator	PartyRoleTypesInput.roleCode	defines the code: party roles name it
 platform-operator	PaymentsBankAndBranchDirectory.bankCode	to declare
-platform-operator	PaymentsBankAndBranchDirectory.branchCode	to declare
+platform-operator	PaymentsBankAndBranchDirectory.branchCode	defines the code: bank accounts name it
 platform-operator	PaymentsBankAndBranchDirectoryInput.bankCode	to declare
-platform-operator	PaymentsBankAndBranchDirectoryInput.branchCode	to declare
-platform-operator	PaymentsPaymentMethods.methodCode	to declare
-platform-operator	PaymentsPaymentMethodsInput.methodCode	to declare
+platform-operator	PaymentsBankAndBranchDirectoryInput.branchCode	defines the code: bank accounts name it
+platform-operator	PaymentsPaymentMethods.methodCode	defines the code: payments name it
+platform-operator	PaymentsPaymentMethodsInput.methodCode	defines the code: payments name it
 platform-operator	RatingRoundingAndCurrencyPrecisionRules.ruleCode	to declare
 platform-operator	RatingRoundingAndCurrencyPrecisionRulesInput.ruleCode	to declare
 platform-operator	StaticDataAlertRulesAndThresholds.alertCode	to declare
@@ -303,8 +291,8 @@ platform-operator	StaticDataEntityRegister.entityCode	to declare
 platform-operator	StaticDataEntityRegisterInput.entityCode	to declare
 platform-operator	StaticDataExternalSourceRegister.sourceCode	to declare
 platform-operator	StaticDataExternalSourceRegisterInput.sourceCode	to declare
-platform-operator	StaticDataPublicHolidayCalendars.calendarCode	to declare
-platform-operator	StaticDataPublicHolidayCalendarsInput.calendarCode	to declare
+platform-operator	StaticDataPublicHolidayCalendars.calendarCode	defines the code: business calendars name it
+platform-operator	StaticDataPublicHolidayCalendarsInput.calendarCode	defines the code: business calendars name it
 platform-operator	StaticDataUnitsOfMeasure.unitCode	to declare
 platform-operator	StaticDataUnitsOfMeasureInput.unitCode	to declare
 platform-operator	StaticDataValidationRuleSets.entityCode	to declare
@@ -316,8 +304,8 @@ platform-operator	TenancyOperationalLimitsInput.limitType	to declare
 platform-operator	TenancyRegisterTenantRequest.tenantCode	to declare
 platform-operator	TenancyTenantDetail.tenantCode	to declare
 platform-operator	TenancyTenantSummary.tenantCode	to declare
-platform-operator	WorkflowBusinessCalendars.calendarCode	to declare
-platform-operator	WorkflowBusinessCalendarsInput.calendarCode	to declare
+platform-operator	WorkflowBusinessCalendars.calendarCode	defines the code: SLA and parking settings name it
+platform-operator	WorkflowBusinessCalendarsInput.calendarCode	defines the code: SLA and parking settings name it
 platform-operator	WorkflowCaseCategories.categoryCode	defines the code: cases name it
 platform-operator	WorkflowCaseCategoriesInput.categoryCode	defines the code: cases name it
 platform-operator	WorkflowAppealRoutes.routeCode	defines the code: case types name it

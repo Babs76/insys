@@ -42,7 +42,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Insys.Payments.Api;
 
 /// <param name="BankAccountId">For a payout: the payee's verified bank account (party.bank_account); account numbers are never sent here.</param>
-public sealed record InitiatePaymentRequest(Direction Direction, string Purpose, string MethodCode, decimal Amount, string Currency, Guid? CounterpartyPartyId,
+public sealed record InitiatePaymentRequest(Direction Direction, string Purpose, [property: BuildingBlocks.Domain.CodeList("payment.ref_payment_methods", "method_code")] string MethodCode, decimal Amount, string Currency, Guid? CounterpartyPartyId,
     string? BusinessRefType, Guid? BusinessRefId, Guid? BankAccountId);
 
 public sealed record ResolveUnknownRequest(bool Succeeded, string Evidence);

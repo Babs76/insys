@@ -47,7 +47,8 @@ The front end is pinned at back-end `04b1f51` (batch 1) and can't sync while the
 | BR-105 product codes | `9cfb283` | No shape change: 43 `productCode` fields name their code list, `product.cfg_product_definitions_and_versions` (column `code`), in the OpenAPI document. A product picker can use the code list read instead of a hand-made list. |
 | BR-105 intermediary and category codes | `05875e8` | No shape change: 17 `intermediaryCode` fields name `commission.mst_intermediary_register` (`intermediary_code`); 6 case and 2 document `categoryCode` fields name `workflow.ref_case_categories` and `document.ref_document_categories` (`category_code`). An intermediary or category picker can use the code list read. |
 | BR-105 organisation nodes and periods | `2fa8691` | No shape change: 8 `orgNodeCode` fields name `tenant.mst_organisation_structure` (`node_code`); 4 Finance `periodCode` fields name `finance.cfg_accounting_calendar_and_periods` (`period_code`). |
-| BR-105 role codes | branch `br105-codes-4` | No shape change: 10 `roleCode` fields name `iam.cfg_roles_and_permission_sets` (`role_code`). A role picker can use the code list read. |
+| BR-105 role codes | `712dbaf` | No shape change: 10 `roleCode` fields name `iam.cfg_roles_and_permission_sets` (`role_code`). A role picker can use the code list read. |
+| BR-105 case types, calendars, methods, branches | branch `br105-codes-5` | No shape change: case `caseTypeCode` names `workflow.cfg_case_types`; a parking setting's `calendarCode` names `workflow.ref_business_calendars`; a payment's `methodCode` names `payment.ref_payment_methods`; a bank account's `branchCode` names `payment.ref_bank_and_branch_directory`. |
 | DE-070 (a rule decision's rule set) | not built | No rule set record exists to open: a rule set is the rules in force at evaluation, and the decision keeps only the fired rules' codes (OQ-221). The rule set stays as text. |
 
 ## Two changes of plan (Ade, 15 November 2026)

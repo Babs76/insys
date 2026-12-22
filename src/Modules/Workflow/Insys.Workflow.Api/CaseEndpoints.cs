@@ -43,7 +43,7 @@ namespace Insys.Workflow.Api;
 /// <param name="CategoryCode">workflow/static/case-categories; required when the case type requires a category (PPR 18.5.3).</param>
 /// <param name="UpheldAtReceipt">Upheld at once by the person who received it (PPR 18.1): such a complaint is not reportable.</param>
 /// <param name="ParentCaseId">For an appeal: the decided case it appeals; the type is that case type's review type.</param>
-public sealed record OpenCaseRequest(string CaseTypeCode,
+public sealed record OpenCaseRequest([property: CodeList("workflow.cfg_case_types", "case_type_code")] string CaseTypeCode,
     [property: System.ComponentModel.Description(CaseChannels.Description)] string ReceivedChannel, DateTimeOffset? ReceivedAt, Guid? ComplainantPartyId, string? ComplainantName,
     string? ComplainantContact, Guid? OnBehalfOfPartyId, [property: CodeList("workflow.ref_case_categories", "category_code")] string? CategoryCode, string Summary, bool? UpheldAtReceipt, Guid? ParentCaseId,
     IReadOnlyList<CaseLinkInput>? Links = null);
@@ -79,7 +79,7 @@ public sealed record OmbudOutcomeRequest(
     [property: System.ComponentModel.DataAnnotations.AllowedValues("UPHELD", "PARTLY_UPHELD", "REJECTED", "SETTLED", "DISMISSED")] string Outcome, DateTimeOffset? At);
 
 /// <param name="OnBehalfOfPartyId">A broker's complaint for a client: the client, whose policy (one the broker brokers) the case links.</param>
-public sealed record PortalCaseRequest(string CaseTypeCode, [property: CodeList("workflow.ref_case_categories", "category_code")] string? CategoryCode, string Summary, Guid? OnBehalfOfPartyId, IReadOnlyList<CaseLinkInput>? Links = null);
+public sealed record PortalCaseRequest([property: CodeList("workflow.cfg_case_types", "case_type_code")] string CaseTypeCode, [property: CodeList("workflow.ref_case_categories", "category_code")] string? CategoryCode, string Summary, Guid? OnBehalfOfPartyId, IReadOnlyList<CaseLinkInput>? Links = null);
 
 public sealed record PortalAppealRequest(string Summary);
 

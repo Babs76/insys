@@ -47,14 +47,14 @@ public sealed record PortalCaseMessageView([property: AllowedValues("IN", "OUT")
 /// <param name="ReviewOptions">How to ask for a review of the decision, once decided (PPR 18.7.2).</param>
 /// <param name="OmbudDetails">The ombud schemes the case may go to, once decided (PPR 18.10).</param>
 /// <param name="EscalationLevel">How many times the case has been escalated (0: not escalated).</param>
-public sealed record PortalCaseView(Guid Id, string CaseNumber, string CaseTypeCode, [property: AllowedValues("ENQUIRY", "COMPLAINT", "DISPUTE", "APPEAL")] string Family,
+public sealed record PortalCaseView(Guid Id, string CaseNumber, [property: CodeList("workflow.cfg_case_types", "case_type_code")] string CaseTypeCode, [property: AllowedValues("ENQUIRY", "COMPLAINT", "DISPUTE", "APPEAL")] string Family,
     CaseStatus Status, [property: AllowedValues("UPHELD", "PARTLY_UPHELD", "REJECTED", "WITHDRAWN", "ANSWERED")] string? Outcome, DateTimeOffset ReceivedAt,
     DateTimeOffset? ExpectedBy, [property: CodeList("workflow.ref_case_categories", "category_code")] string? CategoryCode, string Summary, string? DecisionReasons, DateTimeOffset? DecidedAt, string? ReviewOptions, string? OmbudDetails,
     int EscalationLevel, string? OmbudSchemeCode, string? OmbudReference, DateTimeOffset? OmbudReferredAt,
     [property: AllowedValues("UPHELD", "PARTLY_UPHELD", "REJECTED", "SETTLED", "DISMISSED")] string? OmbudOutcome, Guid? ParentCaseId, IReadOnlyList<PortalCaseLinkView> Links,
     IReadOnlyList<PortalCaseMessageView> Messages);
 
-public sealed record PortalCaseSummaryView(Guid Id, string CaseNumber, string CaseTypeCode, [property: AllowedValues("ENQUIRY", "COMPLAINT", "DISPUTE", "APPEAL")] string Family,
+public sealed record PortalCaseSummaryView(Guid Id, string CaseNumber, [property: CodeList("workflow.cfg_case_types", "case_type_code")] string CaseTypeCode, [property: AllowedValues("ENQUIRY", "COMPLAINT", "DISPUTE", "APPEAL")] string Family,
     CaseStatus Status, [property: AllowedValues("UPHELD", "PARTLY_UPHELD", "REJECTED", "WITHDRAWN", "ANSWERED")] string? Outcome, DateTimeOffset ReceivedAt,
     DateTimeOffset? ExpectedBy);
 
