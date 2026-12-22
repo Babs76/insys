@@ -70,6 +70,10 @@
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.0" />
       <!-- Cloud adapters (Phase 8 Workstream D). Licences checked on nuget.org: both Apache-2.0. -->
     <PackageVersion Include="HuaweiCloud.SDK.Kms" Version="3.1.213" />
+    <!-- YamlDotNet: MIT. Comes through HuaweiCloud.SDK.Core, which asks for 13.3.1 (so does its newest, 3.1.216). Every release before
+         18.1.2 carries advisory GHSA-r5w3-c3gf-w53h (high), which fails the restore (NU1903 as an error) from 22 December 2026; 18.1.2
+         (20 December 2026) is the first without it. Referenced directly by BuildingBlocks.Cloud. Checked on nuget.org, 22 December 2026. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <PackageVersion Include="AWSSDK.S3" Version="4.0.104.2" />
     <!-- Apache-2.0 (Anthropic), the official C# SDK for the Claude API. 13.3.0 of 23 October 2026: the newest release at least two weeks old on 15 November 2026. -->
     <PackageVersion Include="Anthropic" Version="13.3.0" />
