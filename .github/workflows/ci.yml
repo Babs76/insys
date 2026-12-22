@@ -327,7 +327,7 @@ jobs:
       matrix:
         # Six from 26 November 2026: with four, each took 38 to 40 minutes, past the 35-minute warning, and one ran out at 45 while
         # Eight from 21 December 2026: with six, balanced on fresh times (run 50878023701), shards took 20 to 42 minutes and one
-        # ran out at 45; the six together took about 170 minutes. Eight puts each near 21 minutes (Est).
+        # ran out at 45; the six together took about 170 minutes. The first run with eight took 13 to 32 minutes (run 50886794448).
         # four runs shared the runners (run 45839852644, a docs-only change). Six puts each near 28 minutes (Est).
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
     name: integration (${{ matrix.shard }} of 8)
