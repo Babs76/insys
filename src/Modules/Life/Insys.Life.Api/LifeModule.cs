@@ -56,7 +56,7 @@ public sealed record CaseDecisionRequest(UnderwritingOutcome Outcome, [property:
 
 public sealed record BeneficiariesRequest(DateOnly EffectiveDate, IReadOnlyList<BeneficiaryNomination> Nominations);
 
-public sealed record AlterationRequest([property: BuildingBlocks.Domain.CodeList(LifeCodeLists.AlterationTypes, "alteration_code")] string AlterationCode, DateOnly EffectiveDate, string? IntermediaryCode);
+public sealed record AlterationRequest([property: BuildingBlocks.Domain.CodeList(LifeCodeLists.AlterationTypes, "alteration_code")] string AlterationCode, DateOnly EffectiveDate, [property: BuildingBlocks.Domain.CodeList("commission.mst_intermediary_register", "intermediary_code")] string? IntermediaryCode);
 
 public sealed record ReinstatementRequest(Guid? EvidenceRef);
 

@@ -237,7 +237,7 @@ public sealed record ScheduleView(string Frequency, decimal Premium, DateOnly Ne
 public sealed record LapseView(string EventType, DateOnly EffectiveDate, string Reason);
 
 public sealed record PolicyView(Guid Id, string PolicyNumber, Guid? ProposalId, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int ProductVersion, int RatingVersion, int? RulesetVersion,
-    Guid PolicyholderPartyId, LifePolicyStatus Status, DateOnly InceptionDate, DateOnly? TermEndDate, string Currency, Guid BillingAccountRef, string? IntermediaryCode,
+    Guid PolicyholderPartyId, LifePolicyStatus Status, DateOnly InceptionDate, DateOnly? TermEndDate, string Currency, Guid BillingAccountRef, [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string? IntermediaryCode,
     IReadOnlyList<InsuredLifeView> Lives, IReadOnlyList<BenefitView> Benefits, IReadOnlyList<BeneficiaryView> Beneficiaries, ScheduleView Schedule,
     IReadOnlyList<LapseView> LapseHistory, long RowVersion,
     [property: BuildingBlocks.Contracts.AlwaysPresent] decimal? CashValue = null, [property: BuildingBlocks.Contracts.AlwaysPresent] DateOnly? CashValueDate = null)

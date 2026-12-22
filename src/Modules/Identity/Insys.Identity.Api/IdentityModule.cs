@@ -60,7 +60,7 @@ public sealed record ProvisionTenantAdministratorRequest(Guid TenantId,
 
 public sealed record AdditionalAdministratorRequest(Guid TenantId, TenantAdministratorPersonInput Administrator);
 
-public sealed record SubjectLinkRequest(Domain.Users.SubjectKind Kind, Guid? PartyId, string? IntermediaryCode, string? ProviderId);
+public sealed record SubjectLinkRequest(Domain.Users.SubjectKind Kind, Guid? PartyId, [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string? IntermediaryCode, string? ProviderId);
 
 public sealed record AssignRoleRequest(string RoleCode, DateOnly? ValidFrom, DateOnly? ValidTo, string[]? ScopeProducts, string[]? ScopeBranches);
 

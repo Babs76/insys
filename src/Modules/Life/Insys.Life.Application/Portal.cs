@@ -48,7 +48,7 @@ public sealed record PortalBeneficiaryView(Guid PartyId, string RelationshipCode
 /// <param name="PolicyholderPartyId">Null for an insured life who is not the policyholder.</param>
 /// <param name="Beneficiaries">The policyholder's only; null otherwise.</param>
 public sealed record PortalLifePolicyView(Guid Id, string PolicyNumber, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, LifePolicyStatus Status, DateOnly InceptionDate, DateOnly? TermEndDate,
-    string Currency, Guid? PolicyholderPartyId, string? IntermediaryCode, [property: OneOf(PortalLifePolicyView.Policyholder, PortalLifePolicyView.InsuredLife,
+    string Currency, Guid? PolicyholderPartyId, [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string? IntermediaryCode, [property: OneOf(PortalLifePolicyView.Policyholder, PortalLifePolicyView.InsuredLife,
         PortalLifePolicyView.Intermediary)] string ViewedAs, IReadOnlyList<PortalLifeBenefitView> Benefits, IReadOnlyList<PortalBeneficiaryView>? Beneficiaries,
     [property: BuildingBlocks.Contracts.AlwaysPresent] string? PremiumFrequency = null)
 {

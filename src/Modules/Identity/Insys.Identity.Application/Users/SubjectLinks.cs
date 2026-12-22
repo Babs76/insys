@@ -50,7 +50,7 @@ public sealed record GetSubjectLink(Guid UserId) : IQuery<SubjectLinkView>;
 public sealed record GetSubjectLinkById(Guid LinkId) : IQuery<SubjectLinkView>;
 
 /// <param name="UserId">The external user the link is for (DE-020): GET /identity/users/{userId} opens them.</param>
-public sealed record SubjectLinkView(Guid Id, SubjectKind Kind, Guid? PartyId, string? IntermediaryCode, string? ProviderId, SubjectLinkStatus Status, Guid RequestedBy,
+public sealed record SubjectLinkView(Guid Id, SubjectKind Kind, Guid? PartyId, [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string? IntermediaryCode, string? ProviderId, SubjectLinkStatus Status, Guid RequestedBy,
     Guid? DecidedBy, DateTimeOffset? DecidedAt, Workflow.Contracts.LatestRejection? LatestRejection = null, Guid? UserId = null)
 {
     public static SubjectLinkView From(SubjectLink l, Guid? userId = null) =>

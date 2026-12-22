@@ -38,7 +38,7 @@ namespace Insys.Documents.Application;
 // category's allowed roles include one of theirs, whatever its classification. So each tenant chooses which categories
 // its portals see by naming the portal roles on them; none is shown by default. Every portal read is logged (DOC-003).
 
-public sealed record PortalDocumentView(Guid Id, string CategoryCode, string MimeType, long SizeBytes, string BusinessRefType, Guid BusinessRefId,
+public sealed record PortalDocumentView(Guid Id, [property: CodeList("document.ref_document_categories", "category_code")] string CategoryCode, string MimeType, long SizeBytes, string BusinessRefType, Guid BusinessRefId,
     [property: System.ComponentModel.Description("The malware scan (AIA-010): NOT_REQUIRED for a generated document; PENDING while an upload is in quarantine, "
         + "its content refused with DOCUMENT_QUARANTINED; CLEAN; or INFECTED, never released.")]
     string ScanStatus = ScanStatuses.NotRequired)

@@ -2,6 +2,13 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-105: intermediary and category codes name their code list (22 December 2026; branch `br105-codes-2`)
+No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
+- 17 `intermediaryCode` fields: `commission.mst_intermediary_register`, column `intermediary_code` (Distribution's statements, entitlements and checks; General's quotes, endorsements and portal reads; Identity's subject links and `GetMe`'s external subject; Life's proposal capture, alterations and policy reads).
+- 6 case `categoryCode` fields (case reads, opening a case from staff and portal, complaint figures): `workflow.ref_case_categories`, column `category_code`.
+- 2 document `categoryCode` fields (generating a document, the portal's document read): `document.ref_document_categories`, column `category_code`.
+- Left undeclared, with their reason on `code-field-allowances.tsv`: a Life group member's `categoryCode` is a category of the member's own scheme, not static data; the category tables' own `categoryCode` defines the code.
+
 ## BR-105: product codes name their code list (22 December 2026; branch `br105-product-codes`)
 No operation, field or type changes: 43 `productCode` fields (`string`) now carry `x-code-list: product.cfg_product_definitions_and_versions` and `x-code-list-column: code`, the product register that Product Factory keeps and the sellable products come from. A client can offer the tenant's products in force for these fields and show their labels.
 - Declared on Life's proposal, policy and group scheme reads and their capture and set-up; General's quotes, policies, portal reads, renewals and retention cases; Health's memberships and entitlements; claims' number allocation and register; commission entitlements and checks; notifications; cessions; cases; Product Factory's product and version reads and simulation runs; premium calculation and simulation; analytics rows; and AI Assist's product draft runs.

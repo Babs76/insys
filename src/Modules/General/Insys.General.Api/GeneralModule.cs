@@ -58,7 +58,7 @@ public sealed record CancelRequest([property: BuildingBlocks.Domain.CodeList(Cod
 
 /// <param name="IntermediaryCode">B-001: for an INTERMEDIARY endorsement (a broker of record change, with no changes), the intermediary the policy moves to.</param>
 public sealed record EndorsementRequest([property: BuildingBlocks.Domain.CodeList(CodeLists.EndorsementTypes, "code")] string EndorsementType, DateOnly EffectiveDate,
-    IReadOnlyList<EndorsementChange> Changes, string? IntermediaryCode = null, decimal? AdjustmentPct = null, [property: BuildingBlocks.Domain.CodeList(CodeLists.BillingFrequencies, "code")] string? BillingFrequency = null);
+    IReadOnlyList<EndorsementChange> Changes, [property: BuildingBlocks.Domain.CodeList("commission.mst_intermediary_register", "intermediary_code")] string? IntermediaryCode = null, decimal? AdjustmentPct = null, [property: BuildingBlocks.Domain.CodeList(CodeLists.BillingFrequencies, "code")] string? BillingFrequency = null);
 
 /// <param name="DocumentId">The appointment letter, a document filed against the endorsement.</param>
 public sealed record AppointmentLetterRequest(Guid DocumentId);

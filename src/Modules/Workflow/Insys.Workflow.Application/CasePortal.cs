@@ -49,7 +49,7 @@ public sealed record PortalCaseMessageView([property: AllowedValues("IN", "OUT")
 /// <param name="EscalationLevel">How many times the case has been escalated (0: not escalated).</param>
 public sealed record PortalCaseView(Guid Id, string CaseNumber, string CaseTypeCode, [property: AllowedValues("ENQUIRY", "COMPLAINT", "DISPUTE", "APPEAL")] string Family,
     CaseStatus Status, [property: AllowedValues("UPHELD", "PARTLY_UPHELD", "REJECTED", "WITHDRAWN", "ANSWERED")] string? Outcome, DateTimeOffset ReceivedAt,
-    DateTimeOffset? ExpectedBy, string? CategoryCode, string Summary, string? DecisionReasons, DateTimeOffset? DecidedAt, string? ReviewOptions, string? OmbudDetails,
+    DateTimeOffset? ExpectedBy, [property: CodeList("workflow.ref_case_categories", "category_code")] string? CategoryCode, string Summary, string? DecisionReasons, DateTimeOffset? DecidedAt, string? ReviewOptions, string? OmbudDetails,
     int EscalationLevel, string? OmbudSchemeCode, string? OmbudReference, DateTimeOffset? OmbudReferredAt,
     [property: AllowedValues("UPHELD", "PARTLY_UPHELD", "REJECTED", "SETTLED", "DISMISSED")] string? OmbudOutcome, Guid? ParentCaseId, IReadOnlyList<PortalCaseLinkView> Links,
     IReadOnlyList<PortalCaseMessageView> Messages);

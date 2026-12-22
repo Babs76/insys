@@ -62130,7 +62130,9 @@
             "format": "uuid"
           },
           "intermediaryCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "commission.mst_intermediary_register",
+            "x-code-list-column": "intermediary_code"
           },
           "sourceType": {
             "type": "string"
@@ -62257,7 +62259,9 @@
         "type": "object",
         "properties": {
           "intermediaryCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "commission.mst_intermediary_register",
+            "x-code-list-column": "intermediary_code"
           },
           "productCode": {
             "type": "string",
@@ -62315,7 +62319,9 @@
             "format": "uuid"
           },
           "intermediaryCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "commission.mst_intermediary_register",
+            "x-code-list-column": "intermediary_code"
           },
           "periodCode": {
             "type": "string"
@@ -62368,7 +62374,9 @@
         "type": "object",
         "properties": {
           "intermediaryCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "commission.mst_intermediary_register",
+            "x-code-list-column": "intermediary_code"
           },
           "periodCode": {
             "type": "string"
@@ -62427,7 +62435,9 @@
             "format": "uuid"
           },
           "intermediaryCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "commission.mst_intermediary_register",
+            "x-code-list-column": "intermediary_code"
           },
           "periodCode": {
             "type": "string"
@@ -62907,7 +62917,9 @@
             "type": "string"
           },
           "categoryCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "document.ref_document_categories",
+            "x-code-list-column": "category_code"
           },
           "businessRefType": {
             "type": "string"
@@ -63053,7 +63065,9 @@
             "format": "uuid"
           },
           "categoryCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "document.ref_document_categories",
+            "x-code-list-column": "category_code"
           },
           "mimeType": {
             "type": "string"
@@ -64820,7 +64834,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "commission.mst_intermediary_register",
+            "x-code-list-column": "intermediary_code"
           },
           "currency": {
             "type": "string"
@@ -64994,7 +65010,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "commission.mst_intermediary_register",
+            "x-code-list-column": "intermediary_code"
           },
           "adjustmentPct": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
@@ -66401,7 +66419,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "commission.mst_intermediary_register",
+            "x-code-list-column": "intermediary_code"
           },
           "risks": {
             "type": "array",
@@ -66504,7 +66524,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "commission.mst_intermediary_register",
+            "x-code-list-column": "intermediary_code"
           },
           "status": {
             "$ref": "#/components/schemas/GeneralQuoteStatus"
@@ -67031,7 +67053,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "commission.mst_intermediary_register",
+            "x-code-list-column": "intermediary_code"
           },
           "status": {
             "$ref": "#/components/schemas/GeneralQuoteStatus"
@@ -75128,7 +75152,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "commission.mst_intermediary_register",
+            "x-code-list-column": "intermediary_code"
           },
           "providerId": {
             "type": [
@@ -76381,7 +76407,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "commission.mst_intermediary_register",
+            "x-code-list-column": "intermediary_code"
           },
           "providerId": {
             "type": [
@@ -76432,7 +76460,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "commission.mst_intermediary_register",
+            "x-code-list-column": "intermediary_code"
           },
           "providerId": {
             "type": [
@@ -77648,7 +77678,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "commission.mst_intermediary_register",
+            "x-code-list-column": "intermediary_code"
           }
         }
       },
@@ -77883,7 +77915,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "commission.mst_intermediary_register",
+            "x-code-list-column": "intermediary_code"
           },
           "channelCode": {
             "type": "string"
@@ -79898,7 +79932,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "commission.mst_intermediary_register",
+            "x-code-list-column": "intermediary_code"
           },
           "lives": {
             "type": "array",
@@ -80148,7 +80184,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "commission.mst_intermediary_register",
+            "x-code-list-column": "intermediary_code"
           },
           "viewedAs": {
             "enum": [
@@ -87010,7 +87048,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "workflow.ref_case_categories",
+            "x-code-list-column": "category_code"
           },
           "receivedAt": {
             "type": "string",
@@ -87205,7 +87245,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "workflow.ref_case_categories",
+            "x-code-list-column": "category_code"
           },
           "summary": {
             "type": "string"
@@ -87417,7 +87459,9 @@
         "type": "object",
         "properties": {
           "categoryCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "workflow.ref_case_categories",
+            "x-code-list-column": "category_code"
           },
           "pprCategory": {
             "type": [
@@ -88083,7 +88127,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "workflow.ref_case_categories",
+            "x-code-list-column": "category_code"
           },
           "summary": {
             "type": "string"
@@ -88252,7 +88298,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "workflow.ref_case_categories",
+            "x-code-list-column": "category_code"
           },
           "summary": {
             "type": "string"
@@ -88448,7 +88496,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "workflow.ref_case_categories",
+            "x-code-list-column": "category_code"
           },
           "summary": {
             "type": "string"

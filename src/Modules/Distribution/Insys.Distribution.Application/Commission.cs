@@ -138,7 +138,7 @@ public sealed record ClawbackView(Guid Id, string Reason, decimal Amount, Guid? 
 /// <param name="Rate">The plan's rate: a percentage of the basis amount when <paramref name="RateUnit"/> is PERCENT, an amount when AMOUNT (BR-059).</param>
 /// <param name="RateBasis">The plan's basis: PREMIUM (a percentage of the invoice's net premium), FIXED (an amount per invoice) or POLICY_COUNT (an amount per policy).</param>
 /// <param name="RateUnit">PERCENT for a PREMIUM basis, AMOUNT otherwise.</param>
-public sealed record EntitlementView(Guid Id, string IntermediaryCode, string SourceType, Guid SourceId, string SourceDomain, Guid PolicyRef, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode,
+public sealed record EntitlementView(Guid Id, [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string IntermediaryCode, string SourceType, Guid SourceId, string SourceDomain, Guid PolicyRef, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode,
     string PlanCode, int PlanVersion, decimal BasisAmount, decimal Rate, decimal Amount, string Currency, DateOnly DueDate, EntitlementStatus Status, Guid? StatementId,
     ClawbackView? Clawback, long RowVersion,
     [property: OneOf(CommissionBases.Premium, CommissionBases.Fixed, CommissionBases.PolicyCount)] string? RateBasis = null,
@@ -163,7 +163,7 @@ public sealed record EntitlementView(Guid Id, string IntermediaryCode, string So
 /// <param name="FailedPaymentRef">DE-008: the reference of the failed payout, typed to confirm its retry.</param>
 /// <param name="PayoutAttempt">1 for the first payout; each granted retry is the next attempt.</param>
 /// <param name="PendingAction">PAYOUT_RETRY or COMMISSION_CLAWBACK_INVOICE while that action waits for a second person.</param>
-public sealed record StatementView(Guid Id, string IntermediaryCode, string PeriodCode, string Currency, decimal GrossAmount, decimal TaxAmount, decimal NetAmount,
+public sealed record StatementView(Guid Id, [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string IntermediaryCode, string PeriodCode, string Currency, decimal GrossAmount, decimal TaxAmount, decimal NetAmount,
     StatementStatus Status, bool ApprovalPending, Guid? ApprovedBy, Guid? PayeePartyId, Guid? BankAccountId, Guid? PaymentRef, DateOnly? PaidOn, long RowVersion,
     LatestRejection? LatestRejection = null, Guid? ApprovalId = null, string Reference = "", decimal OpeningAmount = 0m, DateOnly? CarriedOn = null,
     decimal CarriedAmount = 0m, decimal CarrySettledAmount = 0m, Guid? CarryOnStatementId = null, decimal CarriedOwed = 0m, int? CarriedDays = null,
@@ -178,7 +178,7 @@ public sealed record StatementView(Guid Id, string IntermediaryCode, string Peri
 }
 
 /// <summary>Command PrepareStatement for an intermediary, a period (yyyy-MM) and a currency; preparing a draft again recalculates it.</summary>
-public sealed record PrepareStatement(string IntermediaryCode, string PeriodCode, string Currency) : ICommand<StatementView>;
+public sealed record PrepareStatement([property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string IntermediaryCode, string PeriodCode, string Currency) : ICommand<StatementView>;
 
 /// <summary>Command ClawBack, by a person (a policy cancelled or lapsed claws back through events).</summary>
 public sealed record ClawBackCommission(Guid EntitlementId, string Reason) : ICommand<EntitlementView>;
@@ -207,7 +207,7 @@ public sealed record InvoiceStatementClawback(Guid StatementId, string Reference
 
 public sealed record GetStatement(Guid StatementId) : IQuery<StatementView>;
 
-public sealed record IntermediaryCheckView(string IntermediaryCode, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, bool Permitted, string? Code, string? Message);
+public sealed record IntermediaryCheckView([property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string IntermediaryCode, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, bool Permitted, string? Code, string? Message);
 
 /// <summary>May the intermediary sell the product today (DST-001)?</summary>
 public sealed record CheckIntermediary(string IntermediaryCode, string ProductCode) : IQuery<IntermediaryCheckView>;

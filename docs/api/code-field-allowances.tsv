@@ -39,25 +39,18 @@ core	ComplianceReportRunView.reportCode	to declare
 core	ComplianceReturnView.periodCode	to declare
 core	ComplianceReturnView.returnCode	to declare
 core	ComplianceRunReport.reportCode	to declare
-core	DistributionEntitlementView.intermediaryCode	to declare
 core	DistributionEntitlementView.planCode	to declare
 core	DistributionEntitlementView.sourceType	to declare
-core	DistributionIntermediaryCheckView.intermediaryCode	to declare
-core	DistributionPortalStatementView.intermediaryCode	to declare
 core	DistributionPortalStatementView.periodCode	to declare
-core	DistributionPrepareStatement.intermediaryCode	to declare
 core	DistributionPrepareStatement.periodCode	to declare
-core	DistributionStatementView.intermediaryCode	to declare
 core	DistributionStatementView.periodCode	to declare
 core	DocumentsDocumentHoldView.businessRefType	to declare (DE-020: the held document's reference type, as on DocumentsDocumentView)
 core	DocumentsDocumentView.businessRefType	to declare
 core	DocumentsDocumentView.mimeType	a media type (RFC 6838) of the stored file, not static data
 core	DocumentsDocumentView.templateCode	to declare
 core	DocumentsGenerateDocumentRequest.businessRefType	to declare
-core	DocumentsGenerateDocumentRequest.categoryCode	to declare
 core	DocumentsGenerateDocumentRequest.templateCode	to declare
 core	DocumentsPortalDocumentView.businessRefType	to declare
-core	DocumentsPortalDocumentView.categoryCode	to declare
 core	DocumentsPortalDocumentView.mimeType	a media type (RFC 6838) of the stored file, not static data
 core	DocumentsStoreDocumentRequest.businessRefType	to declare
 core	DocumentsStoreDocumentRequest.mimeType	a media type (RFC 6838) of the stored file, not static data
@@ -76,13 +69,9 @@ core	FinancePostingExceptionView.transactionType	to declare
 core	FinanceTrialBalanceLine.accountCode	to declare
 core	GeneralCoverageRequest.excessScheduleCode	to declare
 core	GeneralCoverageView.excessScheduleCode	to declare
-core	GeneralCreateQuote.intermediaryCode	to declare
 core	GeneralCreateQuote.orgNodeCode	to declare
-core	GeneralPortalPolicyView.intermediaryCode	to declare
-core	GeneralPortalQuoteView.intermediaryCode	to declare
 core	GeneralPortalRiskObjectRequest.postalCode	free text: part of an address, not static data
 core	GeneralPortalRiskObjectView.postalCode	free text: part of an address, not static data
-core	GeneralQuoteView.intermediaryCode	to declare
 core	GeneralQuoteView.orgNodeCode	to declare
 core	GeneralRegisterRiskObject.postalCode	free text: part of an address, not static data
 core	GeneralRiskObjectView.postalCode	free text: part of an address, not static data
@@ -127,7 +116,6 @@ core	HealthWaitingPeriod.diagnosisCodes	to declare
 core	HealthWaitingPeriod.procedureCodes	to declare
 core	HealthWaitingPeriod.ruleCode	to declare
 core	IdentityAssignRoleRequest.roleCode	to declare
-core	IdentityMeExternalSubject.intermediaryCode	to declare
 core	IdentityMeRole.roleCode	to declare
 core	IdentityMeTenant.tenantCode	to declare
 core	IdentityMenuAction.functionCode	to declare
@@ -140,8 +128,6 @@ core	IdentityRevokeRoleRequest.roleCode	to declare
 core	IdentityRoleAssignmentView.roleCode	to declare
 core	IdentityRoleView.roleCode	to declare
 core	IdentityScopedAssignmentView.roleCode	to declare
-core	IdentitySubjectLinkRequest.intermediaryCode	to declare
-core	IdentitySubjectLinkView.intermediaryCode	to declare
 core	IdentityUserView.idpCode	to declare
 core	IntegrationParkedDeliveryView.aggregateType	to declare
 core	IntegrationParkedDeliveryView.eventType	to declare
@@ -149,12 +135,10 @@ core	IntegrationParkedDeliveryView.prerequisiteCode	to declare
 core	IntegrationParkingSettingRequest.calendarCode	to declare
 core	IntegrationParkingSettingView.calendarCode	to declare
 core	IntegrationWebhookDeliveryView.eventType	to declare
-core	LifeAlterationRequest.intermediaryCode	to declare
 core	LifeBeneficiaryView.relationshipCode	to declare
 core	LifeBenefitView.benefitCode	to declare
 core	LifeBenefitView.exclusionCodes	to declare
 core	LifeCaptureProposal.channelCode	to declare
-core	LifeCaptureProposal.intermediaryCode	to declare
 core	LifeCaptureProposal.orgNodeCode	to declare
 core	LifeCaseView.decisionCode	to declare
 core	LifeCaseView.rulesetCode	to declare
@@ -167,19 +151,17 @@ core	LifeCoverView.benefitCode	to declare
 core	LifeDecisionItemRequest.benefitCode	to declare
 core	LifeDisclosureInput.questionCode	to declare
 core	LifeEvidenceRequest.evidenceType	to declare
-core	LifeGroupMemberSummary.categoryCode	to declare
+core	LifeGroupMemberSummary.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
 core	LifeInsuredLifeInput.occupationCode	to declare
 core	LifeInsuredLifeView.occupationCode	to declare
 core	LifeLapseView.eventType	to declare
 core	LifeLoanView.rateCode	to declare
-core	LifeMemberChangeRequest.categoryCode	to declare
-core	LifeMemberRequest.categoryCode	to declare
-core	LifeMemberView.categoryCode	to declare
-core	LifePolicyView.intermediaryCode	to declare
+core	LifeMemberChangeRequest.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
+core	LifeMemberRequest.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
+core	LifeMemberView.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
 core	LifePortalBeneficiaryView.relationshipCode	to declare
 core	LifePortalLifeBenefitView.benefitCode	to declare
 core	LifePortalLifeClaimView.claimType	to declare
-core	LifePortalLifePolicyView.intermediaryCode	to declare
 core	LifeProposalView.rulesetCode	to declare
 core	LifeRequirementView.evidenceType	to declare
 core	LifeSchemeView.schemeType	to declare
@@ -233,13 +215,10 @@ core	ReinsuranceRecoveryView.treatyCode	to declare
 core	RulesRuleDecisionView.rulesetCode	to declare
 core	WorkflowAuthorityView.roleCode	to declare
 core	WorkflowCaseSummaryView.caseTypeCode	to declare
-core	WorkflowCaseSummaryView.categoryCode	to declare
 core	WorkflowCaseView.caseTypeCode	to declare
-core	WorkflowCaseView.categoryCode	to declare
 core	WorkflowCaseView.ombudSchemeCode	to declare
 core	WorkflowCaseView.orgNodeCode	to declare
 core	WorkflowCaseView.raisedByIntermediaryCode	to declare
-core	WorkflowComplaintCategoryFigures.categoryCode	to declare
 core	WorkflowMyTaskView.processCode	to declare
 core	WorkflowMyTaskView.queueCode	to declare
 core	WorkflowMyTaskView.slaCode	to declare
@@ -248,12 +227,9 @@ core	WorkflowMyTaskView.taskType	to declare
 core	WorkflowStaticDraftDiscardNotice.entityCode	a static data table's entity code (any module's table, as a change request's entityCode): the discarded draft's table (DE-016, OQ-204)
 core	WorkflowOmbudReferralRequest.schemeCode	to declare
 core	WorkflowOpenCaseRequest.caseTypeCode	to declare
-core	WorkflowOpenCaseRequest.categoryCode	to declare
 core	WorkflowPortalCaseRequest.caseTypeCode	to declare
-core	WorkflowPortalCaseRequest.categoryCode	to declare
 core	WorkflowPortalCaseSummaryView.caseTypeCode	to declare
 core	WorkflowPortalCaseView.caseTypeCode	to declare
-core	WorkflowPortalCaseView.categoryCode	to declare
 core	WorkflowPortalCaseView.ombudSchemeCode	to declare
 core	WorkflowProcessView.processCode	to declare
 core	WorkflowProcessView.storedBusinessRefType	permanent (Ade, 26 November 2026, BR-170): the stored record type of a process, shown only when businessRefType shows another (the declared type it folds to, an equivalent, or UNDECLARED); the field holds stored values outside the declared list by definition, so it has no enum
@@ -271,8 +247,8 @@ platform-operator	ComplianceDataClassificationScheme.classCode	to declare
 platform-operator	ComplianceDataClassificationSchemeInput.classCode	to declare
 platform-operator	ComplianceRegisterEntries.entryCode	to declare
 platform-operator	ComplianceRegisterEntriesInput.entryCode	to declare
-platform-operator	DocumentsDocumentCategories.categoryCode	to declare
-platform-operator	DocumentsDocumentCategoriesInput.categoryCode	to declare
+platform-operator	DocumentsDocumentCategories.categoryCode	defines the code: documents name it
+platform-operator	DocumentsDocumentCategoriesInput.categoryCode	defines the code: documents name it
 platform-operator	FinanceTransactionTypes.typeCode	to declare
 platform-operator	FinanceTransactionTypesInput.typeCode	to declare
 platform-operator	GeneralPortsAndPlaces.locationCode	to declare
@@ -364,14 +340,13 @@ platform-operator	TenancyTenantDetail.tenantCode	to declare
 platform-operator	TenancyTenantSummary.tenantCode	to declare
 platform-operator	WorkflowBusinessCalendars.calendarCode	to declare
 platform-operator	WorkflowBusinessCalendarsInput.calendarCode	to declare
-platform-operator	WorkflowCaseCategories.categoryCode	to declare
-platform-operator	WorkflowCaseCategoriesInput.categoryCode	to declare
+platform-operator	WorkflowCaseCategories.categoryCode	defines the code: cases name it
+platform-operator	WorkflowCaseCategoriesInput.categoryCode	defines the code: cases name it
 platform-operator	WorkflowAppealRoutes.routeCode	defines the code: case types name it
 platform-operator	WorkflowAppealRoutesInput.routeCode	defines the code: case types name it
 platform-operator	WorkflowOmbudSchemes.schemeCode	to declare
 platform-operator	WorkflowOmbudSchemesInput.schemeCode	to declare
 platform-operator	AssistStarterPackView.packCode	a starter pack's own code, from its pack file (base, a country such as NG, a line such as GENERAL_MOTOR): packs are reference data held by Assist (D-18), not a code list
-core	GeneralEndorsementRequest.intermediaryCode	to declare
 core	GeneralEndorsementView.newIntermediaryCode	to declare
 core	FinancePrepareTaxReturnRequest.taxCode	to declare
 core	FinanceTaxReturnView.taxCode	to declare

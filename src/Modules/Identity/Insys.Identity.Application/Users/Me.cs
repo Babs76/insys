@@ -79,7 +79,7 @@ public sealed record MeView(Guid UserId, string Username, string DisplayName, Us
     [property: BuildingBlocks.Contracts.AlwaysPresent] MeLocale? Locale = null);
 
 /// <summary>What an external user's approved link names.</summary>
-public sealed record MeExternalSubject(SubjectKind Kind, Guid? PartyId, string? IntermediaryCode, string? ProviderId);
+public sealed record MeExternalSubject(SubjectKind Kind, Guid? PartyId, [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string? IntermediaryCode, string? ProviderId);
 
 public sealed record GetMe : IQuery<MeView>;
 

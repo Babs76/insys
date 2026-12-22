@@ -178,7 +178,7 @@ public sealed record CaseView(Guid Id, string CaseNumber, string CaseTypeCode, [
     CaseStatus Status, [property: AllowedValues("UPHELD", "PARTLY_UPHELD", "REJECTED", "WITHDRAWN", "ANSWERED")] string? Outcome, DateTimeOffset ReceivedAt,
     [property: System.ComponentModel.Description(CaseChannels.Description)] string ReceivedChannel, Guid? ComplainantPartyId, string? ComplainantName, string? ComplainantContact, Guid? OnBehalfOfPartyId,
     [property: AllowedValues("STAFF", "CUSTOMER", "BROKER", "PROVIDER")] string RaisedByAudience, Guid? RaisedByUserId, string? RaisedByIntermediaryCode,
-    string? RaisedByProviderId, bool SharedWithBroker, string? CategoryCode, string Summary, bool UpheldAtReceipt, bool? Reportable, string? DecisionReasons,
+    string? RaisedByProviderId, bool SharedWithBroker, [property: CodeList("workflow.ref_case_categories", "category_code")] string? CategoryCode, string Summary, bool UpheldAtReceipt, bool? Reportable, string? DecisionReasons,
     Guid? DecidedBy, DateTimeOffset? DecidedAt, Guid? ParentCaseId, Guid? ProcessInstanceId, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string? ProductCode, string? OrgNodeCode, DateTimeOffset? AcknowledgedAt,
     DateTimeOffset? ExpectedBy, bool Overdue, DateTimeOffset? ClosedAt, DateOnly? RetainUntil, bool LegalHold, string? OmbudSchemeCode, string? OmbudReference,
     DateTimeOffset? OmbudReferredAt, [property: AllowedValues("UPHELD", "PARTLY_UPHELD", "REJECTED", "SETTLED", "DISMISSED")] string? OmbudOutcome,
@@ -188,7 +188,7 @@ public sealed record CaseView(Guid Id, string CaseNumber, string CaseTypeCode, [
 
 /// <summary>A case in a list: no free text.</summary>
 public sealed record CaseSummaryView(Guid Id, string CaseNumber, string CaseTypeCode, [property: AllowedValues("ENQUIRY", "COMPLAINT", "DISPUTE", "APPEAL")] string Family,
-    CaseStatus Status, [property: AllowedValues("UPHELD", "PARTLY_UPHELD", "REJECTED", "WITHDRAWN", "ANSWERED")] string? Outcome, string? CategoryCode,
+    CaseStatus Status, [property: AllowedValues("UPHELD", "PARTLY_UPHELD", "REJECTED", "WITHDRAWN", "ANSWERED")] string? Outcome, [property: CodeList("workflow.ref_case_categories", "category_code")] string? CategoryCode,
     DateTimeOffset ReceivedAt, DateTimeOffset? ExpectedBy, bool Overdue, Guid? ComplainantPartyId, Guid? ParentCaseId, long RowVersion);
 
 /// <summary>The list filters of GET /workflow/cases (§11). Screen, when set, is a case screen's own read (BR-100): only its cases.</summary>
@@ -254,7 +254,7 @@ public interface ICaseQueries
 public sealed record CurrencyAmount(string Currency, long Count, decimal Amount);
 
 /// <summary>One category's PPR 18.8.3 figures over the period.</summary>
-public sealed record ComplaintCategoryFigures(string CategoryCode, string? PprCategory, long Received, long Upheld, long PartlyUpheld, long Rejected,
+public sealed record ComplaintCategoryFigures([property: CodeList("workflow.ref_case_categories", "category_code")] string CategoryCode, string? PprCategory, long Received, long Upheld, long PartlyUpheld, long Rejected,
     IReadOnlyList<string> RejectionReasons, long Escalated, long ReferredToOmbud, IReadOnlyList<BuildingBlocks.Application.FigurePart> OmbudOutcomes,
     IReadOnlyList<CurrencyAmount> Compensation, IReadOnlyList<CurrencyAmount> Goodwill, long Outstanding, long Reportable, long WithinTimelines);
 

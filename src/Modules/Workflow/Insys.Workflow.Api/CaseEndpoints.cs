@@ -45,7 +45,7 @@ namespace Insys.Workflow.Api;
 /// <param name="ParentCaseId">For an appeal: the decided case it appeals; the type is that case type's review type.</param>
 public sealed record OpenCaseRequest(string CaseTypeCode,
     [property: System.ComponentModel.Description(CaseChannels.Description)] string ReceivedChannel, DateTimeOffset? ReceivedAt, Guid? ComplainantPartyId, string? ComplainantName,
-    string? ComplainantContact, Guid? OnBehalfOfPartyId, string? CategoryCode, string Summary, bool? UpheldAtReceipt, Guid? ParentCaseId,
+    string? ComplainantContact, Guid? OnBehalfOfPartyId, [property: CodeList("workflow.ref_case_categories", "category_code")] string? CategoryCode, string Summary, bool? UpheldAtReceipt, Guid? ParentCaseId,
     IReadOnlyList<CaseLinkInput>? Links = null);
 
 public sealed record CaseMessageRequest(string Body);
@@ -79,7 +79,7 @@ public sealed record OmbudOutcomeRequest(
     [property: System.ComponentModel.DataAnnotations.AllowedValues("UPHELD", "PARTLY_UPHELD", "REJECTED", "SETTLED", "DISMISSED")] string Outcome, DateTimeOffset? At);
 
 /// <param name="OnBehalfOfPartyId">A broker's complaint for a client: the client, whose policy (one the broker brokers) the case links.</param>
-public sealed record PortalCaseRequest(string CaseTypeCode, string? CategoryCode, string Summary, Guid? OnBehalfOfPartyId, IReadOnlyList<CaseLinkInput>? Links = null);
+public sealed record PortalCaseRequest(string CaseTypeCode, [property: CodeList("workflow.ref_case_categories", "category_code")] string? CategoryCode, string Summary, Guid? OnBehalfOfPartyId, IReadOnlyList<CaseLinkInput>? Links = null);
 
 public sealed record PortalAppealRequest(string Summary);
 

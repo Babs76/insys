@@ -41,7 +41,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Insys.Documents.Api;
 
 /// <param name="Data">The merge field values, by field key (for example "policy.number").</param>
-public sealed record GenerateDocumentRequest(string TemplateCode, string Language, string CategoryCode, string BusinessRefType, Guid BusinessRefId,
+public sealed record GenerateDocumentRequest(string TemplateCode, string Language, [property: BuildingBlocks.Domain.CodeList("document.ref_document_categories", "category_code")] string CategoryCode, string BusinessRefType, Guid BusinessRefId,
     string? ProductVersionRef, string? Jurisdiction, JsonElement Data);
 
 /// <param name="ContentBase64">The file, base64-encoded; at most 10 MB.</param>
