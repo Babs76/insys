@@ -70927,7 +70927,9 @@
             "format": "uuid"
           },
           "planCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_plans_and_options",
+            "x-code-list-column": "plan_code"
           },
           "optionCode": {
             "type": "string"
@@ -70993,7 +70995,9 @@
             "format": "uuid"
           },
           "planCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_plans_and_options",
+            "x-code-list-column": "plan_code"
           },
           "optionCode": {
             "type": "string"
@@ -72166,7 +72170,9 @@
             "x-code-list-column": "code"
           },
           "planCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_plans_and_options",
+            "x-code-list-column": "plan_code"
           },
           "optionCode": {
             "type": "string"
@@ -84738,7 +84744,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "product.ref_product_taxonomy",
+            "x-code-list-column": "class_code"
           },
           "latestVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -84866,7 +84874,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "product.ref_product_taxonomy",
+            "x-code-list-column": "class_code"
           },
           "coverStartsOn": {
             "enum": [
@@ -84972,7 +84982,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "product.ref_product_taxonomy",
+            "x-code-list-column": "class_code"
           },
           "versions": {
             "type": "array",
@@ -85007,7 +85019,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "product.ref_product_taxonomy",
+            "x-code-list-column": "class_code"
           },
           "name": {
             "type": "string"

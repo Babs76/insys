@@ -2,6 +2,12 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-105: Health plans and product classes name their code list (23 December 2026; branch `br105-codes-7`)
+No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
+- 3 Health membership `planCode` fields (summary, view, portal view): `health.cfg_plans_and_options`, column `plan_code`, as enrolment already gave.
+- 4 Product Factory `classCode` fields (product summary, view and version view, registering a product): `product.ref_product_taxonomy`, column `class_code`.
+- The data classification scheme's, business domains' and business sub-domains' own codes define the code and stay on the allowances list. A sub-domain's `domainCode` and a function's `subDomainCode` stay to declare: their types are generated from the static data catalogue, so the generator must declare them.
+
 ## BR-105: diagnoses, Health rules and Life benefits name their code list (23 December 2026; branch `br105-codes-6`)
 No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
 - 5 Health `diagnosisCode` fields (claim lines and their clinical view, chronic registrations from staff and portal): `health.ref_diagnosis_codes`, column `code`, as the authorisations already gave.

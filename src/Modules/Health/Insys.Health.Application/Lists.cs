@@ -35,7 +35,7 @@ namespace Insys.Health.Application;
 
 // GAP-040: Health's record lists, by party, number and status, with cursor paging by ID. Open a record for its detail.
 
-public sealed record MembershipSummary(Guid Id, string MemberNumber, Guid PrincipalPartyId, Guid? SchemeId, string PlanCode, string OptionCode, MembershipStatus Status,
+public sealed record MembershipSummary(Guid Id, string MemberNumber, Guid PrincipalPartyId, Guid? SchemeId, [property: CodeList("health.cfg_plans_and_options", "plan_code")] string PlanCode, string OptionCode, MembershipStatus Status,
     DateOnly StartDate, DateOnly? EndDate);
 
 /// <summary>A preauthorisation in the list; its amounts are in its membership's currency (BR-130), as its view's are.</summary>

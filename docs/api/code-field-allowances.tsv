@@ -81,16 +81,13 @@ core	HealthFraudCaseView.subjectType	to declare
 core	HealthMedicalClaimView.decisionReasonCode	to declare
 core	HealthMembershipEventView.eventType	to declare
 core	HealthMembershipSummary.optionCode	to declare
-core	HealthMembershipSummary.planCode	to declare
 core	HealthMembershipView.optionCode	to declare
-core	HealthMembershipView.planCode	to declare
 core	HealthOpenPaymentRun.runCode	to declare
 core	HealthPaymentRunSummary.runCode	to declare
 core	HealthPaymentRunView.runCode	to declare
 core	HealthPortalClaimLineView.tariffCode	to declare
 core	HealthPortalDependantView.dependantType	to declare
 core	HealthPortalMembershipView.optionCode	to declare
-core	HealthPortalMembershipView.planCode	to declare
 core	HealthPortalPreauthLineView.procedureCode	to declare
 core	HealthPortalRemittanceView.runCode	to declare
 core	HealthRemittanceDetailView.runCode	to declare
@@ -157,14 +154,10 @@ core	PaymentsExceptionView.businessRefType	to declare (DE-008: the paid record's
 core	PaymentsPaymentView.businessRefType	to declare
 core	PaymentsPaymentView.providerCode	to declare
 core	ProductFactoryEditConfigurationRequest.eligibilityRulesetCode	to declare
-core	ProductFactoryProductSummary.classCode	to declare
 core	ProductFactoryProductSummary.familyCode	to declare
-core	ProductFactoryProductVersionView.classCode	to declare
 core	ProductFactoryProductVersionView.eligibilityRulesetCode	to declare
 core	ProductFactoryProductVersionView.familyCode	to declare
-core	ProductFactoryProductView.classCode	to declare
 core	ProductFactoryProductView.familyCode	to declare
-core	ProductFactoryRegisterProductRequest.classCode	to declare
 core	ProductFactoryRegisterProductRequest.familyCode	to declare
 core	ProductFactoryRegisterProductRequest.productCode	to declare
 core	RatingResultLineView.factorCode	to declare
@@ -200,8 +193,8 @@ platform-operator	BillingCollectionMethods.methodCode	defines the code: collecti
 platform-operator	BillingCollectionMethodsInput.methodCode	defines the code: collection methods name it
 platform-operator	ClaimsFrameworkClaimStatusModel.statusCode	to declare
 platform-operator	ClaimsFrameworkClaimStatusModelInput.statusCode	to declare
-platform-operator	ComplianceDataClassificationScheme.classCode	to declare
-platform-operator	ComplianceDataClassificationSchemeInput.classCode	to declare
+platform-operator	ComplianceDataClassificationScheme.classCode	defines the code: records classed by it name it
+platform-operator	ComplianceDataClassificationSchemeInput.classCode	defines the code: records classed by it name it
 platform-operator	ComplianceRegisterEntries.entryCode	to declare
 platform-operator	ComplianceRegisterEntriesInput.entryCode	to declare
 platform-operator	DocumentsDocumentCategories.categoryCode	defines the code: documents name it
@@ -222,12 +215,12 @@ platform-operator	HealthProviderTypesAndSpecialtiesInput.specialtyCode	to declar
 platform-operator	HealthProviderTypesAndSpecialtiesInput.typeCode	to declare
 platform-operator	IdentityAuthenticationAndSessionPolicies.policyCode	to declare
 platform-operator	IdentityAuthenticationAndSessionPoliciesInput.policyCode	to declare
-platform-operator	IdentityBusinessDomains.domainCode	to declare
-platform-operator	IdentityBusinessDomainsInput.domainCode	to declare
+platform-operator	IdentityBusinessDomains.domainCode	defines the code: sub-domains and functions name it
+platform-operator	IdentityBusinessDomainsInput.domainCode	defines the code: sub-domains and functions name it
 platform-operator	IdentityBusinessSubDomains.domainCode	to declare
-platform-operator	IdentityBusinessSubDomains.subDomainCode	to declare
+platform-operator	IdentityBusinessSubDomains.subDomainCode	defines the code: functions name it
 platform-operator	IdentityBusinessSubDomainsInput.domainCode	to declare
-platform-operator	IdentityBusinessSubDomainsInput.subDomainCode	to declare
+platform-operator	IdentityBusinessSubDomainsInput.subDomainCode	defines the code: functions name it
 platform-operator	IdentityFunctionCatalogue.functionCode	to declare
 platform-operator	IdentityFunctionCatalogue.parentFunctionCode	to declare
 platform-operator	IdentityFunctionCatalogue.subDomainCode	to declare
