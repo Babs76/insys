@@ -70932,7 +70932,9 @@
             "x-code-list-column": "plan_code"
           },
           "optionCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_plans_and_options",
+            "x-code-list-column": "option_code"
           },
           "status": {
             "$ref": "#/components/schemas/HealthMembershipStatus"
@@ -71000,7 +71002,9 @@
             "x-code-list-column": "plan_code"
           },
           "optionCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_plans_and_options",
+            "x-code-list-column": "option_code"
           },
           "planVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -72175,7 +72179,9 @@
             "x-code-list-column": "plan_code"
           },
           "optionCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_plans_and_options",
+            "x-code-list-column": "option_code"
           },
           "status": {
             "$ref": "#/components/schemas/HealthMembershipStatus"
@@ -72232,7 +72238,9 @@
         "type": "object",
         "properties": {
           "procedureCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.ref_procedure_and_service_codes",
+            "x-code-list-column": "code"
           },
           "quantity": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -72601,7 +72609,9 @@
         "type": "object",
         "properties": {
           "procedureCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.ref_procedure_and_service_codes",
+            "x-code-list-column": "code"
           },
           "quantity": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -72638,7 +72648,9 @@
             "format": "uuid"
           },
           "procedureCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.ref_procedure_and_service_codes",
+            "x-code-list-column": "code"
           },
           "quantity": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -75499,7 +75511,9 @@
         "type": "object",
         "properties": {
           "functionCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "iam.ref_function_catalogue",
+            "x-code-list-column": "function_code"
           },
           "labelKey": {
             "type": "string"
@@ -75553,7 +75567,9 @@
         "type": "object",
         "properties": {
           "functionCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "iam.ref_function_catalogue",
+            "x-code-list-column": "function_code"
           },
           "labelKey": {
             "type": "string"
@@ -81035,7 +81051,9 @@
             "type": "string"
           },
           "bankCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "payment.ref_bank_and_branch_directory",
+            "x-code-list-column": "bank_code"
           },
           "branchCode": {
             "type": [
@@ -81084,7 +81102,9 @@
             "type": "string"
           },
           "bankCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "payment.ref_bank_and_branch_directory",
+            "x-code-list-column": "bank_code"
           },
           "branchCode": {
             "type": [
@@ -84738,7 +84758,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "product.ref_product_taxonomy",
+            "x-code-list-column": "family_code"
           },
           "classCode": {
             "type": [
@@ -84868,7 +84890,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "product.ref_product_taxonomy",
+            "x-code-list-column": "family_code"
           },
           "classCode": {
             "type": [
@@ -84976,7 +85000,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "product.ref_product_taxonomy",
+            "x-code-list-column": "family_code"
           },
           "classCode": {
             "type": [
@@ -85013,7 +85039,9 @@
             "$ref": "#/components/schemas/ProductFactoryProductDomain"
           },
           "familyCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.ref_product_taxonomy",
+            "x-code-list-column": "family_code"
           },
           "classCode": {
             "type": [

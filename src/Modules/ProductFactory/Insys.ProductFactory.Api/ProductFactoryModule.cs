@@ -39,7 +39,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Insys.ProductFactory.Api;
 
-public sealed record RegisterProductRequest(string ProductCode, ProductDomain Domain, string FamilyCode, [property: BuildingBlocks.Domain.CodeList("product.ref_product_taxonomy", "class_code")] string? ClassCode, string Name, string[] Coverages,
+public sealed record RegisterProductRequest(string ProductCode, ProductDomain Domain, [property: BuildingBlocks.Domain.CodeList("product.ref_product_taxonomy", "family_code")] string FamilyCode, [property: BuildingBlocks.Domain.CodeList("product.ref_product_taxonomy", "class_code")] string? ClassCode, string Name, string[] Coverages,
     DateOnly EffectiveFrom);
 
 public sealed record CreateDraftVersionRequest(DateOnly EffectiveFrom);

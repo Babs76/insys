@@ -80,27 +80,19 @@ core	HealthFraudCaseView.outcomeCode	to declare
 core	HealthFraudCaseView.subjectType	to declare
 core	HealthMedicalClaimView.decisionReasonCode	to declare
 core	HealthMembershipEventView.eventType	to declare
-core	HealthMembershipSummary.optionCode	to declare
-core	HealthMembershipView.optionCode	to declare
 core	HealthOpenPaymentRun.runCode	to declare
 core	HealthPaymentRunSummary.runCode	to declare
 core	HealthPaymentRunView.runCode	to declare
 core	HealthPortalClaimLineView.tariffCode	to declare
 core	HealthPortalDependantView.dependantType	to declare
-core	HealthPortalMembershipView.optionCode	to declare
-core	HealthPortalPreauthLineView.procedureCode	to declare
 core	HealthPortalRemittanceView.runCode	to declare
 core	HealthRemittanceDetailView.runCode	to declare
-core	HealthPreauthLineRequest.procedureCode	to declare
-core	HealthPreauthLineView.procedureCode	to declare
 core	HealthPreauthorisationView.serviceType	to declare
 core	HealthSchemeView.sponsorCode	to declare
 core	HealthSubmitMedicalClaim.formatCode	to declare
 core	HealthWaitingPeriod.diagnosisCodes	to declare
 core	HealthWaitingPeriod.procedureCodes	to declare
 core	IdentityMeTenant.tenantCode	to declare
-core	IdentityMenuAction.functionCode	to declare
-core	IdentityMenuScreen.functionCode	to declare
 core	IdentityProvisionUserRequest.idpCode	to declare
 core	IdentityReportClientError.errorType	the client's own kind of failure (RENDER_ERROR, CHUNK_LOAD_FAILED), chosen by the client and only logged for support: no server-side list (BR-134)
 core	IdentityUserView.idpCode	to declare
@@ -138,9 +130,7 @@ core	PartyAddressData.postalCode	free text: part of an address, not static data
 core	PartyAddressView.addressType	to declare
 core	PartyAddressView.postalCode	free text: part of an address, not static data
 core	PartyBankAccountRequest.accountType	to declare
-core	PartyBankAccountRequest.bankCode	to declare
 core	PartyBankAccountView.accountType	to declare
-core	PartyBankAccountView.bankCode	to declare
 core	PartyDueDiligenceCheckView.partnerCode	to declare
 core	PartyOrganisationData.industryCode	to declare
 core	PartyPortalIdentifier.docType	to declare
@@ -154,11 +144,7 @@ core	PaymentsExceptionView.businessRefType	to declare (DE-008: the paid record's
 core	PaymentsPaymentView.businessRefType	to declare
 core	PaymentsPaymentView.providerCode	to declare
 core	ProductFactoryEditConfigurationRequest.eligibilityRulesetCode	to declare
-core	ProductFactoryProductSummary.familyCode	to declare
 core	ProductFactoryProductVersionView.eligibilityRulesetCode	to declare
-core	ProductFactoryProductVersionView.familyCode	to declare
-core	ProductFactoryProductView.familyCode	to declare
-core	ProductFactoryRegisterProductRequest.familyCode	to declare
 core	ProductFactoryRegisterProductRequest.productCode	to declare
 core	RatingResultLineView.factorCode	to declare
 core	ReinsuranceBordereauView.layoutCode	to declare
@@ -221,10 +207,10 @@ platform-operator	IdentityBusinessSubDomains.domainCode	to declare
 platform-operator	IdentityBusinessSubDomains.subDomainCode	defines the code: functions name it
 platform-operator	IdentityBusinessSubDomainsInput.domainCode	to declare
 platform-operator	IdentityBusinessSubDomainsInput.subDomainCode	defines the code: functions name it
-platform-operator	IdentityFunctionCatalogue.functionCode	to declare
+platform-operator	IdentityFunctionCatalogue.functionCode	defines the code: menus, roles and endpoints name it
 platform-operator	IdentityFunctionCatalogue.parentFunctionCode	to declare
 platform-operator	IdentityFunctionCatalogue.subDomainCode	to declare
-platform-operator	IdentityFunctionCatalogueInput.functionCode	to declare
+platform-operator	IdentityFunctionCatalogueInput.functionCode	defines the code: menus, roles and endpoints name it
 platform-operator	IdentityFunctionCatalogueInput.parentFunctionCode	to declare
 platform-operator	IdentityFunctionCatalogueInput.subDomainCode	to declare
 platform-operator	IdentityPermissionCatalogue.permissionCode	to declare
@@ -256,9 +242,9 @@ platform-operator	PartyRelationshipTypes.inverseCode	to declare
 platform-operator	PartyRelationshipTypesInput.inverseCode	to declare
 platform-operator	PartyRoleTypes.roleCode	defines the code: party roles name it
 platform-operator	PartyRoleTypesInput.roleCode	defines the code: party roles name it
-platform-operator	PaymentsBankAndBranchDirectory.bankCode	to declare
+platform-operator	PaymentsBankAndBranchDirectory.bankCode	defines the code: bank accounts name it
 platform-operator	PaymentsBankAndBranchDirectory.branchCode	defines the code: bank accounts name it
-platform-operator	PaymentsBankAndBranchDirectoryInput.bankCode	to declare
+platform-operator	PaymentsBankAndBranchDirectoryInput.bankCode	defines the code: bank accounts name it
 platform-operator	PaymentsBankAndBranchDirectoryInput.branchCode	defines the code: bank accounts name it
 platform-operator	PaymentsPaymentMethods.methodCode	defines the code: payments name it
 platform-operator	PaymentsPaymentMethodsInput.methodCode	defines the code: payments name it

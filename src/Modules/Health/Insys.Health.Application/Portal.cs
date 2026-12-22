@@ -44,7 +44,7 @@ public sealed record PortalDependantView(Guid PartyId, string DependantType, str
 /// <param name="ViewedAs">How the caller relates to the membership, which decides what the view shows.</param>
 /// <param name="PrincipalPartyId">Null for a dependant.</param>
 /// <param name="Dependants">For the principal, every dependant; for a dependant, only their own entry.</param>
-public sealed record PortalMembershipView(Guid Id, string MemberNumber, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string? ProductCode, [property: CodeList("health.cfg_plans_and_options", "plan_code")] string PlanCode, string OptionCode, MembershipStatus Status, DateOnly StartDate,
+public sealed record PortalMembershipView(Guid Id, string MemberNumber, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string? ProductCode, [property: CodeList("health.cfg_plans_and_options", "plan_code")] string PlanCode, [property: CodeList("health.cfg_plans_and_options", "option_code")] string OptionCode, MembershipStatus Status, DateOnly StartDate,
     DateOnly? EndDate, [property: BuildingBlocks.Domain.OneOf(PortalMembershipView.Principal, PortalMembershipView.Dependant)] string ViewedAs, Guid? PrincipalPartyId,
     IReadOnlyList<PortalDependantView> Dependants, [property: BuildingBlocks.Contracts.AlwaysPresent] MembershipArrearsView? Arrears = null)
 {
@@ -81,7 +81,7 @@ public sealed record PortalMedicalClaimView(Guid Id, string ClaimNumber, string?
         c.Lines.OrderBy(l => l.LineNo).Select(l => new PortalClaimLineView(l.LineNo, showCodes ? l.TariffCode : null, l.Quantity, l.ClaimedAmount, l.PaidAmount, l.Outcome)).ToList(), c.ReplacesClaimId, c.ReplacedByClaimId);
 }
 
-public sealed record PortalPreauthLineView(string ProcedureCode, int Quantity, decimal AuthorisedAmount);
+public sealed record PortalPreauthLineView([property: CodeList("health.ref_procedure_and_service_codes", "code")] string ProcedureCode, int Quantity, decimal AuthorisedAmount);
 
 public sealed record PortalPreauthorisationView(Guid Id, string AuthNumber, string ProviderId, PreauthStatus Status, decimal RequestedAmount, decimal? AuthorisedAmount,
     DateOnly? ValidFrom, DateOnly? ValidTo, IReadOnlyList<PortalPreauthLineView> Lines)

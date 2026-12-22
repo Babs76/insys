@@ -33,10 +33,10 @@ using Microsoft.Extensions.Options;
 namespace Insys.Identity.Application.Users;
 
 /// <summary>An action under a screen of the menu (ADR-026 §3). The label key is the front end's translation key; the label is in the request's language.</summary>
-public sealed record MenuAction(string FunctionCode, string LabelKey, string Label);
+public sealed record MenuAction([property: CodeList("iam.ref_function_catalogue", "function_code")] string FunctionCode, string LabelKey, string Label);
 
 /// <summary>A screen of the menu: its route and the actions on it the user holds.</summary>
-public sealed record MenuScreen(string FunctionCode, string LabelKey, string Label, string? RouteKey, IReadOnlyList<MenuAction> Actions);
+public sealed record MenuScreen([property: CodeList("iam.ref_function_catalogue", "function_code")] string FunctionCode, string LabelKey, string Label, string? RouteKey, IReadOnlyList<MenuAction> Actions);
 
 public sealed record MenuSubDomain(string Code, string LabelKey, string Label, string? Icon, IReadOnlyList<MenuScreen> Screens);
 

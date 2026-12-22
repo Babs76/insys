@@ -54,7 +54,7 @@ public enum PreauthTrigger
     ConditionsMet,
 }
 
-public sealed record PreauthLineRequest(string ProcedureCode, int Quantity, decimal RequestedAmount);
+public sealed record PreauthLineRequest([property: CodeList("health.ref_procedure_and_service_codes", "code")] string ProcedureCode, int Quantity, decimal RequestedAmount);
 
 /// <summary>What a line authorises, in its benefit category.</summary>
 public sealed record LineAuthorisation(Guid LineId, decimal AuthorisedAmount, string Category);

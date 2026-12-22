@@ -410,7 +410,7 @@ public sealed record DependantView(Guid Id, Guid PartyId, string DependantType, 
 
 /// <param name="ProductCode">The Product Factory product the membership is on, recorded at enrolment and on a plan change (GAP-050); null while its plan names none.</param>
 /// <param name="ProductVersion">That product's version at the time; null with <paramref name="ProductCode"/>.</param>
-public sealed record MembershipView(Guid Id, string MemberNumber, Guid PrincipalPartyId, Guid? SchemeId, [property: CodeList("health.cfg_plans_and_options", "plan_code")] string PlanCode, string OptionCode, int PlanVersion,
+public sealed record MembershipView(Guid Id, string MemberNumber, Guid PrincipalPartyId, Guid? SchemeId, [property: CodeList("health.cfg_plans_and_options", "plan_code")] string PlanCode, [property: CodeList("health.cfg_plans_and_options", "option_code")] string OptionCode, int PlanVersion,
     [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string? ProductCode, int? ProductVersion, MembershipStatus Status,
     DateOnly StartDate, DateOnly? EndDate, string? MemberCategory, IReadOnlyList<WaitingPeriod> WaitingPeriods, IReadOnlyList<DependantView> Dependants, long RowVersion,
     [property: BuildingBlocks.Contracts.AlwaysPresent] IReadOnlyList<MembershipEventView>? Events = null, [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? PayerPartyId = null, [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? BillingAccountRef = null,
@@ -456,7 +456,7 @@ public sealed record AccumulatorView(Guid Id, Guid BeneficiaryPartyId, string Be
 public sealed record EligibilityView(Guid Id, string MemberNumber, string DependantSuffix, string? ProviderId, string ServiceType, string ResponseCode,
     string Outcome, DateTimeOffset DecidedAt);
 
-public sealed record PreauthLineView(Guid Id, string ProcedureCode, int Quantity, decimal AuthorisedAmount, string? BenefitCategory, decimal ReservedAmount,
+public sealed record PreauthLineView(Guid Id, [property: CodeList("health.ref_procedure_and_service_codes", "code")] string ProcedureCode, int Quantity, decimal AuthorisedAmount, string? BenefitCategory, decimal ReservedAmount,
     decimal ConsumedAmount);
 
 public sealed record PreauthorisationView(Guid Id, string AuthNumber, Guid MembershipId, Guid PatientPartyId, string ProviderId, PreauthStatus Status, decimal RequestedAmount,

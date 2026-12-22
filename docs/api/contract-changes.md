@@ -2,6 +2,15 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-105: plan options, product families, banks, procedures and menu functions name their code list (23 December 2026; branch `br105-codes-8`)
+No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
+- 3 Health membership `optionCode` fields: `health.cfg_plans_and_options`, column `option_code`.
+- 4 Product Factory `familyCode` fields: `product.ref_product_taxonomy`, column `family_code`.
+- 2 `bankCode` fields on a party's bank account: `payment.ref_bank_and_branch_directory`, column `bank_code`.
+- 3 preauthorisation line `procedureCode` fields (staff and portal): `health.ref_procedure_and_service_codes`, column `code`.
+- 2 `functionCode` fields on `GetMyMenu`'s screens and actions: `iam.ref_function_catalogue`, column `function_code`.
+- Claim line `tariffCode` stays to declare: it is both a procedure code and a tariff schedule's key, and which one a client should offer is not settled here. The bank directory's and function catalogue's own codes define the code.
+
 ## BR-105: Health plans and product classes name their code list (23 December 2026; branch `br105-codes-7`)
 No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
 - 3 Health membership `planCode` fields (summary, view, portal view): `health.cfg_plans_and_options`, column `plan_code`, as enrolment already gave.
