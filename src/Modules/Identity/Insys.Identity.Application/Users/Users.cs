@@ -104,7 +104,7 @@ public interface IPermissionCache
 /// <param name="RequiresMfa">An authentication policy in force names the role in its MFA roles (IAM-003).</param>
 /// <param name="RequiresApproval">Assigning the role needs a second administrator's approval: true for every privileged role (OQ-038).</param>
 /// <param name="RevokedAt">When a Revoked assignment was revoked (GAP-020); it gave no permission from the next request.</param>
-public sealed record RoleAssignmentView(Guid Id, string RoleCode, AssignmentStatus Status, DateOnly ValidFrom, DateOnly? ValidTo, string[]? ScopeProducts, string[]? ScopeBranches,
+public sealed record RoleAssignmentView(Guid Id, [property: CodeList("iam.cfg_roles_and_permission_sets", "role_code")] string RoleCode, AssignmentStatus Status, DateOnly ValidFrom, DateOnly? ValidTo, string[]? ScopeProducts, string[]? ScopeBranches,
     Guid AssignedBy, Guid? ApprovedBy, bool Privileged, bool RequiresMfa, bool RequiresApproval, DateTimeOffset? RevokedAt, Guid? RevokedBy,
     Workflow.Contracts.LatestRejection? LatestRejection = null);
 
@@ -113,7 +113,7 @@ public sealed record RoleAssignmentView(Guid Id, string RoleCode, AssignmentStat
 /// policies that name it and a second administrator's approval (OQ-038), so the assignment starts as PendingApproval.
 /// </summary>
 /// <param name="Label">The role's name to show: its definition's label in the caller's languages, else its role template's name, else null (show the code).</param>
-public sealed record RoleView(string RoleCode, bool Privileged, bool RequiresMfa, bool RequiresApproval, string[] Permissions, string[]? ScopeProducts,
+public sealed record RoleView([property: CodeList("iam.cfg_roles_and_permission_sets", "role_code")] string RoleCode, bool Privileged, bool RequiresMfa, bool RequiresApproval, string[] Permissions, string[]? ScopeProducts,
     string[]? ScopeBranches, string? Label = null);
 
 /// <summary>The signed-off role templates' names by code (the Api's RoleTemplates), for a role with no label of its own.</summary>
@@ -133,7 +133,7 @@ public static class RoleLabels
 public sealed record ListRoles : IQuery<IReadOnlyList<RoleView>>;
 
 /// <summary>A role assignment made with scopes before they were refused (F103 interim control), for review.</summary>
-public sealed record ScopedAssignmentView(Guid AssignmentId, Guid UserId, string Username, string RoleCode, AssignmentStatus Status, string[]? ScopeProducts,
+public sealed record ScopedAssignmentView(Guid AssignmentId, Guid UserId, string Username, [property: CodeList("iam.cfg_roles_and_permission_sets", "role_code")] string RoleCode, AssignmentStatus Status, string[]? ScopeProducts,
     string[]? ScopeBranches, DateOnly ValidFrom, DateOnly? ValidTo);
 
 /// <summary>

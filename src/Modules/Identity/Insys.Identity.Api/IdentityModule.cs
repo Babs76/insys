@@ -62,9 +62,9 @@ public sealed record AdditionalAdministratorRequest(Guid TenantId, TenantAdminis
 
 public sealed record SubjectLinkRequest(Domain.Users.SubjectKind Kind, Guid? PartyId, [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string? IntermediaryCode, string? ProviderId);
 
-public sealed record AssignRoleRequest(string RoleCode, DateOnly? ValidFrom, DateOnly? ValidTo, string[]? ScopeProducts, string[]? ScopeBranches);
+public sealed record AssignRoleRequest([property: CodeList("iam.cfg_roles_and_permission_sets", "role_code")] string RoleCode, DateOnly? ValidFrom, DateOnly? ValidTo, string[]? ScopeProducts, string[]? ScopeBranches);
 
-public sealed record RevokeRoleRequest(string RoleCode);
+public sealed record RevokeRoleRequest([property: CodeList("iam.cfg_roles_and_permission_sets", "role_code")] string RoleCode);
 
 public sealed record PreferredLanguageRequest(string? Language);
 

@@ -149,7 +149,7 @@ public sealed record TenantAdministratorPersonView(string Username, string Displ
 /// Why a granted request could not be applied, as plain text with no personal data (for example "The tenant already has users."); null unless the
 /// status is NotApplied (OQ-099 follow-up, Ade, 21 November 2026).
 /// </param>
-public sealed record TenantAdministratorRequestView(Guid Id, Guid TargetTenantId, TenantAdministratorRequestKind Kind, string RoleCode, string[] Functions,
+public sealed record TenantAdministratorRequestView(Guid Id, Guid TargetTenantId, TenantAdministratorRequestKind Kind, [property: CodeList("iam.cfg_roles_and_permission_sets", "role_code")] string RoleCode, string[] Functions,
     Guid RequestedBy, TenantAdministratorRequestState Status, Guid? DecidedBy, DateTimeOffset? DecidedAt, IReadOnlyList<TenantAdministratorPersonView> Administrators,
     long RowVersion, [property: BuildingBlocks.Contracts.AlwaysPresent] LatestRejection? LatestRejection = null,
     [property: BuildingBlocks.Contracts.AlwaysPresent] string? NotAppliedReason = null);

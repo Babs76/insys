@@ -59,11 +59,11 @@ public sealed record MeLanguage(string? Preferred, string Request, string Tenant
 /// needs a second person's approval to assign (OQ-038; every privileged role does), and the permissions it gives while active.
 /// </summary>
 /// <param name="Label">The role's name to show: its definition's label in the caller's languages, else its role template's name, else null (show the code).</param>
-public sealed record MeRole(string RoleCode, AssignmentStatus Status, DateOnly ValidFrom, DateOnly? ValidTo, string[]? ScopeProducts, string[]? ScopeBranches,
+public sealed record MeRole([property: CodeList("iam.cfg_roles_and_permission_sets", "role_code")] string RoleCode, AssignmentStatus Status, DateOnly ValidFrom, DateOnly? ValidTo, string[]? ScopeProducts, string[]? ScopeBranches,
     bool InEffect, bool Privileged, bool RequiresMfa, bool RequiresApproval, IReadOnlyList<string> Permissions, string? Label = null);
 
 /// <summary>A scope a permission is held in: the products and branches of the assignment that gives it (null = all).</summary>
-public sealed record PermissionScope(string RoleCode, string[]? Products, string[]? Branches);
+public sealed record PermissionScope([property: CodeList("iam.cfg_roles_and_permission_sets", "role_code")] string RoleCode, string[]? Products, string[]? Branches);
 
 /// <summary>An effective permission and every scope the caller holds it in.</summary>
 public sealed record MePermission(string Permission, IReadOnlyList<PermissionScope> Scopes);

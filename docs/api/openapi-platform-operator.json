@@ -80817,7 +80817,9 @@
             "$ref": "#/components/schemas/IdentityTenantAdministratorRequestKind"
           },
           "roleCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "iam.cfg_roles_and_permission_sets",
+            "x-code-list-column": "role_code"
           },
           "functions": {
             "type": "array",

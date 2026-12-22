@@ -165,7 +165,7 @@ public sealed record MyAuthority : IQuery<IReadOnlyList<AuthorityView>>;
 /// of static_data.approve decides whatever the amount (Limit 0, RoleCode the permission).
 /// </param>
 /// <param name="AppliesTo">The records the row covers, as name=value (claimType=DEATH); null when it covers every record of the type.</param>
-public sealed record AuthorityView([property: ApprovalTypeField] string ApprovalType, string RoleCode, decimal Limit, string? Currency,
+public sealed record AuthorityView([property: ApprovalTypeField] string ApprovalType, [property: CodeList("iam.cfg_roles_and_permission_sets", "role_code")] string RoleCode, decimal Limit, string? Currency,
     [property: OneOf(AuthorityBases.Delegation, AuthorityBases.ModuleLimit, AuthorityBases.Permission)] string Basis = AuthorityBases.Delegation,
     [property: BuildingBlocks.Contracts.AlwaysPresent] string? AppliesTo = null);
 

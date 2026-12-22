@@ -2,6 +2,11 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-105: role codes name their code list (22 December 2026; branch `br105-codes-4`)
+No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
+- 10 `roleCode` fields name `iam.cfg_roles_and_permission_sets`, column `role_code`: assigning and revoking a role, role and assignment reads, `GetMe`'s roles and permission scopes, access review items, a tenant administrator request (platform operator), and an approval authority.
+- The party role types table's own `roleCode` defines a different list (a party's roles) and stays on the allowances list with that reason.
+
 ## BR-105: organisation nodes and accounting periods name their code list (22 December 2026; branch `br105-codes-3`)
 No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
 - 8 `orgNodeCode` fields (claim number allocation, notifications, General quotes, Health enrolment, Life proposal capture and group scheme set-up, cases): `tenant.mst_organisation_structure`, column `node_code`.

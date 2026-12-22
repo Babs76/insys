@@ -74878,7 +74878,9 @@
         "type": "object",
         "properties": {
           "roleCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "iam.cfg_roles_and_permission_sets",
+            "x-code-list-column": "role_code"
           },
           "validFrom": {
             "type": [
@@ -75274,7 +75276,9 @@
         "type": "object",
         "properties": {
           "roleCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "iam.cfg_roles_and_permission_sets",
+            "x-code-list-column": "role_code"
           },
           "status": {
             "$ref": "#/components/schemas/IdentityAssignmentStatus"
@@ -75614,7 +75618,9 @@
         "type": "object",
         "properties": {
           "roleCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "iam.cfg_roles_and_permission_sets",
+            "x-code-list-column": "role_code"
           },
           "products": {
             "type": [
@@ -75799,7 +75805,9 @@
             "format": "uuid"
           },
           "roleCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "iam.cfg_roles_and_permission_sets",
+            "x-code-list-column": "role_code"
           },
           "decision": {
             "type": "string"
@@ -75910,7 +75918,9 @@
         "type": "object",
         "properties": {
           "roleCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "iam.cfg_roles_and_permission_sets",
+            "x-code-list-column": "role_code"
           }
         }
       },
@@ -75939,7 +75949,9 @@
             "format": "uuid"
           },
           "roleCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "iam.cfg_roles_and_permission_sets",
+            "x-code-list-column": "role_code"
           },
           "status": {
             "$ref": "#/components/schemas/IdentityAssignmentStatus"
@@ -76223,7 +76235,9 @@
         "type": "object",
         "properties": {
           "roleCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "iam.cfg_roles_and_permission_sets",
+            "x-code-list-column": "role_code"
           },
           "privileged": {
             "type": "boolean"
@@ -76292,7 +76306,9 @@
             "type": "string"
           },
           "roleCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "iam.cfg_roles_and_permission_sets",
+            "x-code-list-column": "role_code"
           },
           "status": {
             "$ref": "#/components/schemas/IdentityAssignmentStatus"
@@ -86494,7 +86510,9 @@
             "type": "string"
           },
           "roleCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "iam.cfg_roles_and_permission_sets",
+            "x-code-list-column": "role_code"
           },
           "limit": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",

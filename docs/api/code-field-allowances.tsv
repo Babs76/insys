@@ -106,19 +106,11 @@ core	HealthUtilisationCaseView.ruleCode	to declare
 core	HealthWaitingPeriod.diagnosisCodes	to declare
 core	HealthWaitingPeriod.procedureCodes	to declare
 core	HealthWaitingPeriod.ruleCode	to declare
-core	IdentityAssignRoleRequest.roleCode	to declare
-core	IdentityMeRole.roleCode	to declare
 core	IdentityMeTenant.tenantCode	to declare
 core	IdentityMenuAction.functionCode	to declare
 core	IdentityMenuScreen.functionCode	to declare
-core	IdentityPermissionScope.roleCode	to declare
 core	IdentityProvisionUserRequest.idpCode	to declare
 core	IdentityReportClientError.errorType	the client's own kind of failure (RENDER_ERROR, CHUNK_LOAD_FAILED), chosen by the client and only logged for support: no server-side list (BR-134)
-core	IdentityReviewItemView.roleCode	to declare
-core	IdentityRevokeRoleRequest.roleCode	to declare
-core	IdentityRoleAssignmentView.roleCode	to declare
-core	IdentityRoleView.roleCode	to declare
-core	IdentityScopedAssignmentView.roleCode	to declare
 core	IdentityUserView.idpCode	to declare
 core	IntegrationParkedDeliveryView.aggregateType	to declare
 core	IntegrationParkedDeliveryView.eventType	to declare
@@ -202,7 +194,6 @@ core	ReinsurancePrepareBordereau.layoutCode	to declare
 core	ReinsurancePrepareBordereau.periodCode	to declare
 core	ReinsuranceRecoveryView.treatyCode	to declare
 core	RulesRuleDecisionView.rulesetCode	to declare
-core	WorkflowAuthorityView.roleCode	to declare
 core	WorkflowCaseSummaryView.caseTypeCode	to declare
 core	WorkflowCaseView.caseTypeCode	to declare
 core	WorkflowCaseView.ombudSchemeCode	to declare
@@ -269,7 +260,6 @@ platform-operator	IdentityPermissionCatalogue.permissionCode	to declare
 platform-operator	IdentityPermissionCatalogueInput.permissionCode	to declare
 platform-operator	IdentityTenantAdministratorPersonInput.idpCode	to declare
 platform-operator	IdentityTenantAdministratorPersonView.idpCode	to declare
-platform-operator	IdentityTenantAdministratorRequestView.roleCode	to declare
 platform-operator	IntegrationErrorCodeCatalogue.errorCode	an error code from the error catalogue (docs/api), not static data
 platform-operator	IntegrationErrorCodeCatalogueInput.errorCode	an error code from the error catalogue (docs/api), not static data
 platform-operator	IntegrationEventSchemaVersions.eventType	to declare
@@ -293,8 +283,8 @@ platform-operator	PartyPersonalAttributeCodeListsInput.listCode	to declare
 platform-operator	PartyPersonalAttributeCodeListsInput.valueCode	to declare
 platform-operator	PartyRelationshipTypes.inverseCode	to declare
 platform-operator	PartyRelationshipTypesInput.inverseCode	to declare
-platform-operator	PartyRoleTypes.roleCode	to declare
-platform-operator	PartyRoleTypesInput.roleCode	to declare
+platform-operator	PartyRoleTypes.roleCode	defines the code: party roles name it
+platform-operator	PartyRoleTypesInput.roleCode	defines the code: party roles name it
 platform-operator	PaymentsBankAndBranchDirectory.bankCode	to declare
 platform-operator	PaymentsBankAndBranchDirectory.branchCode	to declare
 platform-operator	PaymentsBankAndBranchDirectoryInput.bankCode	to declare
