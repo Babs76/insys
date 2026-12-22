@@ -82,7 +82,7 @@ public interface ISimulationRuns
 
 /// <param name="SubmittedBy">Who last submitted the version for approval (BR-024): the maker, as approvedBy is the checker; null if never submitted.</param>
 /// <param name="SubmittedAt">When it was last submitted for approval.</param>
-public sealed record ProductVersionView(Guid Id, string ProductCode, int Version,
+public sealed record ProductVersionView(Guid Id, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int Version,
     [property: System.ComponentModel.DataAnnotations.AllowedValues("LIFE", "GENERAL", "HEALTH")] string Domain, string Name, IReadOnlyList<string> Coverages,
     ProductVersionStatus Status, DateOnly EffectiveFrom, DateOnly? EffectiveTo, string? FamilyCode, string? ClassCode,
     [property: System.ComponentModel.DataAnnotations.AllowedValues("Issue", "FirstPayment")] string CoverStartsOn, string? ApprovedBy, DateTimeOffset? ApprovedAt,
@@ -96,7 +96,7 @@ public sealed record ProductVersionView(Guid Id, string ProductCode, int Version
 
 public sealed record SimulationResultView(string CaseId, JsonElement Expected, JsonElement Actual, bool Passed);
 
-public sealed record SimulationRunView(Guid Id, string RunNumber, string ProductCode, int ProductVersion, Guid StartedBy, DateTimeOffset StartedAt, SimulationStatus Status,
+public sealed record SimulationRunView(Guid Id, string RunNumber, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int ProductVersion, Guid StartedBy, DateTimeOffset StartedAt, SimulationStatus Status,
     int CasesTotal, int CasesFailed, IReadOnlyList<SimulationResultView> Results)
 {
     public static SimulationRunView From(SimulationRun r) => new(r.Id, r.RunNumber, r.ProductCode, r.ProductVersion, r.StartedBy, r.StartedAt, r.Status,
@@ -164,7 +164,7 @@ public sealed record ListSimulationRuns(string ProductCode, int Version) : IQuer
 /// (Published or Effective), if any. FamilyCode and ClassCode are the latest version's; a General product's line is
 /// its class code, or its family code when it has no class.
 /// </summary>
-public sealed record ProductSummary(string ProductCode, string Name, ProductDomain Domain, string? FamilyCode, string? ClassCode, int LatestVersion,
+public sealed record ProductSummary([property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, string Name, ProductDomain Domain, string? FamilyCode, string? ClassCode, int LatestVersion,
     ProductVersionStatus LatestStatus, DateOnly EffectiveFrom, DateOnly? EffectiveTo, int? InForceVersion);
 
 /// <summary>Query ListProducts (GAP-023): the tenant's products by code, optionally by domain and by their latest version's status.</summary>
@@ -521,7 +521,7 @@ internal static class ProductViews
 public sealed record GetProduct(string ProductCode) : IQuery<ProductView>;
 
 /// <summary>A product (BR-024): its code, and the name, domain, family and class of its latest version, with all its versions, newest first.</summary>
-public sealed record ProductView(string ProductCode, string Name, [property: System.ComponentModel.DataAnnotations.AllowedValues("LIFE", "GENERAL", "HEALTH")] string Domain,
+public sealed record ProductView([property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, string Name, [property: System.ComponentModel.DataAnnotations.AllowedValues("LIFE", "GENERAL", "HEALTH")] string Domain,
     string? FamilyCode, string? ClassCode, IReadOnlyList<ProductVersionView> Versions);
 
 internal sealed class ListProductsHandler(IProductList products) : IQueryHandler<ListProducts, IReadOnlyList<ProductSummary>>

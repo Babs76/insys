@@ -44,7 +44,7 @@ public sealed record PortalDependantView(Guid PartyId, string DependantType, str
 /// <param name="ViewedAs">How the caller relates to the membership, which decides what the view shows.</param>
 /// <param name="PrincipalPartyId">Null for a dependant.</param>
 /// <param name="Dependants">For the principal, every dependant; for a dependant, only their own entry.</param>
-public sealed record PortalMembershipView(Guid Id, string MemberNumber, string? ProductCode, string PlanCode, string OptionCode, MembershipStatus Status, DateOnly StartDate,
+public sealed record PortalMembershipView(Guid Id, string MemberNumber, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string? ProductCode, string PlanCode, string OptionCode, MembershipStatus Status, DateOnly StartDate,
     DateOnly? EndDate, [property: BuildingBlocks.Domain.OneOf(PortalMembershipView.Principal, PortalMembershipView.Dependant)] string ViewedAs, Guid? PrincipalPartyId,
     IReadOnlyList<PortalDependantView> Dependants, [property: BuildingBlocks.Contracts.AlwaysPresent] MembershipArrearsView? Arrears = null)
 {

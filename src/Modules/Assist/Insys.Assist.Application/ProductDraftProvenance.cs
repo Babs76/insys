@@ -60,7 +60,7 @@ public sealed record ProvenanceSummary(int Items, int Accepted, int Edited, int 
 /// AIA-020: the provenance report of a version AI-1 drafted: every proposed value with its flag, citation, INSYS's check, and whether it was accepted, edited
 /// or rejected, by whom and when, with each version field compared with the Draft as it is now.
 /// </summary>
-public sealed record ProductDraftProvenanceView(string ProductCode, int Version, string VersionStatus, Guid RunId, string RequestedBy, DateTimeOffset RequestedAt,
+public sealed record ProductDraftProvenanceView([property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int Version, string VersionStatus, Guid RunId, string RequestedBy, DateTimeOffset RequestedAt,
     IReadOnlyList<ProductDraftDocumentView> Documents, IReadOnlyList<ProvenanceItem> Items, ProvenanceSummary Summary);
 
 /// <summary>The run that drafted the version, its documents and items, for the provenance report: whoever may read the report, not only its requester.</summary>
@@ -157,7 +157,7 @@ public sealed record SimulationCaseNotExported(Guid ItemId, string? Description,
 /// second person's approval; Product Factory's simulation then runs them with the configurator's own. Assist writes nothing to Rating, so no case bypasses
 /// validation, simulation or approval (§4.3).
 /// </summary>
-public sealed record SimulationCaseExportView(string ProductCode, int Version, string Table, IReadOnlyList<SimulationCaseLine> Lines,
+public sealed record SimulationCaseExportView([property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int Version, string Table, IReadOnlyList<SimulationCaseLine> Lines,
     IReadOnlyList<SimulationCaseNotExported> NotExported, int Undecided, int Rejected);
 
 public sealed partial class ProductDraftSimulationCases(IDispatcher dispatcher, IProductDrafts products)

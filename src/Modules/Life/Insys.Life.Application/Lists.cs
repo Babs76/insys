@@ -38,11 +38,11 @@ namespace Insys.Life.Application;
 // GAP-040: Life's record lists, by party, number and status, with cursor paging by ID. Open a record for its detail.
 
 /// <param name="Frequency">The premium frequency: the quoted premium is one instalment at it (OQ-164, BR-164). Null until the proposal has one.</param>
-public sealed record LifeProposalSummary(Guid Id, string ProposalNumber, string ProductCode, Guid ApplicantPartyId, ProposalStatus Status, string Currency,
+public sealed record LifeProposalSummary(Guid Id, string ProposalNumber, [property: BuildingBlocks.Domain.CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, Guid ApplicantPartyId, ProposalStatus Status, string Currency,
     decimal? QuotedPremium, DateOnly? InceptionDate, [property: BuildingBlocks.Contracts.AlwaysPresent] string? Frequency = null);
 
 /// <param name="ProposalId">The proposal the policy was issued from (BR-086).</param>
-public sealed record LifePolicySummary(Guid Id, string PolicyNumber, string ProductCode, Guid PolicyholderPartyId, LifePolicyStatus Status, DateOnly InceptionDate,
+public sealed record LifePolicySummary(Guid Id, string PolicyNumber, [property: BuildingBlocks.Domain.CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, Guid PolicyholderPartyId, LifePolicyStatus Status, DateOnly InceptionDate,
     DateOnly? TermEndDate, string Currency, Guid? ProposalId);
 
 /// <summary>A policy loan in a list (BR-062), in its policy's currency (BR-063).</summary>
@@ -56,7 +56,7 @@ public sealed record UnderwritingCaseSummary(Guid Id, Guid ProposalId, string Pr
 public sealed record LifeClaimSummary(Guid Id, string? ClaimNumber, Guid PolicyId, string ClaimType, Guid ClaimantPartyId, DateOnly EventDate, LifeClaimStatus Status,
     decimal? ApprovedAmount, string Currency);
 
-public sealed record GroupSchemeSummary(Guid Id, string SchemeNumber, Guid EmployerPartyId, string ProductCode, SchemeStatus Status, DateOnly? StartDate,
+public sealed record GroupSchemeSummary(Guid Id, string SchemeNumber, Guid EmployerPartyId, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, SchemeStatus Status, DateOnly? StartDate,
     DateOnly RenewalDate);
 
 /// <summary>DE-054: a group member listed across schemes, with its scheme; the salary is left out (open the scheme for it).</summary>

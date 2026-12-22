@@ -153,7 +153,7 @@ public sealed record InstructionView(Guid Id, string ClaimNumber, string Instruc
 
 /// <summary>Command AllocateClaimNumber; a repeat for the same domain claim returns the same number (CLM-005).</summary>
 /// <param name="ProductCode">The domain claim's product, and <paramref name="OrgNodeCode"/> its organisation node: they scope the claim's records (F103).</param>
-public sealed record AllocateClaimNumber([property: OneOf("LIFE", "GENERAL", "HEALTH")] string Domain, Guid DomainClaimId, Guid PolicyRef, string? ProductCode = null,
+public sealed record AllocateClaimNumber([property: OneOf("LIFE", "GENERAL", "HEALTH")] string Domain, Guid DomainClaimId, Guid PolicyRef, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string? ProductCode = null,
     string? OrgNodeCode = null) : ICommand<ClaimView>;
 
 public sealed record RequestEvidence(string ClaimNumber, [property: CodeList(CodeLists.EvidenceTypes, "code")] string EvidenceType) : ICommand<ClaimView>;
@@ -229,7 +229,7 @@ public sealed record GetClaim(string ClaimNumber) : IQuery<ClaimView>;
 
 /// <summary>A claim in the register search (BR-034): enough to pick it; open it by number for its evidence and fraud hits.</summary>
 public sealed record ClaimRegisterSummary(Guid Id, string ClaimNumber, [property: OneOf("LIFE", "GENERAL", "HEALTH")] string Domain, Guid DomainClaimId, Guid PolicyRef,
-    DateTimeOffset RegisteredAt, string? ProductCode);
+    DateTimeOffset RegisteredAt, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string? ProductCode);
 
 /// <summary>
 /// Query SearchClaimRegister (BR-034): the claim register across domains, by exact claim number, domain, policy and

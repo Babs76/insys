@@ -53840,7 +53840,9 @@
             "type": "string"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "causeCode": {
             "type": "string"
@@ -53903,7 +53905,9 @@
             "format": "date"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "channelCode": {
             "type": "string"
@@ -54534,7 +54538,9 @@
         "type": "object",
         "properties": {
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "version": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -54593,7 +54599,9 @@
             "format": "uuid"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "status": {
             "enum": [
@@ -54662,7 +54670,9 @@
             "format": "uuid"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "status": {
             "type": "string"
@@ -55863,7 +55873,9 @@
         "type": "object",
         "properties": {
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "version": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -57534,7 +57546,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "orgNodeCode": {
             "type": [
@@ -57642,7 +57656,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           }
         }
       },
@@ -58962,7 +58978,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "orgNodeCode": {
             "type": [
@@ -62129,7 +62147,9 @@
             "format": "uuid"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "planCode": {
             "type": "string"
@@ -62240,7 +62260,9 @@
             "type": "string"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "permitted": {
             "type": "boolean"
@@ -64777,7 +64799,9 @@
         "type": "object",
         "properties": {
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "productVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -65862,7 +65886,9 @@
             "type": "string"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "policyholderPartyId": {
             "type": "string",
@@ -65937,7 +65963,9 @@
             "type": "string"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "productVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -66339,7 +66367,9 @@
             "type": "string"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "status": {
             "$ref": "#/components/schemas/GeneralPolicyStatus"
@@ -66393,7 +66423,9 @@
         "type": "object",
         "properties": {
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "proposerPartyId": {
             "type": "string",
@@ -66460,7 +66492,9 @@
             "format": "int32"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "proposerPartyId": {
             "type": "string",
@@ -66901,7 +66935,9 @@
             "format": "int32"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "proposerPartyId": {
             "type": "string",
@@ -66975,7 +67011,9 @@
             "format": "int32"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "productVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -67633,7 +67671,9 @@
             "type": "string"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "periodEnd": {
             "type": "string",
@@ -67922,7 +67962,9 @@
             "type": "string"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "renewalId": {
             "type": [
@@ -70194,7 +70236,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "activeIngredient": {
             "type": [
@@ -70918,7 +70962,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "productVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -71880,7 +71926,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "activeIngredient": {
             "type": [
@@ -72061,7 +72109,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "planCode": {
             "type": "string"
@@ -77812,7 +77862,9 @@
         "type": "object",
         "properties": {
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "productVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -78792,7 +78844,9 @@
             "format": "uuid"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "status": {
             "$ref": "#/components/schemas/LifeSchemeStatus"
@@ -79710,7 +79764,9 @@
             "type": "string"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "policyholderPartyId": {
             "type": "string",
@@ -79784,7 +79840,9 @@
             "format": "uuid"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "productVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -80058,7 +80116,9 @@
             "type": "string"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "status": {
             "$ref": "#/components/schemas/LifePolicyStatus"
@@ -80156,7 +80216,9 @@
             "type": "string"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "applicantPartyId": {
             "type": "string",
@@ -80225,7 +80287,9 @@
             "type": "string"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "productVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -80525,7 +80589,9 @@
             "format": "uuid"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "productVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -80594,7 +80660,9 @@
             "format": "uuid"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "productVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -84534,7 +84602,9 @@
         "type": "object",
         "properties": {
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "name": {
             "type": "string"
@@ -84627,7 +84697,9 @@
             "format": "uuid"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "version": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -84759,7 +84831,9 @@
         "type": "object",
         "properties": {
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "name": {
             "type": "string"
@@ -84887,7 +84961,9 @@
             "type": "string"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "productVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -85006,7 +85082,9 @@
             "format": "uuid"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "productVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -85083,7 +85161,9 @@
             "format": "uuid"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "productVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -85182,7 +85262,9 @@
         "type": "object",
         "properties": {
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "productVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -85375,7 +85457,9 @@
             "format": "uuid"
           },
           "productCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "periodStart": {
             "type": "string",
@@ -87173,7 +87257,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
           },
           "orgNodeCode": {
             "type": [

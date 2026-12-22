@@ -384,7 +384,7 @@ public sealed record RatingIssueView(string Code, string Reason)
 /// <param name="TotalPayable">When a loading applies: what the instalments come to over the year (the annual premium with the loading), as Billing charges it. Null otherwise.</param>
 /// <param name="PricedOnCreation">Priced as it is made (a broker's portal quote and its later versions, BR-095): nobody requests its calculation.</param>
 /// <param name="RatingIssue">Why it could not be priced, while it stays Draft (BR-095); null otherwise.</param>
-public sealed record QuoteView(Guid Id, string QuoteNumber, int QuoteVersion, string ProductCode, int ProductVersion, Guid ProposerPartyId, string? IntermediaryCode,
+public sealed record QuoteView(Guid Id, string QuoteNumber, int QuoteVersion, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int ProductVersion, Guid ProposerPartyId, string? IntermediaryCode,
     QuoteStatus Status, DateOnly ValidUntil, DateOnly PeriodStart, DateOnly PeriodEnd, decimal? Premium, string Currency, Guid? RatingRequestId, int? RatingVersion,
     IReadOnlyList<RiskView> Risks, IReadOnlyList<ReferralView> Referrals, long RowVersion, string? OrgNodeCode = null, Guid? ProposalId = null,
     bool PricedOnCreation = false, RatingIssueView? RatingIssue = null, string PremiumFrequency = QuotePricing.Annual, decimal? InstalmentPremium = null,
@@ -428,7 +428,7 @@ public sealed record PolicyEffectsView(Guid BillingAccountRef, IReadOnlyList<Gui
 /// </summary>
 public sealed record PolicyGraceView(DateOnly ArrearsSince, int UnpaidInstalments, DateOnly GraceUntil, bool CoverDuringGrace);
 
-public sealed record PolicyView(Guid Id, string PolicyNumber, string ProductCode, int ProductVersion, int RatingVersion, Guid PolicyholderPartyId, PolicyStatus Status,
+public sealed record PolicyView(Guid Id, string PolicyNumber, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int ProductVersion, int RatingVersion, Guid PolicyholderPartyId, PolicyStatus Status,
     DateOnly PeriodStart, DateOnly PeriodEnd, string Currency, decimal AnnualPremium, Guid BillingAccountRef,
     [property: CodeList(CodeLists.BillingFrequencies, "code")] string? BillingFrequency, [property: CodeList(CodeLists.CollectionMethods, "method_code")] string? CollectionMethod,
     Guid? RenewalOfId, [property: OneOf("ISSUE", "FIRST_PAYMENT")] string CoverStartsOn, DateOnly? FirstPaidOn, IReadOnlyList<RiskView> Risks,

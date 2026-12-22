@@ -62,9 +62,9 @@ public sealed record ProjectionEntry(string Kind, DateOnly Day, string ProductCo
     public bool DatedByOccurrence => Kind is WrittenPremium or ClaimRegistered || (Kind == Renewal && RenewalMeasures.ByOccurrence(Dimension));
 }
 
-public sealed record WrittenPremiumRow(DateOnly DateKey, string ProductCode, string ChannelCode, string BranchCode, int PolicyCount, decimal WrittenPremium, string Currency);
+public sealed record WrittenPremiumRow(DateOnly DateKey, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, string ChannelCode, string BranchCode, int PolicyCount, decimal WrittenPremium, string Currency);
 
-public sealed record ClaimsIncurredRow([property: YearMonth] string MonthKey, string ProductCode, string CauseCode, int ClaimCount, decimal Incurred, string Currency, string BranchCode = "ALL");
+public sealed record ClaimsIncurredRow([property: YearMonth] string MonthKey, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, string CauseCode, int ClaimCount, decimal Incurred, string Currency, string BranchCode = "ALL");
 
 public interface IProjectionStore
 {

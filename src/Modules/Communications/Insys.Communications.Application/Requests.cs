@@ -56,7 +56,7 @@ public sealed record DeliveryAttemptView(short AttemptNo, [property: OneOf("EMAI
 /// <param name="ConsentRecordId">For marketing that was sent, the Party consent record granting the purpose then: its proof of consent.</param>
 public sealed record NotificationView(Guid Id, string TypeCode, [property: OneOf("SERVICE", "MARKETING")] string Category, string? ConsentPurpose, Guid? ConsentRecordId,
     Guid RecipientPartyId,
-    string SourceType, Guid SourceId, string? SourceReference, string? ProductCode, string? OrgNodeCode, IReadOnlyList<string> Channels, string Language,
+    string SourceType, Guid SourceId, string? SourceReference, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string? ProductCode, string? OrgNodeCode, IReadOnlyList<string> Channels, string Language,
     NotificationStatus Status, [property: OneOf("EMAIL", "SMS", "PUSH", "WHATSAPP")] string? Channel, string? Subject, string? Body, bool BodyRedacted,
     DateTimeOffset RequestedAt, DateTimeOffset? SentAt, DateTimeOffset? DeliveredAt, DateTimeOffset? EndedAt, IReadOnlyList<DeliveryAttemptView> Attempts, long RowVersion,
     [property: OneOf("CHANNEL_PROVIDER_NOT_CONFIGURED", "NOTIFICATION_TEMPLATE_NOT_IN_FORCE")] string? WaitingFor = null, string? WaitingItem = null)

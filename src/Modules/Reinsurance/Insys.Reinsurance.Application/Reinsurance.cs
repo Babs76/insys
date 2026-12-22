@@ -95,7 +95,7 @@ public sealed record CessionSearch(string? SourceDomain, Guid? PolicyRef, string
 
 /// <param name="SourceType">The kind of record ceded: a policy of the domain (BR-048).</param>
 public sealed record CessionView(Guid Id, string TreatyCode, int? TreatyVersion, string? ArrangementCode,
-    [property: OneOf("GENERAL_POLICY", "LIFE_POLICY", "HEALTH_POLICY")] string SourceType, Guid PolicyRef, string ProductCode,
+    [property: OneOf("GENERAL_POLICY", "LIFE_POLICY", "HEALTH_POLICY")] string SourceType, Guid PolicyRef, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode,
     DateOnly PeriodStart, DateOnly PeriodEnd, decimal GrossSumInsured, decimal GrossPremium, decimal CededShare, decimal CededSumInsured, decimal CededPremium,
     string Currency, string RuleCode, int RuleVersion, DateTimeOffset CalculatedAt, Guid? SupersedesId, string? PeriodCode = null)
 {

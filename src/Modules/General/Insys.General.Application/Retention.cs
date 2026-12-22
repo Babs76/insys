@@ -63,7 +63,7 @@ public sealed record RetentionOfferView(Guid Id, [property: CodeList(CodeLists.R
     [property: OneOf("PENDING", "ACCEPTED", "DECLINED")] string Outcome, DateTimeOffset? DecidedAt);
 
 /// <summary>A retention case (F026): what opened it, its offers and their answers, and its outcome.</summary>
-public sealed record RetentionCaseView(Guid Id, Guid PolicyId, string PolicyNumber, string ProductCode, Guid? RenewalId,
+public sealed record RetentionCaseView(Guid Id, Guid PolicyId, string PolicyNumber, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, Guid? RenewalId,
     [property: OneOf("CANCELLATION_REQUESTED", "NOT_RENEWING", "LAPSE_RISK")] string Trigger, [property: OneOf("OPEN", "CLOSED")] string Status,
     [property: OneOf("RETAINED", "LOST", "WITHDRAWN")] string? Outcome, DateOnly OpenedOn, Guid? OpenedBy, Guid? OwnerId, DateTimeOffset? ClosedAt, Guid? ClosedBy,
     string? Note, IReadOnlyList<RetentionOfferView> Offers, long RowVersion)

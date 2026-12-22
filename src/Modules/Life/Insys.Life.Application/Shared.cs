@@ -198,7 +198,7 @@ public sealed record InsuredLifeView(Guid Id, Guid PartyId, string LifeRole, int
 
 public sealed record CoverView(Guid Id, Guid InsuredLifeId, string BenefitCode, decimal SumAssured, int TermYears, decimal Premium);
 
-public sealed record ProposalView(Guid Id, string ProposalNumber, string ProductCode, int ProductVersion, Guid ApplicantPartyId, ProposalStatus Status, string Currency,
+public sealed record ProposalView(Guid Id, string ProposalNumber, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int ProductVersion, Guid ApplicantPartyId, ProposalStatus Status, string Currency,
     string Frequency, DateOnly? InceptionDate, decimal? QuotedPremium, Guid? RatingRequestId, int? RatingVersion, string? EligibilityOutcome, string? RulesetCode,
     int? RulesetVersion, IReadOnlyList<InsuredLifeView> Lives, IReadOnlyList<CoverView> Covers, IReadOnlyList<BeneficiaryNomination> Nominations, long RowVersion,
     [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? PolicyId = null)
@@ -236,7 +236,7 @@ public sealed record ScheduleView(string Frequency, decimal Premium, DateOnly Ne
 
 public sealed record LapseView(string EventType, DateOnly EffectiveDate, string Reason);
 
-public sealed record PolicyView(Guid Id, string PolicyNumber, Guid? ProposalId, string ProductCode, int ProductVersion, int RatingVersion, int? RulesetVersion,
+public sealed record PolicyView(Guid Id, string PolicyNumber, Guid? ProposalId, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int ProductVersion, int RatingVersion, int? RulesetVersion,
     Guid PolicyholderPartyId, LifePolicyStatus Status, DateOnly InceptionDate, DateOnly? TermEndDate, string Currency, Guid BillingAccountRef, string? IntermediaryCode,
     IReadOnlyList<InsuredLifeView> Lives, IReadOnlyList<BenefitView> Benefits, IReadOnlyList<BeneficiaryView> Beneficiaries, ScheduleView Schedule,
     IReadOnlyList<LapseView> LapseHistory, long RowVersion,
@@ -291,7 +291,7 @@ public sealed record LifeClaimView(Guid Id, string? ClaimNumber, Guid PolicyId, 
 public sealed record MemberView(Guid Id, Guid PartyId, string CategoryCode, decimal? AnnualSalary, decimal CoverAmount, DateOnly JoinedOn, DateOnly? LeftOn,
     [property: OneOf("NOT_REQUIRED", "REQUIRED", "ACCEPTED")] string EvidenceStatus, decimal? FreeCoverLimit);
 
-public sealed record SchemeView(Guid Id, string SchemeNumber, Guid EmployerPartyId, string ProductCode, int ProductVersion, string? SchemeType, SchemeStatus Status,
+public sealed record SchemeView(Guid Id, string SchemeNumber, Guid EmployerPartyId, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int ProductVersion, string? SchemeType, SchemeStatus Status,
     DateOnly? StartDate, DateOnly RenewalDate, string? Currency, IReadOnlyList<MemberView> Members, long RowVersion)
 {
     public static SchemeView From(GroupScheme s) => new(s.Id, s.SchemeNumber, s.EmployerPartyId, s.ProductCode, s.ProductVersion, s.SchemeType, s.Status,

@@ -138,7 +138,7 @@ public sealed record ClawbackView(Guid Id, string Reason, decimal Amount, Guid? 
 /// <param name="Rate">The plan's rate: a percentage of the basis amount when <paramref name="RateUnit"/> is PERCENT, an amount when AMOUNT (BR-059).</param>
 /// <param name="RateBasis">The plan's basis: PREMIUM (a percentage of the invoice's net premium), FIXED (an amount per invoice) or POLICY_COUNT (an amount per policy).</param>
 /// <param name="RateUnit">PERCENT for a PREMIUM basis, AMOUNT otherwise.</param>
-public sealed record EntitlementView(Guid Id, string IntermediaryCode, string SourceType, Guid SourceId, string SourceDomain, Guid PolicyRef, string ProductCode,
+public sealed record EntitlementView(Guid Id, string IntermediaryCode, string SourceType, Guid SourceId, string SourceDomain, Guid PolicyRef, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode,
     string PlanCode, int PlanVersion, decimal BasisAmount, decimal Rate, decimal Amount, string Currency, DateOnly DueDate, EntitlementStatus Status, Guid? StatementId,
     ClawbackView? Clawback, long RowVersion,
     [property: OneOf(CommissionBases.Premium, CommissionBases.Fixed, CommissionBases.PolicyCount)] string? RateBasis = null,
@@ -207,7 +207,7 @@ public sealed record InvoiceStatementClawback(Guid StatementId, string Reference
 
 public sealed record GetStatement(Guid StatementId) : IQuery<StatementView>;
 
-public sealed record IntermediaryCheckView(string IntermediaryCode, string ProductCode, bool Permitted, string? Code, string? Message);
+public sealed record IntermediaryCheckView(string IntermediaryCode, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, bool Permitted, string? Code, string? Message);
 
 /// <summary>May the intermediary sell the product today (DST-001)?</summary>
 public sealed record CheckIntermediary(string IntermediaryCode, string ProductCode) : IQuery<IntermediaryCheckView>;

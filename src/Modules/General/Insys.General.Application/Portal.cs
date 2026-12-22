@@ -43,7 +43,7 @@ public sealed record PortalCoverageView([property: CodeList(CodeLists.Coverages,
 
 public sealed record PortalRiskView(Guid RiskObjectId, decimal SumInsured, IReadOnlyList<PortalCoverageView> Coverages);
 
-public sealed record PortalPolicyView(Guid Id, string PolicyNumber, string ProductCode, PolicyStatus Status, DateOnly PeriodStart, DateOnly PeriodEnd, string Currency,
+public sealed record PortalPolicyView(Guid Id, string PolicyNumber, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, PolicyStatus Status, DateOnly PeriodStart, DateOnly PeriodEnd, string Currency,
     decimal AnnualPremium, Guid PolicyholderPartyId, string? IntermediaryCode, IReadOnlyList<PortalRiskView> Risks)
 {
     public static PortalPolicyView From(GeneralPolicy p) => new(p.Id, p.PolicyNumber, p.ProductCode, p.Status, p.PeriodStart, p.PeriodEnd, p.Currency, p.AnnualPremium,
@@ -57,7 +57,7 @@ public sealed record PortalPolicyView(Guid Id, string PolicyNumber, string Produ
 /// <param name="PremiumFrequency">The frequency the quote is priced in: the one the broker chose when the product allows it, otherwise <c>ANNUAL</c>.</param>
 /// <param name="InstalmentPremium">Each instalment in <paramref name="PremiumFrequency"/>, as Billing will charge it; the premium itself when annual. Hidden with the premium.</param>
 /// <param name="TotalPayable">When a loading applies: what the instalments come to over the year. Hidden with the premium.</param>
-public sealed record PortalQuoteView(Guid Id, string QuoteNumber, int QuoteVersion, string ProductCode, Guid ProposerPartyId, string? IntermediaryCode, QuoteStatus Status,
+public sealed record PortalQuoteView(Guid Id, string QuoteNumber, int QuoteVersion, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, Guid ProposerPartyId, string? IntermediaryCode, QuoteStatus Status,
     DateOnly PeriodStart, DateOnly PeriodEnd, decimal? Premium, string Currency, DateOnly ValidUntil, IReadOnlyList<PortalRiskView> Risks, RatingIssueView? RatingIssue = null,
     string PremiumFrequency = QuotePricing.Annual, decimal? InstalmentPremium = null, decimal? TotalPayable = null, bool PricedOnCreation = false)
 {

@@ -53,7 +53,7 @@ public sealed record DisclosureInput(Guid InsuredPartyId, string QuestionCode, i
 /// The organisation node (normally a branch) that owns the proposal and the policy and claims that follow from it (F103).
 /// When omitted: the caller's one node, else the tenant's root legal entity.
 /// </param>
-public sealed record CaptureProposal(string ProductCode, int? ProductVersion, Guid ApplicantPartyId, string? IntermediaryCode, string ChannelCode, string Currency,
+public sealed record CaptureProposal([property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int? ProductVersion, Guid ApplicantPartyId, string? IntermediaryCode, string ChannelCode, string Currency,
     DateOnly InceptionDate, [property: BuildingBlocks.Domain.CodeList(LifeCodeLists.Frequencies, "code")] string Frequency, [property: BuildingBlocks.Domain.CodeList(LifeCodeLists.CollectionMethods, "method_code")] string CollectionMethod, Guid? PayerPartyId, IReadOnlyList<InsuredLifeInput> Lives, IReadOnlyList<CoverRequest> Covers,
     IReadOnlyList<DisclosureInput>? Disclosures, IReadOnlyList<BeneficiaryNomination>? Nominations, string? OrgNodeCode = null) : ICommand<ProposalView>;
 

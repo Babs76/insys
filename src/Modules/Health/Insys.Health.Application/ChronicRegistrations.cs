@@ -69,7 +69,7 @@ public sealed record ChronicRegistrationView(Guid Id, string RegistrationNumber,
 
 public sealed record ChronicRegistrationClinicalView(Guid Id, string ConditionCode, string? DiagnosisCode, string SupportingNote, string? DeclineReason, IReadOnlyList<EntitlementRequest> Entitlements);
 
-public sealed record PortalEntitlementView(string? ProductCode, string? ActiveIngredient, int MonthlyQuantity, int RemainingThisMonth);
+public sealed record PortalEntitlementView([property: CodeList("product.cfg_product_definitions_and_versions", "code")] string? ProductCode, string? ActiveIngredient, int MonthlyQuantity, int RemainingThisMonth);
 
 public sealed record PortalChronicRegistrationView(Guid Id, string RegistrationNumber, Guid PatientPartyId, string ConditionCode, string Status, DateOnly? ValidFrom, DateOnly? ValidTo,
     IReadOnlyList<PortalEntitlementView> Entitlements);

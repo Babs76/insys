@@ -411,7 +411,7 @@ public sealed record DependantView(Guid Id, Guid PartyId, string DependantType, 
 /// <param name="ProductCode">The Product Factory product the membership is on, recorded at enrolment and on a plan change (GAP-050); null while its plan names none.</param>
 /// <param name="ProductVersion">That product's version at the time; null with <paramref name="ProductCode"/>.</param>
 public sealed record MembershipView(Guid Id, string MemberNumber, Guid PrincipalPartyId, Guid? SchemeId, string PlanCode, string OptionCode, int PlanVersion,
-    string? ProductCode, int? ProductVersion, MembershipStatus Status,
+    [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string? ProductCode, int? ProductVersion, MembershipStatus Status,
     DateOnly StartDate, DateOnly? EndDate, string? MemberCategory, IReadOnlyList<WaitingPeriod> WaitingPeriods, IReadOnlyList<DependantView> Dependants, long RowVersion,
     [property: BuildingBlocks.Contracts.AlwaysPresent] IReadOnlyList<MembershipEventView>? Events = null, [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? PayerPartyId = null, [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? BillingAccountRef = null,
     [property: BuildingBlocks.Contracts.AlwaysPresent] string? Currency = null, [property: BuildingBlocks.Contracts.AlwaysPresent] MembershipArrearsView? Arrears = null,

@@ -66,7 +66,7 @@ public sealed record GetRiskObject(Guid RiskObjectId) : IQuery<RiskObjectView>;
 /// The billing frequency to price in: when the product allows it (general.cfg_product_billing_frequencies) the quote shows
 /// each instalment beside the annual premium; otherwise it shows the annual premium, labelled ANNUAL.
 /// </param>
-public sealed record CreateQuote(string ProductCode, int? ProductVersion, Guid ProposerPartyId, string? IntermediaryCode, string Currency, DateOnly PeriodStart,
+public sealed record CreateQuote([property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int? ProductVersion, Guid ProposerPartyId, string? IntermediaryCode, string Currency, DateOnly PeriodStart,
     DateOnly PeriodEnd, IReadOnlyList<RiskRequest> Risks, Guid? FromQuoteId, string? OrgNodeCode = null,
     [property: CodeList(CodeLists.BillingFrequencies, "code")] string? Frequency = null) : ICommand<QuoteView>;
 

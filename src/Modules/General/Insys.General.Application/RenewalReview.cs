@@ -59,7 +59,7 @@ public sealed record RenewalCheckView(
 /// A renewal and its review (Wave 4 §4.2): the claims history and risk changes it read, the checks and their results, the
 /// re-rating (renewal quote, rated premium, claims experience factor), any loading, and the offered premium.
 /// </summary>
-public sealed record RenewalView(Guid Id, Guid PolicyId, string PolicyNumber, string ProductCode, DateOnly PeriodEnd, RenewalStatus Status, DateOnly OpenedOn,
+public sealed record RenewalView(Guid Id, Guid PolicyId, string PolicyNumber, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, DateOnly PeriodEnd, RenewalStatus Status, DateOnly OpenedOn,
     string Currency, decimal CurrentPremium, decimal SumInsured, int ClaimsCount, decimal ClaimsPaid, decimal EarnedPremium, decimal? LossRatio, int Endorsements,
     int FraudReferredClaims, decimal Factor, bool ReRated, Guid? QuoteId, decimal? RatedPremium, string? ReferralReason, decimal? LoadingPct, decimal? OfferedPremium,
     bool ChangedTerms, [property: CodeList(CodeLists.UnderwritingDecisions, "code")] string? DecisionCode, Guid? DecidedBy, DateTimeOffset? DecidedAt,

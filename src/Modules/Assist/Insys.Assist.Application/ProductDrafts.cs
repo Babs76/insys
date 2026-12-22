@@ -85,7 +85,7 @@ public sealed record GetProductDraft(Guid RunId) : IQuery<ProductDraftRunView>;
 public sealed record ListProductDrafts(string? Status, string? ProductCode, Guid? BeforeId, int Limit) : IQuery<IReadOnlyList<ProductDraftRunSummary>>;
 
 /// <summary>A row of the caller's runs (DE-040): no documents, items or quotes; open the run for those.</summary>
-public sealed record ProductDraftRunSummary(Guid Id, string ProductCode,
+public sealed record ProductDraftRunSummary(Guid Id, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode,
     [property: OneOf(ProductDraftStatuses.Queued, ProductDraftStatuses.Running, ProductDraftStatuses.Drafted, ProductDraftStatuses.Refused, ProductDraftStatuses.Failed)] string Status,
     DateTimeOffset RequestedAt, DateTimeOffset? StartedAt, DateTimeOffset? FinishedAt, string? OutcomeCode, int? DraftVersion)
 {
@@ -113,7 +113,7 @@ public sealed record DraftItemView(Guid Id, string Kind, string Field, string? V
         i.CheckReason, i.InDraft, i.Decision, i.EditedValue, i.DecisionNote, i.DecidedBy, i.DecidedAt, i.RowVersion);
 }
 
-public sealed record ProductDraftRunView(Guid Id, string ProductCode, string Status, string RequestedBy, DateTimeOffset RequestedAt, DateTimeOffset? StartedAt,
+public sealed record ProductDraftRunView(Guid Id, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, string Status, string RequestedBy, DateTimeOffset RequestedAt, DateTimeOffset? StartedAt,
     DateTimeOffset? FinishedAt, string? OutcomeCode, int? DraftVersion, IReadOnlyList<ProductDraftDocumentView> Documents, IReadOnlyList<DraftItemView> Items, long RowVersion)
 {
     public static ProductDraftRunView From(ProductDraftRun r, IEnumerable<ProductDraftDocument> documents, IEnumerable<DraftItem> items) => new(r.Id, r.ProductCode, r.Status,

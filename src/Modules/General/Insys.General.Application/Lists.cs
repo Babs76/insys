@@ -34,14 +34,14 @@ using Insys.General.Domain.Underwriting;
 namespace Insys.General.Application;
 
 /// <summary>A quote in the quote list (GAP-032); open it for its risks, coverages and referrals.</summary>
-public sealed record QuoteSummary(Guid Id, string QuoteNumber, int QuoteVersion, string ProductCode, Guid ProposerPartyId, QuoteStatus Status, DateOnly ValidUntil,
+public sealed record QuoteSummary(Guid Id, string QuoteNumber, int QuoteVersion, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, Guid ProposerPartyId, QuoteStatus Status, DateOnly ValidUntil,
     DateOnly PeriodStart, DateOnly PeriodEnd, decimal? Premium, string Currency);
 
 /// <summary>
 /// A policy in the policy list (GAP-032). The policyholder's display name and party number come from Party (BR-139), read for the page in one call;
 /// both are null for a party Party doesn't return.
 /// </summary>
-public sealed record PolicySummary(Guid Id, string PolicyNumber, string ProductCode, Guid PolicyholderPartyId, PolicyStatus Status, DateOnly PeriodStart,
+public sealed record PolicySummary(Guid Id, string PolicyNumber, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, Guid PolicyholderPartyId, PolicyStatus Status, DateOnly PeriodStart,
     DateOnly PeriodEnd, decimal AnnualPremium, string Currency, string? PolicyholderName = null, string? PolicyholderNumber = null);
 
 /// <summary>A claim in the claim list (GAP-032). ClaimNumber is null until the claim is registered.</summary>

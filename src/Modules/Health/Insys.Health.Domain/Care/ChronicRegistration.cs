@@ -37,7 +37,7 @@ public static class ChronicStatus
     public const string Ended = "ENDED";
 }
 
-public sealed record EntitlementRequest(string? ProductCode, string? ActiveIngredient, int MonthlyQuantity);
+public sealed record EntitlementRequest([property: CodeList("product.cfg_product_definitions_and_versions", "code")] string? ProductCode, string? ActiveIngredient, int MonthlyQuantity);
 
 /// <summary>The decline's rights notice (OQ-150). Never names the condition; the recipient is the patient, or the principal for a minor.</summary>
 public sealed record ChronicRegistrationDeclinedRightsDue(Guid RegistrationId, string RegistrationNumber, Guid RecipientPartyId, string? ProductCode, string? OrgNodeCode, string Currency, DateOnly DecidedOn,

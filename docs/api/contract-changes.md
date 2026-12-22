@@ -2,6 +2,11 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-105: product codes name their code list (22 December 2026; branch `br105-product-codes`)
+No operation, field or type changes: 43 `productCode` fields (`string`) now carry `x-code-list: product.cfg_product_definitions_and_versions` and `x-code-list-column: code`, the product register that Product Factory keeps and the sellable products come from. A client can offer the tenant's products in force for these fields and show their labels.
+- Declared on Life's proposal, policy and group scheme reads and their capture and set-up; General's quotes, policies, portal reads, renewals and retention cases; Health's memberships and entitlements; claims' number allocation and register; commission entitlements and checks; notifications; cessions; cases; Product Factory's product and version reads and simulation runs; premium calculation and simulation; analytics rows; and AI Assist's product draft runs.
+- Not declared, as they name a new product: `ProductFactoryRegisterProductRequest.productCode` and `AssistStartProductDraftRequest.productCode` (still on `code-field-allowances.tsv`).
+
 ## BR-137: a portal user's "needs my attention" read (21 December 2026; branch `br-137-attention`)
 One new operation; nothing removed or renamed.
 - **`GET /api/v1/identity/me/attention`** (`GetMyAttention`), for any signed-in user, like `GetMe` and `GetMyMenu`: `{ groups: [{ kind, functionCode, items: [{ id, reference, date }], more }] }`. A portal user gets one group for each kind their portal reaches, on a screen of their menu they may use now (`functionCode`): up to five records, oldest first, and `more` when there are others. Each record is exactly one that screen's list shows them; open it with the screen's read by `id`. An empty `items` means nothing of that kind waits. A staff user gets no groups.

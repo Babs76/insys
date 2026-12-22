@@ -692,7 +692,7 @@ public sealed record PortalRiskObjectRequest(Guid ClientPartyId, [property: Buil
 /// The billing frequency the client wants to pay in: when the product allows it, the quote shows each instalment beside the
 /// annual premium; otherwise it shows the annual premium, labelled ANNUAL.
 /// </param>
-public sealed record PortalQuoteRequest(string ProductCode, Guid ProposerPartyId, string Currency, DateOnly PeriodStart, DateOnly PeriodEnd, IReadOnlyList<RiskRequest> Risks,
+public sealed record PortalQuoteRequest([property: BuildingBlocks.Domain.CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, Guid ProposerPartyId, string Currency, DateOnly PeriodStart, DateOnly PeriodEnd, IReadOnlyList<RiskRequest> Risks,
     [property: BuildingBlocks.Domain.CodeList(CodeLists.BillingFrequencies, "code")] string? Frequency = null);
 
 public sealed record PortalClaimRequest(Guid PolicyId, Guid? RiskObjectId, [property: BuildingBlocks.Domain.CodeList(CodeLists.Coverages, "code")] string CoverageCode, DateOnly LossDate,

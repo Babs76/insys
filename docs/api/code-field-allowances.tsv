@@ -7,18 +7,14 @@
 # declared list by definition, so they can have no enum.
 core	AnalyticsClaimsIncurredRow.branchCode	to declare
 core	AnalyticsClaimsIncurredRow.causeCode	to declare
-core	AnalyticsClaimsIncurredRow.productCode	to declare
 core	AnalyticsWrittenPremiumRow.branchCode	to declare
 core	AnalyticsWrittenPremiumRow.channelCode	to declare
-core	AnalyticsWrittenPremiumRow.productCode	to declare
 core	AssistExplainRefusalBody.recordType	the record type the refusal was about, from the caller: kept for the basis and the audit, never sent to a model; any module's record type, so no one code list (AIA-039)
 core	AssistExplanationBasis.recordType	the record type a refusal was about, echoed from the caller's request (AssistExplainRefusalBody.recordType): any module's record type, so no one code list (AIA-039)
 core	AssistStarterPackView.packCode	a starter pack's own code, from its pack file (base, a country such as NG, a line such as GENERAL_MOTOR): packs are reference data held by Assist (D-18), not a code list
 core	AssistSetupFinding.rowCode	a static data row's own code from the setup's draft (any table's, as its pack gives it): rows of many tables, so no one code list (AIA-085)
 core	AuditEventView.targetType	to declare
 core	ClaimsFrameworkAllocateClaimNumber.orgNodeCode	to declare
-core	ClaimsFrameworkAllocateClaimNumber.productCode	to declare
-core	ClaimsFrameworkClaimRegisterSummary.productCode	to declare
 core	ClaimsFrameworkFraudHitView.indicatorCode	to declare
 core	ClaimsFrameworkFraudIndicatorFactsView.indicatorCode	to declare
 core	ClaimsFrameworkSkippedIndicatorView.errorCode	an error code from the error catalogue (docs/api), not static data
@@ -30,7 +26,6 @@ core	CommunicationsDeliveryAttemptView.providerCode	to declare
 core	CommunicationsNotificationSummary.sourceType	to declare
 core	CommunicationsNotificationSummary.typeCode	to declare
 core	CommunicationsNotificationView.orgNodeCode	to declare
-core	CommunicationsNotificationView.productCode	to declare
 core	CommunicationsNotificationView.sourceType	to declare
 core	CommunicationsNotificationView.typeCode	to declare
 core	CommunicationsPortalNotificationView.sourceType	to declare
@@ -46,10 +41,8 @@ core	ComplianceReturnView.returnCode	to declare
 core	ComplianceRunReport.reportCode	to declare
 core	DistributionEntitlementView.intermediaryCode	to declare
 core	DistributionEntitlementView.planCode	to declare
-core	DistributionEntitlementView.productCode	to declare
 core	DistributionEntitlementView.sourceType	to declare
 core	DistributionIntermediaryCheckView.intermediaryCode	to declare
-core	DistributionIntermediaryCheckView.productCode	to declare
 core	DistributionPortalStatementView.intermediaryCode	to declare
 core	DistributionPortalStatementView.periodCode	to declare
 core	DistributionPrepareStatement.intermediaryCode	to declare
@@ -85,20 +78,12 @@ core	GeneralCoverageRequest.excessScheduleCode	to declare
 core	GeneralCoverageView.excessScheduleCode	to declare
 core	GeneralCreateQuote.intermediaryCode	to declare
 core	GeneralCreateQuote.orgNodeCode	to declare
-core	GeneralCreateQuote.productCode	to declare
-core	GeneralPolicySummary.productCode	to declare
-core	GeneralPolicyView.productCode	to declare
 core	GeneralPortalPolicyView.intermediaryCode	to declare
-core	GeneralPortalPolicyView.productCode	to declare
-core	GeneralPortalQuoteRequest.productCode	to declare
 core	GeneralPortalQuoteView.intermediaryCode	to declare
-core	GeneralPortalQuoteView.productCode	to declare
 core	GeneralPortalRiskObjectRequest.postalCode	free text: part of an address, not static data
 core	GeneralPortalRiskObjectView.postalCode	free text: part of an address, not static data
-core	GeneralQuoteSummary.productCode	to declare
 core	GeneralQuoteView.intermediaryCode	to declare
 core	GeneralQuoteView.orgNodeCode	to declare
-core	GeneralQuoteView.productCode	to declare
 core	GeneralRegisterRiskObject.postalCode	free text: part of an address, not static data
 core	GeneralRiskObjectView.postalCode	free text: part of an address, not static data
 core	HealthApproveClaimRequest.reasonCode	to declare
@@ -120,7 +105,6 @@ core	HealthMembershipSummary.optionCode	to declare
 core	HealthMembershipSummary.planCode	to declare
 core	HealthMembershipView.optionCode	to declare
 core	HealthMembershipView.planCode	to declare
-core	HealthMembershipView.productCode	to declare
 core	HealthOpenPaymentRun.runCode	to declare
 core	HealthOpenUtilisationCase.ruleCode	to declare
 core	HealthPaymentRunSummary.runCode	to declare
@@ -129,7 +113,6 @@ core	HealthPortalClaimLineView.tariffCode	to declare
 core	HealthPortalDependantView.dependantType	to declare
 core	HealthPortalMembershipView.optionCode	to declare
 core	HealthPortalMembershipView.planCode	to declare
-core	HealthPortalMembershipView.productCode	to declare
 core	HealthPortalPreauthLineView.procedureCode	to declare
 core	HealthPortalRemittanceView.runCode	to declare
 core	HealthRemittanceDetailView.runCode	to declare
@@ -173,7 +156,6 @@ core	LifeBenefitView.exclusionCodes	to declare
 core	LifeCaptureProposal.channelCode	to declare
 core	LifeCaptureProposal.intermediaryCode	to declare
 core	LifeCaptureProposal.orgNodeCode	to declare
-core	LifeCaptureProposal.productCode	to declare
 core	LifeCaseView.decisionCode	to declare
 core	LifeCaseView.rulesetCode	to declare
 core	LifeClaimSummary.claimType	to declare
@@ -186,7 +168,6 @@ core	LifeDecisionItemRequest.benefitCode	to declare
 core	LifeDisclosureInput.questionCode	to declare
 core	LifeEvidenceRequest.evidenceType	to declare
 core	LifeGroupMemberSummary.categoryCode	to declare
-core	LifeGroupSchemeSummary.productCode	to declare
 core	LifeInsuredLifeInput.occupationCode	to declare
 core	LifeInsuredLifeView.occupationCode	to declare
 core	LifeLapseView.eventType	to declare
@@ -194,22 +175,15 @@ core	LifeLoanView.rateCode	to declare
 core	LifeMemberChangeRequest.categoryCode	to declare
 core	LifeMemberRequest.categoryCode	to declare
 core	LifeMemberView.categoryCode	to declare
-core	LifePolicySummary.productCode	to declare
 core	LifePolicyView.intermediaryCode	to declare
-core	LifePolicyView.productCode	to declare
 core	LifePortalBeneficiaryView.relationshipCode	to declare
 core	LifePortalLifeBenefitView.benefitCode	to declare
 core	LifePortalLifeClaimView.claimType	to declare
 core	LifePortalLifePolicyView.intermediaryCode	to declare
-core	LifePortalLifePolicyView.productCode	to declare
-core	LifeProposalSummary.productCode	to declare
-core	LifeProposalView.productCode	to declare
 core	LifeProposalView.rulesetCode	to declare
 core	LifeRequirementView.evidenceType	to declare
-core	LifeSchemeView.productCode	to declare
 core	LifeSchemeView.schemeType	to declare
 core	LifeSetUpGroupScheme.orgNodeCode	to declare
-core	LifeSetUpGroupScheme.productCode	to declare
 core	LifeUnderwritingCaseSummary.decisionCode	to declare
 core	PartyAddressData.addressType	to declare
 core	PartyAddressData.postalCode	free text: part of an address, not static data
@@ -238,27 +212,19 @@ core	PaymentsPaymentView.providerCode	to declare
 core	ProductFactoryEditConfigurationRequest.eligibilityRulesetCode	to declare
 core	ProductFactoryProductSummary.classCode	to declare
 core	ProductFactoryProductSummary.familyCode	to declare
-core	ProductFactoryProductSummary.productCode	to declare
 core	ProductFactoryProductVersionView.classCode	to declare
 core	ProductFactoryProductVersionView.eligibilityRulesetCode	to declare
 core	ProductFactoryProductVersionView.familyCode	to declare
-core	ProductFactoryProductVersionView.productCode	to declare
 core	ProductFactoryProductView.classCode	to declare
 core	ProductFactoryProductView.familyCode	to declare
-core	ProductFactoryProductView.productCode	to declare
 core	ProductFactoryRegisterProductRequest.classCode	to declare
 core	ProductFactoryRegisterProductRequest.familyCode	to declare
 core	ProductFactoryRegisterProductRequest.productCode	to declare
-core	ProductFactorySimulationRunView.productCode	to declare
-core	RatingCalculatePremiumRequest.productCode	to declare
-core	RatingCalculationView.productCode	to declare
 core	RatingResultLineView.factorCode	to declare
-core	RatingSimulatePremiumRequest.productCode	to declare
 core	ReinsuranceBordereauView.layoutCode	to declare
 core	ReinsuranceBordereauView.periodCode	to declare
 core	ReinsuranceBordereauView.treatyCode	to declare
 core	ReinsuranceCessionView.arrangementCode	to declare
-core	ReinsuranceCessionView.productCode	to declare
 core	ReinsuranceCessionView.ruleCode	to declare
 core	ReinsuranceCessionView.treatyCode	to declare
 core	ReinsurancePrepareBordereau.layoutCode	to declare
@@ -272,7 +238,6 @@ core	WorkflowCaseView.caseTypeCode	to declare
 core	WorkflowCaseView.categoryCode	to declare
 core	WorkflowCaseView.ombudSchemeCode	to declare
 core	WorkflowCaseView.orgNodeCode	to declare
-core	WorkflowCaseView.productCode	to declare
 core	WorkflowCaseView.raisedByIntermediaryCode	to declare
 core	WorkflowComplaintCategoryFigures.categoryCode	to declare
 core	WorkflowMyTaskView.processCode	to declare
@@ -406,8 +371,6 @@ platform-operator	WorkflowAppealRoutesInput.routeCode	defines the code: case typ
 platform-operator	WorkflowOmbudSchemes.schemeCode	to declare
 platform-operator	WorkflowOmbudSchemesInput.schemeCode	to declare
 platform-operator	AssistStarterPackView.packCode	a starter pack's own code, from its pack file (base, a country such as NG, a line such as GENERAL_MOTOR): packs are reference data held by Assist (D-18), not a code list
-core	GeneralRenewalView.productCode	to declare
-core	GeneralRetentionCaseView.productCode	to declare
 core	GeneralEndorsementRequest.intermediaryCode	to declare
 core	GeneralEndorsementView.newIntermediaryCode	to declare
 core	FinancePrepareTaxReturnRequest.taxCode	to declare
@@ -417,11 +380,9 @@ core	HealthChronicRegistrationClinicalView.conditionCode	to declare
 core	HealthChronicRegistrationClinicalView.diagnosisCode	to declare
 core	HealthClaimLineClinicalView.diagnosisCode	to declare
 core	HealthEnrolInProgrammeRequest.programmeCode	to declare
-core	HealthEntitlementRequest.productCode	to declare
 core	HealthPortalChronicRegistrationView.conditionCode	to declare
 core	HealthPortalChronicRequest.conditionCode	to declare
 core	HealthPortalChronicRequest.diagnosisCode	to declare
-core	HealthPortalEntitlementView.productCode	to declare
 core	HealthProgrammeEnrolmentClinicalView.programmeCode	to declare
 core	HealthRequestChronicRegistrationRequest.conditionCode	to declare
 core	HealthRequestChronicRegistrationRequest.diagnosisCode	to declare
@@ -460,10 +421,6 @@ core	AssistSetupAiPassView.outcomeCode	an error code from the catalogue (GET /er
 core	AssistSetupDocumentView.refusalCode	an error code from the catalogue (GET /errors), not a code list
 core	AssistProductDraftRunSummary.outcomeCode	an error code from the catalogue (GET /errors), not a code list
 core	AssistProductDraftRunView.outcomeCode	an error code from the catalogue (GET /errors), not a code list
-core	AssistProductDraftProvenanceView.productCode	to declare
-core	AssistProductDraftRunSummary.productCode	to declare
-core	AssistProductDraftRunView.productCode	to declare
-core	AssistSimulationCaseExportView.productCode	to declare
 core	AssistStartProductDraftRequest.productCode	to declare
 core	DisclosureNotice.noticeType	to declare (DE-039: the notice types of channel.cfg_disclosure_and_notice_texts)
 core	ProblemDetails.businessRefType	to declare (DE-039: the record a refusal names, as businessRefType elsewhere)
