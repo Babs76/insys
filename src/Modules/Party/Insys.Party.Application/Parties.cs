@@ -336,7 +336,7 @@ public sealed record ListIdentityChecks(Guid PartyId) : IQuery<IReadOnlyList<Due
 /// <param name="Outcome">PASSED or FAILED (an identity check); HIT and WAIVED come with screening (Wave 3 batch 2).</param>
 /// <param name="PartnerCode">The provider that checked it, or null for a person's check against DocumentId.</param>
 public sealed record DueDiligenceCheckView(Guid Id, [property: OneOf("IDENTITY", "ADDRESS", "SANCTIONS", "PEP", "ADVERSE_MEDIA", "BENEFICIAL_OWNERSHIP", "SOURCE_OF_FUNDS")] string CheckType,
-    [property: OneOf("PASSED", "FAILED", "HIT", "WAIVED")] string Outcome, Guid? IdentifierId, string? PartnerCode, string? ProviderRef, Guid? DocumentId, string? Reason,
+    [property: OneOf("PASSED", "FAILED", "HIT", "WAIVED")] string Outcome, Guid? IdentifierId, [property: CodeList("integration.mst_partner_register", "partner_code")] string? PartnerCode, string? ProviderRef, Guid? DocumentId, string? Reason,
     DateTimeOffset CheckedAt, Guid? CheckedBy)
 {
     public static DueDiligenceCheckView From(DueDiligenceCheck c) => new(c.Id, c.CheckType, c.Outcome, c.IdentifierId, c.PartnerCode, c.ProviderRef, c.DocumentId,

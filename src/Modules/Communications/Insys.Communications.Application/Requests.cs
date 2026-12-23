@@ -54,7 +54,7 @@ public sealed record DeliveryAttemptView(short AttemptNo, [property: OneOf("EMAI
 /// <param name="SourceReference">That record's own reference (claim, authorisation, policy or account number).</param>
 /// <param name="ConsentPurpose">For marketing, the consent purpose it was sent under (POPIA s69).</param>
 /// <param name="ConsentRecordId">For marketing that was sent, the Party consent record granting the purpose then: its proof of consent.</param>
-public sealed record NotificationView(Guid Id, string TypeCode, [property: OneOf("SERVICE", "MARKETING")] string Category, string? ConsentPurpose, Guid? ConsentRecordId,
+public sealed record NotificationView(Guid Id, [property: CodeList("communication.cfg_notification_types", "type_code")] string TypeCode, [property: OneOf("SERVICE", "MARKETING")] string Category, string? ConsentPurpose, Guid? ConsentRecordId,
     Guid RecipientPartyId,
     string SourceType, Guid SourceId, string? SourceReference, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string? ProductCode, [property: CodeList("tenant.mst_organisation_structure", "node_code")] string? OrgNodeCode, IReadOnlyList<string> Channels, string Language,
     NotificationStatus Status, [property: OneOf("EMAIL", "SMS", "PUSH", "WHATSAPP")] string? Channel, string? Subject, string? Body, bool BodyRedacted,
@@ -71,14 +71,14 @@ public sealed record NotificationView(Guid Id, string TypeCode, [property: OneOf
 }
 
 /// <summary>A notification in a list: without its text.</summary>
-public sealed record NotificationSummary(Guid Id, string TypeCode, Guid RecipientPartyId, string SourceType, Guid SourceId, string? SourceReference, NotificationStatus Status,
+public sealed record NotificationSummary(Guid Id, [property: CodeList("communication.cfg_notification_types", "type_code")] string TypeCode, Guid RecipientPartyId, string SourceType, Guid SourceId, string? SourceReference, NotificationStatus Status,
     [property: OneOf("EMAIL", "SMS", "PUSH", "WHATSAPP")] string? Channel, DateTimeOffset RequestedAt, DateTimeOffset? SentAt, DateTimeOffset? EndedAt);
 
 /// <summary>
 /// A notification in the member portal (§8): one that was sent (Sent or Delivered), what it said, the channel, and the
 /// record it is about; never the address.
 /// </summary>
-public sealed record PortalNotificationView(Guid Id, string TypeCode, NotificationStatus Status, [property: OneOf("EMAIL", "SMS", "PUSH", "WHATSAPP")] string? Channel,
+public sealed record PortalNotificationView(Guid Id, [property: CodeList("communication.cfg_notification_types", "type_code")] string TypeCode, NotificationStatus Status, [property: OneOf("EMAIL", "SMS", "PUSH", "WHATSAPP")] string? Channel,
     string? Subject, string? Body, string SourceType, Guid SourceId, string? SourceReference, DateTimeOffset? SentAt, DateTimeOffset? DeliveredAt)
 {
     public static PortalNotificationView From(Notification n) => new(n.Id, n.TypeCode, n.Status, n.Channel, n.Subject, n.Body, n.SourceType, n.SourceId,
@@ -95,7 +95,7 @@ public sealed record PortalNotificationView(Guid Id, string TypeCode, Notificati
 /// <param name="CanOptOut">Marketing only; a service notice keeps at least one channel (OQ-087).</param>
 /// <param name="ConsentGranted">For marketing: whether the party's consent for its purpose is granted now.</param>
 /// <param name="RowVersion">The preference's version, for If-Match; null while the party has set none.</param>
-public sealed record PreferenceView(string TypeCode, [property: OneOf("SERVICE", "MARKETING")] string Category, System.Text.Json.JsonElement? Labels,
+public sealed record PreferenceView([property: CodeList("communication.cfg_notification_types", "type_code")] string TypeCode, [property: OneOf("SERVICE", "MARKETING")] string Category, System.Text.Json.JsonElement? Labels,
     IReadOnlyList<string> AllowedChannels, IReadOnlyList<string> Channels, bool OptedOut, bool CanOptOut, string? ConsentPurpose, bool? ConsentGranted, long? RowVersion);
 
 public sealed record DeviceView(Guid Id, [property: OneOf("IOS", "ANDROID", "WEB")] string Platform, DateTimeOffset RegisteredAt, DateTimeOffset? RevokedAt);

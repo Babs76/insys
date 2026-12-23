@@ -2,7 +2,12 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## BR-105: Life claim causes, Life scheme types, eligibility responses and posting rules name their code list (24 December 2026; branch `br105-codes-16`)
+## BR-105: notification types and due diligence partners name their code list (24 December 2026; branch `br105-codes-17`)
+No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
+- A notification's `typeCode` (view, summary, portal view) and a preference's `typeCode`: `communication.cfg_notification_types` (`type_code`), the type in force that Communications sends and checks.
+- A due diligence check's `partnerCode`: `integration.mst_partner_register` (`partner_code`), the active screening or identity verification partner that ran it.
+
+## BR-105: Life claim causes, Life scheme types, eligibility responses and posting rules name their code list (24 December 2026; merged `778bf6c`)
 No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
 - A Life claim's `causeCode`: `life.ref_cause_of_event_codes` (`code`), as registering one already gave.
 - A Life group scheme's `schemeType`: `life.ref_group_scheme_types` (`code`), as setting one up already gave.

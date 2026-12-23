@@ -58864,7 +58864,9 @@
             "format": "uuid"
           },
           "typeCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "communication.cfg_notification_types",
+            "x-code-list-column": "type_code"
           },
           "recipientPartyId": {
             "type": "string",
@@ -58953,7 +58955,9 @@
             "format": "uuid"
           },
           "typeCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "communication.cfg_notification_types",
+            "x-code-list-column": "type_code"
           },
           "category": {
             "enum": [
@@ -59127,7 +59131,9 @@
             "format": "uuid"
           },
           "typeCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "communication.cfg_notification_types",
+            "x-code-list-column": "type_code"
           },
           "status": {
             "$ref": "#/components/schemas/CommunicationsNotificationStatus"
@@ -59223,7 +59229,9 @@
         "type": "object",
         "properties": {
           "typeCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "communication.cfg_notification_types",
+            "x-code-list-column": "type_code"
           },
           "category": {
             "enum": [
@@ -81889,7 +81897,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "integration.mst_partner_register",
+            "x-code-list-column": "partner_code"
           },
           "providerRef": {
             "type": [

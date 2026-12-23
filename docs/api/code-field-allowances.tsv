@@ -17,12 +17,8 @@ core	AuditEventView.targetType	to declare
 core	ClaimsFrameworkSkippedIndicatorView.errorCode	an error code from the error catalogue (docs/api), not static data
 core	CommunicationsDeliveryAttemptView.failureCode	to declare
 core	CommunicationsNotificationSummary.sourceType	to declare
-core	CommunicationsNotificationSummary.typeCode	to declare
 core	CommunicationsNotificationView.sourceType	to declare
-core	CommunicationsNotificationView.typeCode	to declare
 core	CommunicationsPortalNotificationView.sourceType	to declare
-core	CommunicationsPortalNotificationView.typeCode	to declare
-core	CommunicationsPreferenceView.typeCode	to declare
 core	CompliancePrepareReturn.periodCode	to declare
 core	ComplianceReportRunInfo.reportCode	a code of GET /reports (the reports the modules declare), as ReportView.code gives it
 core	ComplianceReturnView.periodCode	to declare
@@ -78,7 +74,6 @@ core	PartyAddressView.addressType	to declare
 core	PartyAddressView.postalCode	free text: part of an address, not static data
 core	PartyBankAccountRequest.accountType	to declare
 core	PartyBankAccountView.accountType	to declare
-core	PartyDueDiligenceCheckView.partnerCode	to declare
 core	PartyOrganisationData.industryCode	to declare
 core	PartyRoleRequest.contextType	to declare
 core	PartyRoleView.contextType	to declare
