@@ -282,6 +282,6 @@ public sealed record GlExportRequest([property: BuildingBlocks.Domain.CodeList("
 
 public sealed record GlAcknowledgementRequest(bool Accepted, string? Reason);
 
-public sealed record PrepareTaxReturnRequest(string TaxCode, string Currency, DateOnly PeriodStart, DateOnly PeriodEnd);
+public sealed record PrepareTaxReturnRequest([property: BuildingBlocks.Domain.CodeList("finance.cfg_tax_codes_on_financial_transactions", "tax_code")] string TaxCode, string Currency, DateOnly PeriodStart, DateOnly PeriodEnd);
 
 public sealed record RejectTaxReturnRequest(string Reason);

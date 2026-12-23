@@ -53,17 +53,13 @@ core	GeneralRiskObjectView.postalCode	free text: part of an address, not static 
 core	HealthApproveClaimRequest.reasonCode	to declare
 core	HealthClaimLineRequest.tariffCode	to declare
 core	HealthClaimLineView.tariffCode	to declare
-core	HealthDependantView.dependantType	to declare
 core	HealthEligibilityView.responseCode	to declare
-core	HealthEligibilityView.serviceType	to declare
 core	HealthFraudCaseSummary.subjectType	to declare
 core	HealthFraudCaseView.outcomeCode	to declare
 core	HealthFraudCaseView.subjectType	to declare
 core	HealthMedicalClaimView.decisionReasonCode	to declare
 core	HealthMembershipEventView.eventType	to declare
 core	HealthPortalClaimLineView.tariffCode	to declare
-core	HealthPortalDependantView.dependantType	to declare
-core	HealthPreauthorisationView.serviceType	to declare
 core	IdentityMeTenant.tenantCode	to declare
 core	IdentityReportClientError.errorType	the client's own kind of failure (RENDER_ERROR, CHUNK_LOAD_FAILED), chosen by the client and only logged for support: no server-side list (BR-134)
 core	IntegrationParkedDeliveryView.aggregateType	to declare
@@ -74,9 +70,7 @@ core	LifeBeneficiaryView.relationshipCode	to declare
 core	LifeCaptureProposal.channelCode	to declare
 core	LifeCaseView.decisionCode	to declare
 core	LifeCaseView.rulesetCode	to declare
-core	LifeClaimSummary.claimType	to declare
 core	LifeClaimView.causeCode	to declare
-core	LifeClaimView.claimType	to declare
 core	LifeClaimView.reserveType	to declare
 core	LifeEvidenceRequest.evidenceType	to declare
 core	LifeGroupMemberSummary.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
@@ -85,7 +79,6 @@ core	LifeMemberChangeRequest.categoryCode	a category of the member's own group s
 core	LifeMemberRequest.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
 core	LifeMemberView.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
 core	LifePortalBeneficiaryView.relationshipCode	to declare
-core	LifePortalLifeClaimView.claimType	to declare
 core	LifeProposalView.rulesetCode	to declare
 core	LifeRequirementView.evidenceType	to declare
 core	LifeSchemeView.schemeType	to declare
@@ -226,8 +219,6 @@ platform-operator	WorkflowAppealRoutesInput.routeCode	defines the code: case typ
 platform-operator	WorkflowOmbudSchemes.schemeCode	defines the code: ombud referrals name it
 platform-operator	WorkflowOmbudSchemesInput.schemeCode	defines the code: ombud referrals name it
 platform-operator	AssistStarterPackView.packCode	a starter pack's own code, from its pack file (base, a country such as NG, a line such as GENERAL_MOTOR): packs are reference data held by Assist (D-18), not a code list
-core	FinancePrepareTaxReturnRequest.taxCode	to declare
-core	FinanceTaxReturnView.taxCode	to declare
 core	IntegrationAcknowledgeDisclosure.businessRefType	to declare
 core	PartyBulkJobView.jobType	to declare
 core	GeneralMigrateGeneralPolicies.batchCode	the batch name the file gives; no list

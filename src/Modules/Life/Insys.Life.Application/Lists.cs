@@ -53,7 +53,7 @@ public sealed record UnderwritingCaseSummary(Guid Id, Guid ProposalId, string Pr
     string? DecisionCode, Guid? RequestedBy);
 
 /// <summary>ClaimNumber is null until the claim is registered.</summary>
-public sealed record LifeClaimSummary(Guid Id, string? ClaimNumber, Guid PolicyId, string ClaimType, Guid ClaimantPartyId, DateOnly EventDate, LifeClaimStatus Status,
+public sealed record LifeClaimSummary(Guid Id, string? ClaimNumber, Guid PolicyId, [property: CodeList("life.ref_life_claim_types", "code")] string ClaimType, Guid ClaimantPartyId, DateOnly EventDate, LifeClaimStatus Status,
     decimal? ApprovedAmount, string Currency);
 
 public sealed record GroupSchemeSummary(Guid Id, string SchemeNumber, Guid EmployerPartyId, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, SchemeStatus Status, DateOnly? StartDate,

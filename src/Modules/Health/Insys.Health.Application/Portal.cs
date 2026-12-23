@@ -39,7 +39,7 @@ namespace Insys.Health.Application;
 // only as itself: the provider is the link's, whatever a request says (§3). The views leave out adjudication internals,
 // fraud, clinical review, case management and benefit reservations (§4).
 
-public sealed record PortalDependantView(Guid PartyId, string DependantType, string Suffix, DateOnly StartDate, DateOnly? EndDate);
+public sealed record PortalDependantView(Guid PartyId, [property: CodeList("health.cfg_dependant_types_and_age_limits", "type_code")] string DependantType, string Suffix, DateOnly StartDate, DateOnly? EndDate);
 
 /// <param name="ViewedAs">How the caller relates to the membership, which decides what the view shows.</param>
 /// <param name="PrincipalPartyId">Null for a dependant.</param>

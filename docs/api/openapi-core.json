@@ -64002,7 +64002,9 @@
         "type": "object",
         "properties": {
           "taxCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "finance.cfg_tax_codes_on_financial_transactions",
+            "x-code-list-column": "tax_code"
           },
           "currency": {
             "type": "string"
@@ -64087,7 +64089,9 @@
             "type": "string"
           },
           "taxCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "finance.cfg_tax_codes_on_financial_transactions",
+            "x-code-list-column": "tax_code"
           },
           "accountCode": {
             "type": "string",
@@ -70021,7 +70025,9 @@
             "format": "uuid"
           },
           "dependantType": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_dependant_types_and_age_limits",
+            "x-code-list-column": "type_code"
           },
           "suffix": {
             "type": "string"
@@ -70158,7 +70164,9 @@
             ]
           },
           "serviceType": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_service_types",
+            "x-code-list-column": "service_type"
           },
           "responseCode": {
             "type": "string"
@@ -72015,7 +72023,9 @@
             "format": "uuid"
           },
           "dependantType": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_dependant_types_and_age_limits",
+            "x-code-list-column": "type_code"
           },
           "suffix": {
             "type": "string"
@@ -72954,7 +72964,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "health.cfg_authorisation_validity_periods",
+            "x-code-list-column": "service_type"
           },
           "conditions": {
             "type": [
@@ -78517,7 +78529,9 @@
             "format": "uuid"
           },
           "claimType": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "life.ref_life_claim_types",
+            "x-code-list-column": "code"
           },
           "claimantPartyId": {
             "type": "string",
@@ -78592,7 +78606,9 @@
             "format": "uuid"
           },
           "claimType": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "life.ref_life_claim_types",
+            "x-code-list-column": "code"
           },
           "eventDate": {
             "type": "string",
@@ -80283,7 +80299,9 @@
             "format": "uuid"
           },
           "claimType": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "life.ref_life_claim_types",
+            "x-code-list-column": "code"
           },
           "eventDate": {
             "type": "string",

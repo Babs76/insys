@@ -2,6 +2,13 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-105: service types, dependant types, Life claim types and tax codes name their code list (23 December 2026; branch `br105-codes-14`)
+No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
+- An eligibility answer's `serviceType`: `health.cfg_service_types`; a preauthorisation's `serviceType`: `health.cfg_authorisation_validity_periods` (`service_type`), as their requests already gave.
+- A dependant's `dependantType` (staff and portal): `health.cfg_dependant_types_and_age_limits` (`type_code`), as adding one already gave.
+- A Life claim's `claimType` (summary, view, portal view): `life.ref_life_claim_types` (`code`), the table a claim is checked against.
+- A tax return's `taxCode` (request and view): `finance.cfg_tax_codes_on_financial_transactions` (`tax_code`).
+
 ## BR-105: eight more fields name their code list (23 December 2026; branch `br105-codes-13`)
 No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
 - A case's `ombudSchemeCode` (staff and portal): `workflow.ref_ombud_schemes` (`scheme_code`).

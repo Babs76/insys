@@ -105,7 +105,7 @@ internal sealed class PortalLifePolicyHandlers(ILifeRepository life, ILifePortal
 }
 
 /// <param name="ApprovedAmount">What is to be paid, once the claim is approved; nothing before.</param>
-public sealed record PortalLifeClaimView(Guid Id, string? ClaimNumber, Guid PolicyId, string ClaimType, DateOnly EventDate, DateTimeOffset NotifiedAt, LifeClaimStatus Status,
+public sealed record PortalLifeClaimView(Guid Id, string? ClaimNumber, Guid PolicyId, [property: CodeList("life.ref_life_claim_types", "code")] string ClaimType, DateOnly EventDate, DateTimeOffset NotifiedAt, LifeClaimStatus Status,
     decimal? ApprovedAmount, decimal PaidAmount, string Currency)
 {
     public static PortalLifeClaimView From(LifeClaim c) => new(c.Id, c.ClaimNumber, c.PolicyId, c.ClaimType, c.EventDate, c.NotifiedAt, c.Status,

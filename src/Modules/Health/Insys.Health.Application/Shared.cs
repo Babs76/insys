@@ -406,7 +406,7 @@ public sealed record SchemeView(Guid Id, string SchemeNumber, [property: CodeLis
     public static SchemeView From(HealthScheme s) => new(s.Id, s.SchemeNumber, s.SponsorCode, s.Status, s.StartDate, s.RenewalDate, s.Currency, s.RowVersion);
 }
 
-public sealed record DependantView(Guid Id, Guid PartyId, string DependantType, string Suffix, DateOnly StartDate, DateOnly? EndDate, [property: OneOf("ACTIVE", "REMOVED")] string Status);
+public sealed record DependantView(Guid Id, Guid PartyId, [property: CodeList("health.cfg_dependant_types_and_age_limits", "type_code")] string DependantType, string Suffix, DateOnly StartDate, DateOnly? EndDate, [property: OneOf("ACTIVE", "REMOVED")] string Status);
 
 /// <param name="ProductCode">The Product Factory product the membership is on, recorded at enrolment and on a plan change (GAP-050); null while its plan names none.</param>
 /// <param name="ProductVersion">That product's version at the time; null with <paramref name="ProductCode"/>.</param>
@@ -453,14 +453,14 @@ public sealed record AccumulatorView(Guid Id, Guid BeneficiaryPartyId, string Be
         a.LimitAmount, a.UsedAmount, a.ReservedAmount, a.Remaining, a.DeductibleMet, a.CopayTaken, a.RowVersion, currency);
 }
 
-public sealed record EligibilityView(Guid Id, string MemberNumber, string DependantSuffix, string? ProviderId, string ServiceType, string ResponseCode,
+public sealed record EligibilityView(Guid Id, string MemberNumber, string DependantSuffix, string? ProviderId, [property: CodeList("health.cfg_service_types", "service_type")] string ServiceType, string ResponseCode,
     string Outcome, DateTimeOffset DecidedAt);
 
 public sealed record PreauthLineView(Guid Id, [property: CodeList("health.ref_procedure_and_service_codes", "code")] string ProcedureCode, int Quantity, decimal AuthorisedAmount, string? BenefitCategory, decimal ReservedAmount,
     decimal ConsumedAmount);
 
 public sealed record PreauthorisationView(Guid Id, string AuthNumber, Guid MembershipId, Guid PatientPartyId, string ProviderId, PreauthStatus Status, decimal RequestedAmount,
-    decimal? AuthorisedAmount, DateOnly? ValidFrom, DateOnly? ValidTo, string? ServiceType, string? Conditions, string? DecisionReason,
+    decimal? AuthorisedAmount, DateOnly? ValidFrom, DateOnly? ValidTo, [property: CodeList("health.cfg_authorisation_validity_periods", "service_type")] string? ServiceType, string? Conditions, string? DecisionReason,
     IReadOnlyList<PreauthLineView> Lines, long RowVersion, [property: BuildingBlocks.Contracts.AlwaysPresent] string? Currency = null, [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? ClinicalReviewer = null,
     [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? DecidedBy = null)
 {

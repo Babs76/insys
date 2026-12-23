@@ -268,7 +268,7 @@ public sealed record ClaimLineView(Guid PolicyBenefitId, decimal Amount);
 
 public sealed record ClaimPayeeView(Guid PartyId, Guid BankAccountId, decimal SharePct, decimal Amount);
 
-public sealed record LifeClaimView(Guid Id, string? ClaimNumber, Guid PolicyId, string ClaimType, DateOnly EventDate, string? CauseCode, Guid ClaimantPartyId,
+public sealed record LifeClaimView(Guid Id, string? ClaimNumber, Guid PolicyId, [property: CodeList("life.ref_life_claim_types", "code")] string ClaimType, DateOnly EventDate, string? CauseCode, Guid ClaimantPartyId,
     Guid InsuredLifeId, LifeClaimStatus Status, string Currency, decimal? AssessedAmount, decimal? ApprovedAmount, decimal PaidAmount, string? DecisionReason,
     string? DecisionRationale, bool ApprovalPending, IReadOnlyList<ClaimLineView> Lines, IReadOnlyList<ClaimPayeeView> Payees, long RowVersion,
     [property: BuildingBlocks.Domain.OneOf(LifeClaimOutcomes.Approved, LifeClaimOutcomes.PartlyApproved, LifeClaimOutcomes.Declined), BuildingBlocks.Contracts.AlwaysPresent] string? Outcome = null,
