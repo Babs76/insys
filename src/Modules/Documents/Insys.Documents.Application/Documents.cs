@@ -183,7 +183,7 @@ public sealed record LegalHoldView(Guid Id, [property: CodeList(DeliveryChannels
 /// <param name="AllowedRoleRequired">Whether reading the content also needs one of the category's allowed roles (DOC-004).</param>
 /// <param name="FileName">The uploaded file's name (BR-027); null for a generated document and for uploads made before it was kept.</param>
 public sealed record DocumentView(Guid Id, [property: CodeList("document.ref_document_categories", "category_code")] string CategoryCode, string Classification, bool PurposeRequired,
-    bool AllowedRoleRequired, DocumentStatus Status, string MimeType, string? FileName, long SizeBytes, string Sha256, string? TemplateCode, int? TemplateVersion,
+    bool AllowedRoleRequired, DocumentStatus Status, string MimeType, string? FileName, long SizeBytes, string Sha256, [property: CodeList("document.cfg_document_templates", "template_code")] string? TemplateCode, int? TemplateVersion,
     string? ProductVersionRef, string BusinessRefType, Guid BusinessRefId, DateOnly? RetentionUntil, bool LegalHold, DateTimeOffset? DisposedAt,
     IReadOnlyList<DeliveryView> Deliveries, IReadOnlyList<LegalHoldView> Holds, long RowVersion,
     [property: System.ComponentModel.Description("The malware scan (AIA-010): NOT_REQUIRED for a generated document; PENDING while an upload is in quarantine; CLEAN, or INFECTED, never released.")]

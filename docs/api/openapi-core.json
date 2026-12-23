@@ -59291,7 +59291,9 @@
         "type": "object",
         "properties": {
           "returnCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "reporting.cfg_regulatory_return_definitions",
+            "x-code-list-column": "return_code"
           },
           "periodCode": {
             "type": "string"
@@ -59765,7 +59767,9 @@
             "format": "uuid"
           },
           "returnCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "reporting.cfg_regulatory_return_definitions",
+            "x-code-list-column": "return_code"
           },
           "periodCode": {
             "type": "string"
@@ -62855,7 +62859,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "document.cfg_document_templates",
+            "x-code-list-column": "template_code"
           },
           "templateVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -62937,7 +62943,9 @@
         "type": "object",
         "properties": {
           "templateCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "document.cfg_document_templates",
+            "x-code-list-column": "template_code"
           },
           "language": {
             "type": "string"
@@ -63376,7 +63384,9 @@
             "format": "int32"
           },
           "accountCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "finance.mst_chart_of_accounts",
+            "x-code-list-column": "account_code"
           },
           "debit": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
@@ -64080,7 +64090,9 @@
             "type": "string"
           },
           "accountCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "finance.mst_chart_of_accounts",
+            "x-code-list-column": "account_code"
           },
           "currency": {
             "type": "string"
@@ -64162,7 +64174,9 @@
         "type": "object",
         "properties": {
           "accountCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "finance.mst_chart_of_accounts",
+            "x-code-list-column": "account_code"
           },
           "currency": {
             "type": "string"
@@ -70289,7 +70303,9 @@
             "format": "uuid"
           },
           "programmeCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_disease_programmes",
+            "x-code-list-column": "programme_code"
           },
           "complexCaseId": {
             "type": [
@@ -72998,7 +73014,9 @@
             "format": "uuid"
           },
           "programmeCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_disease_programmes",
+            "x-code-list-column": "programme_code"
           }
         }
       },
@@ -74534,7 +74552,9 @@
             "type": "string"
           },
           "sponsorCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.mst_sponsor_register",
+            "x-code-list-column": "sponsor_code"
           },
           "status": {
             "$ref": "#/components/schemas/HealthSchemeStatus"
@@ -78887,7 +78907,9 @@
             "format": "uuid"
           },
           "questionCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "rules.cfg_question_bank_and_questionnaires",
+            "x-code-list-column": "question_code"
           },
           "questionVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -79075,7 +79097,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "life.ref_occupation_classes",
+            "x-code-list-column": "occupation_code"
           }
         }
       },
@@ -79116,7 +79140,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "life.ref_occupation_classes",
+            "x-code-list-column": "occupation_code"
           }
         }
       },
@@ -79302,7 +79328,9 @@
             "format": "double"
           },
           "rateCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "life.cfg_policy_loan_rates",
+            "x-code-list-column": "rate_code"
           },
           "balance": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
@@ -85462,7 +85490,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "rating.cfg_rating_factor_definitions",
+            "x-code-list-column": "factor_code"
           },
           "factorValue": {
             "type": [
@@ -85678,7 +85708,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "reinsurance.mst_facultative_arrangements",
+            "x-code-list-column": "arrangement_code"
           },
           "sourceType": {
             "enum": [
@@ -88133,7 +88165,9 @@
             ]
           },
           "queueCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "workflow.cfg_task_types_and_work_queues",
+            "x-code-list-column": "queue_code"
           },
           "assigneeId": {
             "type": [
@@ -88153,7 +88187,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "workflow.cfg_sla_definitions",
+            "x-code-list-column": "sla_code"
           },
           "informational": {
             "type": "boolean"
@@ -89219,7 +89255,9 @@
             "type": "string"
           },
           "queueCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "workflow.cfg_task_types_and_work_queues",
+            "x-code-list-column": "queue_code"
           },
           "assigneeId": {
             "type": [
@@ -89235,7 +89273,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "workflow.cfg_sla_definitions",
+            "x-code-list-column": "sla_code"
           },
           "dueAt": {
             "type": "string",

@@ -61,7 +61,7 @@ public interface IPremiumCalculationRepository
     void NotCalculated(PremiumNotCalculated failure, Guid subjectId, DateTimeOffset now);
 }
 
-public sealed record ResultLineView(int LineNo, string Component, string? FactorCode, string? FactorValue, decimal Amount);
+public sealed record ResultLineView(int LineNo, string Component, [property: CodeList("rating.cfg_rating_factor_definitions", "factor_code")] string? FactorCode, string? FactorValue, decimal Amount);
 
 /// <param name="SourceDomain">The domain that asked for the calculation (BR-025).</param>
 /// <param name="SubjectType">What was rated: the values INSYS's own modules send are listed (BR-025).</param>

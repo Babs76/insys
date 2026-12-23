@@ -194,7 +194,7 @@ internal static class Ages
     }
 }
 
-public sealed record InsuredLifeView(Guid Id, Guid PartyId, string LifeRole, int AgeNext, string SmokerStatus, string? OccupationCode);
+public sealed record InsuredLifeView(Guid Id, Guid PartyId, string LifeRole, int AgeNext, string SmokerStatus, [property: CodeList("life.ref_occupation_classes", "occupation_code")] string? OccupationCode);
 
 public sealed record CoverView(Guid Id, Guid InsuredLifeId, [property: CodeList("product.cfg_coverage_and_benefit_library", "code")] string BenefitCode, decimal SumAssured, int TermYears, decimal Premium);
 
@@ -257,7 +257,7 @@ public sealed record PolicyView(Guid Id, string PolicyNumber, Guid? ProposalId, 
 public sealed record LoanTransactionView(string Type, decimal Amount, DateOnly Date);
 
 /// <param name="Currency">The policy's currency, in which the loan is issued and repaid (BR-063).</param>
-public sealed record LoanView(Guid Id, string LoanNumber, Guid PolicyId, decimal Principal, string RateCode, decimal Balance, LoanStatus Status, DateOnly IssuedAt,
+public sealed record LoanView(Guid Id, string LoanNumber, Guid PolicyId, decimal Principal, [property: CodeList("life.cfg_policy_loan_rates", "rate_code")] string RateCode, decimal Balance, LoanStatus Status, DateOnly IssuedAt,
     IReadOnlyList<LoanTransactionView> Transactions, long RowVersion, string Currency)
 {
     public static LoanView From(LifePolicyLoan l, string currency) => new(l.Id, l.LoanNumber, l.PolicyId, l.Principal, l.RateCode, l.Balance, l.Status, l.IssuedAt,

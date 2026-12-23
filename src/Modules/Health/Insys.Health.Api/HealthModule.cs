@@ -101,7 +101,7 @@ public sealed record ApproveChronicRequest(DateOnly ValidFrom, DateOnly? ValidTo
 
 public sealed record DeclineChronicRequest(string Reason);
 
-public sealed record EnrolInProgrammeRequest(Guid MembershipId, Guid PatientPartyId, string ProgrammeCode, Guid? ComplexCaseId);
+public sealed record EnrolInProgrammeRequest(Guid MembershipId, Guid PatientPartyId, [property: BuildingBlocks.Domain.CodeList("health.cfg_disease_programmes", "programme_code")] string ProgrammeCode, Guid? ComplexCaseId);
 
 public sealed record EndProgrammeRequest(DateOnly LastDay);
 

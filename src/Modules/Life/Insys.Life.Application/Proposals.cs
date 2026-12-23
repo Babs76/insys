@@ -40,9 +40,9 @@ using Insys.Tenancy.Contracts;
 namespace Insys.Life.Application;
 
 /// <summary>An insured life: the party (whose date of birth gives the age next birthday at inception), role and smoker status.</summary>
-public sealed record InsuredLifeInput(Guid PartyId, string LifeRole, string SmokerStatus, string? OccupationCode);
+public sealed record InsuredLifeInput(Guid PartyId, string LifeRole, string SmokerStatus, [property: CodeList("life.ref_occupation_classes", "occupation_code")] string? OccupationCode);
 
-public sealed record DisclosureInput(Guid InsuredPartyId, string QuestionCode, int QuestionVersion, JsonElement Answer);
+public sealed record DisclosureInput(Guid InsuredPartyId, [property: CodeList("rules.cfg_question_bank_and_questionnaires", "question_code")] string QuestionCode, int QuestionVersion, JsonElement Answer);
 
 /// <summary>Command CaptureProposal (LIF-001): a Life product version on sale, the insured lives, covers, disclosures and nominations.</summary>
 /// <param name="ChannelCode">

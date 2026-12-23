@@ -401,7 +401,7 @@ internal static class Numbers
     public static string Of(string prefix, Guid id, int length) => References.Of(prefix, id, length);
 }
 
-public sealed record SchemeView(Guid Id, string SchemeNumber, string SponsorCode, SchemeStatus Status, DateOnly StartDate, DateOnly RenewalDate, string? Currency, long RowVersion)
+public sealed record SchemeView(Guid Id, string SchemeNumber, [property: CodeList("health.mst_sponsor_register", "sponsor_code")] string SponsorCode, SchemeStatus Status, DateOnly StartDate, DateOnly RenewalDate, string? Currency, long RowVersion)
 {
     public static SchemeView From(HealthScheme s) => new(s.Id, s.SchemeNumber, s.SponsorCode, s.Status, s.StartDate, s.RenewalDate, s.Currency, s.RowVersion);
 }

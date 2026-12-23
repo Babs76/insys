@@ -60,7 +60,7 @@ public sealed record ProgrammeEnrolmentView(Guid Id, string EnrolmentNumber, Gui
     public static ProgrammeEnrolmentView From(ProgrammeEnrolment e) => new(e.Id, e.EnrolmentNumber, e.MembershipId, e.PatientPartyId, e.ComplexCaseId, e.Status, e.EnrolledOn, e.EndedOn, e.NextReviewOn, e.RowVersion);
 }
 
-public sealed record ProgrammeEnrolmentClinicalView(Guid Id, string ProgrammeCode);
+public sealed record ProgrammeEnrolmentClinicalView(Guid Id, [property: CodeList("health.cfg_disease_programmes", "programme_code")] string ProgrammeCode);
 
 public sealed class EnrolInProgrammeValidator : AbstractValidator<EnrolInProgramme>
 {

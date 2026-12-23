@@ -106,7 +106,7 @@ public interface IPostingExceptions
     void Add(PostingException exception);
 }
 
-public sealed record EntryView(int LineNo, string AccountCode, decimal Debit, decimal Credit, string Currency, decimal BaseAmount, decimal? FxRate,
+public sealed record EntryView(int LineNo, [property: CodeList("finance.mst_chart_of_accounts", "account_code")] string AccountCode, decimal Debit, decimal Credit, string Currency, decimal BaseAmount, decimal? FxRate,
     DateOnly TransactionDate, string BusinessRefType, Guid BusinessRefId, string PostingRuleCode, int PostingRuleVersion);
 
 /// <param name="ReversedByJournalId">The journal that reverses this one (BR-043); null when it is not reversed.</param>
@@ -143,7 +143,7 @@ public sealed record PostingExceptionView(Guid Id, Guid SourceEventId, string Ev
     Guid? JournalId, long RowVersion, decimal? Amount = null, string? Currency = null, DateOnly? AccountingDate = null, string? TransactionType = null,
     string? BusinessRefType = null, Guid? BusinessRefId = null);
 
-public sealed record TrialBalanceLine(string AccountCode, string Currency, decimal Debit, decimal Credit, decimal Balance);
+public sealed record TrialBalanceLine([property: CodeList("finance.mst_chart_of_accounts", "account_code")] string AccountCode, string Currency, decimal Debit, decimal Credit, decimal Balance);
 
 /// <summary>Command ReverseJournal (FIN-003): a reversal journal on an accounting date in an open period.</summary>
 public sealed record ReverseJournal(Guid JournalId, DateOnly AccountingDate, string Reason) : ICommand<JournalView>;

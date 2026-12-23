@@ -63,7 +63,7 @@ public interface IProcessRepository
     Task Add(ProcessInstance process, CancellationToken cancellationToken);
 }
 
-public sealed record TaskView(Guid Id, string TaskType, string QueueCode, Guid? AssigneeId, Domain.Processes.TaskStatus Status, string? SlaCode, DateTimeOffset DueAt,
+public sealed record TaskView(Guid Id, string TaskType, [property: CodeList("workflow.cfg_task_types_and_work_queues", "queue_code")] string QueueCode, Guid? AssigneeId, Domain.Processes.TaskStatus Status, [property: CodeList("workflow.cfg_sla_definitions", "sla_code")] string? SlaCode, DateTimeOffset DueAt,
     DateTimeOffset? CompletedAt, string? Outcome);
 
 public sealed record OpenTaskView(Guid ProcessId, TaskView Task);

@@ -49,7 +49,7 @@ public sealed record ListTaxReturns(Guid? AfterId, int Limit, string? Status = n
 /// <summary>The approved return as a file, audited as it leaves. A command, so its audit entry is written.</summary>
 public sealed record ExportTaxReturn(Guid Id) : ICommand<string>;
 
-public sealed record TaxReturnView(Guid Id, string ReturnNumber, string TaxCode, string AccountCode, string Currency, DateOnly PeriodStart, DateOnly PeriodEnd, decimal OutputTotal, decimal InputTotal,
+public sealed record TaxReturnView(Guid Id, string ReturnNumber, string TaxCode, [property: CodeList("finance.mst_chart_of_accounts", "account_code")] string AccountCode, string Currency, DateOnly PeriodStart, DateOnly PeriodEnd, decimal OutputTotal, decimal InputTotal,
     [property: OneOf(TaxReturnStatus.Prepared, TaxReturnStatus.Approved, TaxReturnStatus.Rejected)] string Status, Guid PreparedBy, Guid? DecidedBy, DateTimeOffset? DecidedAt, string? RejectReason, long RowVersion)
 {
     public static TaxReturnView From(TaxReturn r) => new(r.Id, r.ReturnNumber, r.TaxCode, r.AccountCode, r.Currency, r.PeriodStart, r.PeriodEnd, r.OutputTotal, r.InputTotal, r.Status, r.PreparedBy, r.DecidedBy,

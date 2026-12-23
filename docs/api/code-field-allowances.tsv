@@ -24,10 +24,8 @@ core	CommunicationsPortalNotificationView.sourceType	to declare
 core	CommunicationsPortalNotificationView.typeCode	to declare
 core	CommunicationsPreferenceView.typeCode	to declare
 core	CompliancePrepareReturn.periodCode	to declare
-core	CompliancePrepareReturn.returnCode	to declare
 core	ComplianceReportRunInfo.reportCode	a code of GET /reports (the reports the modules declare), as ReportView.code gives it
 core	ComplianceReturnView.periodCode	to declare
-core	ComplianceReturnView.returnCode	to declare
 core	DistributionEntitlementView.planCode	to declare
 core	DistributionEntitlementView.sourceType	to declare
 core	DistributionPortalStatementView.periodCode	to declare
@@ -36,20 +34,16 @@ core	DistributionStatementView.periodCode	to declare
 core	DocumentsDocumentHoldView.businessRefType	to declare (DE-020: the held document's reference type, as on DocumentsDocumentView)
 core	DocumentsDocumentView.businessRefType	to declare
 core	DocumentsDocumentView.mimeType	a media type (RFC 6838) of the stored file, not static data
-core	DocumentsDocumentView.templateCode	to declare
 core	DocumentsGenerateDocumentRequest.businessRefType	to declare
-core	DocumentsGenerateDocumentRequest.templateCode	to declare
 core	DocumentsPortalDocumentView.businessRefType	to declare
 core	DocumentsPortalDocumentView.mimeType	a media type (RFC 6838) of the stored file, not static data
 core	DocumentsStoreDocumentRequest.businessRefType	to declare
 core	DocumentsStoreDocumentRequest.mimeType	a media type (RFC 6838) of the stored file, not static data
-core	FinanceEntryView.accountCode	to declare
 core	FinanceEntryView.businessRefType	to declare
 core	FinanceEntryView.postingRuleCode	to declare
 core	FinancePostingExceptionView.businessRefType	to declare
 core	FinancePostingExceptionView.eventType	to declare
 core	FinancePostingExceptionView.transactionType	to declare
-core	FinanceTrialBalanceLine.accountCode	to declare
 core	GeneralCoverageRequest.excessScheduleCode	to declare
 core	GeneralCoverageView.excessScheduleCode	to declare
 core	GeneralPortalRiskObjectRequest.postalCode	free text: part of an address, not static data
@@ -70,7 +64,6 @@ core	HealthMembershipEventView.eventType	to declare
 core	HealthPortalClaimLineView.tariffCode	to declare
 core	HealthPortalDependantView.dependantType	to declare
 core	HealthPreauthorisationView.serviceType	to declare
-core	HealthSchemeView.sponsorCode	to declare
 core	HealthWaitingPeriod.diagnosisCodes	to declare
 core	HealthWaitingPeriod.procedureCodes	to declare
 core	IdentityMeTenant.tenantCode	to declare
@@ -88,13 +81,9 @@ core	LifeClaimSummary.claimType	to declare
 core	LifeClaimView.causeCode	to declare
 core	LifeClaimView.claimType	to declare
 core	LifeClaimView.reserveType	to declare
-core	LifeDisclosureInput.questionCode	to declare
 core	LifeEvidenceRequest.evidenceType	to declare
 core	LifeGroupMemberSummary.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
-core	LifeInsuredLifeInput.occupationCode	to declare
-core	LifeInsuredLifeView.occupationCode	to declare
 core	LifeLapseView.eventType	to declare
-core	LifeLoanView.rateCode	to declare
 core	LifeMemberChangeRequest.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
 core	LifeMemberRequest.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
 core	LifeMemberView.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
@@ -122,17 +111,13 @@ core	PaymentsPaymentView.businessRefType	to declare
 core	ProductFactoryEditConfigurationRequest.eligibilityRulesetCode	to declare
 core	ProductFactoryProductVersionView.eligibilityRulesetCode	to declare
 core	ProductFactoryRegisterProductRequest.productCode	to declare
-core	RatingResultLineView.factorCode	to declare
 core	ReinsuranceBordereauView.periodCode	to declare
-core	ReinsuranceCessionView.arrangementCode	to declare
 core	ReinsuranceCessionView.ruleCode	to declare
 core	ReinsurancePrepareBordereau.periodCode	to declare
 core	RulesRuleDecisionView.rulesetCode	to declare
 core	WorkflowCaseView.ombudSchemeCode	to declare
 core	WorkflowCaseView.raisedByIntermediaryCode	to declare
 core	WorkflowMyTaskView.processCode	to declare
-core	WorkflowMyTaskView.queueCode	to declare
-core	WorkflowMyTaskView.slaCode	to declare
 core	WorkflowMyTaskView.storedBusinessRefType	permanent (Ade, 26 November 2026, BR-170): the stored record type of a process, shown only when businessRefType shows another (the declared type it folds to, an equivalent, or UNDECLARED); the field holds stored values outside the declared list by definition, so it has no enum
 core	WorkflowMyTaskView.taskType	to declare
 core	WorkflowStaticDraftDiscardNotice.entityCode	a static data table's entity code (any module's table, as a change request's entityCode): the discarded draft's table (DE-016, OQ-204)
@@ -140,27 +125,25 @@ core	WorkflowPortalCaseView.ombudSchemeCode	to declare
 core	WorkflowProcessView.processCode	to declare
 core	WorkflowProcessView.storedBusinessRefType	permanent (Ade, 26 November 2026, BR-170): the stored record type of a process, shown only when businessRefType shows another (the declared type it folds to, an equivalent, or UNDECLARED); the field holds stored values outside the declared list by definition, so it has no enum
 core	WorkflowStartProcessRequest.processCode	to declare
-core	WorkflowTaskView.queueCode	to declare
-core	WorkflowTaskView.slaCode	to declare
 core	WorkflowTaskView.taskType	to declare
 platform-operator	AuditEventTypeCatalogue.eventType	to declare
 platform-operator	AuditEventTypeCatalogueInput.eventType	to declare
 platform-operator	BillingCollectionMethods.methodCode	defines the code: collection methods name it
 platform-operator	BillingCollectionMethodsInput.methodCode	defines the code: collection methods name it
-platform-operator	ClaimsFrameworkClaimStatusModel.statusCode	to declare
-platform-operator	ClaimsFrameworkClaimStatusModelInput.statusCode	to declare
+platform-operator	ClaimsFrameworkClaimStatusModel.statusCode	defines the code: the table's own key
+platform-operator	ClaimsFrameworkClaimStatusModelInput.statusCode	defines the code: the table's own key
 platform-operator	ComplianceDataClassificationScheme.classCode	defines the code: records classed by it name it
 platform-operator	ComplianceDataClassificationSchemeInput.classCode	defines the code: records classed by it name it
-platform-operator	ComplianceRegisterEntries.entryCode	to declare
-platform-operator	ComplianceRegisterEntriesInput.entryCode	to declare
+platform-operator	ComplianceRegisterEntries.entryCode	defines the code: the table's own key
+platform-operator	ComplianceRegisterEntriesInput.entryCode	defines the code: the table's own key
 platform-operator	DocumentsDocumentCategories.categoryCode	defines the code: documents name it
 platform-operator	DocumentsDocumentCategoriesInput.categoryCode	defines the code: documents name it
 platform-operator	FinanceTransactionTypes.typeCode	to declare
 platform-operator	FinanceTransactionTypesInput.typeCode	to declare
-platform-operator	GeneralPortsAndPlaces.locationCode	to declare
-platform-operator	GeneralPortsAndPlacesInput.locationCode	to declare
-platform-operator	GeneralVehicleMakeModelAndVariantDirectory.vehicleCode	to declare
-platform-operator	GeneralVehicleMakeModelAndVariantDirectoryInput.vehicleCode	to declare
+platform-operator	GeneralPortsAndPlaces.locationCode	defines the code: the table's own key
+platform-operator	GeneralPortsAndPlacesInput.locationCode	defines the code: the table's own key
+platform-operator	GeneralVehicleMakeModelAndVariantDirectory.vehicleCode	defines the code: the table's own key
+platform-operator	GeneralVehicleMakeModelAndVariantDirectoryInput.vehicleCode	defines the code: the table's own key
 platform-operator	HealthClaimFormatDefinitions.formatCode	defines the code: claim submissions name it
 platform-operator	HealthClaimFormatDefinitionsInput.formatCode	defines the code: claim submissions name it
 platform-operator	HealthProviderTypesAndSpecialties.regulatorCode	to declare
@@ -169,8 +152,8 @@ platform-operator	HealthProviderTypesAndSpecialties.typeCode	to declare
 platform-operator	HealthProviderTypesAndSpecialtiesInput.regulatorCode	to declare
 platform-operator	HealthProviderTypesAndSpecialtiesInput.specialtyCode	to declare
 platform-operator	HealthProviderTypesAndSpecialtiesInput.typeCode	to declare
-platform-operator	IdentityAuthenticationAndSessionPolicies.policyCode	to declare
-platform-operator	IdentityAuthenticationAndSessionPoliciesInput.policyCode	to declare
+platform-operator	IdentityAuthenticationAndSessionPolicies.policyCode	defines the code: the table's own key
+platform-operator	IdentityAuthenticationAndSessionPoliciesInput.policyCode	defines the code: the table's own key
 platform-operator	IdentityBusinessDomains.domainCode	defines the code: sub-domains and functions name it
 platform-operator	IdentityBusinessDomainsInput.domainCode	defines the code: sub-domains and functions name it
 platform-operator	IdentityBusinessSubDomains.domainCode	to declare
@@ -183,29 +166,29 @@ platform-operator	IdentityFunctionCatalogue.subDomainCode	to declare
 platform-operator	IdentityFunctionCatalogueInput.functionCode	defines the code: menus, roles and endpoints name it
 platform-operator	IdentityFunctionCatalogueInput.parentFunctionCode	to declare
 platform-operator	IdentityFunctionCatalogueInput.subDomainCode	to declare
-platform-operator	IdentityPermissionCatalogue.permissionCode	to declare
-platform-operator	IdentityPermissionCatalogueInput.permissionCode	to declare
+platform-operator	IdentityPermissionCatalogue.permissionCode	defines the code: the table's own key
+platform-operator	IdentityPermissionCatalogueInput.permissionCode	defines the code: the table's own key
 platform-operator	IntegrationErrorCodeCatalogue.errorCode	an error code from the error catalogue (docs/api), not static data
 platform-operator	IntegrationErrorCodeCatalogueInput.errorCode	an error code from the error catalogue (docs/api), not static data
 platform-operator	IntegrationEventSchemaVersions.eventType	to declare
 platform-operator	IntegrationEventSchemaVersionsInput.eventType	to declare
 platform-operator	IntegrationParkedDeliveryCount.tenantCode	to declare
-platform-operator	IntegrationRateLimitPolicies.policyCode	to declare
-platform-operator	IntegrationRateLimitPoliciesInput.policyCode	to declare
-platform-operator	IntegrationRetryAndDeadLetterPolicies.policyCode	to declare
-platform-operator	IntegrationRetryAndDeadLetterPoliciesInput.policyCode	to declare
+platform-operator	IntegrationRateLimitPolicies.policyCode	defines the code: the table's own key
+platform-operator	IntegrationRateLimitPoliciesInput.policyCode	defines the code: the table's own key
+platform-operator	IntegrationRetryAndDeadLetterPolicies.policyCode	defines the code: the table's own key
+platform-operator	IntegrationRetryAndDeadLetterPoliciesInput.policyCode	defines the code: the table's own key
 platform-operator	IntegrationUILabelAndTranslationBundles.channelCode	to declare
 platform-operator	IntegrationUILabelAndTranslationBundlesInput.channelCode	to declare
 platform-operator	LifeClaimTypes.benefitType	to declare
 platform-operator	LifeClaimTypesInput.benefitType	to declare
-platform-operator	LifePolicyStatusModel.statusCode	to declare
-platform-operator	LifePolicyStatusModelInput.statusCode	to declare
+platform-operator	LifePolicyStatusModel.statusCode	defines the code: the table's own key
+platform-operator	LifePolicyStatusModelInput.statusCode	defines the code: the table's own key
 platform-operator	PartyIdentityDocumentTypes.docType	to declare
 platform-operator	PartyIdentityDocumentTypesInput.docType	to declare
-platform-operator	PartyPersonalAttributeCodeLists.listCode	to declare
-platform-operator	PartyPersonalAttributeCodeLists.valueCode	to declare
-platform-operator	PartyPersonalAttributeCodeListsInput.listCode	to declare
-platform-operator	PartyPersonalAttributeCodeListsInput.valueCode	to declare
+platform-operator	PartyPersonalAttributeCodeLists.listCode	defines the code: the table's own key
+platform-operator	PartyPersonalAttributeCodeLists.valueCode	defines the code: the table's own key
+platform-operator	PartyPersonalAttributeCodeListsInput.listCode	defines the code: the table's own key
+platform-operator	PartyPersonalAttributeCodeListsInput.valueCode	defines the code: the table's own key
 platform-operator	PartyRelationshipTypes.inverseCode	to declare
 platform-operator	PartyRelationshipTypesInput.inverseCode	to declare
 platform-operator	PartyRoleTypes.roleCode	defines the code: party roles name it
@@ -218,20 +201,20 @@ platform-operator	PaymentsPaymentMethods.methodCode	defines the code: payments n
 platform-operator	PaymentsPaymentMethodsInput.methodCode	defines the code: payments name it
 platform-operator	RatingRoundingAndCurrencyPrecisionRules.ruleCode	defines the code: the table's own rounding rules
 platform-operator	RatingRoundingAndCurrencyPrecisionRulesInput.ruleCode	defines the code: the table's own rounding rules
-platform-operator	StaticDataAlertRulesAndThresholds.alertCode	to declare
-platform-operator	StaticDataAlertRulesAndThresholdsInput.alertCode	to declare
+platform-operator	StaticDataAlertRulesAndThresholds.alertCode	defines the code: the table's own key
+platform-operator	StaticDataAlertRulesAndThresholdsInput.alertCode	defines the code: the table's own key
 platform-operator	StaticDataCountries.diallingCode	an attribute of the country record itself, not a code from another table
 platform-operator	StaticDataCountriesInput.diallingCode	an attribute of the country record itself, not a code from another table
-platform-operator	StaticDataDashboardDefinitions.dashboardCode	to declare
-platform-operator	StaticDataDashboardDefinitionsInput.dashboardCode	to declare
-platform-operator	StaticDataEntityRegister.entityCode	to declare
-platform-operator	StaticDataEntityRegisterInput.entityCode	to declare
-platform-operator	StaticDataExternalSourceRegister.sourceCode	to declare
-platform-operator	StaticDataExternalSourceRegisterInput.sourceCode	to declare
+platform-operator	StaticDataDashboardDefinitions.dashboardCode	defines the code: the table's own key
+platform-operator	StaticDataDashboardDefinitionsInput.dashboardCode	defines the code: the table's own key
+platform-operator	StaticDataEntityRegister.entityCode	defines the code: the table's own key
+platform-operator	StaticDataEntityRegisterInput.entityCode	defines the code: the table's own key
+platform-operator	StaticDataExternalSourceRegister.sourceCode	defines the code: the table's own key
+platform-operator	StaticDataExternalSourceRegisterInput.sourceCode	defines the code: the table's own key
 platform-operator	StaticDataPublicHolidayCalendars.calendarCode	defines the code: business calendars name it
 platform-operator	StaticDataPublicHolidayCalendarsInput.calendarCode	defines the code: business calendars name it
-platform-operator	StaticDataUnitsOfMeasure.unitCode	to declare
-platform-operator	StaticDataUnitsOfMeasureInput.unitCode	to declare
+platform-operator	StaticDataUnitsOfMeasure.unitCode	defines the code: the table's own key
+platform-operator	StaticDataUnitsOfMeasureInput.unitCode	defines the code: the table's own key
 platform-operator	StaticDataValidationRuleSets.entityCode	to declare
 platform-operator	StaticDataValidationRuleSets.ruleCode	defines the code: the table's own validation rule sets
 platform-operator	StaticDataValidationRuleSetsInput.entityCode	to declare
@@ -253,9 +236,6 @@ platform-operator	AssistStarterPackView.packCode	a starter pack's own code, from
 core	GeneralEndorsementView.newIntermediaryCode	to declare
 core	FinancePrepareTaxReturnRequest.taxCode	to declare
 core	FinanceTaxReturnView.taxCode	to declare
-core	FinanceTaxReturnView.accountCode	to declare
-core	HealthEnrolInProgrammeRequest.programmeCode	to declare
-core	HealthProgrammeEnrolmentClinicalView.programmeCode	to declare
 core	IntegrationAcknowledgeDisclosure.businessRefType	to declare
 core	PartyBulkJobView.jobType	to declare
 core	GeneralMigrateGeneralPolicies.batchCode	the batch name the file gives; no list

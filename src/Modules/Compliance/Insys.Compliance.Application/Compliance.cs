@@ -85,7 +85,7 @@ public interface IComplianceCodes
     Task<ReportDefinition?> Report(string reportCode, DateOnly day, CancellationToken cancellationToken);
 }
 
-public sealed record ReturnView(Guid Id, string ReturnCode, string PeriodCode, ReturnStatus Status, JsonElement FieldValues, Guid? PreparedBy, Guid? ReviewedBy, Guid? ApprovedBy,
+public sealed record ReturnView(Guid Id, [property: CodeList("reporting.cfg_regulatory_return_definitions", "return_code")] string ReturnCode, string PeriodCode, ReturnStatus Status, JsonElement FieldValues, Guid? PreparedBy, Guid? ReviewedBy, Guid? ApprovedBy,
     DateTimeOffset? SubmittedAt, string? RegulatorRef, string? RejectionReason, long RowVersion)
 {
     public static ReturnView From(RegulatoryReturn r) => new(r.Id, r.ReturnCode, r.PeriodCode, r.Status, Json.Parse(r.FieldValues), r.PreparedBy, r.ReviewedBy,
@@ -99,7 +99,7 @@ public sealed record ReportRunView(Guid Id, [property: CodeList("reporting.cfg_r
 }
 
 /// <summary>Command PrepareReturn for a return code and an accounting period (yyyy-MM, the period the return ends with).</summary>
-public sealed record PrepareReturn(string ReturnCode, string PeriodCode) : ICommand<ReturnView>;
+public sealed record PrepareReturn([property: CodeList("reporting.cfg_regulatory_return_definitions", "return_code")] string ReturnCode, string PeriodCode) : ICommand<ReturnView>;
 
 public enum ReturnAction
 {

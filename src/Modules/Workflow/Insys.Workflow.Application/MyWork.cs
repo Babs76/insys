@@ -487,8 +487,8 @@ public sealed record MyTaskRow(Guid TaskId, Guid ProcessId, string ProcessCode, 
 /// </param>
 /// <param name="SubjectPath">That read's path, for example /api/v1/identity/static/authentication-and-session-policies/pending.</param>
 public sealed record MyTaskView(Guid Id, Guid ProcessId, string ProcessCode, string TaskType, [property: TaskRecordTypeField] string BusinessRefType,
-    Guid BusinessRefId, [property: AlwaysPresent] string? StoredBusinessRefType, [property: AlwaysPresent] string? Screen, string QueueCode, [property: AlwaysPresent] Guid? AssigneeId, bool AssignedToMe, DateTimeOffset DueAt,
-    [property: AlwaysPresent] string? SlaCode, bool Informational, [property: AlwaysPresent] Guid? ApprovalId,
+    Guid BusinessRefId, [property: AlwaysPresent] string? StoredBusinessRefType, [property: AlwaysPresent] string? Screen, [property: CodeList("workflow.cfg_task_types_and_work_queues", "queue_code")] string QueueCode, [property: AlwaysPresent] Guid? AssigneeId, bool AssignedToMe, DateTimeOffset DueAt,
+    [property: AlwaysPresent] [property: CodeList("workflow.cfg_sla_definitions", "sla_code")] string? SlaCode, bool Informational, [property: AlwaysPresent] Guid? ApprovalId,
     [property: AlwaysPresent] ApprovalStatus? ApprovalStatus, [property: AlwaysPresent] string? PayoutPurpose, [property: AlwaysPresent] string? PayoutCurrency,
     IReadOnlyList<ProcessTransitionView> AllowedTransitions, long RowVersion, [property: AlwaysPresent] StaticDraftDiscardNotice? DraftDiscarded = null,
     [property: AlwaysPresent] string? SubjectOperation = null, [property: AlwaysPresent] string? SubjectPath = null);

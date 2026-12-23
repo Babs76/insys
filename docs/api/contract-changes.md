@@ -2,6 +2,16 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-105: twelve more code lists, and static data tables' own keys (23 December 2026; branch `br105-codes-12`)
+No operation, field or type changes; only `x-code-list` and `x-code-list-column` added, each naming the column of the same name:
+- `occupationCode`: `life.ref_occupation_classes`; `rateCode` (policy loans): `life.cfg_policy_loan_rates`; `questionCode` (disclosures): `rules.cfg_question_bank_and_questionnaires`.
+- `queueCode` and `slaCode` (tasks): `workflow.cfg_task_types_and_work_queues`, `workflow.cfg_sla_definitions`.
+- `templateCode` (documents): `document.cfg_document_templates`.
+- `sponsorCode` (Health schemes): `health.mst_sponsor_register`; `programmeCode` (disease programmes): `health.cfg_disease_programmes`.
+- `returnCode` (regulatory returns): `reporting.cfg_regulatory_return_definitions`; `accountCode` (entries, trial balance, tax returns): `finance.mst_chart_of_accounts`.
+- `factorCode` (rating result lines): `rating.cfg_rating_factor_definitions`; `arrangementCode` (cessions): `reinsurance.mst_facultative_arrangements`.
+- 32 key fields of static data tables' own records (and their inputs) are now listed as defining the code, not to declare.
+
 ## BR-105: providers, Health payment runs and Compliance reports name their code list (23 December 2026; branch `br105-codes-11`)
 No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
 - 3 Communications `providerCode` fields (callback endpoints, delivery attempts): `communication.cfg_channel_providers`, column `provider_code`.
