@@ -62192,7 +62192,9 @@
             "x-code-list-column": "code"
           },
           "planCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "commission.cfg_commission_plans",
+            "x-code-list-column": "plan_code"
           },
           "planVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",

@@ -22,7 +22,6 @@ core	CommunicationsPortalNotificationView.sourceType	to declare
 core	CompliancePrepareReturn.periodCode	to declare
 core	ComplianceReportRunInfo.reportCode	a code of GET /reports (the reports the modules declare), as ReportView.code gives it
 core	ComplianceReturnView.periodCode	to declare
-core	DistributionEntitlementView.planCode	to declare
 core	DistributionEntitlementView.sourceType	to declare
 core	DistributionPortalStatementView.periodCode	to declare
 core	DistributionPrepareStatement.periodCode	to declare
@@ -185,9 +184,9 @@ platform-operator	StaticDataValidationRuleSetsInput.entityCode	to declare
 platform-operator	StaticDataValidationRuleSetsInput.ruleCode	defines the code: the table's own validation rule sets
 platform-operator	TenancyOperationalLimits.limitType	to declare
 platform-operator	TenancyOperationalLimitsInput.limitType	to declare
-platform-operator	TenancyRegisterTenantRequest.tenantCode	to declare
-platform-operator	TenancyTenantDetail.tenantCode	to declare
-platform-operator	TenancyTenantSummary.tenantCode	to declare
+platform-operator	TenancyRegisterTenantRequest.tenantCode	defines the code: the tenant register's own key (tenant.tenant.tenant_code)
+platform-operator	TenancyTenantDetail.tenantCode	defines the code: the tenant register's own key (tenant.tenant.tenant_code)
+platform-operator	TenancyTenantSummary.tenantCode	defines the code: the tenant register's own key (tenant.tenant.tenant_code)
 platform-operator	WorkflowBusinessCalendars.calendarCode	defines the code: SLA and parking settings name it
 platform-operator	WorkflowBusinessCalendarsInput.calendarCode	defines the code: SLA and parking settings name it
 platform-operator	WorkflowCaseCategories.categoryCode	defines the code: cases name it

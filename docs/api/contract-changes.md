@@ -2,7 +2,12 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## BR-105: a Health membership event's type is an enum (24 December 2026; branch `br105-codes-20`)
+## BR-105: a commission entitlement's plan names its code list (24 December 2026; branch `br105-codes-21`)
+No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
+- A commission entitlement's `planCode`: `commission.cfg_commission_plans` (`plan_code`), the plan version (with `planVersion`) it accrued under.
+- The tenant register's own `tenantCode` (register request, tenant detail and summary) is recorded as defining the code, so it names no list.
+
+## BR-105: a Health membership event's type is an enum (24 December 2026; merged `978ef11`)
 No operation or field is added or removed.
 - A Health membership's history `eventType` is now the enum `ENROL`, `ADD_DEPENDANT`, `REMOVE_DEPENDANT`, `CHANGE_PLAN`, `SUSPEND`, `REINSTATE` or `TERMINATE`: the events the membership records, and nothing else writes them. The generated type narrows from `string` to that union.
 

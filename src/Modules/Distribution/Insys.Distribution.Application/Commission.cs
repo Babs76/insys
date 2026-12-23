@@ -139,7 +139,7 @@ public sealed record ClawbackView(Guid Id, string Reason, decimal Amount, Guid? 
 /// <param name="RateBasis">The plan's basis: PREMIUM (a percentage of the invoice's net premium), FIXED (an amount per invoice) or POLICY_COUNT (an amount per policy).</param>
 /// <param name="RateUnit">PERCENT for a PREMIUM basis, AMOUNT otherwise.</param>
 public sealed record EntitlementView(Guid Id, [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string IntermediaryCode, string SourceType, Guid SourceId, string SourceDomain, Guid PolicyRef, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode,
-    string PlanCode, int PlanVersion, decimal BasisAmount, decimal Rate, decimal Amount, string Currency, DateOnly DueDate, EntitlementStatus Status, Guid? StatementId,
+    [property: CodeList("commission.cfg_commission_plans", "plan_code")] string PlanCode, int PlanVersion, decimal BasisAmount, decimal Rate, decimal Amount, string Currency, DateOnly DueDate, EntitlementStatus Status, Guid? StatementId,
     ClawbackView? Clawback, long RowVersion,
     [property: OneOf(CommissionBases.Premium, CommissionBases.Fixed, CommissionBases.PolicyCount)] string? RateBasis = null,
     [property: OneOf("PERCENT", "AMOUNT")] string? RateUnit = null)
