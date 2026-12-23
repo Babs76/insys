@@ -40,7 +40,6 @@ core	DocumentsPortalDocumentView.mimeType	a media type (RFC 6838) of the stored 
 core	DocumentsStoreDocumentRequest.businessRefType	to declare
 core	DocumentsStoreDocumentRequest.mimeType	a media type (RFC 6838) of the stored file, not static data
 core	FinanceEntryView.businessRefType	to declare
-core	FinanceEntryView.postingRuleCode	to declare
 core	FinancePostingExceptionView.businessRefType	to declare
 core	FinancePostingExceptionView.eventType	to declare
 core	FinancePostingExceptionView.transactionType	to declare
@@ -51,7 +50,6 @@ core	GeneralRiskObjectView.postalCode	free text: part of an address, not static 
 core	HealthApproveClaimRequest.reasonCode	to declare
 core	HealthClaimLineRequest.tariffCode	to declare
 core	HealthClaimLineView.tariffCode	to declare
-core	HealthEligibilityView.responseCode	to declare
 core	HealthFraudCaseSummary.subjectType	to declare
 core	HealthFraudCaseView.outcomeCode	to declare
 core	HealthFraudCaseView.subjectType	to declare
@@ -66,7 +64,6 @@ core	IntegrationParkedDeliveryView.prerequisiteCode	to declare
 core	IntegrationWebhookDeliveryView.eventType	to declare
 core	LifeCaptureProposal.channelCode	to declare
 core	LifeCaseView.rulesetCode	to declare
-core	LifeClaimView.causeCode	to declare
 core	LifeEvidenceRequest.evidenceType	to declare
 core	LifeGroupMemberSummary.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
 core	LifeLapseView.eventType	to declare
@@ -75,7 +72,6 @@ core	LifeMemberRequest.categoryCode	a category of the member's own group scheme 
 core	LifeMemberView.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
 core	LifeProposalView.rulesetCode	to declare
 core	LifeRequirementView.evidenceType	to declare
-core	LifeSchemeView.schemeType	to declare
 core	PartyAddressData.addressType	to declare
 core	PartyAddressData.postalCode	free text: part of an address, not static data
 core	PartyAddressView.addressType	to declare

@@ -268,7 +268,7 @@ public sealed record ClaimLineView(Guid PolicyBenefitId, decimal Amount);
 
 public sealed record ClaimPayeeView(Guid PartyId, Guid BankAccountId, decimal SharePct, decimal Amount);
 
-public sealed record LifeClaimView(Guid Id, string? ClaimNumber, Guid PolicyId, [property: CodeList("life.ref_life_claim_types", "code")] string ClaimType, DateOnly EventDate, string? CauseCode, Guid ClaimantPartyId,
+public sealed record LifeClaimView(Guid Id, string? ClaimNumber, Guid PolicyId, [property: CodeList("life.ref_life_claim_types", "code")] string ClaimType, DateOnly EventDate, [property: CodeList("life.ref_cause_of_event_codes", "code")] string? CauseCode, Guid ClaimantPartyId,
     Guid InsuredLifeId, LifeClaimStatus Status, string Currency, decimal? AssessedAmount, decimal? ApprovedAmount, decimal PaidAmount, string? DecisionReason,
     string? DecisionRationale, bool ApprovalPending, IReadOnlyList<ClaimLineView> Lines, IReadOnlyList<ClaimPayeeView> Payees, long RowVersion,
     [property: BuildingBlocks.Domain.OneOf(LifeClaimOutcomes.Approved, LifeClaimOutcomes.PartlyApproved, LifeClaimOutcomes.Declined), BuildingBlocks.Contracts.AlwaysPresent] string? Outcome = null,
@@ -291,7 +291,7 @@ public sealed record LifeClaimView(Guid Id, string? ClaimNumber, Guid PolicyId, 
 public sealed record MemberView(Guid Id, Guid PartyId, string CategoryCode, decimal? AnnualSalary, decimal CoverAmount, DateOnly JoinedOn, DateOnly? LeftOn,
     [property: OneOf("NOT_REQUIRED", "REQUIRED", "ACCEPTED")] string EvidenceStatus, decimal? FreeCoverLimit);
 
-public sealed record SchemeView(Guid Id, string SchemeNumber, Guid EmployerPartyId, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int ProductVersion, string? SchemeType, SchemeStatus Status,
+public sealed record SchemeView(Guid Id, string SchemeNumber, Guid EmployerPartyId, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int ProductVersion, [property: CodeList("life.ref_group_scheme_types", "code")] string? SchemeType, SchemeStatus Status,
     DateOnly? StartDate, DateOnly RenewalDate, string? Currency, IReadOnlyList<MemberView> Members, long RowVersion)
 {
     public static SchemeView From(GroupScheme s) => new(s.Id, s.SchemeNumber, s.EmployerPartyId, s.ProductCode, s.ProductVersion, s.SchemeType, s.Status,

@@ -2,7 +2,14 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## BR-105: Life decisions, beneficiary relationships, a Life claim's reserve type and excess schedules name their code list (23 December 2026; branch `br105-codes-15`)
+## BR-105: Life claim causes, Life scheme types, eligibility responses and posting rules name their code list (24 December 2026; branch `br105-codes-16`)
+No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
+- A Life claim's `causeCode`: `life.ref_cause_of_event_codes` (`code`), as registering one already gave.
+- A Life group scheme's `schemeType`: `life.ref_group_scheme_types` (`code`), as setting one up already gave.
+- A Health eligibility check's `responseCode`: `health.ref_eligibility_response_codes` (`code`), as the eligibility list already gave.
+- A journal line's `postingRuleCode`: `finance.cfg_posting_rules` (`rule_code`), the rule the line was posted by (with `postingRuleVersion`).
+
+## BR-105: Life decisions, beneficiary relationships, a Life claim's reserve type and excess schedules name their code list (23 December 2026; merged `cb0cf65`)
 No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
 - A Life underwriting case's `decisionCode` (view and summary): `life.ref_underwriting_decision_codes` (`code`), as deciding one already gave.
 - A beneficiary's `relationshipCode` (staff and portal): `life.ref_beneficiary_relationship_types` (`code`), as nominating one already gave.

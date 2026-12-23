@@ -63436,7 +63436,9 @@
             "format": "uuid"
           },
           "postingRuleCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "finance.cfg_posting_rules",
+            "x-code-list-column": "rule_code"
           },
           "postingRuleVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -70173,7 +70175,9 @@
             "x-code-list-column": "service_type"
           },
           "responseCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.ref_eligibility_response_codes",
+            "x-code-list-column": "code"
           },
           "outcome": {
             "type": "string"
@@ -78626,7 +78630,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "life.ref_cause_of_event_codes",
+            "x-code-list-column": "code"
           },
           "claimantPartyId": {
             "type": "string",
@@ -80865,7 +80871,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "life.ref_group_scheme_types",
+            "x-code-list-column": "code"
           },
           "status": {
             "$ref": "#/components/schemas/LifeSchemeStatus"

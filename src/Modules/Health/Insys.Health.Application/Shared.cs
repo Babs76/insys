@@ -453,7 +453,7 @@ public sealed record AccumulatorView(Guid Id, Guid BeneficiaryPartyId, string Be
         a.LimitAmount, a.UsedAmount, a.ReservedAmount, a.Remaining, a.DeductibleMet, a.CopayTaken, a.RowVersion, currency);
 }
 
-public sealed record EligibilityView(Guid Id, string MemberNumber, string DependantSuffix, string? ProviderId, [property: CodeList("health.cfg_service_types", "service_type")] string ServiceType, string ResponseCode,
+public sealed record EligibilityView(Guid Id, string MemberNumber, string DependantSuffix, string? ProviderId, [property: CodeList("health.cfg_service_types", "service_type")] string ServiceType, [property: CodeList("health.ref_eligibility_response_codes", "code")] string ResponseCode,
     string Outcome, DateTimeOffset DecidedAt);
 
 public sealed record PreauthLineView(Guid Id, [property: CodeList("health.ref_procedure_and_service_codes", "code")] string ProcedureCode, int Quantity, decimal AuthorisedAmount, string? BenefitCategory, decimal ReservedAmount,

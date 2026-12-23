@@ -107,7 +107,7 @@ public interface IPostingExceptions
 }
 
 public sealed record EntryView(int LineNo, [property: CodeList("finance.mst_chart_of_accounts", "account_code")] string AccountCode, decimal Debit, decimal Credit, string Currency, decimal BaseAmount, decimal? FxRate,
-    DateOnly TransactionDate, string BusinessRefType, Guid BusinessRefId, string PostingRuleCode, int PostingRuleVersion);
+    DateOnly TransactionDate, string BusinessRefType, Guid BusinessRefId, [property: CodeList("finance.cfg_posting_rules", "rule_code")] string PostingRuleCode, int PostingRuleVersion);
 
 /// <param name="ReversedByJournalId">The journal that reverses this one (BR-043); null when it is not reversed.</param>
 /// <param name="BaseCurrency">The tenant's base currency on the accounting date, which each line's baseAmount is in (BR-043).</param>

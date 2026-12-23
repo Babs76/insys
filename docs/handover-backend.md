@@ -58,7 +58,8 @@ The front end is pinned at back-end `04b1f51` (batch 1) and can't sync while the
 | BR-105 twelve more code lists | `a1b2791` | No shape change: 20 fields name their code list (occupations, loan rates, questions, queues, SLAs, templates, sponsors, programmes, returns, accounts, rating factors, facultative arrangements); see `contract-changes.md`. |
 | BR-105 eight more fields | `a6e5321` | No shape change: ombud scheme, intermediary, waiting period diagnosis and procedure, benefit exclusion and identity document type codes name their code list; see `contract-changes.md`. |
 | BR-105 service, dependant, claim types, tax codes | `ef97a1e` | No shape change: 9 fields name their code list; see `contract-changes.md`. |
-| BR-105 Life decisions, relationships, reserve type, excess schedules | branch `br105-codes-15` | No shape change: 7 fields name their code list; see `contract-changes.md`. |
+| BR-105 Life decisions, relationships, reserve type, excess schedules | `cb0cf65` | No shape change: 7 fields name their code list; see `contract-changes.md`. |
+| BR-105 Life claim causes, scheme types, eligibility responses, posting rules | branch `br105-codes-16` | No shape change: 4 fields name their code list; see `contract-changes.md`. |
 | DE-070 (a rule decision's rule set) | not built | No rule set record exists to open: a rule set is the rules in force at evaluation, and the decision keeps only the fired rules' codes (OQ-221). The rule set stays as text. |
 
 ## Two changes of plan (Ade, 15 November 2026)
