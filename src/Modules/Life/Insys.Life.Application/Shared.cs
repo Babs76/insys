@@ -234,7 +234,7 @@ public sealed record BeneficiaryView(Guid PartyId, [property: CodeList("life.ref
 
 public sealed record ScheduleView(string Frequency, decimal Premium, DateOnly NextDueDate, int MissedCount, DateOnly? ArrearsSince, DateOnly? GraceUntil);
 
-public sealed record LapseView(string EventType, DateOnly EffectiveDate, string Reason);
+public sealed record LapseView([property: OneOf("LAPSE", "REINSTATE", "TERMINATE")] string EventType, DateOnly EffectiveDate, string Reason);
 
 public sealed record PolicyView(Guid Id, string PolicyNumber, Guid? ProposalId, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int ProductVersion, int RatingVersion, int? RulesetVersion,
     Guid PolicyholderPartyId, LifePolicyStatus Status, DateOnly InceptionDate, DateOnly? TermEndDate, string Currency, Guid BillingAccountRef, [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string? IntermediaryCode,

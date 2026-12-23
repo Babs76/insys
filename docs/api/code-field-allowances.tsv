@@ -60,7 +60,6 @@ core	LifeCaptureProposal.channelCode	to declare
 core	LifeCaseView.rulesetCode	to declare
 core	LifeEvidenceRequest.evidenceType	to declare
 core	LifeGroupMemberSummary.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
-core	LifeLapseView.eventType	to declare
 core	LifeMemberChangeRequest.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
 core	LifeMemberRequest.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
 core	LifeMemberView.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
@@ -200,7 +199,6 @@ platform-operator	WorkflowOmbudSchemes.schemeCode	defines the code: ombud referr
 platform-operator	WorkflowOmbudSchemesInput.schemeCode	defines the code: ombud referrals name it
 platform-operator	AssistStarterPackView.packCode	a starter pack's own code, from its pack file (base, a country such as NG, a line such as GENERAL_MOTOR): packs are reference data held by Assist (D-18), not a code list
 core	IntegrationAcknowledgeDisclosure.businessRefType	to declare
-core	PartyBulkJobView.jobType	to declare
 core	GeneralMigrateGeneralPolicies.batchCode	the batch name the file gives; no list
 core	GeneralMigratedPolicy.intermediaryCode	an intermediary register key, as on a quote
 core	GeneralMigratedPolicy.productCode	a product key, as on a quote

@@ -79227,6 +79227,11 @@
         "type": "object",
         "properties": {
           "eventType": {
+            "enum": [
+              "LAPSE",
+              "REINSTATE",
+              "TERMINATE"
+            ],
             "type": "string"
           },
           "effectiveDate": {
@@ -81527,6 +81532,11 @@
             "format": "uuid"
           },
           "jobType": {
+            "enum": [
+              "PARTY_IMPORT",
+              "PARTY_EXPORT",
+              "POLICY_EXPORT"
+            ],
             "type": "string"
           },
           "status": {

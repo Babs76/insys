@@ -86,7 +86,7 @@ public sealed record RejectedLine(int Line, string Reason);
 /// <param name="RunBy">Who ran the import or asked for the export: they cancel an export waiting for approval, and someone else approves or refuses it (DE-059).</param>
 /// <param name="RefusedBy">Who refused the export (REFUSED), or null.</param>
 /// <param name="RefusalReason">Why the export was refused, in the approver's words, or null.</param>
-public sealed record BulkJobView(Guid Id, string JobType, [property: OneOf(BulkJobStatus.Done, BulkJobStatus.Rejected, BulkJobStatus.ToApprove, BulkJobStatus.Approved, BulkJobStatus.Refused, BulkJobStatus.Cancelled)] string Status, string? Filter, int TotalCount, int AcceptedCount,
+public sealed record BulkJobView(Guid Id, [property: OneOf(BulkJob.Import, BulkJob.Export, BulkJob.PolicyExport)] string JobType, [property: OneOf(BulkJobStatus.Done, BulkJobStatus.Rejected, BulkJobStatus.ToApprove, BulkJobStatus.Approved, BulkJobStatus.Refused, BulkJobStatus.Cancelled)] string Status, string? Filter, int TotalCount, int AcceptedCount,
     IReadOnlyList<RejectedLine> RejectedLines, long RowVersion, Guid? RunBy = null, [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? RefusedBy = null,
     [property: BuildingBlocks.Contracts.AlwaysPresent] string? RefusalReason = null)
 {
