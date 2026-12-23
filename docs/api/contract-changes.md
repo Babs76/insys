@@ -2,7 +2,12 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## BR-105: notification types and due diligence partners name their code list (24 December 2026; branch `br105-codes-17`)
+## BR-105: Health claim decision reasons name their code list; a bank account's type is an enum (24 December 2026; branch `br105-codes-18`)
+No operation or field is added or removed.
+- A Health claim approval's `reasonCode` (request) and a medical claim's `decisionReasonCode` (view): `claims.ref_claim_decision_reason_codes` (`code`), the reason in force that approving a claim checks.
+- A party bank account's `accountType` (request and view) is now an enum: `CURRENT`, `SAVINGS`, `TRANSMISSION` or `OTHER`, the values the request already had to give and the table's check (`ck_bank_account_type`) allows. The generated type narrows from `string` to that union.
+
+## BR-105: notification types and due diligence partners name their code list (24 December 2026; merged `2be6142`)
 No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
 - A notification's `typeCode` (view, summary, portal view) and a preference's `typeCode`: `communication.cfg_notification_types` (`type_code`), the type in force that Communications sends and checks.
 - A due diligence check's `partnerCode`: `integration.mst_partner_register` (`partner_code`), the active screening or identity verification partner that ran it.

@@ -60,7 +60,8 @@ The front end is pinned at back-end `04b1f51` (batch 1) and can't sync while the
 | BR-105 service, dependant, claim types, tax codes | `ef97a1e` | No shape change: 9 fields name their code list; see `contract-changes.md`. |
 | BR-105 Life decisions, relationships, reserve type, excess schedules | `cb0cf65` | No shape change: 7 fields name their code list; see `contract-changes.md`. |
 | BR-105 Life claim causes, scheme types, eligibility responses, posting rules | `778bf6c` | No shape change: 4 fields name their code list; see `contract-changes.md`. |
-| BR-105 notification types, due diligence partners | branch `br105-codes-17` | No shape change: 5 fields name their code list; see `contract-changes.md`. |
+| BR-105 notification types, due diligence partners | `2be6142` | No shape change: 5 fields name their code list; see `contract-changes.md`. |
+| BR-105 Health claim decision reasons, bank account type | branch `br105-codes-18` | Two Health fields name their code list; a bank account's `accountType` becomes the enum CURRENT, SAVINGS, TRANSMISSION, OTHER (request and view), so its generated type narrows; see `contract-changes.md`. |
 | DE-070 (a rule decision's rule set) | not built | No rule set record exists to open: a rule set is the rules in force at evaluation, and the decision keeps only the fired rules' codes (OQ-221). The rule set stays as text. |
 
 ## Two changes of plan (Ade, 15 November 2026)

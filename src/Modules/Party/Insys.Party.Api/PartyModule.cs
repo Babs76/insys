@@ -52,7 +52,7 @@ public sealed record IdentifierRequest([property: BuildingBlocks.Domain.CodeList
 
 public sealed record PreferredLanguageRequest([property: BuildingBlocks.Domain.CodeList(Tables.Languages, "code")] string? Language);
 
-public sealed record BankAccountRequest(string AccountNumber, [property: BuildingBlocks.Domain.CodeList("payment.ref_bank_and_branch_directory", "bank_code")] string BankCode, [property: BuildingBlocks.Domain.CodeList("payment.ref_bank_and_branch_directory", "branch_code")] string? BranchCode, string AccountHolderName, string AccountType, string Currency);
+public sealed record BankAccountRequest(string AccountNumber, [property: BuildingBlocks.Domain.CodeList("payment.ref_bank_and_branch_directory", "bank_code")] string BankCode, [property: BuildingBlocks.Domain.CodeList("payment.ref_bank_and_branch_directory", "branch_code")] string? BranchCode, string AccountHolderName, [property: BuildingBlocks.Domain.OneOf("CURRENT", "SAVINGS", "TRANSMISSION", "OTHER")] string AccountType, string Currency);
 
 /// <param name="DocumentId">The identity document the person checked the number against, filed against the party (F001).</param>
 public sealed record VerifyIdentifierRequest(string VerificationRef, Guid DocumentId);

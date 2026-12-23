@@ -75,7 +75,7 @@ public sealed record RejectClaimRequest([property: BuildingBlocks.Domain.CodeLis
 /// <param name="ReasonCode">A partial approval's reason (OQ-102): a claim decision reason of type PARTIAL, required when some lines were declined.</param>
 /// <param name="ReasonCode">Required only for a partial approval (OQ-102): a claim adjudicated with some lines rejected while the rest are
 /// paid. A decision reason of type PARTIAL from claims/static/claim-decision-reason-codes; 422 HEALTH_RATIONALE_REQUIRED without one.</param>
-public sealed record ApproveClaimRequest(string? ReasonCode = null);
+public sealed record ApproveClaimRequest([property: BuildingBlocks.Domain.CodeList("claims.ref_claim_decision_reason_codes", "code")] string? ReasonCode = null);
 
 public sealed record ProviderQualityReviewRequest(int Score, string Reason);
 

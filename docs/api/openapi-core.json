@@ -68794,7 +68794,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "claims.ref_claim_decision_reason_codes",
+            "x-code-list-column": "code"
           }
         }
       },
@@ -70786,7 +70788,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "claims.ref_claim_decision_reason_codes",
+            "x-code-list-column": "code"
           },
           "approvedBy": {
             "type": [
@@ -81217,6 +81221,12 @@
             "type": "string"
           },
           "accountType": {
+            "enum": [
+              "CURRENT",
+              "SAVINGS",
+              "TRANSMISSION",
+              "OTHER"
+            ],
             "type": "string"
           },
           "currency": {
@@ -81265,6 +81275,12 @@
             "x-code-list-column": "branch_code"
           },
           "accountType": {
+            "enum": [
+              "CURRENT",
+              "SAVINGS",
+              "TRANSMISSION",
+              "OTHER"
+            ],
             "type": "string"
           },
           "currency": {

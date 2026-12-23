@@ -43,13 +43,11 @@ core	GeneralPortalRiskObjectRequest.postalCode	free text: part of an address, no
 core	GeneralPortalRiskObjectView.postalCode	free text: part of an address, not static data
 core	GeneralRegisterRiskObject.postalCode	free text: part of an address, not static data
 core	GeneralRiskObjectView.postalCode	free text: part of an address, not static data
-core	HealthApproveClaimRequest.reasonCode	to declare
 core	HealthClaimLineRequest.tariffCode	to declare
 core	HealthClaimLineView.tariffCode	to declare
 core	HealthFraudCaseSummary.subjectType	to declare
 core	HealthFraudCaseView.outcomeCode	to declare
 core	HealthFraudCaseView.subjectType	to declare
-core	HealthMedicalClaimView.decisionReasonCode	to declare
 core	HealthMembershipEventView.eventType	to declare
 core	HealthPortalClaimLineView.tariffCode	to declare
 core	IdentityMeTenant.tenantCode	to declare
@@ -72,8 +70,6 @@ core	PartyAddressData.addressType	to declare
 core	PartyAddressData.postalCode	free text: part of an address, not static data
 core	PartyAddressView.addressType	to declare
 core	PartyAddressView.postalCode	free text: part of an address, not static data
-core	PartyBankAccountRequest.accountType	to declare
-core	PartyBankAccountView.accountType	to declare
 core	PartyOrganisationData.industryCode	to declare
 core	PartyRoleRequest.contextType	to declare
 core	PartyRoleView.contextType	to declare
