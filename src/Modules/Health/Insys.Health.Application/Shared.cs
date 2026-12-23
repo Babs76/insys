@@ -517,7 +517,7 @@ public sealed record UtilisationCaseView(Guid Id, Guid MembershipId, [property: 
         c.OpenedAt, c.ConcludedAt);
 }
 
-public sealed record FraudCaseView(Guid Id, string SubjectType, string SubjectRef, IReadOnlyList<string> IndicatorCodes, FraudStatus Status, string? OutcomeCode,
+public sealed record FraudCaseView(Guid Id, string SubjectType, string SubjectRef, [property: CodeList("health.cfg_health_fraud_indicator_definitions", "indicator_code")] IReadOnlyList<string> IndicatorCodes, FraudStatus Status, string? OutcomeCode,
     Guid? InvestigatorId, long RowVersion, [property: BuildingBlocks.Contracts.AlwaysPresent] DateTimeOffset? OpenedAt = null, [property: BuildingBlocks.Contracts.AlwaysPresent] DateTimeOffset? ConcludedAt = null)
 {
     /// <summary>BR-079: when the case was opened and concluded.</summary>

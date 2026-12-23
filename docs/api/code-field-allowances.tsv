@@ -14,10 +14,7 @@ core	AssistExplanationBasis.recordType	the record type a refusal was about, echo
 core	AssistStarterPackView.packCode	a starter pack's own code, from its pack file (base, a country such as NG, a line such as GENERAL_MOTOR): packs are reference data held by Assist (D-18), not a code list
 core	AssistSetupFinding.rowCode	a static data row's own code from the setup's draft (any table's, as its pack gives it): rows of many tables, so no one code list (AIA-085)
 core	AuditEventView.targetType	to declare
-core	ClaimsFrameworkFraudHitView.indicatorCode	to declare
-core	ClaimsFrameworkFraudIndicatorFactsView.indicatorCode	to declare
 core	ClaimsFrameworkSkippedIndicatorView.errorCode	an error code from the error catalogue (docs/api), not static data
-core	ClaimsFrameworkSkippedIndicatorView.indicatorCode	to declare
 core	CommunicationsCommunicationCallbackEndpointRequest.providerCode	to declare
 core	CommunicationsCommunicationCallbackEndpointView.providerCode	to declare
 core	CommunicationsDeliveryAttemptView.failureCode	to declare
@@ -71,9 +68,7 @@ core	HealthClaimLineView.tariffCode	to declare
 core	HealthDependantView.dependantType	to declare
 core	HealthEligibilityView.responseCode	to declare
 core	HealthEligibilityView.serviceType	to declare
-core	HealthFraudCaseSummary.indicatorCodes	to declare
 core	HealthFraudCaseSummary.subjectType	to declare
-core	HealthFraudCaseView.indicatorCodes	to declare
 core	HealthFraudCaseView.outcomeCode	to declare
 core	HealthFraudCaseView.subjectType	to declare
 core	HealthMedicalClaimView.decisionReasonCode	to declare
@@ -275,12 +270,7 @@ core	FinanceTaxReturnView.taxCode	to declare
 core	FinanceTaxReturnView.accountCode	to declare
 core	HealthEnrolInProgrammeRequest.programmeCode	to declare
 core	HealthProgrammeEnrolmentClinicalView.programmeCode	to declare
-core	IntegrationAcknowledgeDisclosure.noticeType	to declare
 core	IntegrationAcknowledgeDisclosure.businessRefType	to declare
-core	IntegrationDisclosureAcknowledgementView.noticeType	to declare
-core	IntegrationDisclosureTextView.noticeType	to declare
-core	ClaimsFrameworkFraudCaseView.indicatorCodes	to declare
-core	ClaimsFrameworkOpenFraudCase.indicatorCodes	to declare
 core	PartyBulkJobView.jobType	to declare
 core	GeneralMigrateGeneralPolicies.batchCode	the batch name the file gives; no list
 core	GeneralMigratedPolicy.intermediaryCode	an intermediary register key, as on a quote
@@ -316,10 +306,7 @@ core	ProblemDetails.businessRefType	to declare (DE-039: the record a refusal nam
 core	ProblemDetails.noticeTypes	to declare (DE-039: the notice types, as DisclosureNotice.noticeType)
 platform-operator	ProblemDetails.businessRefType	to declare (DE-039: as in core)
 platform-operator	ProblemDetails.noticeTypes	to declare (DE-039: as in core)
-core	IntegrationBrokerAcknowledgeDisclosure.noticeType	to declare (DE-039: the notice types, as DisclosureNotice.noticeType)
 core	IntegrationBrokerAcknowledgeDisclosure.businessRefType	to declare (OQ-201: GENERAL_QUOTE, GENERAL_RENEWAL or LIFE_PROPOSAL, the types a broker may name)
-core	IntegrationBrokerDisclosureTextView.noticeType	to declare (DE-039: the notice types, as DisclosureNotice.noticeType)
-core	IntegrationPortalDisclosureAcknowledgementView.noticeType	to declare (DE-039: the notice types, as DisclosureNotice.noticeType)
 core	IntegrationPortalDisclosureAcknowledgementView.businessRefType	to declare (DE-039: the business reference types the disclosure gate names)
 core	IntegrationPortalDisclosureAcknowledgementView.intermediaryCode	to declare (DE-039: the broker's intermediary code, commission.mst_intermediary_register)
 core	WorkflowApprovalDecidability.refusalCode	an error code from the error catalogue (docs/api), the one approving would answer with (BR-156), not static data

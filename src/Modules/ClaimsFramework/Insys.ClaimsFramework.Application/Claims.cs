@@ -88,10 +88,10 @@ public interface IClaimsCodes
 public sealed record EvidenceView([property: CodeList(CodeLists.EvidenceTypes, "code")] string EvidenceType, [property: OneOf("REQUESTED", "RECEIVED")] string Status,
     Guid? DocumentId, DateTimeOffset? RequestedAt, DateTimeOffset? ReceivedAt);
 
-public sealed record FraudHitView(string IndicatorCode, int Score, bool Referred, DateTimeOffset EvaluatedAt);
+public sealed record FraudHitView([property: CodeList("claims.cfg_fraud_indicator_definitions", "indicator_code")] string IndicatorCode, int Score, bool Referred, DateTimeOffset EvaluatedAt);
 
 /// <summary>An indicator a screening skipped (F009): the facts it lacked, or the evaluation's error code.</summary>
-public sealed record SkippedIndicatorView(string IndicatorCode, [property: OneOf(SkipReasons.MissingFacts, SkipReasons.EvaluationFailed)] string Reason,
+public sealed record SkippedIndicatorView([property: CodeList("claims.cfg_fraud_indicator_definitions", "indicator_code")] string IndicatorCode, [property: OneOf(SkipReasons.MissingFacts, SkipReasons.EvaluationFailed)] string Reason,
     IReadOnlyList<string> MissingFacts, string? ErrorCode);
 
 /// <summary>One screening of the claim against the fraud indicators in force, with what it skipped and why (F009).</summary>
@@ -167,7 +167,7 @@ public sealed record EvaluateFraudIndicators(string ClaimNumber, JsonElement Fac
 
 /// <summary>A fraud indicator in force and the facts its condition reads (BR-039): send them to ClaimsEvaluateFraud, by these names.</summary>
 /// <remarks>The condition itself, its score and threshold are not shown: knowing them would show how to avoid a referral.</remarks>
-public sealed record FraudIndicatorFactsView(string IndicatorCode, IReadOnlyList<string> Facts);
+public sealed record FraudIndicatorFactsView([property: CodeList("claims.cfg_fraud_indicator_definitions", "indicator_code")] string IndicatorCode, IReadOnlyList<string> Facts);
 
 /// <summary>Query ListFraudIndicatorFacts (BR-039): the indicators in force today, each with the facts it reads.</summary>
 public sealed record ListFraudIndicatorFacts : IQuery<IReadOnlyList<FraudIndicatorFactsView>>;

@@ -2,6 +2,12 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-105: disclosure notice types and fraud indicators name their code list (23 December 2026; branch `br105-codes-10`)
+No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
+- 6 `noticeType` fields on disclosures (acknowledging one, staff, broker and portal, the text and acknowledgement reads): `channel.cfg_disclosure_and_notice_texts`, column `notice_type`.
+- 5 Claims Framework fraud `indicatorCode` and `indicatorCodes` fields (hits, facts, skipped indicators, fraud cases and opening one): `claims.cfg_fraud_indicator_definitions`; 2 Health fraud case `indicatorCodes` fields: `health.cfg_health_fraud_indicator_definitions` (column `indicator_code`).
+- `DisclosureNotice.noticeType`, in the shared contracts, stays to declare: the contracts project does not reference the attribute, and moving it is a change of its own.
+
 ## BR-105: chronic conditions, claim formats, export layouts, treaties, identity providers and ombud schemes name their code list (23 December 2026; branch `br105-codes-9`)
 No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
 - 4 Health chronic registration `conditionCode` fields: `health.cfg_chronic_condition_list` (`condition_code`).

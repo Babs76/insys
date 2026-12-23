@@ -35,7 +35,7 @@ namespace Insys.ClaimsFramework.Application;
 
 // F058 (addenda/finance-and-compliance.md §4.8, OQ-160): every read is a command, so its audit entry is written.
 
-public sealed record OpenFraudCase([property: OneOf("LIFE", "GENERAL")] string Domain, string? ClaimNumber, Guid? PolicyRef, IReadOnlyList<string> IndicatorCodes) : ICommand<FraudCaseView>;
+public sealed record OpenFraudCase([property: OneOf("LIFE", "GENERAL")] string Domain, string? ClaimNumber, Guid? PolicyRef, [property: CodeList("claims.cfg_fraud_indicator_definitions", "indicator_code")] IReadOnlyList<string> IndicatorCodes) : ICommand<FraudCaseView>;
 
 public sealed record AssignFraudInvestigator(Guid Id, Guid InvestigatorId) : ICommand<FraudCaseView>;
 
@@ -45,7 +45,7 @@ public sealed record ReadFraudCase(Guid Id) : ICommand<FraudCaseView>;
 
 public sealed record ReadFraudCases(Guid? AfterId, int Limit, string? Status = null) : ICommand<IReadOnlyList<FraudCaseView>>;
 
-public sealed record FraudCaseView(Guid Id, string CaseNumber, [property: OneOf("LIFE", "GENERAL")] string Domain, string? ClaimNumber, Guid? PolicyRef, IReadOnlyList<string> IndicatorCodes,
+public sealed record FraudCaseView(Guid Id, string CaseNumber, [property: OneOf("LIFE", "GENERAL")] string Domain, string? ClaimNumber, Guid? PolicyRef, [property: CodeList("claims.cfg_fraud_indicator_definitions", "indicator_code")] IReadOnlyList<string> IndicatorCodes,
     [property: OneOf(FraudCaseStatus.Opened, FraudCaseStatus.Investigating, FraudCaseStatus.Concluded)] string Status, Guid? InvestigatorId, string? Outcome, string? OutcomeReason, long RowVersion)
 {
     public static FraudCaseView From(FraudCase c) => new(c.Id, c.CaseNumber, c.Domain, c.ClaimNumber, c.PolicyRef, c.IndicatorCodes, c.Status, c.InvestigatorId, c.Outcome, c.OutcomeReason, c.RowVersion);

@@ -36,12 +36,12 @@ namespace Insys.Integration.Application;
 
 // F060 (addenda/finance-and-compliance.md §4.6).
 
-public sealed record DisclosureTextView(string NoticeType, string DisplayPoint, string Jurisdiction, string Language, int TextVersion, string Text);
+public sealed record DisclosureTextView([property: CodeList("channel.cfg_disclosure_and_notice_texts", "notice_type")] string NoticeType, string DisplayPoint, string Jurisdiction, string Language, int TextVersion, string Text);
 
 public sealed record GetDisclosureText(string DisplayPoint, string NoticeType, string Jurisdiction, string Language) : IQuery<DisclosureTextView>;
 
 /// <param name="PartyId">Staff name the party; on the portal it is the caller, whatever is sent.</param>
-public sealed record AcknowledgeDisclosure(Guid? PartyId, string DisplayPoint, string NoticeType, string Jurisdiction, string Language, string? BusinessRefType, Guid? BusinessRefId) : ICommand<DisclosureAcknowledgementView>;
+public sealed record AcknowledgeDisclosure(Guid? PartyId, string DisplayPoint, [property: CodeList("channel.cfg_disclosure_and_notice_texts", "notice_type")] string NoticeType, string Jurisdiction, string Language, string? BusinessRefType, Guid? BusinessRefId) : ICommand<DisclosureAcknowledgementView>;
 
 /// <summary>
 /// DE-039 part 2 (Ade, 25 November 2026; OQ-201): a broker records its client's acknowledgement of the text in force, for its own clients only (BR-091), saying how
@@ -49,7 +49,7 @@ public sealed record AcknowledgeDisclosure(Guid? PartyId, string DisplayPoint, s
 /// </summary>
 /// <param name="PresentationMethod">IN_PERSON, PHONE, EMAIL or OTHER.</param>
 /// <param name="PresentationDetail">The reason or detail; required with OTHER, at most 200 characters.</param>
-public sealed record BrokerAcknowledgeDisclosure(Guid PartyId, string DisplayPoint, string NoticeType, string Jurisdiction, string Language, string? BusinessRefType, Guid? BusinessRefId,
+public sealed record BrokerAcknowledgeDisclosure(Guid PartyId, string DisplayPoint, [property: CodeList("channel.cfg_disclosure_and_notice_texts", "notice_type")] string NoticeType, string Jurisdiction, string Language, string? BusinessRefType, Guid? BusinessRefId,
     string? PresentationMethod,
     [property: System.ComponentModel.Description(BrokerAcknowledgeDisclosure.PresentationDetailDescription)] string? PresentationDetail) : ICommand<DisclosureAcknowledgementView>
 {
@@ -59,7 +59,7 @@ public sealed record BrokerAcknowledgeDisclosure(Guid PartyId, string DisplayPoi
 }
 
 /// <summary>The text a broker reads, with whether it may record the acknowledgement in this tenant (false: the screen shows the notice read-only).</summary>
-public sealed record BrokerDisclosureTextView(string NoticeType, string DisplayPoint, string Jurisdiction, string Language, int TextVersion, string Text, bool BrokerAcknowledgementAllowed);
+public sealed record BrokerDisclosureTextView([property: CodeList("channel.cfg_disclosure_and_notice_texts", "notice_type")] string NoticeType, string DisplayPoint, string Jurisdiction, string Language, int TextVersion, string Text, bool BrokerAcknowledgementAllowed);
 
 public sealed record GetBrokerDisclosureText(string DisplayPoint, string NoticeType, string Jurisdiction, string Language) : IQuery<BrokerDisclosureTextView>;
 
@@ -86,7 +86,7 @@ public static class PresentationMethods
 /// One of the member's acknowledgements as their disclosures view shows it, newest first. RecordedBy is SELF, BROKER or STAFF; with BROKER, the broker's code and how
 /// the notice was presented (PresentationMethod, and PresentationDetail with OTHER).
 /// </summary>
-public sealed record PortalDisclosureAcknowledgementView(Guid Id, string NoticeType, string DisplayPoint, string? Jurisdiction, string Language, int TextVersion, string? BusinessRefType,
+public sealed record PortalDisclosureAcknowledgementView(Guid Id, [property: CodeList("channel.cfg_disclosure_and_notice_texts", "notice_type")] string NoticeType, string DisplayPoint, string? Jurisdiction, string Language, int TextVersion, string? BusinessRefType,
     Guid? BusinessRefId, DateTimeOffset AcknowledgedAt, string RecordedBy, string? IntermediaryCode, string? PresentationMethod, string? PresentationDetail);
 
 public sealed record ListPortalDisclosureAcknowledgements : IQuery<IReadOnlyList<PortalDisclosureAcknowledgementView>>;
@@ -152,7 +152,7 @@ public interface IDisclosureSettingRequests
 public sealed record AcknowledgementRecorder(string? ChannelCode, string RecordedBy, string? IntermediaryCode = null, string? PresentationMethod = null, string? PresentationDetail = null);
 
 /// <param name="Outstanding">DE-039: what is still outstanding at the display point for the party and record after this acknowledgement, as DISCLOSURE_REQUIRED names it; empty when the step can be retried.</param>
-public sealed record DisclosureAcknowledgementView(Guid Id, Guid PartyId, string NoticeType, string DisplayPoint, int TextVersion, DateTimeOffset AcknowledgedAt, IReadOnlyList<DisclosureNotice> Outstanding);
+public sealed record DisclosureAcknowledgementView(Guid Id, Guid PartyId, [property: CodeList("channel.cfg_disclosure_and_notice_texts", "notice_type")] string NoticeType, string DisplayPoint, int TextVersion, DateTimeOffset AcknowledgedAt, IReadOnlyList<DisclosureNotice> Outstanding);
 
 /// <summary>
 /// DE-039 (Ade, 25 November 2026): the language an outstanding notice is opened in. The party's preferred language if a text is in force in it, else the tenant's

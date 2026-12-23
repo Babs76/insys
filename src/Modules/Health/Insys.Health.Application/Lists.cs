@@ -48,7 +48,7 @@ public sealed record MedicalClaimSummary(Guid Id, string ClaimNumber, Guid Membe
 public sealed record UtilisationCaseSummary(Guid Id, Guid MembershipId, [property: CodeList("health.cfg_utilisation_rules", "rule_code")] string RuleCode, UtilisationStatus Status, Guid? ClaimId, DateTimeOffset OpenedAt);
 
 /// <summary>A fraud case: <c>SubjectType</c> CLAIM with the medical claim's number as <c>SubjectRef</c>.</summary>
-public sealed record FraudCaseSummary(Guid Id, string SubjectType, string SubjectRef, IReadOnlyList<string> IndicatorCodes, FraudStatus Status, DateTimeOffset OpenedAt);
+public sealed record FraudCaseSummary(Guid Id, string SubjectType, string SubjectRef, [property: CodeList("health.cfg_health_fraud_indicator_definitions", "indicator_code")] IReadOnlyList<string> IndicatorCodes, FraudStatus Status, DateTimeOffset OpenedAt);
 
 /// <param name="PartlyInScope">True when the run also pays claims outside the caller's scope: the count and total are of the claims in scope (F103).</param>
 public sealed record PaymentRunSummary(Guid Id, string RunCode, DateTimeOffset CutOff, int ClaimCount, decimal TotalAmount, RunStatus Status, string Currency,

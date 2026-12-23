@@ -58007,7 +58007,9 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "x-code-list": "claims.cfg_fraud_indicator_definitions",
+            "x-code-list-column": "indicator_code"
           },
           "status": {
             "enum": [
@@ -58102,7 +58104,9 @@
         "type": "object",
         "properties": {
           "indicatorCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "claims.cfg_fraud_indicator_definitions",
+            "x-code-list-column": "indicator_code"
           },
           "score": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -58129,7 +58133,9 @@
         "type": "object",
         "properties": {
           "indicatorCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "claims.cfg_fraud_indicator_definitions",
+            "x-code-list-column": "indicator_code"
           },
           "facts": {
             "type": "array",
@@ -58426,7 +58432,9 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "x-code-list": "claims.cfg_fraud_indicator_definitions",
+            "x-code-list-column": "indicator_code"
           }
         }
       },
@@ -58549,7 +58557,9 @@
         "type": "object",
         "properties": {
           "indicatorCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "claims.cfg_fraud_indicator_definitions",
+            "x-code-list-column": "indicator_code"
           },
           "reason": {
             "enum": [
@@ -70335,7 +70345,9 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "x-code-list": "health.cfg_health_fraud_indicator_definitions",
+            "x-code-list-column": "indicator_code"
           },
           "status": {
             "$ref": "#/components/schemas/HealthFraudStatus"
@@ -70375,7 +70387,9 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "x-code-list": "health.cfg_health_fraud_indicator_definitions",
+            "x-code-list-column": "indicator_code"
           },
           "status": {
             "$ref": "#/components/schemas/HealthFraudStatus"
@@ -76738,7 +76752,9 @@
             "type": "string"
           },
           "noticeType": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "channel.cfg_disclosure_and_notice_texts",
+            "x-code-list-column": "notice_type"
           },
           "jurisdiction": {
             "type": "string"
@@ -76783,7 +76799,9 @@
             "type": "string"
           },
           "noticeType": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "channel.cfg_disclosure_and_notice_texts",
+            "x-code-list-column": "notice_type"
           },
           "jurisdiction": {
             "type": "string"
@@ -76832,7 +76850,9 @@
         "type": "object",
         "properties": {
           "noticeType": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "channel.cfg_disclosure_and_notice_texts",
+            "x-code-list-column": "notice_type"
           },
           "displayPoint": {
             "type": "string"
@@ -77059,7 +77079,9 @@
             "format": "uuid"
           },
           "noticeType": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "channel.cfg_disclosure_and_notice_texts",
+            "x-code-list-column": "notice_type"
           },
           "displayPoint": {
             "type": "string"
@@ -77166,7 +77188,9 @@
         "type": "object",
         "properties": {
           "noticeType": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "channel.cfg_disclosure_and_notice_texts",
+            "x-code-list-column": "notice_type"
           },
           "displayPoint": {
             "type": "string"
@@ -77496,7 +77520,9 @@
             "format": "uuid"
           },
           "noticeType": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "channel.cfg_disclosure_and_notice_texts",
+            "x-code-list-column": "notice_type"
           },
           "displayPoint": {
             "type": "string"
