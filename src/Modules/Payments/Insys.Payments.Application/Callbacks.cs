@@ -54,7 +54,7 @@ public interface ICallbackEndpointResolver
     Task<(Guid TenantId, Guid EndpointId)?> Resolve(string keyHash, CancellationToken cancellationToken);
 }
 
-public sealed record CallbackEndpointView(Guid Id, string ProviderCode, CallbackEndpointStatus Status, bool RequireClientToken, DateTimeOffset IssuedAt, string IssuedBy,
+public sealed record CallbackEndpointView(Guid Id, [property: CodeList("payment.mst_payment_provider_and_bank_register", "provider_code")] string ProviderCode, CallbackEndpointStatus Status, bool RequireClientToken, DateTimeOffset IssuedAt, string IssuedBy,
     DateTimeOffset? RetiresAt, DateTimeOffset? RevokedAt, long RowVersion)
 {
     public static CallbackEndpointView From(CallbackEndpoint e) =>

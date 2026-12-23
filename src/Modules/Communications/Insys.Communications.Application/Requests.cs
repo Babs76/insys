@@ -42,7 +42,7 @@ namespace Insys.Communications.Application;
 
 // --- Views --------------------------------------------------------------------------------------------------------
 
-public sealed record DeliveryAttemptView(short AttemptNo, [property: OneOf("EMAIL", "SMS", "PUSH", "WHATSAPP")] string Channel, string? ProviderCode, string? ProviderRef,
+public sealed record DeliveryAttemptView(short AttemptNo, [property: OneOf("EMAIL", "SMS", "PUSH", "WHATSAPP")] string Channel, [property: CodeList("communication.cfg_channel_providers", "provider_code")] string? ProviderCode, string? ProviderRef,
     string? MaskedAddress, [property: OneOf("SENT", "DELIVERED", "FAILED", "BOUNCED", "UNDELIVERABLE")] string Status, string? FailureCode, DateTimeOffset AttemptedAt,
     DateTimeOffset StatusAt);
 
@@ -100,7 +100,7 @@ public sealed record PreferenceView(string TypeCode, [property: OneOf("SERVICE",
 
 public sealed record DeviceView(Guid Id, [property: OneOf("IOS", "ANDROID", "WEB")] string Platform, DateTimeOffset RegisteredAt, DateTimeOffset? RevokedAt);
 
-public sealed record CommunicationCallbackEndpointView(Guid Id, string ProviderCode, CallbackEndpointState Status, bool RequireClientToken, DateTimeOffset IssuedAt,
+public sealed record CommunicationCallbackEndpointView(Guid Id, [property: CodeList("communication.cfg_channel_providers", "provider_code")] string ProviderCode, CallbackEndpointState Status, bool RequireClientToken, DateTimeOffset IssuedAt,
     string IssuedBy, DateTimeOffset? RetiresAt, DateTimeOffset? RevokedAt, long RowVersion)
 {
     public static CommunicationCallbackEndpointView From(CallbackEndpoint e) =>

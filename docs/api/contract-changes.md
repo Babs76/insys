@@ -2,6 +2,13 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-105: providers, Health payment runs and Compliance reports name their code list (23 December 2026; branch `br105-codes-11`)
+No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
+- 3 Communications `providerCode` fields (callback endpoints, delivery attempts): `communication.cfg_channel_providers`, column `provider_code`.
+- 3 Payments `providerCode` fields (callback endpoints, the payment read): `payment.mst_payment_provider_and_bank_register`, column `provider_code`.
+- 5 Health `runCode` fields (opening a payment run, run reads, remittances): `health.cfg_payment_run_calendars`, column `run_code`, the calendar a run is opened on.
+- 3 Compliance `reportCode` fields (running a report, run reads): `reporting.cfg_report_catalogue_and_access_rules`, column `report_code`.
+
 ## BR-105: disclosure notice types and fraud indicators name their code list (23 December 2026; branch `br105-codes-10`)
 No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
 - 6 `noticeType` fields on disclosures (acknowledging one, staff, broker and portal, the text and acknowledgement reads): `channel.cfg_disclosure_and_notice_texts`, column `notice_type`.

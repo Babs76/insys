@@ -90,7 +90,7 @@ public sealed record PortalPreauthorisationView(Guid Id, string AuthNumber, stri
         p.ValidTo, p.Lines.Select(l => new PortalPreauthLineView(l.ProcedureCode, l.Quantity, l.AuthorisedAmount)).ToList());
 }
 
-public sealed record PortalRemittanceView(Guid Id, string RunCode, decimal Amount, int ClaimCount, string Currency, Guid? PaymentId, DateOnly? PaidOn, decimal GrossAmount = 0, decimal OffsetAmount = 0, decimal RepaidAmount = 0);
+public sealed record PortalRemittanceView(Guid Id, [property: CodeList("health.cfg_payment_run_calendars", "run_code")] string RunCode, decimal Amount, int ClaimCount, string Currency, Guid? PaymentId, DateOnly? PaidOn, decimal GrossAmount = 0, decimal OffsetAmount = 0, decimal RepaidAmount = 0);
 
 /// <summary>The member being treated: the membership, and the principal or the dependant with the suffix.</summary>
 public sealed record PortalPatient(Guid MembershipId, Guid PatientPartyId);

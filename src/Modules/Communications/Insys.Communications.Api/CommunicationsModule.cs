@@ -47,7 +47,7 @@ public sealed record PreferenceRequest(IReadOnlyList<string>? Channels, bool Opt
 
 public sealed record DeviceRequest([property: OneOf("IOS", "ANDROID", "WEB")] string Platform, string Token);
 
-public sealed record CommunicationCallbackEndpointRequest(string ProviderCode, bool RequireClientToken);
+public sealed record CommunicationCallbackEndpointRequest([property: CodeList("communication.cfg_channel_providers", "provider_code")] string ProviderCode, bool RequireClientToken);
 
 /// <summary>A provider's delivery report (§5.1).</summary>
 public sealed record DeliveryCallbackRequest(string ProviderRef, [property: OneOf("DELIVERED", "BOUNCED", "FAILED")] string Status);

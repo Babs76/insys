@@ -36,7 +36,7 @@ using Insys.Party.Contracts;
 
 namespace Insys.Health.Application;
 
-public sealed record OpenPaymentRun(string RunCode, string Currency) : ICommand<PaymentRunView>;
+public sealed record OpenPaymentRun([property: CodeList("health.cfg_payment_run_calendars", "run_code")] string RunCode, string Currency) : ICommand<PaymentRunView>;
 
 public sealed record CutOffPaymentRun(Guid RunId) : ICommand<PaymentRunView>;
 

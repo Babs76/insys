@@ -92,7 +92,7 @@ public sealed record ReturnView(Guid Id, string ReturnCode, string PeriodCode, R
         r.ApprovedBy, r.SubmittedAt, r.RegulatorRef, r.RejectionReason, r.RowVersion);
 }
 
-public sealed record ReportRunView(Guid Id, string ReportCode, Guid RequestedBy, JsonElement Parameters, [property: OneOf("COMPLETED", "FAILED")] string Status, JsonElement? Result, bool Exported)
+public sealed record ReportRunView(Guid Id, [property: CodeList("reporting.cfg_report_catalogue_and_access_rules", "report_code")] string ReportCode, Guid RequestedBy, JsonElement Parameters, [property: OneOf("COMPLETED", "FAILED")] string Status, JsonElement? Result, bool Exported)
 {
     public static ReportRunView From(ReportRun r) => new(r.Id, r.ReportCode, r.RequestedBy, Json.Parse(r.Parameters), r.Status, r.Result is null ? null : Json.Parse(r.Result),
         r.Exported);
@@ -119,7 +119,7 @@ public sealed record GetReturn(Guid ReturnId) : IQuery<ReturnView>;
 public sealed record ListReturns(string? PeriodCode, ReturnStatus? Status) : IQuery<IReadOnlyList<ReturnView>>;
 
 /// <summary>A report run: the totals of the metrics named, over the dates given (OQ-064 item 4); exported only where the catalogue allows.</summary>
-public sealed record RunReport(string ReportCode, DateOnly From, DateOnly To, IReadOnlyList<string> Metrics, bool Export) : ICommand<ReportRunView>;
+public sealed record RunReport([property: CodeList("reporting.cfg_report_catalogue_and_access_rules", "report_code")] string ReportCode, DateOnly From, DateOnly To, IReadOnlyList<string> Metrics, bool Export) : ICommand<ReportRunView>;
 
 public sealed record GetReportRun(Guid RunId) : IQuery<ReportRunView>;
 
@@ -132,7 +132,7 @@ public sealed record GetReportRun(Guid RunId) : IQuery<ReportRunView>;
 public sealed record ReturnsSummaryQuery(string FromPeriod, string ToPeriod) : IQuery<DashboardSummary>;
 
 /// <summary>A report run in a list (GAP-047): what ran, when, by whom and whether it was exported; its result is read by ID.</summary>
-public sealed record ReportRunSummary(Guid Id, string ReportCode, Guid RequestedBy, DateTimeOffset RanAt, [property: OneOf("COMPLETED", "FAILED")] string Status,
+public sealed record ReportRunSummary(Guid Id, [property: CodeList("reporting.cfg_report_catalogue_and_access_rules", "report_code")] string ReportCode, Guid RequestedBy, DateTimeOffset RanAt, [property: OneOf("COMPLETED", "FAILED")] string Status,
     bool Exported);
 
 /// <summary>Report runs, newest first; <paramref name="From"/> and <paramref name="To"/> bound when they ran (GAP-047).</summary>

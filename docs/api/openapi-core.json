@@ -58590,7 +58590,9 @@
         "type": "object",
         "properties": {
           "providerCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "communication.cfg_channel_providers",
+            "x-code-list-column": "provider_code"
           },
           "requireClientToken": {
             "type": "boolean"
@@ -58616,7 +58618,9 @@
             "format": "uuid"
           },
           "providerCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "communication.cfg_channel_providers",
+            "x-code-list-column": "provider_code"
           },
           "status": {
             "$ref": "#/components/schemas/CallbackEndpointState"
@@ -58690,7 +58694,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "communication.cfg_channel_providers",
+            "x-code-list-column": "provider_code"
           },
           "providerRef": {
             "type": [
@@ -59521,7 +59527,9 @@
             "format": "uuid"
           },
           "reportCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "reporting.cfg_report_catalogue_and_access_rules",
+            "x-code-list-column": "report_code"
           },
           "requestedBy": {
             "type": "string",
@@ -59560,7 +59568,9 @@
             "format": "uuid"
           },
           "reportCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "reporting.cfg_report_catalogue_and_access_rules",
+            "x-code-list-column": "report_code"
           },
           "requestedBy": {
             "type": "string",
@@ -59827,7 +59837,9 @@
         "type": "object",
         "properties": {
           "reportCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "reporting.cfg_report_catalogue_and_access_rules",
+            "x-code-list-column": "report_code"
           },
           "from": {
             "type": "string",
@@ -71449,7 +71461,9 @@
         "type": "object",
         "properties": {
           "runCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_payment_run_calendars",
+            "x-code-list-column": "run_code"
           },
           "currency": {
             "type": "string"
@@ -71573,7 +71587,9 @@
             "format": "uuid"
           },
           "runCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_payment_run_calendars",
+            "x-code-list-column": "run_code"
           },
           "cutOff": {
             "type": "string",
@@ -71631,7 +71647,9 @@
             "format": "uuid"
           },
           "runCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_payment_run_calendars",
+            "x-code-list-column": "run_code"
           },
           "cutOff": {
             "type": "string",
@@ -72560,7 +72578,9 @@
             "format": "uuid"
           },
           "runCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_payment_run_calendars",
+            "x-code-list-column": "run_code"
           },
           "amount": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
@@ -73984,7 +74004,9 @@
             "format": "uuid"
           },
           "runCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "health.cfg_payment_run_calendars",
+            "x-code-list-column": "run_code"
           },
           "providerId": {
             "type": "string"
@@ -83736,7 +83758,9 @@
             "format": "uuid"
           },
           "providerCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "payment.mst_payment_provider_and_bank_register",
+            "x-code-list-column": "provider_code"
           },
           "status": {
             "$ref": "#/components/schemas/PaymentsCallbackEndpointStatus"
@@ -84001,7 +84025,9 @@
         "type": "object",
         "properties": {
           "providerCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "payment.mst_payment_provider_and_bank_register",
+            "x-code-list-column": "provider_code"
           },
           "requireClientToken": {
             "type": "boolean",
@@ -84097,7 +84123,9 @@
             "x-code-list-column": "method_code"
           },
           "providerCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "payment.mst_payment_provider_and_bank_register",
+            "x-code-list-column": "provider_code"
           },
           "amount": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",

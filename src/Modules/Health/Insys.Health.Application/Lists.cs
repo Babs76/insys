@@ -51,7 +51,7 @@ public sealed record UtilisationCaseSummary(Guid Id, Guid MembershipId, [propert
 public sealed record FraudCaseSummary(Guid Id, string SubjectType, string SubjectRef, [property: CodeList("health.cfg_health_fraud_indicator_definitions", "indicator_code")] IReadOnlyList<string> IndicatorCodes, FraudStatus Status, DateTimeOffset OpenedAt);
 
 /// <param name="PartlyInScope">True when the run also pays claims outside the caller's scope: the count and total are of the claims in scope (F103).</param>
-public sealed record PaymentRunSummary(Guid Id, string RunCode, DateTimeOffset CutOff, int ClaimCount, decimal TotalAmount, RunStatus Status, string Currency,
+public sealed record PaymentRunSummary(Guid Id, [property: CodeList("health.cfg_payment_run_calendars", "run_code")] string RunCode, DateTimeOffset CutOff, int ClaimCount, decimal TotalAmount, RunStatus Status, string Currency,
     bool PartlyInScope = false);
 
 /// <param name="AwaitingReinstatement">DE-057: true lists the memberships suspended for arrears since paid, waiting for staff to decide whether to reinstate.</param>

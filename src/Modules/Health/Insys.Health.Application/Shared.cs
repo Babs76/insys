@@ -541,7 +541,7 @@ public sealed record RemittanceView(Guid Id, string ProviderId, Guid ProviderPar
 /// True when the run also pays claims outside the caller's scope (F103): only the remittances whose claims are all in scope
 /// are listed, and the count and total are of those, so no other branch's or product's figures show through the run.
 /// </param>
-public sealed record PaymentRunView(Guid Id, string RunCode, DateTimeOffset CutOff, RunStatus Status, string Currency, int ClaimCount, decimal TotalAmount,
+public sealed record PaymentRunView(Guid Id, [property: CodeList("health.cfg_payment_run_calendars", "run_code")] string RunCode, DateTimeOffset CutOff, RunStatus Status, string Currency, int ClaimCount, decimal TotalAmount,
     IReadOnlyList<RemittanceView> Remittances, long RowVersion, bool PartlyInScope, Workflow.Contracts.LatestRejection? LatestRejection = null,
     [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? ApprovalId = null, [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? ApprovedBy = null, [property: BuildingBlocks.Contracts.AlwaysPresent] DateTimeOffset? ReleasedAt = null)
 {

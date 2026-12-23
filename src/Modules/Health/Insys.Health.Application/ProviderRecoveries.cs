@@ -98,7 +98,7 @@ public sealed record RemittanceOffsetLine(string RecoveryNumber, string? Origina
     Guid RecoveryId, [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? OriginalClaimId = null, [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? NewClaimId = null);
 
 /// <summary>A remittance as a provider reads it: the original, the reversal, the new claim and the net (5a.3).</summary>
-public sealed record RemittanceDetailView(Guid Id, Guid RunId, string RunCode, string ProviderId, string Currency, decimal GrossAmount, decimal OffsetAmount, decimal RepaidAmount, decimal NetAmount, bool PaymentDue,
+public sealed record RemittanceDetailView(Guid Id, Guid RunId, [property: CodeList("health.cfg_payment_run_calendars", "run_code")] string RunCode, string ProviderId, string Currency, decimal GrossAmount, decimal OffsetAmount, decimal RepaidAmount, decimal NetAmount, bool PaymentDue,
     Guid? PaymentId, DateOnly? PaidOn, Guid? DocumentId, IReadOnlyList<RemittanceClaimLine> Claims, IReadOnlyList<RemittanceOffsetLine> Offsets);
 
 public sealed record ListProviderRecoveries(string? ProviderId, string? Status, Guid? AfterId, int Limit, string? RecoveryNumber = null) : IQuery<IReadOnlyList<ProviderRecoveryView>>;

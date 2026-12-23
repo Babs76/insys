@@ -58,7 +58,7 @@ public sealed record ImportStatementRequest(string AccountRef, StatementLine[] L
 /// <param name="Status">The provider's own status code; mapped by payment.ref_payment_status_mappings.</param>
 public sealed record ProviderCallbackRequest(string ExternalRef, string Status);
 
-public sealed record IssueCallbackEndpointRequest(string ProviderCode, bool RequireClientToken = false);
+public sealed record IssueCallbackEndpointRequest([property: BuildingBlocks.Domain.CodeList("payment.mst_payment_provider_and_bank_register", "provider_code")] string ProviderCode, bool RequireClientToken = false);
 
 /// <summary>
 /// The Payments module: payments with idempotency (PAY-001), traceable status changes (PAY-002), provider callbacks,

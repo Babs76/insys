@@ -15,10 +15,7 @@ core	AssistStarterPackView.packCode	a starter pack's own code, from its pack fil
 core	AssistSetupFinding.rowCode	a static data row's own code from the setup's draft (any table's, as its pack gives it): rows of many tables, so no one code list (AIA-085)
 core	AuditEventView.targetType	to declare
 core	ClaimsFrameworkSkippedIndicatorView.errorCode	an error code from the error catalogue (docs/api), not static data
-core	CommunicationsCommunicationCallbackEndpointRequest.providerCode	to declare
-core	CommunicationsCommunicationCallbackEndpointView.providerCode	to declare
 core	CommunicationsDeliveryAttemptView.failureCode	to declare
-core	CommunicationsDeliveryAttemptView.providerCode	to declare
 core	CommunicationsNotificationSummary.sourceType	to declare
 core	CommunicationsNotificationSummary.typeCode	to declare
 core	CommunicationsNotificationView.sourceType	to declare
@@ -29,11 +26,8 @@ core	CommunicationsPreferenceView.typeCode	to declare
 core	CompliancePrepareReturn.periodCode	to declare
 core	CompliancePrepareReturn.returnCode	to declare
 core	ComplianceReportRunInfo.reportCode	a code of GET /reports (the reports the modules declare), as ReportView.code gives it
-core	ComplianceReportRunSummary.reportCode	to declare
-core	ComplianceReportRunView.reportCode	to declare
 core	ComplianceReturnView.periodCode	to declare
 core	ComplianceReturnView.returnCode	to declare
-core	ComplianceRunReport.reportCode	to declare
 core	DistributionEntitlementView.planCode	to declare
 core	DistributionEntitlementView.sourceType	to declare
 core	DistributionPortalStatementView.periodCode	to declare
@@ -73,13 +67,8 @@ core	HealthFraudCaseView.outcomeCode	to declare
 core	HealthFraudCaseView.subjectType	to declare
 core	HealthMedicalClaimView.decisionReasonCode	to declare
 core	HealthMembershipEventView.eventType	to declare
-core	HealthOpenPaymentRun.runCode	to declare
-core	HealthPaymentRunSummary.runCode	to declare
-core	HealthPaymentRunView.runCode	to declare
 core	HealthPortalClaimLineView.tariffCode	to declare
 core	HealthPortalDependantView.dependantType	to declare
-core	HealthPortalRemittanceView.runCode	to declare
-core	HealthRemittanceDetailView.runCode	to declare
 core	HealthPreauthorisationView.serviceType	to declare
 core	HealthSchemeView.sponsorCode	to declare
 core	HealthWaitingPeriod.diagnosisCodes	to declare
@@ -127,12 +116,9 @@ core	PartyPortalIdentifier.docType	to declare
 core	PartyRoleRequest.contextType	to declare
 core	PartyRoleView.contextType	to declare
 core	PartySearchLogEntry.identifierDocType	to declare
-core	PaymentsCallbackEndpointView.providerCode	to declare
 core	PaymentsInitiatePaymentRequest.businessRefType	to declare
-core	PaymentsIssueCallbackEndpointRequest.providerCode	to declare
 core	PaymentsExceptionView.businessRefType	to declare (DE-008: the paid record's type, as on PaymentsPaymentView)
 core	PaymentsPaymentView.businessRefType	to declare
-core	PaymentsPaymentView.providerCode	to declare
 core	ProductFactoryEditConfigurationRequest.eligibilityRulesetCode	to declare
 core	ProductFactoryProductVersionView.eligibilityRulesetCode	to declare
 core	ProductFactoryRegisterProductRequest.productCode	to declare
