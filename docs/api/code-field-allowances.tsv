@@ -44,8 +44,6 @@ core	FinanceEntryView.postingRuleCode	to declare
 core	FinancePostingExceptionView.businessRefType	to declare
 core	FinancePostingExceptionView.eventType	to declare
 core	FinancePostingExceptionView.transactionType	to declare
-core	GeneralCoverageRequest.excessScheduleCode	to declare
-core	GeneralCoverageView.excessScheduleCode	to declare
 core	GeneralPortalRiskObjectRequest.postalCode	free text: part of an address, not static data
 core	GeneralPortalRiskObjectView.postalCode	free text: part of an address, not static data
 core	GeneralRegisterRiskObject.postalCode	free text: part of an address, not static data
@@ -66,23 +64,18 @@ core	IntegrationParkedDeliveryView.aggregateType	to declare
 core	IntegrationParkedDeliveryView.eventType	to declare
 core	IntegrationParkedDeliveryView.prerequisiteCode	to declare
 core	IntegrationWebhookDeliveryView.eventType	to declare
-core	LifeBeneficiaryView.relationshipCode	to declare
 core	LifeCaptureProposal.channelCode	to declare
-core	LifeCaseView.decisionCode	to declare
 core	LifeCaseView.rulesetCode	to declare
 core	LifeClaimView.causeCode	to declare
-core	LifeClaimView.reserveType	to declare
 core	LifeEvidenceRequest.evidenceType	to declare
 core	LifeGroupMemberSummary.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
 core	LifeLapseView.eventType	to declare
 core	LifeMemberChangeRequest.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
 core	LifeMemberRequest.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
 core	LifeMemberView.categoryCode	a category of the member's own group scheme (the scheme's categories), not static data
-core	LifePortalBeneficiaryView.relationshipCode	to declare
 core	LifeProposalView.rulesetCode	to declare
 core	LifeRequirementView.evidenceType	to declare
 core	LifeSchemeView.schemeType	to declare
-core	LifeUnderwritingCaseSummary.decisionCode	to declare
 core	PartyAddressData.addressType	to declare
 core	PartyAddressData.postalCode	free text: part of an address, not static data
 core	PartyAddressView.addressType	to declare

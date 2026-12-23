@@ -2,6 +2,14 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-105: Life decisions, beneficiary relationships, a Life claim's reserve type and excess schedules name their code list (23 December 2026; branch `br105-codes-15`)
+No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
+- A Life underwriting case's `decisionCode` (view and summary): `life.ref_underwriting_decision_codes` (`code`), as deciding one already gave.
+- A beneficiary's `relationshipCode` (staff and portal): `life.ref_beneficiary_relationship_types` (`code`), as nominating one already gave.
+- A Life claim's `reserveType`: `claims.ref_reserve_types` (`code`).
+- A General coverage's `excessScheduleCode` (request and view): `product.cfg_limit_and_deductible_schedules` (`schedule_code`), the schedule a quote checks it against.
+- A Life evidence requirement's `evidenceType` stays to declare: no table lists underwriting evidence types.
+
 ## BR-105: service types, dependant types, Life claim types and tax codes name their code list (23 December 2026; branch `br105-codes-14`)
 No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
 - An eligibility answer's `serviceType`: `health.cfg_service_types`; a preauthorisation's `serviceType`: `health.cfg_authorisation_validity_periods` (`service_type`), as their requests already gave.

@@ -50,7 +50,7 @@ public sealed record LifeLoanSummary(Guid Id, string LoanNumber, Guid PolicyId, 
 
 /// <summary>An underwriting case in a list (BR-074). DecisionPending: a decision is proposed and waits for a second person.</summary>
 public sealed record UnderwritingCaseSummary(Guid Id, Guid ProposalId, string ProposalNumber, CaseStatus Status, Guid? AssignedTo, bool DecisionPending,
-    string? DecisionCode, Guid? RequestedBy);
+    [property: CodeList("life.ref_underwriting_decision_codes", "code")] string? DecisionCode, Guid? RequestedBy);
 
 /// <summary>ClaimNumber is null until the claim is registered.</summary>
 public sealed record LifeClaimSummary(Guid Id, string? ClaimNumber, Guid PolicyId, [property: CodeList("life.ref_life_claim_types", "code")] string ClaimType, Guid ClaimantPartyId, DateOnly EventDate, LifeClaimStatus Status,

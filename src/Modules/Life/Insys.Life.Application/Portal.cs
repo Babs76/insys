@@ -42,7 +42,7 @@ namespace Insys.Life.Application;
 /// <param name="Premium">The benefit's premium; null for an insured life who is not the policyholder.</param>
 public sealed record PortalLifeBenefitView([property: CodeList("product.cfg_coverage_and_benefit_library", "code")] string BenefitCode, decimal SumAssured, decimal? Premium, DateOnly StartDate, DateOnly? EndDate, string Status);
 
-public sealed record PortalBeneficiaryView(Guid PartyId, string RelationshipCode, decimal SharePct);
+public sealed record PortalBeneficiaryView(Guid PartyId, [property: CodeList("life.ref_beneficiary_relationship_types", "code")] string RelationshipCode, decimal SharePct);
 
 /// <param name="ViewedAs">How the caller relates to the policy, which decides what the view shows.</param>
 /// <param name="PolicyholderPartyId">Null for an insured life who is not the policyholder.</param>

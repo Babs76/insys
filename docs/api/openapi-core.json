@@ -64811,7 +64811,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "product.cfg_limit_and_deductible_schedules",
+            "x-code-list-column": "schedule_code"
           }
         }
       },
@@ -64841,7 +64843,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "product.cfg_limit_and_deductible_schedules",
+            "x-code-list-column": "schedule_code"
           },
           "premium": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
@@ -77941,7 +77945,9 @@
             "format": "uuid"
           },
           "relationshipCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "life.ref_beneficiary_relationship_types",
+            "x-code-list-column": "code"
           },
           "sharePct": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
@@ -78293,7 +78299,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "life.ref_underwriting_decision_codes",
+            "x-code-list-column": "code"
           },
           "decisionReason": {
             "type": [
@@ -78737,7 +78745,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "claims.ref_reserve_types",
+            "x-code-list-column": "code"
           },
           "approvalId": {
             "type": [
@@ -80208,7 +80218,9 @@
             "format": "uuid"
           },
           "relationshipCode": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "life.ref_beneficiary_relationship_types",
+            "x-code-list-column": "code"
           },
           "sharePct": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
@@ -80988,7 +81000,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "life.ref_underwriting_decision_codes",
+            "x-code-list-column": "code"
           },
           "requestedBy": {
             "type": [

@@ -211,7 +211,7 @@ public sealed record ProposalView(Guid Id, string ProposalNumber, [property: Cod
 
 public sealed record RequirementView(Guid Id, string EvidenceType, [property: OneOf("REQUESTED", "RECEIVED", "WAIVED")] string Status, bool Mandatory, Guid? DocumentId, Guid? WaivedBy, string? WaiverReason);
 
-public sealed record CaseView(Guid Id, Guid ProposalId, CaseStatus Status, string? RulesetCode, int? RulesetVersion, string? RuleOutcome, string? Outcome, string? DecisionCode,
+public sealed record CaseView(Guid Id, Guid ProposalId, CaseStatus Status, string? RulesetCode, int? RulesetVersion, string? RuleOutcome, string? Outcome, [property: CodeList("life.ref_underwriting_decision_codes", "code")] string? DecisionCode,
     string? DecisionReason, bool DecisionPending, Guid? DecidedBy, string? AuthorityRole, string? ReferredTo, IReadOnlyList<RequirementView> Requirements,
     IReadOnlyList<DecisionItemRequest> Items, long RowVersion, Workflow.Contracts.LatestRejection? LatestRejection = null,
     [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? RequestedBy = null, [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? ApprovalId = null,
@@ -230,7 +230,7 @@ public sealed record CaseView(Guid Id, Guid ProposalId, CaseStatus Status, strin
 public sealed record BenefitView(Guid Id, Guid? InsuredLifeId, [property: CodeList("product.cfg_coverage_and_benefit_library", "code")] string BenefitCode, decimal SumAssured, decimal Premium, [property: CodeList("product.cfg_exclusion_library", "code")] IReadOnlyList<string> ExclusionCodes,
     DateOnly StartDate, DateOnly? EndDate, [property: OneOf("ACTIVE", "CLAIMED", "ENDED")] string Status);
 
-public sealed record BeneficiaryView(Guid PartyId, string RelationshipCode, decimal SharePct, DateOnly ValidFrom, DateOnly? ValidTo);
+public sealed record BeneficiaryView(Guid PartyId, [property: CodeList("life.ref_beneficiary_relationship_types", "code")] string RelationshipCode, decimal SharePct, DateOnly ValidFrom, DateOnly? ValidTo);
 
 public sealed record ScheduleView(string Frequency, decimal Premium, DateOnly NextDueDate, int MissedCount, DateOnly? ArrearsSince, DateOnly? GraceUntil);
 
@@ -273,7 +273,7 @@ public sealed record LifeClaimView(Guid Id, string? ClaimNumber, Guid PolicyId, 
     string? DecisionRationale, bool ApprovalPending, IReadOnlyList<ClaimLineView> Lines, IReadOnlyList<ClaimPayeeView> Payees, long RowVersion,
     [property: BuildingBlocks.Domain.OneOf(LifeClaimOutcomes.Approved, LifeClaimOutcomes.PartlyApproved, LifeClaimOutcomes.Declined), BuildingBlocks.Contracts.AlwaysPresent] string? Outcome = null,
     [property: BuildingBlocks.Contracts.AlwaysPresent] decimal? ClaimedAmount = null, Workflow.Contracts.LatestRejection? LatestRejection = null,
-    [property: BuildingBlocks.Contracts.AlwaysPresent] DateTimeOffset? NotifiedAt = null, [property: BuildingBlocks.Contracts.AlwaysPresent] string? ReserveType = null,
+    [property: BuildingBlocks.Contracts.AlwaysPresent] DateTimeOffset? NotifiedAt = null, [property: BuildingBlocks.Contracts.AlwaysPresent] [property: CodeList("claims.ref_reserve_types", "code")] string? ReserveType = null,
     [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? ApprovalId = null, [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? RequestedBy = null,
     [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? DecidedBy = null, [property: BuildingBlocks.Contracts.AlwaysPresent] DateTimeOffset? DecidedAt = null)
 {

@@ -352,7 +352,7 @@ internal static class Attributes
     public static string Format(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }
 
-public sealed record CoverageView([property: CodeList(CodeLists.Coverages, "code")] string CoverageCode, decimal SumInsured, string? ExcessScheduleCode, decimal? Premium);
+public sealed record CoverageView([property: CodeList(CodeLists.Coverages, "code")] string CoverageCode, decimal SumInsured, [property: CodeList("product.cfg_limit_and_deductible_schedules", "schedule_code")] string? ExcessScheduleCode, decimal? Premium);
 
 public sealed record RiskView(Guid RiskObjectId, decimal SumInsured, DateOnly? AttachedFrom, DateOnly? DetachedOn, IReadOnlyList<CoverageView> Coverages);
 
