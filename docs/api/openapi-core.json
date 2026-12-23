@@ -70879,6 +70879,15 @@
         "type": "object",
         "properties": {
           "eventType": {
+            "enum": [
+              "ENROL",
+              "ADD_DEPENDANT",
+              "REMOVE_DEPENDANT",
+              "CHANGE_PLAN",
+              "SUSPEND",
+              "REINSTATE",
+              "TERMINATE"
+            ],
             "type": "string"
           },
           "effectiveDate": {

@@ -48,7 +48,6 @@ core	HealthClaimLineView.tariffCode	to declare
 core	HealthFraudCaseSummary.subjectType	to declare
 core	HealthFraudCaseView.outcomeCode	to declare
 core	HealthFraudCaseView.subjectType	to declare
-core	HealthMembershipEventView.eventType	to declare
 core	HealthPortalClaimLineView.tariffCode	to declare
 core	IdentityMeTenant.tenantCode	to declare
 core	IdentityReportClientError.errorType	the client's own kind of failure (RENDER_ERROR, CHUNK_LOAD_FAILED), chosen by the client and only logged for support: no server-side list (BR-134)

@@ -2,7 +2,11 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## BR-105: a Life lapse event's type and a bulk job's type are enums (24 December 2026; branch `br105-codes-19`)
+## BR-105: a Health membership event's type is an enum (24 December 2026; branch `br105-codes-20`)
+No operation or field is added or removed.
+- A Health membership's history `eventType` is now the enum `ENROL`, `ADD_DEPENDANT`, `REMOVE_DEPENDANT`, `CHANGE_PLAN`, `SUSPEND`, `REINSTATE` or `TERMINATE`: the events the membership records, and nothing else writes them. The generated type narrows from `string` to that union.
+
+## BR-105: a Life lapse event's type and a bulk job's type are enums (24 December 2026; merged `863cfc3`)
 No operation or field is added or removed.
 - A Life policy's lapse history `eventType` is now the enum `LAPSE`, `REINSTATE` or `TERMINATE`, the values the table's check (`ck_lapse_reinstatement_type`) allows.
 - A bulk job's `jobType` is now the enum `PARTY_IMPORT`, `PARTY_EXPORT` or `POLICY_EXPORT`, the values the table's check (`ck_bulk_job_type`) allows.

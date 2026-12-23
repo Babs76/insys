@@ -443,7 +443,7 @@ public sealed record MembershipArrearsView(DateOnly ArrearsSince, DateOnly? Grac
 
 /// <param name="EventType">ENROL, ADD_DEPENDANT, REMOVE_DEPENDANT, CHANGE_PLAN, SUSPEND, REINSTATE or TERMINATE.</param>
 /// <param name="Reason">The reason given, or the dependant's suffix for a dependant's event.</param>
-public sealed record MembershipEventView(string EventType, DateOnly EffectiveDate, string Reason);
+public sealed record MembershipEventView([property: BuildingBlocks.Domain.OneOf("ENROL", "ADD_DEPENDANT", "REMOVE_DEPENDANT", "CHANGE_PLAN", "SUSPEND", "REINSTATE", "TERMINATE")] string EventType, DateOnly EffectiveDate, string Reason);
 
 public sealed record AccumulatorView(Guid Id, Guid BeneficiaryPartyId, string BenefitCategory, string Scope, DateOnly PeriodStart, DateOnly PeriodEnd, decimal? Limit,
     decimal Used, decimal Reserved, decimal? Remaining, decimal DeductibleMet, decimal CopayTaken, long RowVersion, [property: BuildingBlocks.Contracts.AlwaysPresent] string? Currency = null)

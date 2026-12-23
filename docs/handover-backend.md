@@ -62,7 +62,8 @@ The front end is pinned at back-end `04b1f51` (batch 1) and can't sync while the
 | BR-105 Life claim causes, scheme types, eligibility responses, posting rules | `778bf6c` | No shape change: 4 fields name their code list; see `contract-changes.md`. |
 | BR-105 notification types, due diligence partners | `2be6142` | No shape change: 5 fields name their code list; see `contract-changes.md`. |
 | BR-105 Health claim decision reasons, bank account type | `eeed733` | Two Health fields name their code list; a bank account's `accountType` becomes the enum CURRENT, SAVINGS, TRANSMISSION, OTHER (request and view), so its generated type narrows; see `contract-changes.md`. |
-| BR-105 lapse event type, bulk job type | branch `br105-codes-19` | A Life lapse event's `eventType` (LAPSE, REINSTATE, TERMINATE) and a bulk job's `jobType` (PARTY_IMPORT, PARTY_EXPORT, POLICY_EXPORT) become enums, so their generated types narrow; see `contract-changes.md`. |
+| BR-105 lapse event type, bulk job type | `863cfc3` | A Life lapse event's `eventType` (LAPSE, REINSTATE, TERMINATE) and a bulk job's `jobType` (PARTY_IMPORT, PARTY_EXPORT, POLICY_EXPORT) become enums, so their generated types narrow; see `contract-changes.md`. |
+| BR-105 Health membership event type | branch `br105-codes-20` | A Health membership event's `eventType` becomes an enum (ENROL, ADD_DEPENDANT, REMOVE_DEPENDANT, CHANGE_PLAN, SUSPEND, REINSTATE, TERMINATE), so its generated type narrows; see `contract-changes.md`. |
 | DE-070 (a rule decision's rule set) | not built | No rule set record exists to open: a rule set is the rules in force at evaluation, and the decision keeps only the fired rules' codes (OQ-221). The rule set stays as text. |
 
 ## Two changes of plan (Ade, 15 November 2026)
