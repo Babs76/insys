@@ -65203,7 +65203,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "commission.mst_intermediary_register",
+            "x-code-list-column": "intermediary_code"
           },
           "appointmentLetterId": {
             "type": [
@@ -74963,13 +74965,17 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "x-code-list": "health.ref_diagnosis_codes",
+            "x-code-list-column": "code"
           },
           "procedureCodes": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "x-code-list": "health.ref_procedure_and_service_codes",
+            "x-code-list-column": "code"
           }
         }
       },
@@ -78017,7 +78023,9 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "x-code-list": "product.cfg_exclusion_library",
+            "x-code-list-column": "code"
           },
           "startDate": {
             "type": "string",
@@ -82581,7 +82589,9 @@
         "type": "object",
         "properties": {
           "docType": {
-            "type": "string"
+            "type": "string",
+            "x-code-list": "party.ref_identity_document_types",
+            "x-code-list-column": "doc_type"
           },
           "country": {
             "type": "string"
@@ -87470,7 +87480,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "commission.mst_intermediary_register",
+            "x-code-list-column": "intermediary_code"
           },
           "raisedByProviderId": {
             "type": [
@@ -87589,7 +87601,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "workflow.ref_ombud_schemes",
+            "x-code-list-column": "scheme_code"
           },
           "ombudReference": {
             "type": [
@@ -88796,7 +88810,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "workflow.ref_ombud_schemes",
+            "x-code-list-column": "scheme_code"
           },
           "ombudReference": {
             "type": [

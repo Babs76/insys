@@ -2,6 +2,14 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BR-105: eight more fields name their code list (23 December 2026; branch `br105-codes-13`)
+No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
+- A case's `ombudSchemeCode` (staff and portal): `workflow.ref_ombud_schemes` (`scheme_code`).
+- An endorsement's `newIntermediaryCode` and a case's `raisedByIntermediaryCode`: `commission.mst_intermediary_register` (`intermediary_code`).
+- A waiting period's `diagnosisCodes` and `procedureCodes`: `health.ref_diagnosis_codes` and `health.ref_procedure_and_service_codes` (`code`).
+- A Life benefit's `exclusionCodes`: `product.cfg_exclusion_library` (`code`), as underwriting decision items already gave.
+- A portal registration identifier's `docType`: `party.ref_identity_document_types` (`doc_type`).
+
 ## BR-105: twelve more code lists, and static data tables' own keys (23 December 2026; branch `br105-codes-12`)
 No operation, field or type changes; only `x-code-list` and `x-code-list-column` added, each naming the column of the same name:
 - `occupationCode`: `life.ref_occupation_classes`; `rateCode` (policy loans): `life.cfg_policy_loan_rates`; `questionCode` (disclosures): `rules.cfg_question_bank_and_questionnaires`.

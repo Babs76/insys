@@ -55,7 +55,8 @@ The front end is pinned at back-end `04b1f51` (batch 1) and can't sync while the
 | BR-105 conditions, formats, layouts, treaties, IdPs, ombud schemes | `2105c64` | No shape change: 17 fields name their code list (chronic conditions, claim formats, GL and bordereau layouts, treaties, identity providers, ombud schemes); see `contract-changes.md`. |
 | BR-105 notice types, fraud indicators | `d1d2aa0` | No shape change: disclosure `noticeType` names `channel.cfg_disclosure_and_notice_texts`; fraud `indicatorCode(s)` name `claims.cfg_fraud_indicator_definitions` or `health.cfg_health_fraud_indicator_definitions`. |
 | BR-105 providers, payment runs, reports | `d503f40` | No shape change: Communications and Payments `providerCode`, Health `runCode` and Compliance `reportCode` name their code list; see `contract-changes.md`. |
-| BR-105 twelve more code lists | branch `br105-codes-12` | No shape change: 20 fields name their code list (occupations, loan rates, questions, queues, SLAs, templates, sponsors, programmes, returns, accounts, rating factors, facultative arrangements); see `contract-changes.md`. |
+| BR-105 twelve more code lists | `a1b2791` | No shape change: 20 fields name their code list (occupations, loan rates, questions, queues, SLAs, templates, sponsors, programmes, returns, accounts, rating factors, facultative arrangements); see `contract-changes.md`. |
+| BR-105 eight more fields | branch `br105-codes-13` | No shape change: ombud scheme, intermediary, waiting period diagnosis and procedure, benefit exclusion and identity document type codes name their code list; see `contract-changes.md`. |
 | DE-070 (a rule decision's rule set) | not built | No rule set record exists to open: a rule set is the rules in force at evaluation, and the decision keeps only the fired rules' codes (OQ-221). The rule set stays as text. |
 
 ## Two changes of plan (Ade, 15 November 2026)

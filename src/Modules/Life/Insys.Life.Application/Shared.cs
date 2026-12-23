@@ -227,7 +227,7 @@ public sealed record CaseView(Guid Id, Guid ProposalId, CaseStatus Status, strin
         c.Items.Select(i => i.ToRequest()).ToList(), c.RowVersion, null, c.RequestedBy, c.ApprovalId, c.DecidedAt, c.AssignedTo);
 }
 
-public sealed record BenefitView(Guid Id, Guid? InsuredLifeId, [property: CodeList("product.cfg_coverage_and_benefit_library", "code")] string BenefitCode, decimal SumAssured, decimal Premium, IReadOnlyList<string> ExclusionCodes,
+public sealed record BenefitView(Guid Id, Guid? InsuredLifeId, [property: CodeList("product.cfg_coverage_and_benefit_library", "code")] string BenefitCode, decimal SumAssured, decimal Premium, [property: CodeList("product.cfg_exclusion_library", "code")] IReadOnlyList<string> ExclusionCodes,
     DateOnly StartDate, DateOnly? EndDate, [property: OneOf("ACTIVE", "CLAIMED", "ENDED")] string Status);
 
 public sealed record BeneficiaryView(Guid PartyId, string RelationshipCode, decimal SharePct, DateOnly ValidFrom, DateOnly? ValidTo);

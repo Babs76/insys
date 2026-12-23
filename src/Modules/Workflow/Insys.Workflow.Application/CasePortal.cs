@@ -50,7 +50,7 @@ public sealed record PortalCaseMessageView([property: AllowedValues("IN", "OUT")
 public sealed record PortalCaseView(Guid Id, string CaseNumber, [property: CodeList("workflow.cfg_case_types", "case_type_code")] string CaseTypeCode, [property: AllowedValues("ENQUIRY", "COMPLAINT", "DISPUTE", "APPEAL")] string Family,
     CaseStatus Status, [property: AllowedValues("UPHELD", "PARTLY_UPHELD", "REJECTED", "WITHDRAWN", "ANSWERED")] string? Outcome, DateTimeOffset ReceivedAt,
     DateTimeOffset? ExpectedBy, [property: CodeList("workflow.ref_case_categories", "category_code")] string? CategoryCode, string Summary, string? DecisionReasons, DateTimeOffset? DecidedAt, string? ReviewOptions, string? OmbudDetails,
-    int EscalationLevel, string? OmbudSchemeCode, string? OmbudReference, DateTimeOffset? OmbudReferredAt,
+    int EscalationLevel, [property: CodeList("workflow.ref_ombud_schemes", "scheme_code")] string? OmbudSchemeCode, string? OmbudReference, DateTimeOffset? OmbudReferredAt,
     [property: AllowedValues("UPHELD", "PARTLY_UPHELD", "REJECTED", "SETTLED", "DISMISSED")] string? OmbudOutcome, Guid? ParentCaseId, IReadOnlyList<PortalCaseLinkView> Links,
     IReadOnlyList<PortalCaseMessageView> Messages);
 

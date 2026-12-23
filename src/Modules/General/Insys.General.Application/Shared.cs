@@ -449,7 +449,7 @@ public sealed record PolicyView(Guid Id, string PolicyNumber, [property: CodeLis
 public sealed record EndorsementView(Guid Id, string EndorsementNumber, Guid PolicyId, [property: CodeList(CodeLists.EndorsementTypes, "code")] string EndorsementType,
     DateOnly EffectiveDate, EndorsementStatus Status,
     decimal PremiumDelta, decimal? NewAnnualPremium, string Currency, Guid? RatingRequestId, Guid? DocumentId, IReadOnlyList<EndorsementChange> Changes, long RowVersion,
-    Workflow.Contracts.LatestRejection? LatestRejection = null, [property: BuildingBlocks.Contracts.AlwaysPresent] string? NewIntermediaryCode = null,
+    Workflow.Contracts.LatestRejection? LatestRejection = null, [property: BuildingBlocks.Contracts.AlwaysPresent] [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string? NewIntermediaryCode = null,
     [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? AppointmentLetterId = null, decimal? AdjustmentPct = null, [property: CodeList(CodeLists.BillingFrequencies, "code")] string? NewBillingFrequency = null)
 {
     public static EndorsementView From(GeneralEndorsement e) => new(e.Id, e.EndorsementNumber, e.PolicyId, e.EndorsementType, e.EffectiveDate, e.Status,

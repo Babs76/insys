@@ -34,7 +34,7 @@ using Insys.Party.Domain.Parties;
 
 namespace Insys.Party.Application;
 
-public sealed record PortalIdentifier(string DocType, string Country, string Number);
+public sealed record PortalIdentifier([property: CodeList("party.ref_identity_document_types", "doc_type")] string DocType, string Country, string Number);
 
 /// <summary>
 /// Command RegisterPartyThroughPortal (external-user access §3, §6): a broker registers a new client. A match with an
