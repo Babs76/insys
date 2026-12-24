@@ -2,7 +2,7 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## BR-105: a commission entitlement's source type is an enum (24 December 2026; branch `br105-codes-23`)
+## BR-105: a commission entitlement's source type is an enum (24 December 2026; merged `6f7972e`)
 No operation or field is added or removed.
 - A commission entitlement's `sourceType` is now the enum `INVOICE` (accrued on a paid invoice) or `BROKER_SHARE` (the share kept by the outgoing broker on a broker change): the only two Distribution writes. The generated type narrows from `string` to that union.
 
