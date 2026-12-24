@@ -65,7 +65,8 @@ The front end is pinned at back-end `04b1f51` (batch 1) and can't sync while the
 | BR-105 lapse event type, bulk job type | `863cfc3` | A Life lapse event's `eventType` (LAPSE, REINSTATE, TERMINATE) and a bulk job's `jobType` (PARTY_IMPORT, PARTY_EXPORT, POLICY_EXPORT) become enums, so their generated types narrow; see `contract-changes.md`. |
 | BR-105 Health membership event type | `978ef11` | A Health membership event's `eventType` becomes an enum (ENROL, ADD_DEPENDANT, REMOVE_DEPENDANT, CHANGE_PLAN, SUSPEND, REINSTATE, TERMINATE), so its generated type narrows; see `contract-changes.md`. |
 | BR-105 commission plan | `d854480` | No shape change: a commission entitlement's `planCode` names its code list; see `contract-changes.md`. |
-| BR-105 statement and return periods | branch `br105-periods` | No shape change: commission statement and regulatory return `periodCode` fields carry the yyyy-MM pattern; see `contract-changes.md`. |
+| BR-105 statement and return periods | `7021743` | No shape change: commission statement and regulatory return `periodCode` fields carry the yyyy-MM pattern; see `contract-changes.md`. |
+| BR-105 parked prerequisite codes, search log document type | branch `br105-codes-22` | No shape change: a parked delivery's `prerequisiteCode` lists its known values, and a search log entry's `identifierDocType` names its code list; see `contract-changes.md`. |
 | DE-070 (a rule decision's rule set) | not built | No rule set record exists to open: a rule set is the rules in force at evaluation, and the decision keeps only the fired rules' codes (OQ-221). The rule set stays as text. |
 
 ## Two changes of plan (Ade, 15 November 2026)

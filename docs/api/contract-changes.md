@@ -2,7 +2,12 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## BR-105: commission statement and regulatory return periods carry the month pattern (24 December 2026; branch `br105-periods`)
+## BR-105: parked deliveries list their known prerequisite codes; search log document types name their code list (24 December 2026; branch `br105-codes-22`)
+No operation, field or type changes; only `x-known-values`, `x-code-list` and `x-code-list-column` added.
+- A parked delivery's `prerequisiteCode` lists as `x-known-values` the 29 prerequisite codes consumers park on (ADR-022), such as `COMMISSION_PLAN_NOT_IN_FORCE` or `FEATURE_NOT_ENTITLED`. It stays a string, not an enum.
+- A party search log entry's `identifierDocType`: `party.ref_identity_document_types` (`doc_type`), as the search's identifier filter already gave.
+
+## BR-105: commission statement and regulatory return periods carry the month pattern (24 December 2026; merged `7021743`)
 No operation, field or type changes; only `pattern` added.
 - A commission statement's `periodCode` (prepare request, staff view, portal view) and a regulatory return's `periodCode` (prepare request, view) now carry the pattern `^[0-9]{4}-(0[1-9]|1[0-2])$`: a month, yyyy-MM, which preparing one already required.
 - These, and a bordereau's `periodCode` (yyyy-MM or yyyy-Qn by its layout's frequency), are recorded as periods rather than codes from a list.

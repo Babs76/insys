@@ -52,7 +52,6 @@ core	IdentityMeTenant.tenantCode	to declare
 core	IdentityReportClientError.errorType	the client's own kind of failure (RENDER_ERROR, CHUNK_LOAD_FAILED), chosen by the client and only logged for support: no server-side list (BR-134)
 core	IntegrationParkedDeliveryView.aggregateType	to declare
 core	IntegrationParkedDeliveryView.eventType	to declare
-core	IntegrationParkedDeliveryView.prerequisiteCode	to declare
 core	IntegrationWebhookDeliveryView.eventType	to declare
 core	LifeCaptureProposal.channelCode	to declare
 core	LifeCaseView.rulesetCode	to declare
@@ -70,7 +69,6 @@ core	PartyAddressView.postalCode	free text: part of an address, not static data
 core	PartyOrganisationData.industryCode	to declare
 core	PartyRoleRequest.contextType	to declare
 core	PartyRoleView.contextType	to declare
-core	PartySearchLogEntry.identifierDocType	to declare
 core	PaymentsInitiatePaymentRequest.businessRefType	to declare
 core	PaymentsExceptionView.businessRefType	to declare (DE-008: the paid record's type, as on PaymentsPaymentView)
 core	PaymentsPaymentView.businessRefType	to declare

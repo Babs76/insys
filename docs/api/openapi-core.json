@@ -77389,6 +77389,37 @@
             "type": [
               "null",
               "string"
+            ],
+            "x-known-values": [
+              "BILLING_FREQUENCY_NOT_IN_FORCE",
+              "COLLECTION_METHOD_NOT_IN_FORCE",
+              "ADJUSTMENT_REASON_NOT_IN_FORCE",
+              "DOCUMENT_TEMPLATE_NOT_IN_FORCE",
+              "DOCUMENT_CATEGORY_NOT_IN_FORCE",
+              "DOCUMENT_TEMPLATE_FIELD_UNAVAILABLE",
+              "GRACE_RULE_NOT_IN_FORCE",
+              "COMMISSION_PLAN_NOT_IN_FORCE",
+              "RETURN_MAPPING_INVALID",
+              "PLAN_OPTION_NOT_IN_FORCE",
+              "CONTRIBUTION_GRACE_RULE_NOT_IN_FORCE",
+              "COMMISSION_PLAN_NOT_ASSIGNED",
+              "CESSION_RULE_NOT_IN_FORCE",
+              "FACULTATIVE_ARRANGEMENT_NOT_IN_FORCE",
+              "TREATY_NOT_APPLICABLE",
+              "RULE_SET_NOT_IN_FORCE",
+              "KEYCLOAK_UNAVAILABLE",
+              "KEYCLOAK_USER_CONFLICT",
+              "KEYCLOAK_USER_REFUSED",
+              "KEYCLOAK_EMAIL_UNSENT",
+              "ARREARS_AGEING_BUCKET_NOT_IN_FORCE",
+              "NOTIFICATION_TYPE_NOT_CONFIGURED",
+              "NOTIFICATION_TEMPLATE_NOT_IN_FORCE",
+              "CHANNEL_PROVIDER_NOT_CONFIGURED",
+              "APPROVAL_ENDING_NOT_APPLIED",
+              "APPROVAL_NOT_APPLIED",
+              "CASE_TIMELINE_NOT_CONFIGURED",
+              "FUNCTION_DISABLED",
+              "FEATURE_NOT_ENTITLED"
             ]
           },
           "prerequisiteItem": {
@@ -83247,7 +83278,9 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "x-code-list": "party.ref_identity_document_types",
+            "x-code-list-column": "doc_type"
           },
           "identifierCountry": {
             "type": [

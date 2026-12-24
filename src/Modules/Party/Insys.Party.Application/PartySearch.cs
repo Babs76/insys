@@ -69,7 +69,7 @@ public sealed record PartySummary(Guid Id, string PartyNumber, PartyKind Kind, s
     [property: System.ComponentModel.Description("The party this one was merged into, for a Merged party (DE-060); otherwise null.")] Guid? MergedIntoId = null);
 
 /// <summary>A party search in the access log, for audit roles (GAP-022): the identifier as document type, country and keyed hash only.</summary>
-public sealed record PartySearchLogEntry(Guid Id, DateTimeOffset SearchedAt, string SearchedBy, string? NameFilter, string? IdentifierDocType,
+public sealed record PartySearchLogEntry(Guid Id, DateTimeOffset SearchedAt, string SearchedBy, string? NameFilter, [property: CodeList("party.ref_identity_document_types", "doc_type")] string? IdentifierDocType,
     string? IdentifierCountry, string? IdentifierHash, string? RoleFilter, string? StatusFilter, int ResultCount, string? PartyNumberFilter = null);
 
 /// <summary>Query ListPartySearches: the access log, newest first, by who searched and when.</summary>
