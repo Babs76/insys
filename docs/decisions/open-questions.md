@@ -1856,3 +1856,20 @@ Raised by the read-scope sweep (`docs/reviews/read-scope-sweep.md`, at `06ecae1`
 - **Open, for Ade:** either (a) unread notifications: a notification gains a read state the portal sets when the member opens it (a migration), and the kind lists those not read; (b) disclosures still to acknowledge: a disclosure the tenant requires of a party (which notice types, and when) is recorded as owed until acknowledged; or (c) leave notices out of the attention read.
 - Related: should a broker's attention list its clients' invoices to pay (as its invoice list shows them), or only a member's? It mirrors the list for now.
 
+
+### OQ-223 The code fields BR-105 can't declare from the code alone (BR-105; 24 December 2026)
+- **What happens:** BR-105 has each code field name its code list, values or pattern, or carry a reviewed reason in `docs/api/code-field-allowances.tsv`. Batches 1 to 23 declared every field whose source the code already fixes: a table it is checked against, a database check, or the only values the module writes. About 90 rows are left "to declare". For each of them, the code doesn't settle the answer.
+- **Open, for Ade:**
+  1. **Business reference types** (`businessRefType` in Documents, Payments, Finance, Integration and ProblemDetails, about 12 rows). Each module checks only the length, so any record type is accepted. Should each one list the types INSYS writes as `x-known-values` (Documents already has such a list for its query parameter), or be recorded as open?
+  2. **Static data types' own coded columns** (about 30 rows, for example `HealthProviderTypesAndSpecialties.regulatorCode` and `IdentityFunctionCatalogue.subDomainCode`). These types are generated (`*.g.cs`), and the generator emits no `CodeList`. Should the generator gain a map from column to code list, or should these rows be recorded as allowances?
+  3. **Fields whose table is unclear or isn't checked.** Each needs a decision or a code change before it can be declared:
+     - Life `evidenceType`: no table lists underwriting evidence types.
+     - Health fraud `outcomeCode`: never checked against `health.ref_investigation_outcome_codes`. Should concluding a case check it?
+     - Health `tariffCode`: a tariff code, or a formulary code on a pharmacy line.
+     - Workflow `processCode`: configured definitions, plus processes defined in code.
+     - Workflow `taskType`: an array column of `workflow.cfg_task_types_and_work_queues`.
+     - Party `industryCode`: `general.ref_industry_classification_codes` is in General's schema, and Party checks only the length.
+     - `rulesetCode`: see OQ-221.
+     - Analytics branch and channel codes: these include `ALL`.
+     - These are open-ended (each module, provider or event names its own): Communications `sourceType`, `failureCode`, Audit `targetType` and event types.
+- **Until then:** these rows stay "to declare" in the allowance file, and the contract doesn't change for them.
