@@ -62175,6 +62175,10 @@
             "x-code-list-column": "intermediary_code"
           },
           "sourceType": {
+            "enum": [
+              "INVOICE",
+              "BROKER_SHARE"
+            ],
             "type": "string"
           },
           "sourceId": {

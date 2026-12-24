@@ -2,7 +2,11 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## BR-105: parked deliveries list their known prerequisite codes; search log document types name their code list (24 December 2026; branch `br105-codes-22`)
+## BR-105: a commission entitlement's source type is an enum (24 December 2026; branch `br105-codes-23`)
+No operation or field is added or removed.
+- A commission entitlement's `sourceType` is now the enum `INVOICE` (accrued on a paid invoice) or `BROKER_SHARE` (the share kept by the outgoing broker on a broker change): the only two Distribution writes. The generated type narrows from `string` to that union.
+
+## BR-105: parked deliveries list their known prerequisite codes; search log document types name their code list (24 December 2026; merged `6c69984`)
 No operation, field or type changes; only `x-known-values`, `x-code-list` and `x-code-list-column` added.
 - A parked delivery's `prerequisiteCode` lists as `x-known-values` the 29 prerequisite codes consumers park on (ADR-022), such as `COMMISSION_PLAN_NOT_IN_FORCE` or `FEATURE_NOT_ENTITLED`. It stays a string, not an enum.
 - A party search log entry's `identifierDocType`: `party.ref_identity_document_types` (`doc_type`), as the search's identifier filter already gave.
