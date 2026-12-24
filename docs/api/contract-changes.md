@@ -2,7 +2,12 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## BR-105: a commission entitlement's plan names its code list (24 December 2026; branch `br105-codes-21`)
+## BR-105: commission statement and regulatory return periods carry the month pattern (24 December 2026; branch `br105-periods`)
+No operation, field or type changes; only `pattern` added.
+- A commission statement's `periodCode` (prepare request, staff view, portal view) and a regulatory return's `periodCode` (prepare request, view) now carry the pattern `^[0-9]{4}-(0[1-9]|1[0-2])$`: a month, yyyy-MM, which preparing one already required.
+- These, and a bordereau's `periodCode` (yyyy-MM or yyyy-Qn by its layout's frequency), are recorded as periods rather than codes from a list.
+
+## BR-105: a commission entitlement's plan names its code list (24 December 2026; merged `d854480`)
 No operation, field or type changes; only `x-code-list` and `x-code-list-column` added.
 - A commission entitlement's `planCode`: `commission.cfg_commission_plans` (`plan_code`), the plan version (with `planVersion`) it accrued under.
 - The tenant register's own `tenantCode` (register request, tenant detail and summary) is recorded as defining the code, so it names no list.

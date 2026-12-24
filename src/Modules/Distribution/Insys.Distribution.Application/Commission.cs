@@ -163,7 +163,7 @@ public sealed record EntitlementView(Guid Id, [property: CodeList("commission.ms
 /// <param name="FailedPaymentRef">DE-008: the reference of the failed payout, typed to confirm its retry.</param>
 /// <param name="PayoutAttempt">1 for the first payout; each granted retry is the next attempt.</param>
 /// <param name="PendingAction">PAYOUT_RETRY or COMMISSION_CLAWBACK_INVOICE while that action waits for a second person.</param>
-public sealed record StatementView(Guid Id, [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string IntermediaryCode, string PeriodCode, string Currency, decimal GrossAmount, decimal TaxAmount, decimal NetAmount,
+public sealed record StatementView(Guid Id, [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string IntermediaryCode, [property: YearMonth] string PeriodCode, string Currency, decimal GrossAmount, decimal TaxAmount, decimal NetAmount,
     StatementStatus Status, bool ApprovalPending, Guid? ApprovedBy, Guid? PayeePartyId, Guid? BankAccountId, Guid? PaymentRef, DateOnly? PaidOn, long RowVersion,
     LatestRejection? LatestRejection = null, Guid? ApprovalId = null, string Reference = "", decimal OpeningAmount = 0m, DateOnly? CarriedOn = null,
     decimal CarriedAmount = 0m, decimal CarrySettledAmount = 0m, Guid? CarryOnStatementId = null, decimal CarriedOwed = 0m, int? CarriedDays = null,
@@ -178,7 +178,7 @@ public sealed record StatementView(Guid Id, [property: CodeList("commission.mst_
 }
 
 /// <summary>Command PrepareStatement for an intermediary, a period (yyyy-MM) and a currency; preparing a draft again recalculates it.</summary>
-public sealed record PrepareStatement([property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string IntermediaryCode, string PeriodCode, string Currency) : ICommand<StatementView>;
+public sealed record PrepareStatement([property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string IntermediaryCode, [property: YearMonth] string PeriodCode, string Currency) : ICommand<StatementView>;
 
 /// <summary>Command ClawBack, by a person (a policy cancelled or lapsed claws back through events).</summary>
 public sealed record ClawBackCommission(Guid EntitlementId, string Reason) : ICommand<EntitlementView>;

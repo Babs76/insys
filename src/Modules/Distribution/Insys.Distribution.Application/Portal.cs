@@ -35,7 +35,7 @@ namespace Insys.Distribution.Application;
 // its own and its sub-brokers' (through the hierarchy, decided at sign-off). Only statements a second person approved
 // are shown: a draft is still the tenant's work. The view leaves out the approval and the bank account (§4).
 
-public sealed record PortalStatementView(Guid Id, [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string IntermediaryCode, string PeriodCode, string Currency, decimal GrossAmount, decimal TaxAmount, decimal NetAmount,
+public sealed record PortalStatementView(Guid Id, [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string IntermediaryCode, [property: YearMonth] string PeriodCode, string Currency, decimal GrossAmount, decimal TaxAmount, decimal NetAmount,
     StatementStatus Status, DateOnly? PaidOn)
 {
     public static PortalStatementView From(CommissionStatement s) => new(s.Id, s.IntermediaryCode, s.PeriodCode, s.Currency, s.GrossAmount, s.TaxAmount, s.NetAmount,

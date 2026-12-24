@@ -59304,6 +59304,7 @@
             "x-code-list-column": "return_code"
           },
           "periodCode": {
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
             "type": "string"
           }
         }
@@ -59780,6 +59781,7 @@
             "x-code-list-column": "return_code"
           },
           "periodCode": {
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
             "type": "string"
           },
           "status": {
@@ -62364,6 +62366,7 @@
             "x-code-list-column": "intermediary_code"
           },
           "periodCode": {
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
             "type": "string"
           },
           "currency": {
@@ -62419,6 +62422,7 @@
             "x-code-list-column": "intermediary_code"
           },
           "periodCode": {
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
             "type": "string"
           },
           "currency": {
@@ -62480,6 +62484,7 @@
             "x-code-list-column": "intermediary_code"
           },
           "periodCode": {
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
             "type": "string"
           },
           "currency": {

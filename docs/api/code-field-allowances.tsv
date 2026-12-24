@@ -19,13 +19,13 @@ core	CommunicationsDeliveryAttemptView.failureCode	to declare
 core	CommunicationsNotificationSummary.sourceType	to declare
 core	CommunicationsNotificationView.sourceType	to declare
 core	CommunicationsPortalNotificationView.sourceType	to declare
-core	CompliancePrepareReturn.periodCode	to declare
+core	CompliancePrepareReturn.periodCode	a month as yyyy-MM (its pattern), not a code from a list
 core	ComplianceReportRunInfo.reportCode	a code of GET /reports (the reports the modules declare), as ReportView.code gives it
-core	ComplianceReturnView.periodCode	to declare
+core	ComplianceReturnView.periodCode	a month as yyyy-MM (its pattern), not a code from a list
 core	DistributionEntitlementView.sourceType	to declare
-core	DistributionPortalStatementView.periodCode	to declare
-core	DistributionPrepareStatement.periodCode	to declare
-core	DistributionStatementView.periodCode	to declare
+core	DistributionPortalStatementView.periodCode	a month as yyyy-MM (its pattern), not a code from a list
+core	DistributionPrepareStatement.periodCode	a month as yyyy-MM (its pattern), not a code from a list
+core	DistributionStatementView.periodCode	a month as yyyy-MM (its pattern), not a code from a list
 core	DocumentsDocumentHoldView.businessRefType	to declare (DE-020: the held document's reference type, as on DocumentsDocumentView)
 core	DocumentsDocumentView.businessRefType	to declare
 core	DocumentsDocumentView.mimeType	a media type (RFC 6838) of the stored file, not static data
@@ -77,9 +77,9 @@ core	PaymentsPaymentView.businessRefType	to declare
 core	ProductFactoryEditConfigurationRequest.eligibilityRulesetCode	to declare
 core	ProductFactoryProductVersionView.eligibilityRulesetCode	to declare
 core	ProductFactoryRegisterProductRequest.productCode	to declare
-core	ReinsuranceBordereauView.periodCode	to declare
+core	ReinsuranceBordereauView.periodCode	a period, yyyy-MM or yyyy-Qn by the layout's frequency, not a code from a list
 core	ReinsuranceCessionView.ruleCode	to declare
-core	ReinsurancePrepareBordereau.periodCode	to declare
+core	ReinsurancePrepareBordereau.periodCode	a period, yyyy-MM or yyyy-Qn by the layout's frequency, not a code from a list
 core	RulesRuleDecisionView.rulesetCode	to declare
 core	WorkflowMyTaskView.processCode	to declare
 core	WorkflowMyTaskView.storedBusinessRefType	permanent (Ade, 26 November 2026, BR-170): the stored record type of a process, shown only when businessRefType shows another (the declared type it folds to, an equivalent, or UNDECLARED); the field holds stored values outside the declared list by definition, so it has no enum
