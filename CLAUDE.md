@@ -6,7 +6,7 @@ Persistent instructions for Claude Code in this repository. The full build brief
 INSYS Core is a multi-tenant insurance administration platform for Life, General and Health insurance. This repository is the C# back end: a .NET 10 modular monolith on PostgreSQL 18.
 
 ## Sources of truth, in order of precedence
-1. `docs/srs/Unified_Insurance_Platform_-_INSYS.pdf` and `docs/specs/requirements.json`
+1. `docs/srs/Unified_Insurance_Platform_-_INSYS.pdf`, signed-off SRS addenda (`docs/specs/addenda/srs-addendum-*.md`; A-001, ADR-028) and `docs/specs/requirements.json`
 2. `db/migrations/*.sql` (the schema is fixed; change it only with a new numbered migration)
 3. `docs/specs/domain-model.json`
 4. `docs/specs/database-tables.json`, `docs/specs/static-data-catalogue.json`, `docs/specs/html/`

@@ -1,23 +1,173 @@
 {
- "note": "SRS requirements are from INSYS Core SRS v1.0 (21 Oct 2026). SDM and DBA requirements are proposed in the companion specifications, not SRS requirements.",
+ "note": "SRS requirements are from INSYS Core SRS v1.0 (21 Oct 2026), as plain text. Requirements from a signed-off SRS addendum rank with them and are objects naming their source: \"source\": \"A-001\" is docs/specs/addenda/srs-addendum-a001.md (signed off 27 Dec 2026), with its level and delivery epic. SDM and DBA requirements are proposed in the companion specifications, not SRS requirements.",
  "srs": {
   "BIL-001": "The platform MUST generate billing obligations from authorised policy and premium transactions.",
   "BIL-002": "Billing records MUST reference the source policy, tenant, product, currency, and relevant business dates.",
   "BIL-003": "The system MUST support partial payments and payment allocation according to configured rules.",
   "BIL-004": "The platform MUST maintain an auditable history of billing adjustments and reversals.",
+  "BIL-005": {
+   "text": "Every payment received MUST produce a numbered receipt showing its narration, collecting bank and allocations (including cover dates), and the payer is notified.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E06"
+  },
+  "BIL-006": {
+   "text": "An overpayment MUST be held as a credit on the payer, then allocated to the same payer's other accounts or refunded with approval (decision A-2).",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E06"
+  },
+  "BIL-007": {
+   "text": "A credit note MUST be allocatable to another account of the same payer.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E06"
+  },
+  "BIL-008": {
+   "text": "Receipts MUST be importable in batch from a spreadsheet template; a duplicate bank reference raises a warning that needs confirmation.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E06"
+  },
+  "BIL-009": {
+   "text": "The system MUST produce statements per policy, per customer (full history), and debtors per intermediary, and age analysis per customer and intermediary.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E06"
+  },
+  "BIL-010": {
+   "text": "A pro forma invoice MUST be available for transactions awaiting payment, released after a manager's approval and digitally signed.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E06"
+  },
+  "BIL-011": {
+   "text": "Cash-and-carry products MUST start cover only on payment; an exception needs approval.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E06"
+  },
+  "BIL-012": {
+   "text": "A receipt's date MUST be the tenant's business date; back-dating is refused, and corrections are made by reversal and re-receipt.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E06"
+  },
   "CLM-001": "All domains MUST use shared claims infrastructure where the capabilities are genuinely common.",
   "CLM-002": "Each domain MUST own its claims adjudication logic.",
   "CLM-003": "Claim decisions MUST record the relevant policy or coverage references, decision rationale, evidence references, applicable rules, authority, and timestamps.",
   "CLM-004": "Claims reserves, approved amounts, payments, and recoveries MUST be represented as traceable financial movements.",
   "CLM-005": "Claims processing MUST safely handle duplicate submissions and retry scenarios.",
+  "CLM-006": {
+   "text": "A legal register MUST record suits and summons linked to a claim (or to no policy), court dates, legal representatives (several per appearance), appeals linked to the earlier matter, status, outcome and costs, with deadlines on business calendars.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E04"
+  },
+  "CLM-007": {
+   "text": "Claims approvals MUST support multiple levels by amount (WFL-006) and approval categories such as repair authorisation, cash in lieu and total-loss discharge.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E04"
+  },
+  "CLM-008": {
+   "text": "Service providers SHOULD carry specialisations (for example vehicle type, use, location) for automatic allocation, and service levels monitored against them.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E04"
+  },
+  "CLM-009": {
+   "text": "Fraud indicators MUST be able to count across claims by an attribute (for example police station, claimant, repairer, vehicle model) over a period.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E04"
+  },
+  "CLM-010": {
+   "text": "Claims turnaround MUST be measured per stage, and reminders for outstanding documents sent at a configurable interval.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E04"
+  },
+  "CLM-011": {
+   "text": "Reopening a closed claim MUST need a second person's approval.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E04"
+  },
+  "CLM-012": {
+   "text": "Users SHOULD be able to delegate their tasks during absence (proxy) and see a personal diary.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E04"
+  },
+  "CLM-013": {
+   "text": "The claim screen SHOULD show the policy's premium position and the remaining limit and aggregate.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E04"
+  },
+  "CLM-014": {
+   "text": "General service providers (repairers, assessors, investigators) MUST use the provider portal: they see only their own jobs, and submit quotations and invoices with documents that update the payment instruction, subject to approval.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E05"
+  },
+  "CLM-015": {
+   "text": "Repair jobs MUST support bidding: panel repairers are notified after assessment with the vehicle's location, bid until a configurable closing time (late bids refused), the lowest compliant bid is selected automatically (an override needs approval), the repairer is appointed and the reserve revised.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E05"
+  },
   "DOC-001": "Documents MUST be tenant-scoped and access-controlled.",
   "DOC-002": "Generated documents MUST retain references to the applicable template and product versions.",
   "DOC-003": "Access to sensitive documents MUST be auditable.",
   "DOC-004": "Medical and other highly sensitive documents MUST receive additional access controls appropriate to their classification.",
+  "DOC-005": {
+   "text": "Documents MUST be rendered as PDF from layouted templates, and selected document types digitally signed (keys held in the key service).",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E10"
+  },
+  "DOC-006": {
+   "text": "Templates MUST be configurable for, at least: key facts statement, certificates, schedules, discharge and payment vouchers, salvage release letters, estimate revision slips, recovery and demand letters, and statements.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E10"
+  },
+  "DOC-007": {
+   "text": "A clause library MUST allow clauses to be selected per policy and printed on its documents.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E10"
+  },
+  "DOC-008": {
+   "text": "Notification triggers MUST include: cancellation, appointment of adjusters and assessors, further claim stages, outstanding documents, approval requests and outcomes, receipts, and internal notices to handlers.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E10"
+  },
+  "DOC-009": {
+   "text": "Customers and providers MUST be able to upload proof of payment and other documents in the portals; each document category has an allowlist of file types.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E06"
+  },
   "DST-001": "Intermediaries MUST have controlled records and configurable product permissions.",
   "DST-002": "Commission rules MUST support effective dating and versioning.",
   "DST-003": "Commission calculations MUST retain the applicable plan version and source transaction.",
   "DST-004": "Commission payments MUST be subject to appropriate approval and financial controls.",
+  "DST-005": {
+   "text": "Commission MUST support a tax on commission (surtax) by intermediary registration, conversion of foreign-currency commission at the policy's underwriting rate, payable batches selected by intermediary type, intermediary and currency, and an option to make commission payable on unpaid premium.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E06"
+  },
+  "DST-006": {
+   "text": "Intermediary profit share MUST be configurable (rate on premium by channel and premium band, loss-ratio threshold, frequency) and paid like commission.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E06"
+  },
   "FIN-001": "Financial transactions MUST be traceable to their originating business transactions.",
   "FIN-002": "Posted entries MUST NOT be silently overwritten.",
   "FIN-003": "Corrections MUST use explicit reversal or adjustment transactions.",
@@ -25,6 +175,48 @@
   "FIN-005": "The subledger MUST support tenant, currency, accounting date, transaction date, source domain, and business reference as applicable.",
   "FIN-006": "Financial reconciliation MUST identify unmatched, duplicated, delayed, and inconsistent transactions.",
   "FIN-007": "Integration failures MUST be visible to authorised operational users.",
+  "FIN-008": {
+   "text": "Accounting periods SHOULD soft-close automatically on a configured date.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E06"
+  },
+  "FIN-009": {
+   "text": "The chart of accounts MUST map to a group chart of accounts, with a cross-referenced trial balance.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E06"
+  },
+  "FIN-010": {
+   "text": "Variance reports between the subledger and reports SHOULD be available.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E06"
+  },
+  "FIN-011": {
+   "text": "Payment requisitions SHOULD carry notes between finance and claims, default the department from where they are raised, and support configurable verification and authorisation stages.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E06"
+  },
+  "FIN-012": {
+   "text": "Cancellation refunds MUST refund taxes and levies pro rata per each tax's or levy's rule.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E06"
+  },
+  "FIN-013": {
+   "text": "Unearned premium reserve and earned premium MUST be calculated per policy and period (pro rata by days by default) and posted or reported.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E07"
+  },
+  "FIN-014": {
+   "text": "IFRS 17 data extracts (contract groups, premiums, claims, reinsurance, expenses) MUST be produced in configurable layouts.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E07"
+  },
   "GEN-001": "The domain MUST support quotation, underwriting, and policy issuance.",
   "GEN-002": "Policies MUST support multiple insured risk objects where applicable.",
   "GEN-003": "Endorsements MUST support effective dates, coverage changes, premium adjustments, document generation, and audit history.",
@@ -33,6 +225,108 @@
   "GEN-006": "Claims MUST support registration, coverage validation, assessment, reserves, approval, settlement, and closure.",
   "GEN-007": "The system SHOULD support loss adjusters, surveyors, repairers, salvage, and third-party recovery.",
   "GEN-008": "Claim settlement MUST account for deductibles, excesses, limits, and applicable valuation rules.",
+  "GEN-009": {
+   "text": "A policy MUST record co-insurance: the lead insurer and each follower with its share, the tenant's own role (lead or follower) and share. Shares total 100%, and no follower's share exceeds the lead's.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E02"
+  },
+  "GEN-010": {
+   "text": "Premium, sum insured and limits MUST be recorded at 100% and at the tenant's share. Rating is at 100%. Billing and commission follow the policy's co-insurance accounting model (bill 100% and pay followers their shares, or bill the tenant's share only; see decision A-1).",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E02"
+  },
+  "GEN-011": {
+   "text": "Claims on a co-insured policy MUST record reserves, settlement and recoveries at 100% with each co-insurer's share; co-insurers' shares of paid claims are recoverable and invoiced, and a loss notification goes to each co-insurer from a template.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E02"
+  },
+  "GEN-012": {
+   "text": "Reinsurance MUST cede only the tenant's share of a co-insured risk.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E02"
+  },
+  "GEN-013": {
+   "text": "The system MUST produce co-insurer statements per co-insurer and period (premium, commission, claims, balance).",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E02"
+  },
+  "GEN-014": {
+   "text": "Existing policies MUST default to a 100% own share, so their figures and behaviour are unchanged.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E02"
+  },
+  "GEN-015": {
+   "text": "A claim MUST be classified as partial or total loss from its assessment or settlement.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E04"
+  },
+  "GEN-016": {
+   "text": "A total loss MUST set a total-loss status on the insured item that blocks endorsements, renewals and new claims on it (an override needs approval) and notifies underwriting.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E04"
+  },
+  "GEN-017": {
+   "text": "A write-off declaration MUST start salvage processing for the item.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E04"
+  },
+  "GEN-018": {
+   "text": "Salvage MUST support tendering: publishing a lot, recording bids, selecting the buyer (highest compliant bid, or an approved override) and recording the sale.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E04"
+  },
+  "GEN-019": {
+   "text": "A salvage sale MUST raise an invoice (debit note) to the buyer with taxes and due date, be receipted, and post to the ledger.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E04"
+  },
+  "GEN-020": {
+   "text": "Subrogation: configurable indicators MUST flag claims with a liable third party; the potential recovery is calculated from the claim amount and liability share and recalculated when the claim changes; the demand letter is generated from a template.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E04"
+  },
+  "GEN-021": {
+   "text": "A fleet schedule MUST be uploadable onto one policy and rated per item.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E11"
+  },
+  "GEN-022": {
+   "text": "Duplicate risks MUST be detected on key attributes (for example registration and chassis number) against cover in force, with a recorded override.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E11"
+  },
+  "GEN-023": {
+   "text": "Package products MUST have sections, each with its own coverages and rating.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E11"
+  },
+  "GEN-024": {
+   "text": "A product's maximum term MUST be enforced at quotation, and an effective date before the business date refused unless authorised.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E11"
+  },
+  "GEN-025": {
+   "text": "Customers SHOULD be able to obtain quotations in the customer portal for products configured for self-service.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E11"
+  },
   "HLT-001": "The domain MUST support health products, plans, benefits, exclusions, waiting periods, co-payments, and limits.",
   "HLT-002": "The domain MUST support principal members, dependants, group schemes, enrolment, and membership lifecycle changes.",
   "HLT-003": "The platform MUST expose authorised member-eligibility inquiries.",
@@ -49,6 +343,12 @@
   "IAM-005": "The system MUST support prompt revocation of compromised or deactivated identities.",
   "IAM-006": "Sensitive operations MUST record the acting user or service identity, tenant, operation, target resource, timestamp, and outcome.",
   "IAM-007": "Authorisation MUST be enforced by backend services and MUST NOT rely exclusively on user-interface restrictions.",
+  "IAM-008": {
+   "text": "Access reviews SHOULD be schedulable (for example quarterly, for all users or privileged users only).",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E11"
+  },
   "INT-001": "APIs MUST be documented and versioned.",
   "INT-002": "APIs MUST enforce authentication, authorisation, tenant scope, and input validation.",
   "INT-003": "Non-repeatable business operations MUST support idempotency where appropriate.",
@@ -56,6 +356,24 @@
   "INT-005": "Event consumers MUST tolerate duplicate delivery.",
   "INT-006": "Failed integrations MUST support controlled retry, monitoring, and recovery.",
   "INT-007": "Event payloads MUST minimise sensitive data.",
+  "INT-008": {
+   "text": "Connectors MUST be built behind the existing ports, each when a tenant names its counterparty: ERP (postings, payments, approvals), document management system, tax authority e-invoicing, banks (host-to-host), mobile money, screening provider, identity registry, vehicle registry, motor certificate database, email, SMS and WhatsApp gateways.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E12"
+  },
+  "INT-009": {
+   "text": "Where a jurisdiction requires it, an invoice MUST be final only after the tax authority validates it; the fiscal reference appears on the invoice and its documents (decision A-8).",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E12"
+  },
+  "INT-010": {
+   "text": "Motor certificates MUST be issued and cancelled in the certificate database from policy events, and issue blocked while verification fails.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E12"
+  },
   "LIF-001": "The domain MUST support proposal capture and quotation.",
   "LIF-002": "Underwriting decisions MUST be traceable and reproducible to the extent permitted by retained data and calculation methods.",
   "LIF-003": "Issued policies MUST reference approved product and configuration versions.",
@@ -79,11 +397,76 @@
   "NFR-013": "Data integrity: Domain invariants enforced within authoritative transactional boundaries (proposed starting target, not a contractual commitment)",
   "NFR-014": "Backup: Encrypted, monitored, access-controlled, restore-tested backups (proposed starting target, not a contractual commitment)",
   "NFR-015": "Capacity: Load tests for peak quotes, issuance, claims, provider submissions, month-end (proposed starting target, not a contractual commitment)",
+  "NFR-016": {
+   "text": "The API MUST be able to run as several instances: caches invalidated across instances, daily jobs run once, and rate limiting shared.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E13"
+  },
+  "NFR-017": {
+   "text": "The platform MUST sustain at least 200 concurrent users at agreed volumes within the latency targets, proven by a load test before go-live.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E13"
+  },
+  "NFR-018": {
+   "text": "CI MUST run static and dynamic security testing, automated dependency updates and image scanning; an independent penetration test runs before go-live and yearly.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E13"
+  },
+  "NFR-019": {
+   "text": "The gateway MUST apply rate-limit policies per tenant and per user.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E13"
+  },
+  "NFR-020": {
+   "text": "The gateway SHOULD send a Permissions-Policy header, and X-XSS-Protection SHOULD be configurable.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E13"
+  },
+  "NFR-021": {
+   "text": "Calls to payment providers MUST be made outside the database transaction, with an exactly-once effect.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E12"
+  },
+  "NFR-022": {
+   "text": "Portuguese MUST be supported as French is: screens, portals, error titles, notices, documents and sign-in, with formats following the language.",
+   "level": "MUST",
+   "source": "A-001"
+  },
+  "NFR-023": {
+   "text": "Input-validation failures SHOULD be logged centrally, and unexpected infrastructure changes alerted.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E13"
+  },
+  "NFR-024": {
+   "text": "High-volume screens (for example receipting) SHOULD offer keyboard-first rapid entry.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E11"
+  },
   "PAY-001": "Payment operations MUST use idempotency controls to prevent duplicate financial effects.",
   "PAY-002": "Payment status changes MUST be traceable.",
   "PAY-003": "The system MUST support reconciliation between internal transactions and external bank or payment-provider records.",
   "PAY-004": "Payment credentials and sensitive payment data MUST be protected.",
   "PAY-005": "Failed or ambiguous payments MUST enter a controlled exception or reconciliation process rather than being silently treated as successful.",
+  "PAY-006": {
+   "text": "Reversing a payment MUST need a second person's approval.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E06"
+  },
+  "PAY-007": {
+   "text": "A tenant SHOULD be able to require approval of payouts in an external system (for example its ERP) before release.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E12"
+  },
   "PRD-001": "Product definitions MUST be versioned.",
   "PRD-002": "Published product versions MUST be immutable.",
   "PRD-003": "Changes to published products MUST create a new version.",
@@ -94,17 +477,286 @@
   "PRD-008": "Transactions MUST retain references to the product, rating, and rules versions used.",
   "PRD-009": "The system MUST identify missing parameters, invalid values, incompatible benefits, and unresolved dependencies.",
   "PRD-010": "Configuration changes MUST be auditable.",
+  "PRD-011": {
+   "text": "Cession rules MUST be able to select treaties by risk category within a product.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E11"
+  },
   "PTY-001": "The system MUST support individuals and organisations.",
   "PTY-002": "A party MUST be capable of holding multiple roles.",
   "PTY-003": "The system MUST support tenant-scoped party access and controlled sharing of information.",
   "PTY-004": "Duplicate detection and record merging SHOULD be supported with an auditable history.",
   "PTY-005": "Personal information MUST be collected and exposed according to authorised business purposes and applicable privacy requirements.",
+  "PTY-006": {
+   "text": "Custom attributes (typed, validated, with a versioned schema) MUST be configurable on parties, policies and claims, as they are on insured items.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E11"
+  },
+  "PTY-007": {
+   "text": "Screening MUST be available as a due-diligence gate at renewal.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E11"
+  },
+  "PTY-008": {
+   "text": "Bulk data SHOULD be uploadable from spreadsheets through the existing all-or-nothing imports.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E11"
+  },
   "REI-001": "Reinsurance records MUST retain links to the underlying policies, risks, claims, and financial transactions.",
   "REI-002": "Cession calculations MUST be reproducible using the applicable arrangement and configuration versions.",
   "REI-003": "Reinsurance recoverables and settlements MUST be traceable and reconcilable.",
+  "REI-004": {
+   "text": "A treaty's share MUST be split across its participating reinsurers by percentage (total 100%); cessions, recoveries, statements and payments are calculated per participant.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E01"
+  },
+  "REI-005": {
+   "text": "Excess-of-loss programmes MUST support several layers, each with its retention and limit per occurrence; a recovery is allocated layer by layer.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E01"
+  },
+  "REI-006": {
+   "text": "A layer MUST support an annual aggregate limit and an aggregate deductible; recoveries stop at the aggregate.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E01"
+  },
+  "REI-007": {
+   "text": "A layer SHOULD support an indexation (stability) clause adjusting retention and limit by an index under the treaty's formula.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E01"
+  },
+  "REI-008": {
+   "text": "Reinstatements MUST be supported: the number allowed and the reinstatement premium rate per layer; reinstatement premium is calculated automatically when a recovery erodes the layer, pro rata as to amount and, where the treaty says so, as to time.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E01"
+  },
+  "REI-009": {
+   "text": "Remaining capacity per layer, after recoveries and reinstatements, MUST be calculated and shown.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E01"
+  },
+  "REI-010": {
+   "text": "The loss subject to excess of loss MUST be net of facultative recoveries, co-insurers' shares, and salvage and subrogation recoveries, as the treaty's net loss definition sets; it is recalculated when any of these change.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E01"
+  },
+  "REI-011": {
+   "text": "Minimum and deposit premium (MDP) MUST be held per layer with its instalment schedule, invoiced to participants, and tracked paid against due.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E01"
+  },
+  "REI-012": {
+   "text": "At the end of the treaty year the adjustment premium MUST be calculated (adjustable rate on subject premium, less MDP paid) and invoiced or credited.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E01"
+  },
+  "REI-013": {
+   "text": "Profit commission MUST be calculated per treaty terms (rate, management expense percentage, deficit carried forward), including clean-cut treaties with premium and loss portfolio entries and withdrawals.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E01"
+  },
+  "REI-014": {
+   "text": "Sliding-scale commission SHOULD be supported.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E01"
+  },
+  "REI-015": {
+   "text": "Reinsurance taxes MUST be configurable by jurisdiction and applicability (for example withholding or non-resident tax on premium; VAT on premium and commission for locally registered reinsurers) and posted to their configured accounts.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E01"
+  },
+  "REI-016": {
+   "text": "Treaty statements (accounts) MUST be produced per treaty, participant or broker, and period (monthly, quarterly, half-yearly, yearly): premium, commission, taxes, claims paid, outstanding claims, cash calls, portfolio movements and the net balance payable or receivable.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E01"
+  },
+  "REI-017": {
+   "text": "Cash calls on large losses MUST be raised per treaty terms and invoiced to participants.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E01"
+  },
+  "REI-018": {
+   "text": "Receipts from and payments to reinsurers MUST support one receipt across several recoveries or debit notes (by selection or file upload), partial payments, and facultative premium payments to participants' verified bank accounts.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E01"
+  },
+  "REI-019": {
+   "text": "Facultative outward placements MUST record participants, shares, premium and commission; a risk above treaty capacity is held as pending placement and referred for approval before issue; participants are notified of the placement and of losses from templates.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E01"
+  },
+  "REI-020": {
+   "text": "A manual override of an automatic cession MUST be referred for second-person approval with a reason.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E01"
+  },
+  "REI-021": {
+   "text": "A reinsurer portal MUST let a participant (or its broker) see its own treaties' and placements' statements, accounts, recoveries and loss notices, and nothing else; sign-in requires MFA.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E01"
+  },
+  "REI-022": {
+   "text": "Recovery and demand letters to reinsurers SHOULD be generated per recovery type from templates.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E01"
+  },
+  "REI-023": {
+   "text": "Every new reinsurance transaction MUST post to the ledger through versioned posting rules; no reinsurance invoice exists without its posting.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E01"
+  },
+  "RPT-001": {
+   "text": "The report catalogue MUST include the reports listed in §16.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E08"
+  },
+  "RPT-002": {
+   "text": "Reports combining modules MUST read a reporting read model fed by events, never another module's schema.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E08"
+  },
+  "RPT-003": {
+   "text": "Reports MUST export to PDF and XLSX as well as CSV.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E08"
+  },
+  "RPT-004": {
+   "text": "Reports MUST be schedulable (daily, weekly, monthly, quarterly, yearly) with distribution to named roles.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E08"
+  },
+  "RPT-005": {
+   "text": "Dashboards MUST be configurable per role with charts and KPIs (including claims, recoveries, receipts and operational risk).",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E08"
+  },
+  "RPT-006": {
+   "text": "A scheduled data extract MUST feed an external data warehouse or BI tool. Group consolidation across tenants happens there, never inside the platform.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E08"
+  },
+  "RPT-007": {
+   "text": "Regulatory return definitions MUST be addable for further jurisdictions, with new metrics where a return needs them.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E09"
+  },
+  "RPT-008": {
+   "text": "ESG data capture and reporting SHOULD be provided to a tenant's specification.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E14"
+  },
+  "SAL-001": {
+   "text": "Prospects MUST be kept apart from customers (a party role), with source and channel.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E03"
+  },
+  "SAL-002": {
+   "text": "Opportunities MUST move through configurable pipeline stages to quotation and policy, recording days in each stage.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E03"
+  },
+  "SAL-003": {
+   "text": "Prospects and opportunities MUST be assigned and reassigned to sales officers and teams.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E03"
+  },
+  "SAL-004": {
+   "text": "Lost opportunities MUST record a reason.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E03"
+  },
+  "SAL-005": {
+   "text": "Renewals due MUST enter the pipeline automatically, listed by sales officer.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E03"
+  },
+  "SAL-006": {
+   "text": "Tenders and bids MUST be recorded with closing dates, reminders and outcome.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E03"
+  },
+  "SAL-007": {
+   "text": "Targets and budgets MUST be set by branch, business unit, class, sales officer and period, and compared with actual production.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E03"
+  },
+  "SAL-008": {
+   "text": "Pipeline reports and dashboards MUST be available.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E03"
+  },
+  "SAL-009": {
+   "text": "Customer segmentation (type, value band, location) and cross-sell lists (for example customers with one product) SHOULD be available.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E03"
+  },
+  "SAL-010": {
+   "text": "Campaigns SHOULD target a segment, send consent-checked messages, and attribute leads, quotes and policies to the campaign.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E03"
+  },
+  "SAL-011": {
+   "text": "Loyalty information and survey integration SHOULD be supported.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E12"
+  },
+  "SAL-012": {
+   "text": "Seasonal greetings and birthday messages SHOULD be sent, only with marketing consent.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E03"
+  },
   "SRS-001": "The platform MUST support configurable role-based access control.",
   "SRS-002": "The platform MUST support configurable maker-checker controls for sensitive operations, including product publication, underwriting overrides, claim approval, payment release, financial adjustments and privileged user administration.",
   "SRS-003": "Permissions MUST be restricted to authorised tenants and, where configured, to specific products, branches, organisations, and transaction categories.",
+  "SRS-004": {
+   "text": "The product is named OFTSure UIP (Unified Insurance Platform) in every user-visible text: screens, portals, sign-in pages, notices, documents, error titles and API document titles. Code namespaces, project and repository names are unchanged.",
+   "level": "MUST",
+   "source": "A-001"
+  },
   "TEN-001": "Every tenant MUST have a unique, immutable identifier.",
   "TEN-002": "Tenant context MUST be derived from a trusted authentication or service identity mechanism. An untrusted request parameter alone MUST NOT determine the tenant.",
   "TEN-003": "Every tenant-scoped operation MUST validate that the authenticated principal is authorised for the resolved tenant.",
@@ -117,7 +769,25 @@
   "WFL-002": "A workflow transition MUST invoke the owning domain’s business validation.",
   "WFL-003": "Workflows MUST support assignment, reassignment, escalation, and controlled delegation.",
   "WFL-004": "Sensitive transitions MUST enforce approval authority.",
-  "WFL-005": "Long-running workflows MUST support recovery after service restarts or temporary integration failures."
+  "WFL-005": "Long-running workflows MUST support recovery after service restarts or temporary integration failures.",
+  "WFL-006": {
+   "text": "An approval type MAY require several levels by amount band; each level is decided by a different person from the maker and earlier levels, within authority. The default is one level, so existing approval types are unchanged.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E04"
+  },
+  "WFL-007": {
+   "text": "Requesters MUST see their own requests and outcomes for a configurable number of days, and approvers and requesters are notified by email as well as in the inbox.",
+   "level": "MUST",
+   "source": "A-001",
+   "epic": "E10"
+  },
+  "WFL-008": {
+   "text": "Tenants SHOULD be able to configure schedules for bulk processing jobs.",
+   "level": "SHOULD",
+   "source": "A-001",
+   "epic": "E11"
+  }
  },
  "proposed": {
   "SDM": {

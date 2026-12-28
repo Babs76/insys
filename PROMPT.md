@@ -31,7 +31,7 @@ Read these before writing code. Use `jq` and `grep` to query the large files; do
 | File | What it gives you |
 |---|---|
 | `docs/srs/Unified_Insurance_Platform_-_INSYS.pdf` | The SRS v1.0. Business requirements and architecture decisions. |
-| `docs/specs/requirements.json` | All 117 SRS requirement IDs with text, plus proposed SDM and DBA requirements. |
+| `docs/specs/requirements.json` | All 117 SRS requirement IDs with text, the 112 of signed-off addendum A-001 (`"source": "A-001"`), plus proposed SDM and DBA requirements. |
 | `docs/specs/domain-model.json` | 23 bounded contexts, 60 aggregates with entities, value objects, invariants, commands, events and state transitions; context relationships; 6 cross-context processes; glossary. |
 | `db/migrations/V0001__core_schema.sql` | Core transactional schema: 154 tables in 22 schemas, tested on PostgreSQL. |
 | `db/migrations/V0002__static_data_schema.sql` | 252 static data tables. Its header explains the translation rules. |
