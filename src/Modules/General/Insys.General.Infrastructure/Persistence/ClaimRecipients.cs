@@ -53,3 +53,22 @@ internal sealed class GeneralClaimLines([FromKeyedServices(GeneralDbContext.Sche
         await TenantReads.First(dataSource, tenantId, "SELECT 1 FROM general.claim WHERE tenant_id = @t AND id = @id", _ => Line, cancellationToken,
             ("t", tenantId), ("id", claimId)) is not null;
 }
+
+/// <summary>IGeneralSalesRecords (A-001 note (b)): a quote version and a policy with the quote it was issued from, for Sales' links.</summary>
+internal sealed class GeneralSalesRecords([FromKeyedServices(GeneralDbContext.SchemaName)] NpgsqlDataSource dataSource) : IGeneralSalesRecords
+{
+    public Task<GeneralQuoteRecord?> Quote(Guid tenantId, Guid quoteId, CancellationToken cancellationToken) =>
+        TenantReads.First(dataSource, tenantId, """
+            SELECT id, quote_number, quote_version, proposer_party_id, product_code, status FROM general.quote WHERE tenant_id = @t AND id = @id
+            """, r => new GeneralQuoteRecord(r.GetGuid(0), r.GetString(1), r.GetInt16(2), r.GetGuid(3), r.GetString(4), r.GetString(5)),
+            cancellationToken, ("t", tenantId), ("id", quoteId));
+
+    public Task<GeneralPolicyRecord?> Policy(Guid tenantId, Guid policyId, CancellationToken cancellationToken) =>
+        TenantReads.First(dataSource, tenantId, """
+            SELECT p.id, p.policy_number, p.policyholder_party_id, p.product_code, p.annual_premium, p.currency, p.quote_id, q.quote_number
+            FROM general.policy p LEFT JOIN general.quote q ON q.tenant_id = p.tenant_id AND q.id = p.quote_id
+            WHERE p.tenant_id = @t AND p.id = @id
+            """, r => new GeneralPolicyRecord(r.GetGuid(0), r.GetString(1), r.GetGuid(2), r.GetString(3), r.GetDecimal(4), r.GetString(5).Trim(),
+                r.IsDBNull(6) ? null : r.GetGuid(6), r.IsDBNull(7) ? null : r.GetString(7)),
+            cancellationToken, ("t", tenantId), ("id", policyId));
+}

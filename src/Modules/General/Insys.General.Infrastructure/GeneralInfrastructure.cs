@@ -88,6 +88,7 @@ public static class GeneralInfrastructure
         services.AddScoped<Workflow.Contracts.IPortalCaseLinks, Application.PortalGeneralClaimCaseLinks>();
         services.AddScoped<BuildingBlocks.Application.Context.IPortalAttention, Application.PortalRenewalAttention>(); // BR-137
         services.AddSingleton<Contracts.IGeneralClaimRecipients, GeneralClaimRecipients>();
+        services.AddSingleton<Contracts.IGeneralSalesRecords, GeneralSalesRecords>(); // A-001 note (b): Sales links quotes and renewals
         services.AddSingleton<ClaimsFramework.Contracts.IClaimLineSource, GeneralClaimLines>();
         services.AddSingleton<Workflow.Contracts.IApprovalScopeSource, GeneralApprovalScopes>();
         services.AddScoped<IGeneralLists, GeneralLists>();

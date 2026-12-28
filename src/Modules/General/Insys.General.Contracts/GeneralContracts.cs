@@ -273,6 +273,24 @@ public interface IGeneralClaimRecipients
     Task<NoticeRecipient?> ForClaim(Guid tenantId, Guid claimId, CancellationToken cancellationToken);
 }
 
+/// <summary>A General quote version as Sales links an opportunity to it (A-001 note (b)): its number, shared by its versions, its proposer and product.</summary>
+public sealed record GeneralQuoteRecord(Guid QuoteId, string QuoteNumber, int QuoteVersion, Guid ProposerPartyId, string ProductCode, string Status);
+
+/// <summary>
+/// A General policy as Sales reads it (A-001 note (b)): its policyholder, product and annual premium for a renewal's opportunity (SAL-005), and the quote
+/// it was issued from, if any, so a linked quote is known to have become a policy.
+/// </summary>
+public sealed record GeneralPolicyRecord(Guid PolicyId, string PolicyNumber, Guid PolicyholderPartyId, string ProductCode, decimal AnnualPremium, string Currency,
+    Guid? QuoteId, string? QuoteNumber);
+
+/// <summary>Public query interface (Sales, A-001 note (b)): a quote version and a policy, read on General's own connection; null when not found.</summary>
+public interface IGeneralSalesRecords
+{
+    Task<GeneralQuoteRecord?> Quote(Guid tenantId, Guid quoteId, CancellationToken cancellationToken);
+
+    Task<GeneralPolicyRecord?> Policy(Guid tenantId, Guid policyId, CancellationToken cancellationToken);
+}
+
 /// <summary>The Workflow reference and the rule decisions' subject for a renewal (Wave 4 §4.2).</summary>
 public static class GeneralRenewals
 {

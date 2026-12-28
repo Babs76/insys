@@ -81,6 +81,7 @@ public static class LifeInfrastructure
         services.AddScoped<ILifeRepository, LifeRepository>();
         services.AddScoped<Workflow.Contracts.IPortalCaseLinks, Application.PortalLifeClaimCaseLinks>();
         services.AddSingleton<Contracts.ILifeClaimRecipients, LifeClaimRecipients>();
+        services.AddSingleton<Contracts.ILifeSalesRecords, LifeSalesRecords>(); // A-001 note (b): Sales links proposals
         services.AddSingleton<ClaimsFramework.Contracts.IClaimLineSource, LifeClaimLines>();
         services.AddScoped<ILifeCodes, LifeCodes>();
         services.AddScoped<ILifeLists, LifeLists>();

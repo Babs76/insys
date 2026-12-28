@@ -51,3 +51,13 @@ internal sealed class LifeClaimLines([FromKeyedServices(LifeDbContext.SchemaName
         await TenantReads.First(dataSource, tenantId, "SELECT 1 FROM life.claim WHERE tenant_id = @t AND id = @id", _ => Line, cancellationToken,
             ("t", tenantId), ("id", claimId)) is not null;
 }
+
+/// <summary>ILifeSalesRecords (A-001 note (b)): a proposal, for Sales' links.</summary>
+internal sealed class LifeSalesRecords([FromKeyedServices(LifeDbContext.SchemaName)] NpgsqlDataSource dataSource) : ILifeSalesRecords
+{
+    public Task<LifeProposalRecord?> Proposal(Guid tenantId, Guid proposalId, CancellationToken cancellationToken) =>
+        TenantReads.First(dataSource, tenantId, """
+            SELECT id, proposal_number, applicant_party_id, product_code, status FROM life.proposal WHERE tenant_id = @t AND id = @id
+            """, r => new LifeProposalRecord(r.GetGuid(0), r.GetString(1), r.GetGuid(2), r.GetString(3), r.GetString(4)),
+            cancellationToken, ("t", tenantId), ("id", proposalId));
+}

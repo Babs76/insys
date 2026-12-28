@@ -81,6 +81,15 @@ public static class LifeDocuments
     public const string PolicyRefType = "LIFE_POLICY";
 }
 
+/// <summary>A Life proposal as Sales links an opportunity to it (A-001 note (b)): its number, applicant and product.</summary>
+public sealed record LifeProposalRecord(Guid ProposalId, string ProposalNumber, Guid ApplicantPartyId, string ProductCode, string Status);
+
+/// <summary>Public query interface (Sales, A-001 note (b)): a proposal, read on Life's own connection; null when not found.</summary>
+public interface ILifeSalesRecords
+{
+    Task<LifeProposalRecord?> Proposal(Guid tenantId, Guid proposalId, CancellationToken cancellationToken);
+}
+
 [IntegrationEvent("life.LifeProposalSubmitted")]
 public sealed record LifeProposalSubmitted(Guid ProposalId, string ProposalNumber, string ProductCode, int ProductVersion) : IIntegrationEvent;
 
