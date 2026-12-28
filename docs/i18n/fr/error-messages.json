@@ -1288,6 +1288,51 @@
       "fr": "La ressource est introuvable.",
       "status": "draft-ai"
     },
+    "SALES_CODE_NOT_IN_FORCE": {
+      "en": "A source, channel, team, stage or lost reason isn't in force in your organisation's sales configuration today.",
+      "fr": "Une source, un canal, une équipe, une étape ou un motif de perte n'est pas en vigueur aujourd'hui dans le paramétrage commercial de votre organisation.",
+      "status": "draft-ai"
+    },
+    "SALES_LOST_REASON_REQUIRED": {
+      "en": "An opportunity moves to a lost stage only with a reason in force (SAL-004).",
+      "fr": "Une opportunité ne passe à une étape perdue qu'avec un motif en vigueur (SAL-004).",
+      "status": "draft-ai"
+    },
+    "SALES_NO_OPEN_STAGE": {
+      "en": "The pipeline has no open stage in force today, so a new opportunity has nowhere to start.",
+      "fr": "Le pipeline n'a aujourd'hui aucune étape ouverte en vigueur ; une nouvelle opportunité ne peut donc pas commencer.",
+      "status": "draft-ai"
+    },
+    "SALES_OPPORTUNITY_CLOSED": {
+      "en": "The opportunity is already won or lost, so its stage no longer changes.",
+      "fr": "L'opportunité est déjà gagnée ou perdue ; son étape ne change donc plus.",
+      "status": "draft-ai"
+    },
+    "SALES_OWNER_NOT_ACTIVE": {
+      "en": "The owner isn't an active user holding a role today, so the record can't be assigned to them.",
+      "fr": "Le responsable n'est pas un utilisateur actif ayant un rôle aujourd'hui ; l'enregistrement ne peut donc pas lui être attribué.",
+      "status": "draft-ai"
+    },
+    "SALES_PRODUCT_NOT_ON_SALE": {
+      "en": "The product isn't on sale today, so an opportunity can't be opened for it.",
+      "fr": "Le produit n'est pas en vente aujourd'hui ; aucune opportunité ne peut donc être ouverte pour lui.",
+      "status": "draft-ai"
+    },
+    "SALES_PROSPECT_EXISTS": {
+      "en": "The party is already recorded as a prospect.",
+      "fr": "La partie est déjà enregistrée comme prospect.",
+      "status": "draft-ai"
+    },
+    "SALES_PROSPECT_ROLE_MISSING": {
+      "en": "The party doesn't hold the PROSPECT role in Party today, so it can't be recorded as a prospect.",
+      "fr": "La partie n'a pas aujourd'hui le rôle PROSPECT dans Partie ; elle ne peut donc pas être enregistrée comme prospect.",
+      "status": "draft-ai"
+    },
+    "SALES_STAGE_UNCHANGED": {
+      "en": "The opportunity is already at that stage.",
+      "fr": "L'opportunité est déjà à cette étape.",
+      "status": "draft-ai"
+    },
     "SEGREGATION_BASELINE_PROTECTED": {
       "en": "This segregation-of-duties rule is part of the platform's baseline, which every organisation keeps in force as a block.",
       "fr": "Cette règle de séparation des fonctions fait partie du socle de la plateforme, que chaque organisation maintient en vigueur en tant que blocage.",

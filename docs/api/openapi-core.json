@@ -49115,6 +49115,871 @@
         ]
       }
     },
+    "/api/v1/sales/prospects": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Record a prospect (SAL-001): a party that holds the PROSPECT role in Party, with its source and channel; owned by you unless ownerUserId is given",
+        "description": "SALES_PROSPECT_ROLE_MISSING (422) when the party doesn\u0027t hold the PROSPECT role today; SALES_PROSPECT_EXISTS (409) when it is a prospect already; SALES_CODE_NOT_IN_FORCE (422) for a source, channel or team not in force; SALES_OWNER_NOT_ACTIVE (422) for an owner who isn\u0027t an active user with a role.",
+        "operationId": "SalesCreateProspect",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique key for this operation. A retry with the same key returns the original response.",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesCreateProspect"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesProspectView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "sales_prospect.create",
+        "x-function": [
+          "SALES_PROSPECT_CREATE"
+        ]
+      },
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "List prospects, by owner, team or party, with cursor paging (SAL-003)",
+        "operationId": "SalesListProspects",
+        "parameters": [
+          {
+            "name": "ownerUserId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "teamCode",
+            "in": "query",
+            "description": "A code of sales.cfg_sales_teams (team_code)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "partyId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfSalesProspectView"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "sales_prospect.read",
+        "x-function": [
+          "SALES_PROSPECTS"
+        ]
+      }
+    },
+    "/api/v1/sales/prospects/{id}": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "A prospect, with its rowVersion as the ETag",
+        "operationId": "SalesGetProspect",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesProspectView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "sales_prospect.read",
+        "x-function": [
+          "SALES_PROSPECTS"
+        ]
+      }
+    },
+    "/api/v1/sales/prospects/{id}/assign": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Assign or reassign a prospect to a sales officer and team (SAL-003); audited",
+        "operationId": "SalesAssignProspect",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag from the last GET (row_version, DBA-011). Missing gives 428; stale gives 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesAssignmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesProspectView"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem428"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "sales_prospect.assign",
+        "x-function": [
+          "SALES_PROSPECT_ASSIGN"
+        ]
+      }
+    },
+    "/api/v1/sales/opportunities": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Open an opportunity (SAL-002) for a prospect or customer party, on a product on sale, with its expected premium and currency; it starts at the pipeline\u0027s first OPEN stage",
+        "description": "SALES_PRODUCT_NOT_ON_SALE (422) for a product not on sale today; SALES_NO_OPEN_STAGE (422) when the pipeline has no OPEN stage in force; SALES_CODE_NOT_IN_FORCE (422) for a team not in force; SALES_OWNER_NOT_ACTIVE (422) for an owner who isn\u0027t an active user with a role. Owned by you unless ownerUserId is given.",
+        "operationId": "SalesCreateOpportunity",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique key for this operation. A retry with the same key returns the original response.",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesCreateOpportunity"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOpportunityView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "sales_opportunity.create",
+        "x-function": [
+          "SALES_OPPORTUNITY_CREATE"
+        ]
+      },
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "List opportunities, by owner, team, party, stage or whether open, with the days in their current stage by the business date, cursor-paged",
+        "description": "Opportunities on products in your scope (F103).",
+        "operationId": "SalesListOpportunities",
+        "parameters": [
+          {
+            "name": "ownerUserId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "teamCode",
+            "in": "query",
+            "description": "A code of sales.cfg_sales_teams (team_code)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "partyId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "stageCode",
+            "in": "query",
+            "description": "A code of sales.cfg_pipeline_stages (stage_code)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "open",
+            "in": "query",
+            "description": "true: still open (not WON or LOST); false: won or lost",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfSalesOpportunitySummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "sales_opportunity.read",
+        "x-function": [
+          "SALES_OPPORTUNITIES"
+        ]
+      }
+    },
+    "/api/v1/sales/opportunities/{id}": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "An opportunity with each stage it entered and the days it spent there, by the tenant\u0027s business date (SAL-002); its rowVersion is the ETag",
+        "operationId": "SalesGetOpportunity",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOpportunityView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "sales_opportunity.read",
+        "x-function": [
+          "SALES_OPPORTUNITIES"
+        ]
+      }
+    },
+    "/api/v1/sales/opportunities/{id}/stage": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Move an open opportunity to another stage in force (SAL-002); a LOST stage needs lostReasonCode (SAL-004)",
+        "description": "SALES_OPPORTUNITY_CLOSED (409) once won or lost; SALES_STAGE_UNCHANGED (409) for its current stage; SALES_LOST_REASON_REQUIRED (422) for a LOST stage without a lost reason in force; SALES_CODE_NOT_IN_FORCE (422) for a stage not in force.",
+        "operationId": "SalesMoveOpportunityStage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag from the last GET (row_version, DBA-011). Missing gives 428; stale gives 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesStageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOpportunityView"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem428"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "sales_opportunity.update",
+        "x-function": [
+          "SALES_OPPORTUNITY_STAGE_UPDATE"
+        ]
+      }
+    },
+    "/api/v1/sales/opportunities/{id}/lost": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Mark an open opportunity lost with a reason in force (SAL-004), at the LOST stage given or the pipeline\u0027s first LOST stage",
+        "description": "SALES_LOST_REASON_REQUIRED (422) without a lost reason in force; SALES_OPPORTUNITY_CLOSED (409) once won or lost.",
+        "operationId": "SalesMarkOpportunityLost",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag from the last GET (row_version, DBA-011). Missing gives 428; stale gives 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesLostRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOpportunityView"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem428"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "sales_opportunity.update",
+        "x-function": [
+          "SALES_MARK_OPPORTUNITY_LOST"
+        ]
+      }
+    },
+    "/api/v1/sales/opportunities/{id}/assign": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Assign or reassign an opportunity to a sales officer and team (SAL-003); audited",
+        "operationId": "SalesAssignOpportunity",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag from the last GET (row_version, DBA-011). Missing gives 428; stale gives 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesAssignmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOpportunityView"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem428"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "sales_opportunity.assign",
+        "x-function": [
+          "SALES_OPPORTUNITY_ASSIGN"
+        ]
+      }
+    },
     "/api/v1/analytics/written-premium": {
       "get": {
         "tags": [
@@ -51823,6 +52688,7 @@
                 "MigrationBatch",
                 "Notification",
                 "NotificationPreference",
+                "Opportunity",
                 "ParkedDelivery",
                 "ParkingSetting",
                 "Party",
@@ -51838,6 +52704,7 @@
                 "ProductDraftRun",
                 "ProductVersion",
                 "ProgrammeEnrolment",
+                "Prospect",
                 "ProviderCreditNote",
                 "ProviderMeasureResult",
                 "ProviderPaymentRun",
@@ -51971,6 +52838,7 @@
                 "cfg_limit_definitions",
                 "cfg_loan_eligibility_limits",
                 "cfg_locale_defaults",
+                "cfg_lost_reasons",
                 "cfg_matching_rules_and_thresho",
                 "cfg_medication_limits",
                 "cfg_member_category_definition",
@@ -51988,6 +52856,7 @@
                 "cfg_operational_limits",
                 "cfg_package_section_definition",
                 "cfg_payment_run_calendars",
+                "cfg_pipeline_stages",
                 "cfg_plans_and_options",
                 "cfg_policy_loan_rates",
                 "cfg_policy_numbering_schemes",
@@ -52005,6 +52874,7 @@
                 "cfg_product_definitions_and_ve",
                 "cfg_product_eligibility_criter",
                 "cfg_product_template_assignmen",
+                "cfg_prospect_sources",
                 "cfg_provider_contracts",
                 "cfg_provider_measures",
                 "cfg_provider_recovery_settings",
@@ -52031,6 +52901,8 @@
                 "cfg_role_function_assignments",
                 "cfg_roles_and_permission_sets",
                 "cfg_rounding_and_currency_prec",
+                "cfg_sales_channels",
+                "cfg_sales_teams",
                 "cfg_scheme_member_categories",
                 "cfg_scheme_renewal_rules",
                 "cfg_segregation_of_duties_conf",
@@ -52318,6 +53190,7 @@
                 "MigrationBatch",
                 "Notification",
                 "NotificationPreference",
+                "Opportunity",
                 "ParkedDelivery",
                 "ParkingSetting",
                 "Party",
@@ -52333,6 +53206,7 @@
                 "ProductDraftRun",
                 "ProductVersion",
                 "ProgrammeEnrolment",
+                "Prospect",
                 "ProviderCreditNote",
                 "ProviderMeasureResult",
                 "ProviderPaymentRun",
@@ -52466,6 +53340,7 @@
                 "cfg_limit_definitions",
                 "cfg_loan_eligibility_limits",
                 "cfg_locale_defaults",
+                "cfg_lost_reasons",
                 "cfg_matching_rules_and_thresho",
                 "cfg_medication_limits",
                 "cfg_member_category_definition",
@@ -52483,6 +53358,7 @@
                 "cfg_operational_limits",
                 "cfg_package_section_definition",
                 "cfg_payment_run_calendars",
+                "cfg_pipeline_stages",
                 "cfg_plans_and_options",
                 "cfg_policy_loan_rates",
                 "cfg_policy_numbering_schemes",
@@ -52500,6 +53376,7 @@
                 "cfg_product_definitions_and_ve",
                 "cfg_product_eligibility_criter",
                 "cfg_product_template_assignmen",
+                "cfg_prospect_sources",
                 "cfg_provider_contracts",
                 "cfg_provider_measures",
                 "cfg_provider_recovery_settings",
@@ -52526,6 +53403,8 @@
                 "cfg_role_function_assignments",
                 "cfg_roles_and_permission_sets",
                 "cfg_rounding_and_currency_prec",
+                "cfg_sales_channels",
+                "cfg_sales_teams",
                 "cfg_scheme_member_categories",
                 "cfg_scheme_renewal_rules",
                 "cfg_segregation_of_duties_conf",
@@ -56287,6 +57166,7 @@
               "RECORD_CHANGED",
               "REINSURANCE",
               "RULES",
+              "SALES",
               "STATIC_DATA",
               "STATIC_DATA_GOVERNANCE",
               "TENANT",
@@ -61703,6 +62583,48 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RulesRuleDecisionView"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CursorPageOfSalesOpportunitySummary": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesOpportunitySummary"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CursorPageOfSalesProspectView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesProspectView"
             }
           },
           "nextCursor": {
@@ -86231,6 +87153,464 @@
           "Underwriting"
         ]
       },
+      "SalesAssignmentRequest": {
+        "required": [
+          "ownerUserId",
+          "teamCode"
+        ],
+        "type": "object",
+        "properties": {
+          "ownerUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teamCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "sales.cfg_sales_teams",
+            "x-code-list-column": "team_code"
+          }
+        }
+      },
+      "SalesCreateOpportunity": {
+        "required": [
+          "partyId",
+          "productCode",
+          "expectedPremium",
+          "currency",
+          "ownerUserId",
+          "teamCode"
+        ],
+        "type": "object",
+        "properties": {
+          "partyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productCode": {
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
+          },
+          "expectedPremium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "ownerUserId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "teamCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "sales.cfg_sales_teams",
+            "x-code-list-column": "team_code"
+          }
+        }
+      },
+      "SalesCreateProspect": {
+        "required": [
+          "partyId",
+          "sourceCode",
+          "channelCode",
+          "ownerUserId",
+          "teamCode"
+        ],
+        "type": "object",
+        "properties": {
+          "partyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceCode": {
+            "type": "string",
+            "x-code-list": "sales.cfg_prospect_sources",
+            "x-code-list-column": "source_code"
+          },
+          "channelCode": {
+            "type": "string",
+            "x-code-list": "sales.cfg_sales_channels",
+            "x-code-list-column": "channel_code"
+          },
+          "ownerUserId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "teamCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "sales.cfg_sales_teams",
+            "x-code-list-column": "team_code"
+          }
+        }
+      },
+      "SalesLostRequest": {
+        "required": [
+          "lostReasonCode",
+          "stageCode"
+        ],
+        "type": "object",
+        "properties": {
+          "lostReasonCode": {
+            "type": "string",
+            "x-code-list": "sales.cfg_lost_reasons",
+            "x-code-list-column": "reason_code"
+          },
+          "stageCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "sales.cfg_pipeline_stages",
+            "x-code-list-column": "stage_code"
+          }
+        }
+      },
+      "SalesOpportunityStageView": {
+        "required": [
+          "stageCode",
+          "stageKind",
+          "enteredAt",
+          "enteredOn",
+          "leftOn",
+          "days"
+        ],
+        "type": "object",
+        "properties": {
+          "stageCode": {
+            "type": "string",
+            "x-code-list": "sales.cfg_pipeline_stages",
+            "x-code-list-column": "stage_code"
+          },
+          "stageKind": {
+            "enum": [
+              "OPEN",
+              "QUOTATION",
+              "WON",
+              "LOST"
+            ],
+            "type": "string"
+          },
+          "enteredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "enteredOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "leftOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "days": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "SalesOpportunitySummary": {
+        "required": [
+          "id",
+          "partyId",
+          "productCode",
+          "expectedPremium",
+          "currency",
+          "stageCode",
+          "stageKind",
+          "ownerUserId",
+          "teamCode",
+          "lostReasonCode",
+          "stageEnteredOn",
+          "daysInStage",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "partyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productCode": {
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
+          },
+          "expectedPremium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "stageCode": {
+            "type": "string",
+            "x-code-list": "sales.cfg_pipeline_stages",
+            "x-code-list-column": "stage_code"
+          },
+          "stageKind": {
+            "enum": [
+              "OPEN",
+              "QUOTATION",
+              "WON",
+              "LOST"
+            ],
+            "type": "string"
+          },
+          "ownerUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teamCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "sales.cfg_sales_teams",
+            "x-code-list-column": "team_code"
+          },
+          "lostReasonCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "sales.cfg_lost_reasons",
+            "x-code-list-column": "reason_code"
+          },
+          "stageEnteredOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "daysInStage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "SalesOpportunityView": {
+        "required": [
+          "id",
+          "partyId",
+          "productCode",
+          "expectedPremium",
+          "currency",
+          "stageCode",
+          "stageKind",
+          "closed",
+          "ownerUserId",
+          "teamCode",
+          "lostReasonCode",
+          "daysInStage",
+          "stages",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "partyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productCode": {
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
+          },
+          "expectedPremium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "stageCode": {
+            "type": "string",
+            "x-code-list": "sales.cfg_pipeline_stages",
+            "x-code-list-column": "stage_code"
+          },
+          "stageKind": {
+            "enum": [
+              "OPEN",
+              "QUOTATION",
+              "WON",
+              "LOST"
+            ],
+            "type": "string"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "ownerUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teamCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "sales.cfg_sales_teams",
+            "x-code-list-column": "team_code"
+          },
+          "lostReasonCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "sales.cfg_lost_reasons",
+            "x-code-list-column": "reason_code"
+          },
+          "daysInStage": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesOpportunityStageView"
+            }
+          },
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "SalesProspectView": {
+        "required": [
+          "id",
+          "partyId",
+          "sourceCode",
+          "channelCode",
+          "ownerUserId",
+          "teamCode",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "partyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceCode": {
+            "type": "string",
+            "x-code-list": "sales.cfg_prospect_sources",
+            "x-code-list-column": "source_code"
+          },
+          "channelCode": {
+            "type": "string",
+            "x-code-list": "sales.cfg_sales_channels",
+            "x-code-list-column": "channel_code"
+          },
+          "ownerUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teamCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "sales.cfg_sales_teams",
+            "x-code-list-column": "team_code"
+          },
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "SalesStageRequest": {
+        "required": [
+          "stageCode",
+          "lostReasonCode"
+        ],
+        "type": "object",
+        "properties": {
+          "stageCode": {
+            "type": "string",
+            "x-code-list": "sales.cfg_pipeline_stages",
+            "x-code-list-column": "stage_code"
+          },
+          "lostReasonCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "sales.cfg_lost_reasons",
+            "x-code-list-column": "reason_code"
+          }
+        }
+      },
       "Stream": {
         "type": "string",
         "format": "binary"
@@ -89744,6 +91124,9 @@
     },
     {
       "name": "Assist"
+    },
+    {
+      "name": "Sales"
     },
     {
       "name": "Analytics"

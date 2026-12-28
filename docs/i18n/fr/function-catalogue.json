@@ -2703,6 +2703,46 @@
       "fr": "Décisions des règles",
       "status": "draft-ai"
     },
+    "function:SALES_MARK_OPPORTUNITY_LOST": {
+      "en": "Sales mark opportunity lost",
+      "fr": "Marquer l'opportunité comme perdue",
+      "status": "draft-ai"
+    },
+    "function:SALES_OPPORTUNITIES": {
+      "en": "Sales opportunities",
+      "fr": "Opportunités commerciales",
+      "status": "draft-ai"
+    },
+    "function:SALES_OPPORTUNITY_ASSIGN": {
+      "en": "Assign sales opportunity",
+      "fr": "Attribuer l'opportunité",
+      "status": "draft-ai"
+    },
+    "function:SALES_OPPORTUNITY_CREATE": {
+      "en": "Create sales opportunity",
+      "fr": "Créer une opportunité",
+      "status": "draft-ai"
+    },
+    "function:SALES_OPPORTUNITY_STAGE_UPDATE": {
+      "en": "Update sales opportunity stage",
+      "fr": "Changer l'étape de l'opportunité",
+      "status": "draft-ai"
+    },
+    "function:SALES_PROSPECTS": {
+      "en": "Sales prospects",
+      "fr": "Prospects commerciaux",
+      "status": "draft-ai"
+    },
+    "function:SALES_PROSPECT_ASSIGN": {
+      "en": "Assign sales prospect",
+      "fr": "Attribuer le prospect",
+      "status": "draft-ai"
+    },
+    "function:SALES_PROSPECT_CREATE": {
+      "en": "Create sales prospect",
+      "fr": "Créer un prospect",
+      "status": "draft-ai"
+    },
     "function:SD_ANALYTICS_APPROVE": {
       "en": "Approve analytics",
       "fr": "Valider : Analyses",
@@ -3528,6 +3568,21 @@
       "fr": "Moteur de règles",
       "status": "draft-ai"
     },
+    "function:SD_SALES_APPROVE": {
+      "en": "Approve sales",
+      "fr": "Valider : Ventes",
+      "status": "draft-ai"
+    },
+    "function:SD_SALES_MAINTAIN": {
+      "en": "Maintain sales",
+      "fr": "Mettre à jour : Ventes",
+      "status": "draft-ai"
+    },
+    "function:SD_SALES_VIEW": {
+      "en": "Sales",
+      "fr": "Ventes",
+      "status": "draft-ai"
+    },
     "function:SD_SCHEME_AND_GROUP_ADMINISTRATION_APPROVE": {
       "en": "Approve scheme and group administration",
       "fr": "Valider : Gestion des régimes et des groupes",
@@ -3943,6 +3998,11 @@
       "fr": "Règles",
       "status": "draft-ai"
     },
+    "sub-domain:CONFIG_SALES": {
+      "en": "Sales",
+      "fr": "Ventes",
+      "status": "draft-ai"
+    },
     "sub-domain:CONFIG_STATIC_DATA": {
       "en": "Static data",
       "fr": "Données de référence",
@@ -4181,6 +4241,11 @@
     "sub-domain:RULES": {
       "en": "Rules",
       "fr": "Règles",
+      "status": "draft-ai"
+    },
+    "sub-domain:SALES": {
+      "en": "Sales",
+      "fr": "Ventes",
       "status": "draft-ai"
     },
     "sub-domain:SOLVENCY": {

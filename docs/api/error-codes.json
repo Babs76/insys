@@ -2058,6 +2058,78 @@
       "remedy": null
     },
     {
+      "code": "SALES_CODE_NOT_IN_FORCE",
+      "httpStatus": 422,
+      "messageKey": "error.sales.code_not_in_force",
+      "retryable": false,
+      "means": "A source, channel, team, stage or lost reason isn't in force in your organisation's sales configuration today.",
+      "remedy": "Choose a value from the current list, or ask whoever maintains the sales configuration to add it."
+    },
+    {
+      "code": "SALES_LOST_REASON_REQUIRED",
+      "httpStatus": 422,
+      "messageKey": "error.sales.lost_reason_required",
+      "retryable": false,
+      "means": "An opportunity moves to a lost stage only with a reason in force (SAL-004).",
+      "remedy": "Choose why the opportunity was lost from the current list of lost reasons."
+    },
+    {
+      "code": "SALES_NO_OPEN_STAGE",
+      "httpStatus": 422,
+      "messageKey": "error.sales.no_open_stage",
+      "retryable": false,
+      "means": "The pipeline has no open stage in force today, so a new opportunity has nowhere to start.",
+      "remedy": "Ask whoever maintains the sales configuration to put an OPEN pipeline stage in force."
+    },
+    {
+      "code": "SALES_OPPORTUNITY_CLOSED",
+      "httpStatus": 409,
+      "messageKey": "error.sales.opportunity_closed",
+      "retryable": false,
+      "means": "The opportunity is already won or lost, so its stage no longer changes.",
+      "remedy": "Open a new opportunity if the prospect or customer is interested again."
+    },
+    {
+      "code": "SALES_OWNER_NOT_ACTIVE",
+      "httpStatus": 422,
+      "messageKey": "error.sales.owner_not_active",
+      "retryable": false,
+      "means": "The owner isn't an active user holding a role today, so the record can't be assigned to them.",
+      "remedy": "Choose an active sales officer as the owner."
+    },
+    {
+      "code": "SALES_PRODUCT_NOT_ON_SALE",
+      "httpStatus": 422,
+      "messageKey": "error.sales.product_not_on_sale",
+      "retryable": false,
+      "means": "The product isn't on sale today, so an opportunity can't be opened for it.",
+      "remedy": "Choose a product that is on sale."
+    },
+    {
+      "code": "SALES_PROSPECT_EXISTS",
+      "httpStatus": 409,
+      "messageKey": "error.sales.prospect_exists",
+      "retryable": false,
+      "means": "The party is already recorded as a prospect.",
+      "remedy": "Open the existing prospect, and reassign it if someone else should follow it up."
+    },
+    {
+      "code": "SALES_PROSPECT_ROLE_MISSING",
+      "httpStatus": 422,
+      "messageKey": "error.sales.prospect_role_missing",
+      "retryable": false,
+      "means": "The party doesn't hold the PROSPECT role in Party today, so it can't be recorded as a prospect.",
+      "remedy": "Give the party the PROSPECT role on its page in Party, then record the prospect again."
+    },
+    {
+      "code": "SALES_STAGE_UNCHANGED",
+      "httpStatus": 409,
+      "messageKey": "error.sales.stage_unchanged",
+      "retryable": false,
+      "means": "The opportunity is already at that stage.",
+      "remedy": "Choose a different stage."
+    },
+    {
       "code": "SEGREGATION_BASELINE_PROTECTED",
       "httpStatus": 422,
       "messageKey": "error.identity.segregation_baseline_protected",
