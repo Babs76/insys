@@ -602,6 +602,78 @@
       "fieldsInError": 0
     },
     {
+      "id": "R-SALES_CODE_NOT_IN_FORCE",
+      "code": "SALES_CODE_NOT_IN_FORCE",
+      "retryable": false,
+      "means": "A source, channel, team, stage or lost reason isn\u0027t in force in your organisation\u0027s sales configuration today.",
+      "remedy": "Choose a value from the current list, or ask whoever maintains the sales configuration to add it.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-SALES_LOST_REASON_REQUIRED",
+      "code": "SALES_LOST_REASON_REQUIRED",
+      "retryable": false,
+      "means": "An opportunity moves to a lost stage only with a reason in force (SAL-004).",
+      "remedy": "Choose why the opportunity was lost from the current list of lost reasons.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-SALES_NO_OPEN_STAGE",
+      "code": "SALES_NO_OPEN_STAGE",
+      "retryable": false,
+      "means": "The pipeline has no open stage in force today, so a new opportunity has nowhere to start.",
+      "remedy": "Ask whoever maintains the sales configuration to put an OPEN pipeline stage in force.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-SALES_OPPORTUNITY_CLOSED",
+      "code": "SALES_OPPORTUNITY_CLOSED",
+      "retryable": false,
+      "means": "The opportunity is already won or lost, so its stage no longer changes.",
+      "remedy": "Open a new opportunity if the prospect or customer is interested again.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-SALES_OWNER_NOT_ACTIVE",
+      "code": "SALES_OWNER_NOT_ACTIVE",
+      "retryable": false,
+      "means": "The owner isn\u0027t an active user holding a role today, so the record can\u0027t be assigned to them.",
+      "remedy": "Choose an active sales officer as the owner.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-SALES_PRODUCT_NOT_ON_SALE",
+      "code": "SALES_PRODUCT_NOT_ON_SALE",
+      "retryable": false,
+      "means": "The product isn\u0027t on sale today, so an opportunity can\u0027t be opened for it.",
+      "remedy": "Choose a product that is on sale.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-SALES_PROSPECT_EXISTS",
+      "code": "SALES_PROSPECT_EXISTS",
+      "retryable": false,
+      "means": "The party is already recorded as a prospect.",
+      "remedy": "Open the existing prospect, and reassign it if someone else should follow it up.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-SALES_PROSPECT_ROLE_MISSING",
+      "code": "SALES_PROSPECT_ROLE_MISSING",
+      "retryable": false,
+      "means": "The party doesn\u0027t hold the PROSPECT role in Party today, so it can\u0027t be recorded as a prospect.",
+      "remedy": "Give the party the PROSPECT role on its page in Party, then record the prospect again.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-SALES_STAGE_UNCHANGED",
+      "code": "SALES_STAGE_UNCHANGED",
+      "retryable": false,
+      "means": "The opportunity is already at that stage.",
+      "remedy": "Choose a different stage.",
+      "fieldsInError": 0
+    },
+    {
       "id": "R-SEGREGATION_BASELINE_PROTECTED",
       "code": "SEGREGATION_BASELINE_PROTECTED",
       "retryable": false,
