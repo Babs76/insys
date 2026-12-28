@@ -183,6 +183,13 @@
     <Project Path="src/Modules/Rules/Insys.Rules.Domain/Insys.Rules.Domain.csproj" />
     <Project Path="src/Modules/Rules/Insys.Rules.Infrastructure/Insys.Rules.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Sales/">
+    <Project Path="src/Modules/Sales/Insys.Sales.Api/Insys.Sales.Api.csproj" />
+    <Project Path="src/Modules/Sales/Insys.Sales.Application/Insys.Sales.Application.csproj" />
+    <Project Path="src/Modules/Sales/Insys.Sales.Contracts/Insys.Sales.Contracts.csproj" />
+    <Project Path="src/Modules/Sales/Insys.Sales.Domain/Insys.Sales.Domain.csproj" />
+    <Project Path="src/Modules/Sales/Insys.Sales.Infrastructure/Insys.Sales.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/StaticData/">
     <Project Path="src/Modules/StaticData/Insys.StaticData.Api/Insys.StaticData.Api.csproj" />
     <Project Path="src/Modules/StaticData/Insys.StaticData.Application/Insys.StaticData.Application.csproj" />
@@ -225,6 +232,7 @@
     <Project Path="tests/Insys.ClaimsFramework.Tests/Insys.ClaimsFramework.Tests.csproj" />
     <Project Path="tests/Insys.Assist.Tests/Insys.Assist.Tests.csproj" />
     <Project Path="tests/Insys.Compliance.Tests/Insys.Compliance.Tests.csproj" />
+    <Project Path="tests/Insys.Sales.Tests/Insys.Sales.Tests.csproj" />
     <Project Path="tests/Insys.Communications.Tests/Insys.Communications.Tests.csproj" />
     <Project Path="tests/Insys.Distribution.Tests/Insys.Distribution.Tests.csproj" />
     <Project Path="tests/Insys.Reinsurance.Tests/Insys.Reinsurance.Tests.csproj" />

@@ -53,6 +53,7 @@ IModule[] modules =
     new Insys.Reinsurance.Api.ReinsuranceModule(),
     new Insys.Compliance.Api.ComplianceModule(),
     new Insys.Assist.Api.AssistModule(),
+    new Insys.Sales.Api.SalesModule(),
     new Insys.Analytics.Api.AnalyticsModule(),
     new Insys.Tenancy.Api.TenancyModule(),
     new Insys.Identity.Api.IdentityModule(),

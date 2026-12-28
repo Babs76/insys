@@ -67,6 +67,7 @@ public static class AuditEntryNames
         ["RECORD_CHANGED"] = "Record changed",
         ["REINSURANCE"] = "Reinsurance",
         ["RULES"] = "Rules",
+        ["SALES"] = "Sales",
         ["STATIC_DATA"] = "Configuration",
         ["STATIC_DATA_GOVERNANCE"] = "Configuration governance",
         ["TENANT"] = "Tenant",

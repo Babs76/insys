@@ -138,6 +138,11 @@
       "fr": "Règles",
       "status": "draft-ai"
     },
+    "SALES": {
+      "en": "Sales",
+      "fr": "Ventes",
+      "status": "draft-ai"
+    },
     "STATIC_DATA": {
       "en": "Configuration",
       "fr": "Configuration",

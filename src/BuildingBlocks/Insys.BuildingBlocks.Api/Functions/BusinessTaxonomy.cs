@@ -89,6 +89,7 @@ public static class BusinessTaxonomy
         new("INTERMEDIARIES", "DISTRIBUTION", "Intermediaries", "briefcase", 28),
         new("COMMISSION", "DISTRIBUTION", "Commission", "percent", 29),
         new("CHANNELS", "DISTRIBUTION", "Channels", "waypoints", 30),
+        new("SALES", "DISTRIBUTION", "Sales", "target", 30), // A-001 note (b): prospects and opportunities (SAL-001 to SAL-004)
         new("CLAIM_REGISTER", "CLAIMS", "Claim Register", "list-ordered", 31),
         new("CLAIM_FINANCIALS", "CLAIMS", "Claim Financials", "scale", 32),
         new("FRAUD_SCREENING", "CLAIMS", "Fraud Screening", "shield-alert", 33),

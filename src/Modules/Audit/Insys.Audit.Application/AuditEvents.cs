@@ -34,7 +34,7 @@ namespace Insys.Audit.Application;
 
 public sealed record AuditEventView(
     Guid Id,
-    [property: KnownValues("ACCESS", "ACCESS_REVIEW", "APPROVAL", "ASSIST", "BILLING", "CASE", "CHANNEL", "CLAIMS", "COMMISSION", "COMMUNICATION", "COMPLIANCE", "DEAD_LETTER", "DOCUMENT", "FINANCE", "GENERAL", "HEALTH", "IDENTITY", "INTEGRATION", "LIFE", "PARTY", "PAYMENT", "PRIVILEGED_ACCESS", "PRODUCT", "RATING", "RECORD_CHANGED", "REINSURANCE", "RULES", "STATIC_DATA", "STATIC_DATA_GOVERNANCE", "TENANT", "WORKFLOW")] string EventType,
+    [property: KnownValues("ACCESS", "ACCESS_REVIEW", "APPROVAL", "ASSIST", "BILLING", "CASE", "CHANNEL", "CLAIMS", "COMMISSION", "COMMUNICATION", "COMPLIANCE", "DEAD_LETTER", "DOCUMENT", "FINANCE", "GENERAL", "HEALTH", "IDENTITY", "INTEGRATION", "LIFE", "PARTY", "PAYMENT", "PRIVILEGED_ACCESS", "PRODUCT", "RATING", "RECORD_CHANGED", "REINSURANCE", "RULES", "SALES", "STATIC_DATA", "STATIC_DATA_GOVERNANCE", "TENANT", "WORKFLOW")] string EventType,
     [property: OneOf(AuditActorTypes.User, AuditActorTypes.Service)] string ActorType, string ActorId, string Operation, string TargetType, string TargetId, string Outcome,
     DateTimeOffset OccurredAt, Guid CorrelationId, JsonElement? Details, string EventLabel = "", string OperationLabel = "");
 
