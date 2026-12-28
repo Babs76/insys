@@ -48,6 +48,8 @@ public sealed partial class ProductNameTests
         "deploy/helm/insys/files/insys-realm.json",
         "deploy/smoke/values.yaml",
         "deploy/preview/values.yaml",
+        "deploy/preview/backup.yaml",
+        "deploy/smoke/run.sh",
     ];
 
     [Fact]

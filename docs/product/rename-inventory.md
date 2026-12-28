@@ -12,7 +12,8 @@ The product is named OFTSure UIP in every user-visible text (SRS addendum A-001,
 | `src/Host/Insys.Api/appsettings.json` | AI Assist's prompts, so the model names the product correctly in its explanations |
 | `deploy/keycloak/insys-realm.json`, `deploy/helm/insys/files/insys-realm.json` | The realm's display name and the clients' names on Keycloak's pages |
 | `deploy/smoke/values.yaml`, `deploy/preview/values.yaml` | The realm display name in the smoke test and on the Preview, at its next upgrade |
-| `deploy/preview/backup.yaml` | The Preview's nightly backup notice |
+| `deploy/preview/backup.yaml`, `deploy/preview/preview.sh` | The Preview's nightly backup notice and its alert email's sender and subject; the sender name of Keycloak's email on the Preview |
+| `deploy/smoke/run.sh` | The smoke test's check of the sign-in page's title |
 | Source file headers | `PRODUCT : OFTSure UIP` (`4a0320d`) |
 
 ## Stays, and why
