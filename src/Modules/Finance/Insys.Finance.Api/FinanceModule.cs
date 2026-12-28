@@ -115,7 +115,7 @@ public sealed class FinanceModule : IModule
             .WithName("FinanceRejectTaxReturn").WithSummary("Reject a return with a reason; another can then be prepared").RequirePermission(FinancePermissions.TaxReturnApprove);
         taxReturns.MapGet("/{id:guid}/content", async (Guid id, IDispatcher dispatcher, CancellationToken ct) => (await dispatcher.Send(new ExportTaxReturn(id), ct)).ToHttp(csv => Results.Text(csv, "text/csv")))
             .Produces<string>(StatusCodes.Status200OK, "text/csv").ProducesProblem(StatusCodes.Status409Conflict)
-            .WithName("FinanceExportTaxReturn").WithSummary("An approved return as CSV; INSYS files nothing").RequirePermission(FinancePermissions.TaxReturnRead);
+            .WithName("FinanceExportTaxReturn").WithSummary("An approved return as CSV; OFTSure UIP files nothing").RequirePermission(FinancePermissions.TaxReturnRead);
         finance.MapGet("/periods", async (IDispatcher dispatcher, CancellationToken ct) => (await dispatcher.Query(new ListPeriods(), ct)).ToHttp(Results.Ok))
             .Produces<IReadOnlyList<PeriodView>>(StatusCodes.Status200OK)
             .WithName("FinanceListPeriods")

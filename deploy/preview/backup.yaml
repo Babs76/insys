@@ -91,8 +91,8 @@ spec:
                   state="OpenBao is sealed"; [ "$sealed" = true ] || state="OpenBao is sealed or down: it didn't answer its seal status"
                   echo "$state. The backups of $day were taken; the API can't use its keys until OpenBao is unsealed."
                   if [ -z "${ALERT_TO:-}" ]; then echo "No alert address is set (PREVIEW_ALERT_TO), so no email was sent."; exit 3; fi
-                  printf 'From: INSYS Preview <%s>\r\nTo: %s\r\nSubject: INSYS Preview: OpenBao is sealed (%s)\r\n\r\n%s\r\n' "$ALERT_FROM" "$ALERT_TO" "$day" \
-                    "The nightly backup of $day on the INSYS Preview: $state. The backups were taken. Encrypted fields can't be read until OpenBao is unsealed with the key from the encrypted file of the run that initialised it. Run check to see why it sealed." > /tmp/mail
+                  printf 'From: OFTSure UIP Preview <%s>\r\nTo: %s\r\nSubject: OFTSure UIP Preview: OpenBao is sealed (%s)\r\n\r\n%s\r\n' "$ALERT_FROM" "$ALERT_TO" "$day" \
+                    "The nightly backup of $day on the OFTSure UIP Preview: $state. The backups were taken. Encrypted fields can't be read until OpenBao is unsealed with the key from the encrypted file of the run that initialised it. Run check to see why it sealed." > /tmp/mail
                   if curl -sS --max-time 60 --ssl-reqd --url "smtp://$ALERT_RELAY/$ALERT_HELO" --mail-from "$ALERT_FROM" --mail-rcpt "$ALERT_TO" --upload-file /tmp/mail; then
                     echo "An alert email was sent."
                   else

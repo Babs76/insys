@@ -100,8 +100,8 @@ sign_in_title() {
   title=$(grep -m1 -i '<title' <<<"$page" || true)
   case "$title" in *"$1"*) ;; *) fail "the sign-in page doesn't show \"$1\": $(tail -n1 <<<"$page"), title: ${title:-none}" ;; esac
 }
-sign_in_title "INSYS smoke test (sample data only)"
-renamed="INSYS smoke test, renamed (sample data only)"
+sign_in_title "OFTSure UIP smoke test (sample data only)"
+renamed="OFTSure UIP smoke test, renamed (sample data only)"
 [ "$(printf '%s' smoke-admin | "$here/../keycloak/realm-name.sh" insys insys "$renamed")" = "The realm insys is now named \"$renamed\"." ] || fail "the realm wasn't renamed"
 [ "$(printf '%s' smoke-admin | "$here/../keycloak/realm-name.sh" insys insys "$renamed")" = "The realm insys is already named \"$renamed\"." ] || fail "naming the realm again changed it"
 sign_in_title "$renamed"

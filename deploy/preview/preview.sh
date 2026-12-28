@@ -365,7 +365,7 @@ forwards() {
 # it takes mail only from this server's address, over STARTTLS on 587, with no password, and only from addresses in Ade's domain. Nothing
 # goes to a reserved test address (ReservedEmailAddresses, in the API), so the seed's generic accounts are sent nothing. The API that holds
 # that rule must be the one running before Keycloak can send, so an older API pod can't retry a parked invitation without it.
-smtp='{"host":"smtp-relay.gmail.com","port":587,"from":"insys-preview@openfactorgroup.com","fromDisplayName":"INSYS Preview","starttls":true,"ssl":false,"auth":false}'
+smtp='{"host":"smtp-relay.gmail.com","port":587,"from":"insys-preview@openfactorgroup.com","fromDisplayName":"OFTSure UIP Preview","starttls":true,"ssl":false,"auth":false}'
 realm_smtp() {
   on_server "kubectl rollout status deploy/insys-api --timeout=600s >/dev/null && kubectl rollout status deploy/insys-keycloak --timeout=900s >/dev/null"
   on_server "kubectl get secret insys-secrets -o jsonpath='{.data.keycloakAdminPassword}' | base64 -d | /root/insys/keycloak/realm-smtp.sh insys insys $(printf '%q' "$smtp")"

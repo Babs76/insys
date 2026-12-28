@@ -92,7 +92,7 @@ public sealed class AssistModule : IModule
             .RequirePermission(AssistPermissions.SettingsManage);
         assist.MapGet("/usage", async (string? month, IDispatcher d, CancellationToken ct) => (await d.Query(new GetAssistUsage(month), ct)).ToHttp(Results.Ok))
             .Produces<AssistUsageView>(StatusCodes.Status200OK)
-            .WithName("AssistGetUsage").WithSummary("A month's use against the cap: tokens and runs (addendum §6). Billing is outside INSYS")
+            .WithName("AssistGetUsage").WithSummary("A month's use against the cap: tokens and runs (addendum §6). Billing is outside OFTSure UIP")
             .RequirePermission(AssistPermissions.SettingsManage);
         assist.MapPut("/settings", async (AssistSettingsRequest r, IDispatcher d, HttpContext http, CancellationToken ct) =>
                 Concurrency.OptionalExpectedVersion(http.Request) is { IsSuccess: true } expected
@@ -196,7 +196,7 @@ public sealed class AssistModule : IModule
             .Produces<ProductDraftRunView>(StatusCodes.Status200OK).ReturnsETag()
             .WithName("AssistGetProductDraft")
             .WithSummary("The run: its status, the Draft version's number, each document with its confirmation and what reading it found, and every proposed value with "
-                + "its flag, citation and INSYS's check (AIA-013, AIA-014, AIA-015)")
+                + "its flag, citation and OFTSure UIP's check (AIA-013, AIA-014, AIA-015)")
             .RequirePermission(AssistPermissions.ProductDraftReview);
         drafts.MapPost("/{id:guid}/items/{itemId:guid}/decision", async (Guid id, Guid itemId, DraftItemDecisionRequest r, ProductDraftReviewer reviewer, HttpContext http,
                 CancellationToken ct) =>
@@ -217,7 +217,7 @@ public sealed class AssistModule : IModule
             .WithName("AssistDecideProductDraftItem")
             .WithSummary("Accept, edit or reject a proposed value of your run (AIA-019). An edit gives your value and why; the AI's proposal is kept beside it. A version's own "
                 + "field is written to the Draft as you, through Product Factory's edit; anything else is recorded for you to enter in its module. Needs If-Match (the item's ETag)")
-            .WithDescription("Refused for a proposal INSYS's checks dropped, for a Missing value except by an edit, and for a version Product Factory no longer lets you edit "
+            .WithDescription("Refused for a proposal OFTSure UIP's checks dropped, for a Missing value except by an edit, and for a version Product Factory no longer lets you edit "
                 + "(past Validated). A rejected version field goes back to the value of the version the Draft was copied from; an effective date is edited, not rejected.")
             .RequirePermission(AssistPermissions.ProductDraftReview);
         drafts.MapGet("/{id:guid}/simulation-cases", async (Guid id, ProductDraftSimulationCases cases, CancellationToken ct) => (await cases.For(id, ct)).ToHttp(Results.Ok))
@@ -230,7 +230,7 @@ public sealed class AssistModule : IModule
                 CancellationToken ct) => (await provenance.For(productCode, productVersion, ct)).ToHttp(Results.Ok))
             .Produces<ProductDraftProvenanceView>(StatusCodes.Status200OK)
             .WithName("AssistGetProductDraftProvenance")
-            .WithSummary("The provenance report of a version AI-1 drafted (AIA-020), for its approver: every proposed value with its flag, citation and INSYS's check, whether it "
+            .WithSummary("The provenance report of a version AI-1 drafted (AIA-020), for its approver: every proposed value with its flag, citation and OFTSure UIP's check, whether it "
                 + "was accepted, edited or rejected, by whom and when, and each version field compared with the Draft as it is now. 404 when AI-1 didn't draft it, or it is outside "
                 + "your scope")
             .RequirePermission(AssistPermissions.ProductDraftProvenanceRead);
@@ -379,7 +379,7 @@ public sealed class AssistModule : IModule
         setups.MapGet("/{id:guid}/ai-passes", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Query(new GetSetupAiPasses(id), ct)).ToHttp(Results.Ok))
             .Produces<SetupAiPassesView>(StatusCodes.Status200OK)
             .WithName("AssistListSetupAiPasses")
-            .WithSummary("The setup's AI passes, newest first: status, how many values each tailored and mapped, and what it couldn't map or INSYS's checks dropped, with why (AIA-083)")
+            .WithSummary("The setup's AI passes, newest first: status, how many values each tailored and mapped, and what it couldn't map or OFTSure UIP's checks dropped, with why (AIA-083)")
             .RequirePermission(AssistPermissions.TenantSetupRun);
     }
 

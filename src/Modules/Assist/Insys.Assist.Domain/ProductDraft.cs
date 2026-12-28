@@ -286,7 +286,7 @@ public sealed class DraftItem : AggregateRoot<Guid>
 
         if (CheckResult != "PASSED")
         {
-            return Error.Conflict(ErrorCodes.InvalidStateTransition, $"This proposal was dropped by INSYS's checks ({CheckReason}), so it isn't decided: enter the value in Product Factory.");
+            return Error.Conflict(ErrorCodes.InvalidStateTransition, $"This proposal was dropped by OFTSure UIP's checks ({CheckReason}), so it isn't decided: enter the value in Product Factory.");
         }
 
         if (Flag == DraftItemFlags.Missing && decision != DraftItemDecisions.Edited)

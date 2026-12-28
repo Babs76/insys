@@ -11,6 +11,12 @@ Additions only. A-001 design note (b), slice 1: prospects and opportunities.
 - **Error codes:** `SALES_PROSPECT_ROLE_MISSING`, `SALES_PROSPECT_EXISTS`, `SALES_CODE_NOT_IN_FORCE`, `SALES_NO_OPEN_STAGE`, `SALES_OWNER_NOT_ACTIVE`, `SALES_PRODUCT_NOT_ON_SALE`, `SALES_LOST_REASON_REQUIRED`, `SALES_OPPORTUNITY_CLOSED` and `SALES_STAGE_UNCHANGED`, with French titles.
 - **Events** (`sales.outbox_event`): `sales.OpportunityCreated`, `sales.OpportunityStageChanged`, `sales.OpportunityWon` and `sales.OpportunityLost`. The defaults the spec leaves open are OQ-224.
 
+## SRS-004: the product is OFTSure UIP in the API documents and error messages (28 December 2026; merged `b3774cb`)
+No operation, field, type or error code changes.
+- The API documents are titled OFTSure UIP API, OFTSure UIP static data API and OFTSure UIP platform operator API (were INSYS Core ...).
+- Descriptions and error messages that named INSYS now name OFTSure UIP, in English and French: `error.internal` and `error.due_diligence.not_cleared` among them.
+- The Keycloak realm's display name and the clients' names say OFTSure UIP. Client ids, roles and the realm id `insys` don't change.
+
 ## BR-105: a commission entitlement's source type is an enum (24 December 2026; merged `6f7972e`)
 No operation or field is added or removed.
 - A commission entitlement's `sourceType` is now the enum `INVOICE` (accrued on a paid invoice) or `BROKER_SHARE` (the share kept by the outgoing broker on a broker change): the only two Distribution writes. The generated type narrows from `string` to that union.

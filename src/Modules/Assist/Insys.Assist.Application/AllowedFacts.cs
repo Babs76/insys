@@ -86,7 +86,7 @@ public sealed partial class AllowedFacts
     {
         if (!NameForm().IsMatch(name))
         {
-            throw new ArgumentException($"A fact's name is INSYS's own, lower case: {name}.", nameof(name));
+            throw new ArgumentException($"A fact's name is OFTSure UIP's own, lower case: {name}.", nameof(name));
         }
 
         _facts.Add(new AssistFact(name, value));

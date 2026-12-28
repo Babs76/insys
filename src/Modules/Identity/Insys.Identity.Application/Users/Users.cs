@@ -241,7 +241,7 @@ public sealed class ProvisionUserValidator : AbstractValidator<ProvisionUser>
         RuleFor(c => c.IdpCode).NotEmpty().MaximumLength(15);
         RuleFor(c => c.ExternalSubject).NotEmpty().MaximumLength(120).When(c => c.IdpCode != UserAccount.OwnRealm);
         RuleFor(c => c.ExternalSubject).Empty().When(c => c.IdpCode == UserAccount.OwnRealm)
-            .WithMessage("INSYS creates the Keycloak user of its own realm; give its email, not an external subject.");
+            .WithMessage("OFTSure UIP creates the Keycloak user of its own realm; give its email, not an external subject.");
         RuleFor(c => c.Email).NotEmpty().MaximumLength(254).EmailAddress().When(c => c.IdpCode == UserAccount.OwnRealm);
     }
 }

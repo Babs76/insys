@@ -317,7 +317,7 @@
       "id": "R-DUE_DILIGENCE_NOT_CLEARED",
       "code": "DUE_DILIGENCE_NOT_CLEARED",
       "retryable": false,
-      "means": "The party hasn\u0027t been cleared by customer due diligence for this step, so INSYS won\u0027t go on with it.",
+      "means": "The party hasn\u0027t been cleared by customer due diligence for this step, so OFTSure UIP won\u0027t go on with it.",
       "remedy": "Ask a compliance officer to complete the outstanding due diligence items for the party; the step can then be done.",
       "fieldsInError": 0
     },
@@ -421,7 +421,7 @@
       "id": "R-INTERNAL_ERROR",
       "code": "INTERNAL_ERROR",
       "retryable": true,
-      "means": "Something went wrong inside INSYS, not with what you entered.",
+      "means": "Something went wrong inside OFTSure UIP, not with what you entered.",
       "remedy": "Try again; if it repeats, report it to support with the reference.",
       "fieldsInError": 0
     },

@@ -41,11 +41,11 @@ public static class ApiDocuments
 
     public static readonly IReadOnlyList<(string Name, string Title, string Description)> All =
     [
-        (Core, "INSYS Core API",
+        (Core, "OFTSure UIP API",
             "Multi-tenant insurance administration platform. The tenant comes from the bearer token's tenant_id claim."),
-        (StaticData, "INSYS Core static data API",
+        (StaticData, "OFTSure UIP static data API",
             "Generated endpoints for the static data tables of every module, and their governance: change requests, approval and imports."),
-        (PlatformOperator, "INSYS Core platform operator API",
+        (PlatformOperator, "OFTSure UIP platform operator API",
             "For the platform operator tenant only: tenant administration and global static data (scopes G and GT)."),
     ];
 

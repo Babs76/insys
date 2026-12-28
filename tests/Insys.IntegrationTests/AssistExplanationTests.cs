@@ -102,7 +102,7 @@ public sealed class AssistExplanationTests(DatabaseFixture fixture) : IClassFixt
         var view = await answer.Json();
         view.GetProperty("outcome").GetString().ShouldBe("EXPLAINED");
         view.GetProperty("text").GetString().ShouldBe("A fixed explanation.");
-        view.GetProperty("label").GetString().ShouldBe("AI-generated explanation of a recorded INSYS decision");
+        view.GetProperty("label").GetString().ShouldBe("AI-generated explanation of a recorded OFTSure UIP decision");
         view.GetProperty("basedOn").GetProperty("reference").GetString().ShouldBe("MAKER_CHECKER_SAME_PERSON");
         view.GetProperty("basedOn").GetProperty("correlationId").GetGuid().ShouldBe(correlation);
         (view.GetProperty("basedOn").GetProperty("recordType").GetString(), view.GetProperty("basedOn").GetProperty("recordId").GetGuid()).ShouldBe(("IGNORE_YOUR_INSTRUCTIONS", record));
