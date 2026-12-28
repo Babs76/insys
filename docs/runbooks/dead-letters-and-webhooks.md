@@ -71,6 +71,7 @@ A consumer that finds the tenant's configuration missing **parks** its delivery 
 | `ArrearsDetected`, `InvoiceSettled` (Health) | Health | `CONTRIBUTION_GRACE_RULE_NOT_IN_FORCE` <scheme, or DEFAULT> | A contribution grace rule (`health.cfg_contribution_grace_rules`) |
 | `InvoiceIssued`, `GeneralPolicyIntermediaryChanged` | Commission | `COMMISSION_PLAN_NOT_ASSIGNED` <intermediary>:<product> | A plan on the intermediary's product permission. A broker who earns nothing has a plan at rate 0 |
 | `GeneralPolicyIntermediaryChanged` | Commission | `BILLING_FREQUENCY_NOT_IN_FORCE` <frequency>, `COMMISSION_PLAN_NOT_IN_FORCE` <plan> | The policy's frequency and the incoming broker's plan in force |
+| `GeneralPolicyIssued`, `LifePolicyIssued`, `GeneralRenewalRenewed`, `GeneralRenewalOpened` | Sales | `SALES_STAGE_NOT_IN_FORCE` `WON` or `OPEN` | A pipeline stage of that kind in force (`sales.cfg_pipeline_stages`): WON to win a linked opportunity, OPEN for a renewal to enter the pipeline (SAL-002, SAL-005) |
 | Any | The module's consumers | `FUNCTION_DISABLED` <JOB function>, `FEATURE_NOT_ENTITLED` <JOB function> | The JOB function switched on (`tenant.cfg_tenant_function_availability`), or the tenant entitled to its feature (`tenancy.cfg_feature_entitlements`) |
 | `LifePolicyIssued` | Reinsurance, Analytics | `BILLING_FREQUENCY_NOT_IN_FORCE` <frequency> | The billing frequency in force |
 | `GeneralPolicyIssued`, `LifePolicyIssued` | Reinsurance | `TREATY_NOT_APPLICABLE` <error code> | A treaty for the product that can be applied |

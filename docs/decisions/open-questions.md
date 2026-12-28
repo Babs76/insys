@@ -1883,3 +1883,23 @@ Raised by the read-scope sweep (`docs/reviews/read-scope-sweep.md`, at `06ecae1`
   4. **An owner is any active user holding a role today.** It isn't checked that the owner holds a Sales function. When no owner is given, the caller owns the record. A team is a code of `sales.cfg_sales_teams`; team membership isn't modelled.
   5. **Source, channel, team, stages and lost reasons are tenant static data** (`sales.cfg_*`, maintained under `SD_SALES_*`). No values are seeded, and no role template holds the Sales functions yet.
 - **Open, for Ade:** confirm or change items 1 to 5; in particular the PROSPECT role's domain and context (item 1), and whether a won or lost opportunity can be reopened (item 3).
+
+### OQ-225 Sales slice 2: links, outcomes and renewals SAL-002 and SAL-005 leave open (A-001 design note (b); 28 December 2026)
+- **What happens:** slice 2 of the Sales module links opportunities to quotes and proposals, wins them from the policies' events, and puts renewals due into the pipeline. Where SAL-002, SAL-005 and note (b) are silent, the code follows the defaults below, each marked `TODO(spec)`.
+- **Built, as proposed:**
+  1. **Health has nothing to link.** Health keeps no quote or proposal and raises no event for one: a membership is enrolled directly (`health.HealthMemberEnrolled`). Linking a `HEALTH` record is refused (`VALIDATION_FAILED`), and no Health event wins an opportunity.
+  2. **A link is to the opportunity's own party and product** (`SALES_QUOTE_MISMATCH`): a General quote's proposer, or a Life proposal's applicant, and its product code. A quote or proposal in any status may be linked. A record links to one opportunity only, and a General quote by any of its versions, which share its number (`SALES_QUOTE_LINKED`). An opportunity may hold several links. The first moves it from an OPEN stage to the first QUOTATION stage in force; at a QUOTATION stage it stays. With no QUOTATION stage in force, only the link is recorded. A won or lost opportunity takes no link.
+  3. **"Became a policy", read from the producing code:**
+     - General: `GeneralPolicyIssued`, for a policy issued from a quote whose number is linked (Sales reads the policy's quote through `IGeneralSalesRecords`). `GeneralQuoteAccepted` and `GeneralProposalAccepted` come before the policy is issued. `GeneralProposalConverted` is raised only when the quote had a proposal, and a policy can be issued from an accepted quote without one.
+     - Life: `LifePolicyIssued`, which names its proposal. `LifeProposalAccepted` comes before the policy is issued (DE-045).
+     - A renewal's opportunity is won on `GeneralRenewalRenewed`.
+     - The policy's party isn't checked again when winning.
+  4. **A renewal's opportunity has no owner.** Note (b) assigns it to "the policy's sales officer", but no record holds one: a General policy has an intermediary code and a channel only. So `GeneralRenewalOpened` opens one opportunity per renewal, for the policyholder and the product, at the first OPEN stage, with no owner and no team (`owner_user_id` became nullable in V0165), and a person assigns it. Its expected premium is the renewing policy's current annual premium.
+  5. **Missing pipeline stages park the delivery** (ADR-022, `SALES_STAGE_NOT_IN_FORCE`): `WON` when a policy should win an opportunity, `OPEN` when a renewal should enter the pipeline.
+- **Not built:** losing an opportunity from events (a quote declined or expired, a proposal declined or withdrawn, a renewal declined, not renewed or lapsed), because a lost opportunity needs a lost reason in force (SAL-004) and nothing maps these events to one.
+- **Open, for Ade:**
+  - Who owns a renewal's opportunity (item 4): for example a tenant default sales officer or team per product or channel, the account manager of the policy's intermediary, or a sales officer recorded on the policy (a General migration).
+  - Whether a renewal offer (`GeneralRenewalOffered`) updates the expected premium.
+  - Whether events lose opportunities, and with which lost reason.
+  - What a Health opportunity links to, and what wins it (item 1).
+  - Confirm items 2, 3 and 5.
