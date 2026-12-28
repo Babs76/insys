@@ -177,7 +177,7 @@ internal sealed class GiveExplanationFeedbackHandler(IAssistRepository assist, I
 public sealed partial class Explainer(AssistRunner runner, IDispatcher dispatcher, IErrorCatalogue catalogue, IRecordedCalculations calculations, IExecutionContext execution,
     IOptions<AssistOptions> options)
 {
-    public const string Label = "AI-generated explanation of a recorded INSYS decision";
+    public const string Label = "AI-generated explanation of a recorded OFTSure UIP decision";
 
     /// <summary>At most this many field names of a refusal are sent.</summary>
     public const int MaxFields = 30;

@@ -72,7 +72,7 @@ public static class ErrorCodes
     /// A step a due diligence gate covers (addenda/due-diligence.md §5): the party is not cleared for it. The problem's
     /// outstanding extension names what is missing, never a hit or a list. Staff only; a portal user gets PORTAL_UNDER_REVIEW.
     /// </summary>
-    [ErrorCode(422, "error.due_diligence.not_cleared", Means = "The party hasn't been cleared by customer due diligence for this step, so INSYS won't go on with it.",
+    [ErrorCode(422, "error.due_diligence.not_cleared", Means = "The party hasn't been cleared by customer due diligence for this step, so OFTSure UIP won't go on with it.",
         Remedy = "Ask a compliance officer to complete the outstanding due diligence items for the party; the step can then be done.")]
     public const string DueDiligenceNotCleared = "DUE_DILIGENCE_NOT_CLEARED";
 
@@ -250,7 +250,7 @@ public static class ErrorCodes
         Remedy = "Try again shortly.")]
     public const string DatabaseBusy = "DATABASE_BUSY";
 
-    [ErrorCode(500, "error.internal", retryable: true, Means = "Something went wrong inside INSYS, not with what you entered.",
+    [ErrorCode(500, "error.internal", retryable: true, Means = "Something went wrong inside OFTSure UIP, not with what you entered.",
         Remedy = "Try again; if it repeats, report it to support with the reference.")]
     public const string InternalError = "INTERNAL_ERROR";
 

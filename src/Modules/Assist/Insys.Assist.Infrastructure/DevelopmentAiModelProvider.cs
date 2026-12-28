@@ -65,7 +65,7 @@ public sealed class DevelopmentAiModelProvider : IAiModelProvider
     public Task<AiModelResponse> Complete(AiModelRequest request, CancellationToken cancellationToken)
     {
         var data = Unwrap(request.Data);
-        var text = TrySetup(data) ?? TryDraft(data) ?? "Development stand-in, not a model's answer. The facts INSYS recorded:\n" + data;
+        var text = TrySetup(data) ?? TryDraft(data) ?? "Development stand-in, not a model's answer. The facts OFTSure UIP recorded:\n" + data;
         return Task.FromResult(new AiModelResponse(text, 0, 0, ServedModel, request.InferenceGeo));
     }
 

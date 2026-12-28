@@ -2,6 +2,12 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## SRS-004: the product is OFTSure UIP in the API documents and error messages (28 December 2026; branch `a001-rename`)
+No operation, field, type or error code changes.
+- The API documents are titled OFTSure UIP API, OFTSure UIP static data API and OFTSure UIP platform operator API (were INSYS Core ...).
+- Descriptions and error messages that named INSYS now name OFTSure UIP, in English and French: `error.internal` and `error.due_diligence.not_cleared` among them.
+- The Keycloak realm's display name and the clients' names say OFTSure UIP. Client ids, roles and the realm id `insys` don't change.
+
 ## BR-105: a commission entitlement's source type is an enum (24 December 2026; merged `6f7972e`)
 No operation or field is added or removed.
 - A commission entitlement's `sourceType` is now the enum `INVOICE` (accrued on a paid invoice) or `BROKER_SHARE` (the share kept by the outgoing broker on a broker change): the only two Distribution writes. The generated type narrows from `string` to that union.

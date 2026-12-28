@@ -66,7 +66,7 @@ public sealed class SingleInstanceGuard(
             await _connection.DisposeAsync();
             _connection = null;
             throw new InvalidOperationException(
-                "Another INSYS API instance is already running against this database. The permission cache is per instance (ADR-006), "
+                "Another OFTSure UIP API instance is already running against this database. The permission cache is per instance (ADR-006), "
                 + "so only one instance may run until distributed cache invalidation exists. Set Identity:PermissionCache:AllowMultipleInstances "
                 + "only if a revocation delay of up to the cache duration on other instances is acceptable.");
         }

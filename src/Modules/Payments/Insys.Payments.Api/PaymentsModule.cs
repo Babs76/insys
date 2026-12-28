@@ -127,7 +127,7 @@ public sealed class PaymentsModule : IModule
                 + "status (Unknown included), heldReason (DUE_DILIGENCE_NOT_CLEARED: payouts waiting outside the batches for their payee's due diligence, DE-062) "
                 + "and from/to (initiated at or after from, before to, as instants); every filter optional. Only payments in the caller's "
                 + "scope are listed. A payment is listed from when it is created, before it completes.")
-            .WithKnownValues("businessRefType", PaymentReferenceTypes.Known, "The business record types INSYS itself pays or collects for (GAP-037).")
+            .WithKnownValues("businessRefType", PaymentReferenceTypes.Known, "The business record types OFTSure UIP itself pays or collects for (GAP-037).")
             .WithKnownValues("heldReason", [Payment.DueDiligenceNotCleared], "Why a payout is held outside the batches (DE-062); another value is refused (422).")
             .RequirePermission(PaymentPermissions.PaymentRead);
 
@@ -273,7 +273,7 @@ public sealed class PaymentsModule : IModule
             .WithName("PaymentsListExceptions")
             .WithSummary("Unmatched, ambiguous and failed items waiting for a person (PAY-005), in the order raised, a page at a time")
             .WithDescription("DE-031: a cursor page (pass nextCursor back as cursor), so every exception is reachable. DE-008: a failed outbound payment raises "
-                + "PAYMENT_FAILED, with the payment's reference and the record it paid; INSYS resolves it itself when a later attempt pays the record or its module "
+                + "PAYMENT_FAILED, with the payment's reference and the record it paid; OFTSure UIP resolves it itself when a later attempt pays the record or its module "
                 + "gives the payout up (resolution says which). paymentId lists one payment's own exceptions, for example an Unknown payment's (DE-068).")
             .RequirePermission(PaymentPermissions.ReconciliationRead);
 

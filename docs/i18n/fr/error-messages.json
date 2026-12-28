@@ -454,8 +454,8 @@
       "status": "draft-ai"
     },
     "DUE_DILIGENCE_NOT_CLEARED": {
-      "en": "The party hasn't been cleared by customer due diligence for this step, so INSYS won't go on with it.",
-      "fr": "Le tiers n'a pas été validé par les contrôles de vigilance client pour cette étape ; INSYS ne peut donc pas poursuivre.",
+      "en": "The party hasn't been cleared by customer due diligence for this step, so OFTSure UIP won't go on with it.",
+      "fr": "Le tiers n'a pas été validé par les contrôles de vigilance client pour cette étape ; OFTSure UIP ne peut donc pas poursuivre.",
       "status": "draft-ai"
     },
     "DUE_DILIGENCE_NOT_UNDER_REVIEW": {
@@ -659,8 +659,8 @@
       "status": "draft-ai"
     },
     "INTERNAL_ERROR": {
-      "en": "Something went wrong inside INSYS, not with what you entered.",
-      "fr": "Un problème est survenu dans INSYS ; il ne vient pas de ce que vous avez saisi.",
+      "en": "Something went wrong inside OFTSure UIP, not with what you entered.",
+      "fr": "Un problème est survenu dans OFTSure UIP ; il ne vient pas de ce que vous avez saisi.",
       "status": "draft-ai"
     },
     "INVALID_STATE_TRANSITION": {

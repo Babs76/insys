@@ -190,7 +190,7 @@ public static class DraftReviewRules
 
         if (item.CheckResult != "PASSED")
         {
-            return Error.Conflict(ErrorCodes.InvalidStateTransition, $"This proposal was dropped by INSYS's checks ({item.CheckReason}), so it isn't decided: enter the value in Product Factory.");
+            return Error.Conflict(ErrorCodes.InvalidStateTransition, $"This proposal was dropped by OFTSure UIP's checks ({item.CheckReason}), so it isn't decided: enter the value in Product Factory.");
         }
 
         if (item.Flag == DraftItemFlags.Missing && decision != DraftItemDecisions.Edited)

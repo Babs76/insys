@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.1",
   "info": {
-    "title": "INSYS Core API",
+    "title": "OFTSure UIP API",
     "description": "Multi-tenant insurance administration platform. The tenant comes from the bearer token\u0027s tenant_id claim. Every response carries X-Correlation-Id: the caller\u0027s when it sent a valid one, else a new one; errors repeat it as correlationId. x-function lists the functions an operation belongs to (ADR-026): the caller needs any one of them, one per portal for an operation the portals share. Operations about the signed-in user and signed provider callbacks have none.",
     "version": "v1"
   },
@@ -13576,7 +13576,7 @@
           {
             "name": "businessRefType",
             "in": "query",
-            "description": "The business reference the documents are filed under. INSYS files the documents it generates under the known values (x-known-values); a document stored or generated through the API may carry another type (at most 30 characters).",
+            "description": "The business reference the documents are filed under. OFTSure UIP files the documents it generates under the known values (x-known-values); a document stored or generated through the API may carry another type (at most 30 characters).",
             "required": true,
             "schema": {
               "type": "string"
@@ -16317,7 +16317,7 @@
           {
             "name": "businessRefType",
             "in": "query",
-            "description": "The business record types INSYS itself pays or collects for (GAP-037).",
+            "description": "The business record types OFTSure UIP itself pays or collects for (GAP-037).",
             "schema": {
               "type": "string"
             },
@@ -17486,7 +17486,7 @@
           "Payments"
         ],
         "summary": "Unmatched, ambiguous and failed items waiting for a person (PAY-005), in the order raised, a page at a time",
-        "description": "DE-031: a cursor page (pass nextCursor back as cursor), so every exception is reachable. DE-008: a failed outbound payment raises PAYMENT_FAILED, with the payment\u0027s reference and the record it paid; INSYS resolves it itself when a later attempt pays the record or its module gives the payout up (resolution says which). paymentId lists one payment\u0027s own exceptions, for example an Unknown payment\u0027s (DE-068).",
+        "description": "DE-031: a cursor page (pass nextCursor back as cursor), so every exception is reachable. DE-008: a failed outbound payment raises PAYMENT_FAILED, with the payment\u0027s reference and the record it paid; OFTSure UIP resolves it itself when a later attempt pays the record or its module gives the payout up (resolution says which). paymentId lists one payment\u0027s own exceptions, for example an Unknown payment\u0027s (DE-068).",
         "operationId": "PaymentsListExceptions",
         "parameters": [
           {
@@ -43672,7 +43672,7 @@
         "tags": [
           "Finance"
         ],
-        "summary": "An approved return as CSV; INSYS files nothing",
+        "summary": "An approved return as CSV; OFTSure UIP files nothing",
         "operationId": "FinanceExportTaxReturn",
         "parameters": [
           {
@@ -47141,7 +47141,7 @@
         "tags": [
           "Assist"
         ],
-        "summary": "A month\u0027s use against the cap: tokens and runs (addendum \u00A76). Billing is outside INSYS",
+        "summary": "A month\u0027s use against the cap: tokens and runs (addendum \u00A76). Billing is outside OFTSure UIP",
         "operationId": "AssistGetUsage",
         "parameters": [
           {
@@ -48620,7 +48620,7 @@
         "tags": [
           "Assist"
         ],
-        "summary": "The setup\u0027s AI passes, newest first: status, how many values each tailored and mapped, and what it couldn\u0027t map or INSYS\u0027s checks dropped, with why (AIA-083)",
+        "summary": "The setup\u0027s AI passes, newest first: status, how many values each tailored and mapped, and what it couldn\u0027t map or OFTSure UIP\u0027s checks dropped, with why (AIA-083)",
         "operationId": "AssistListSetupAiPasses",
         "parameters": [
           {
@@ -48841,7 +48841,7 @@
         "tags": [
           "Assist"
         ],
-        "summary": "The run: its status, the Draft version\u0027s number, each document with its confirmation and what reading it found, and every proposed value with its flag, citation and INSYS\u0027s check (AIA-013, AIA-014, AIA-015)",
+        "summary": "The run: its status, the Draft version\u0027s number, each document with its confirmation and what reading it found, and every proposed value with its flag, citation and OFTSure UIP\u0027s check (AIA-013, AIA-014, AIA-015)",
         "operationId": "AssistGetProductDraft",
         "parameters": [
           {
@@ -48907,7 +48907,7 @@
           "Assist"
         ],
         "summary": "Accept, edit or reject a proposed value of your run (AIA-019). An edit gives your value and why; the AI\u0027s proposal is kept beside it. A version\u0027s own field is written to the Draft as you, through Product Factory\u0027s edit; anything else is recorded for you to enter in its module. Needs If-Match (the item\u0027s ETag)",
-        "description": "Refused for a proposal INSYS\u0027s checks dropped, for a Missing value except by an edit, and for a version Product Factory no longer lets you edit (past Validated). A rejected version field goes back to the value of the version the Draft was copied from; an effective date is edited, not rejected.",
+        "description": "Refused for a proposal OFTSure UIP\u0027s checks dropped, for a Missing value except by an edit, and for a version Product Factory no longer lets you edit (past Validated). A rejected version field goes back to the value of the version the Draft was copied from; an effective date is edited, not rejected.",
         "operationId": "AssistDecideProductDraftItem",
         "parameters": [
           {
@@ -49054,7 +49054,7 @@
         "tags": [
           "Assist"
         ],
-        "summary": "The provenance report of a version AI-1 drafted (AIA-020), for its approver: every proposed value with its flag, citation and INSYS\u0027s check, whether it was accepted, edited or rejected, by whom and when, and each version field compared with the Draft as it is now. 404 when AI-1 didn\u0027t draft it, or it is outside your scope",
+        "summary": "The provenance report of a version AI-1 drafted (AIA-020), for its approver: every proposed value with its flag, citation and OFTSure UIP\u0027s check, whether it was accepted, edited or rejected, by whom and when, and each version field compared with the Draft as it is now. 404 when AI-1 didn\u0027t draft it, or it is outside your scope",
         "operationId": "AssistGetProductDraftProvenance",
         "parameters": [
           {
@@ -50074,7 +50074,7 @@
           "Identity"
         ],
         "summary": "Provision a user",
-        "description": "For INSYS\u0027s own realm (idpCode KEYCLOAK) give email and no externalSubject: the user is PendingIdentity until INSYS has created its Keycloak user, then Invited (Keycloak emails it to set a password, and a one-time code with mfaEnrolled) until its first sign-in. For a federated identity provider give externalSubject: the user is Invited until the first request with a token for it. A user with no roles can sign in, and do nothing until a role is assigned. With idpCode KEYCLOAK, displayName must not contain a character Keycloak\u0027s name validator refuses (\u003C \u003E \u0026 \u0022 $ % ! # ? \u00A7 ; * ~ / \\ | ^ = [ ] { } ( ) and control characters): a 422 with a field error on displayName (BR-006). Completes asynchronously (GAP-027): for INSYS\u0027s own realm, the user becomes Invited once its Keycloak user is created; if Keycloak cannot be reached, the creation is parked (KEYCLOAK_UNAVAILABLE) and retried; if Keycloak refuses the user for a reason retrying cannot fix, it is parked (KEYCLOAK_USER_REFUSED, with Keycloak\u0027s reason) for someone to correct.",
+        "description": "For OFTSure UIP\u0027s own realm (idpCode KEYCLOAK) give email and no externalSubject: the user is PendingIdentity until OFTSure UIP has created its Keycloak user, then Invited (Keycloak emails it to set a password, and a one-time code with mfaEnrolled) until its first sign-in. For a federated identity provider give externalSubject: the user is Invited until the first request with a token for it. A user with no roles can sign in, and do nothing until a role is assigned. With idpCode KEYCLOAK, displayName must not contain a character Keycloak\u0027s name validator refuses (\u003C \u003E \u0026 \u0022 $ % ! # ? \u00A7 ; * ~ / \\ | ^ = [ ] { } ( ) and control characters): a 422 with a field error on displayName (BR-006). Completes asynchronously (GAP-027): for OFTSure UIP\u0027s own realm, the user becomes Invited once its Keycloak user is created; if Keycloak cannot be reached, the creation is parked (KEYCLOAK_UNAVAILABLE) and retried; if Keycloak refuses the user for a reason retrying cannot fix, it is parked (KEYCLOAK_USER_REFUSED, with Keycloak\u0027s reason) for someone to correct.",
         "operationId": "ProvisionUser",
         "parameters": [
           {
@@ -50138,7 +50138,7 @@
         "x-function": [
           "PROVISION_USER"
         ],
-        "x-eventual-effects": "for INSYS\u0027s own realm, the user becomes Invited once its Keycloak user is created; if Keycloak cannot be reached, the creation is parked (KEYCLOAK_UNAVAILABLE) and retried; if Keycloak refuses the user for a reason retrying cannot fix, it is parked (KEYCLOAK_USER_REFUSED, with Keycloak\u0027s reason) for someone to correct."
+        "x-eventual-effects": "for OFTSure UIP\u0027s own realm, the user becomes Invited once its Keycloak user is created; if Keycloak cannot be reached, the creation is parked (KEYCLOAK_UNAVAILABLE) and retried; if Keycloak refuses the user for a reason retrying cannot fix, it is parked (KEYCLOAK_USER_REFUSED, with Keycloak\u0027s reason) for someone to correct."
       },
       "get": {
         "tags": [
@@ -50212,7 +50212,7 @@
         "tags": [
           "Identity"
         ],
-        "summary": "Send Keycloak\u0027s invitation email again, to a user of INSYS\u0027s own realm who has not signed in yet",
+        "summary": "Send Keycloak\u0027s invitation email again, to a user of OFTSure UIP\u0027s own realm who has not signed in yet",
         "description": "Completes asynchronously (GAP-027): Keycloak sends the email; if it cannot be reached, sending is parked (KEYCLOAK_UNAVAILABLE) and retried.",
         "operationId": "ResendInvitation",
         "parameters": [
@@ -52766,7 +52766,7 @@
           {
             "name": "sourceType",
             "in": "query",
-            "description": "The records INSYS\u0027s own notices are about (DE-052).",
+            "description": "The records OFTSure UIP\u0027s own notices are about (DE-052).",
             "schema": {
               "type": "string"
             },

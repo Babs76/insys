@@ -286,11 +286,11 @@ public sealed class IdentityModule : IModule
             .Produces<CreatedId>(StatusCodes.Status201Created)
             .WithName("ProvisionUser")
             .WithSummary("Provision a user")
-            .WithDescription("For INSYS's own realm (idpCode KEYCLOAK) give email and no externalSubject: the user is PendingIdentity until INSYS has created its "
+            .WithDescription("For OFTSure UIP's own realm (idpCode KEYCLOAK) give email and no externalSubject: the user is PendingIdentity until OFTSure UIP has created its "
                 + "Keycloak user, then Invited (Keycloak emails it to set a password, and a one-time code with mfaEnrolled) until its first sign-in. For a "
                 + "federated identity provider give externalSubject: the user is Invited until the first request with a token for it. A user with no roles "
                 + "can sign in, and do nothing until a role is assigned. " + DisplayNameRule)
-            .WithEventualEffects("for INSYS's own realm, the user becomes Invited once its Keycloak user is created; if Keycloak cannot be reached, the "
+            .WithEventualEffects("for OFTSure UIP's own realm, the user becomes Invited once its Keycloak user is created; if Keycloak cannot be reached, the "
                 + "creation is parked (KEYCLOAK_UNAVAILABLE) and retried; if Keycloak refuses the user for a reason retrying cannot fix, it is parked "
                 + "(KEYCLOAK_USER_REFUSED, with Keycloak's reason) for someone to correct.")
             .RequirePermission(IdentityPermissions.UserCreate)
@@ -301,7 +301,7 @@ public sealed class IdentityModule : IModule
             .Produces(StatusCodes.Status204NoContent)
             .RequireIfMatch()
             .WithName("ResendInvitation")
-            .WithSummary("Send Keycloak's invitation email again, to a user of INSYS's own realm who has not signed in yet")
+            .WithSummary("Send Keycloak's invitation email again, to a user of OFTSure UIP's own realm who has not signed in yet")
             .WithEventualEffects("Keycloak sends the email; if it cannot be reached, sending is parked (KEYCLOAK_UNAVAILABLE) and retried.")
             .RequirePermission(IdentityPermissions.UserUpdate);
 

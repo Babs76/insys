@@ -671,7 +671,7 @@ public sealed class UserAccount : AggregateRoot<Guid>
     {
         if (IdpCode != OwnRealm || Status != UserStatus.Invited)
         {
-            return Error.Conflict(ErrorCodes.InvalidStateTransition, "An invitation is sent again only to a user of INSYS's own realm who has not signed in yet.");
+            return Error.Conflict(ErrorCodes.InvalidStateTransition, "An invitation is sent again only to a user of OFTSure UIP's own realm who has not signed in yet.");
         }
 
         Raise(new UserInvitationRequested(Id, Invitation.Actions(MfaEnrolled), now));

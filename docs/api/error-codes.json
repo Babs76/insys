@@ -726,7 +726,7 @@
       "httpStatus": 422,
       "messageKey": "error.due_diligence.not_cleared",
       "retryable": false,
-      "means": "The party hasn't been cleared by customer due diligence for this step, so INSYS won't go on with it.",
+      "means": "The party hasn't been cleared by customer due diligence for this step, so OFTSure UIP won't go on with it.",
       "remedy": "Ask a compliance officer to complete the outstanding due diligence items for the party; the step can then be done."
     },
     {
@@ -1054,7 +1054,7 @@
       "httpStatus": 500,
       "messageKey": "error.internal",
       "retryable": true,
-      "means": "Something went wrong inside INSYS, not with what you entered.",
+      "means": "Something went wrong inside OFTSure UIP, not with what you entered.",
       "remedy": "Try again; if it repeats, report it to support with the reference."
     },
     {
