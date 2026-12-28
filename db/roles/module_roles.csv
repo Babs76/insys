@@ -15,6 +15,7 @@ insys_general,general,General
 insys_health,health,Health
 insys_finance,finance,Finance
 insys_assist,assist,Assist
+insys_sales,sales,Sales
 insys_commission,commission,Distribution
 insys_reinsurance,reinsurance,Reinsurance
 insys_reporting,reporting,Compliance

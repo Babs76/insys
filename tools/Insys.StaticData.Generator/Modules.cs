@@ -59,5 +59,6 @@ internal static class Modules
         ["iam"] = new("Identity", "identity", "iam"),
         ["audit"] = new("Audit", "audit", "audit"),
         ["communication"] = new("Communications", "communications", "communication"),
+        ["sales"] = new("Sales", "sales", "sales"),
     };
 }

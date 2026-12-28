@@ -1836,6 +1836,153 @@
      "sample": "90"
     }
    ]
+  },
+  {
+   "layer": "Shared Insurance Services",
+   "module": "Sales",
+   "subModule": "Pipeline",
+   "entity": "Pipeline stages",
+   "table": "sales.cfg_pipeline_stages",
+   "class": "CFG",
+   "scope": "T",
+   "tier": 2,
+   "proposedOwner": "Sales Manager",
+   "provenance": "A-001 design note (b) (Ade, 28 December 2026)",
+   "basis": "SAL-002",
+   "fields": [
+    {
+     "name": "stage_code",
+     "logicalType": "Code(20)",
+     "mandatory": true,
+     "sample": "QUALIFIED"
+    },
+    {
+     "name": "name",
+     "logicalType": "String(80)",
+     "mandatory": true,
+     "sample": "Qualified"
+    },
+    {
+     "name": "stage_order",
+     "logicalType": "Integer",
+     "mandatory": true,
+     "sample": "2"
+    },
+    {
+     "name": "stage_kind",
+     "logicalType": "Enum{Open,Quotation,Won,Lost}",
+     "mandatory": true,
+     "sample": "Open"
+    }
+   ]
+  },
+  {
+   "layer": "Shared Insurance Services",
+   "module": "Sales",
+   "subModule": "Pipeline",
+   "entity": "Lost reasons",
+   "table": "sales.cfg_lost_reasons",
+   "class": "CFG",
+   "scope": "T",
+   "tier": 2,
+   "proposedOwner": "Sales Manager",
+   "provenance": "A-001 design note (b) (Ade, 28 December 2026)",
+   "basis": "SAL-004",
+   "fields": [
+    {
+     "name": "reason_code",
+     "logicalType": "Code(20)",
+     "mandatory": true,
+     "sample": "PRICE"
+    },
+    {
+     "name": "name",
+     "logicalType": "String(80)",
+     "mandatory": true,
+     "sample": "Price not competitive"
+    }
+   ]
+  },
+  {
+   "layer": "Shared Insurance Services",
+   "module": "Sales",
+   "subModule": "Pipeline",
+   "entity": "Prospect sources",
+   "table": "sales.cfg_prospect_sources",
+   "class": "CFG",
+   "scope": "T",
+   "tier": 2,
+   "proposedOwner": "Sales Manager",
+   "provenance": "A-001 design note (b) (Ade, 28 December 2026)",
+   "basis": "SAL-001",
+   "fields": [
+    {
+     "name": "source_code",
+     "logicalType": "Code(20)",
+     "mandatory": true,
+     "sample": "REFERRAL"
+    },
+    {
+     "name": "name",
+     "logicalType": "String(80)",
+     "mandatory": true,
+     "sample": "Referral"
+    }
+   ]
+  },
+  {
+   "layer": "Shared Insurance Services",
+   "module": "Sales",
+   "subModule": "Pipeline",
+   "entity": "Sales channels",
+   "table": "sales.cfg_sales_channels",
+   "class": "CFG",
+   "scope": "T",
+   "tier": 2,
+   "proposedOwner": "Sales Manager",
+   "provenance": "A-001 design note (b) (Ade, 28 December 2026)",
+   "basis": "SAL-001",
+   "fields": [
+    {
+     "name": "channel_code",
+     "logicalType": "Code(20)",
+     "mandatory": true,
+     "sample": "DIRECT"
+    },
+    {
+     "name": "name",
+     "logicalType": "String(80)",
+     "mandatory": true,
+     "sample": "Direct"
+    }
+   ]
+  },
+  {
+   "layer": "Shared Insurance Services",
+   "module": "Sales",
+   "subModule": "Pipeline",
+   "entity": "Sales teams",
+   "table": "sales.cfg_sales_teams",
+   "class": "CFG",
+   "scope": "T",
+   "tier": 2,
+   "proposedOwner": "Sales Manager",
+   "provenance": "A-001 design note (b) (Ade, 28 December 2026)",
+   "basis": "SAL-003",
+   "fields": [
+    {
+     "name": "team_code",
+     "logicalType": "Code(20)",
+     "mandatory": true,
+     "sample": "CORPORATE"
+    },
+    {
+     "name": "name",
+     "logicalType": "String(80)",
+     "mandatory": true,
+     "sample": "Corporate sales"
+    }
+   ]
   }
  ]
 }

@@ -60,6 +60,7 @@ BEGIN
     ('insys_health',      ARRAY['health']),
     ('insys_finance',     ARRAY['finance']),
     ('insys_assist',      ARRAY['assist']),
+    ('insys_sales',       ARRAY['sales']),
     ('insys_commission',  ARRAY['commission']),
     ('insys_reinsurance', ARRAY['reinsurance']),
     ('insys_reporting',   ARRAY['reporting']),
@@ -85,6 +86,7 @@ BEGIN
     SELECT n.nspname, c.relname, r.role_name FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     JOIN (VALUES ('assist', 'run', 'insys_assist'), ('assist', 'explanation', 'insys_assist'), ('assist', 'explanation_feedback', 'insys_assist'),
                  ('assist', 'starter_pack_value', 'insys_assist'), ('assist', 'setup_answer', 'insys_assist'),
+                 ('sales', 'opportunity_stage_entry', 'insys_sales'),
                  ('finance', 'journal', 'insys_finance'), ('finance', 'subledger_entry', 'insys_finance'),
                  ('claims', 'claim_financial_movement', 'insys_claims'), ('payment', 'payment_status_history', 'insys_payment'),
                  ('life', 'policy_status_history', 'insys_life'), ('life', 'claim_status_history', 'insys_life'),
