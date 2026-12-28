@@ -65,6 +65,13 @@ internal sealed class BankAccountQueries([FromKeyedServices(PartyDbContext.Schem
         await Query(tenantId, "SELECT id FROM party.party WHERE tenant_id = @t AND id = @id AND merged_into_id IS NULL", partyId, r => (object)r.GetGuid(0),
             cancellationToken) is not null;
 
+    public async Task<bool> HoldsRole(Guid tenantId, Guid partyId, string roleCode, DateOnly day, CancellationToken cancellationToken) =>
+        await Query(tenantId, """
+            SELECT r.id FROM party.party_role r JOIN party.party p ON p.tenant_id = r.tenant_id AND p.id = r.party_id AND p.merged_into_id IS NULL
+            WHERE r.tenant_id = @t AND r.party_id = @id AND r.role_code = @role AND r.valid_from <= @day AND (r.valid_to IS NULL OR r.valid_to > @day)
+            LIMIT 1
+            """, partyId, r => (object)r.GetGuid(0), cancellationToken, ("role", roleCode), ("day", day)) is not null;
+
     public async Task<string?> CountryOf(Guid tenantId, Guid partyId, CancellationToken cancellationToken) =>
         (await Query(tenantId, """
             SELECT coalesce((SELECT a.country FROM party.address a WHERE a.tenant_id = @t AND a.party_id = @id AND a.valid_to IS NULL ORDER BY a.valid_from DESC, a.id DESC LIMIT 1),

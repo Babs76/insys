@@ -208,6 +208,13 @@ public interface IBankAccountDetails
     Task<PayeeAccountDetails?> ForPayment(Guid tenantId, Guid bankAccountId, CancellationToken cancellationToken);
 }
 
+/// <summary>Role codes other modules name (party.ref_party_role_types, global static data a platform operator maintains).</summary>
+public static class PartyRoleCodes
+{
+    /// <summary>SAL-001: a prospect, kept apart from customers. Sales records a prospect only for a party that holds it.</summary>
+    public const string Prospect = "PROSPECT";
+}
+
 /// <summary>
 /// Public query interface: an individual's date of birth, for age rules (Life entry ages, Health dependant age limits).
 /// Only the date is returned (minimum necessary); null for an organisation or an unknown party.
@@ -216,6 +223,9 @@ public interface IBankAccountDetails
 public interface IPartyDirectory
 {
     Task<bool> Exists(Guid tenantId, Guid partyId, CancellationToken cancellationToken);
+
+    /// <summary>Whether the party, not merged away, holds the role on the day in any domain and context (a prospect's PROSPECT role, SAL-001).</summary>
+    Task<bool> HoldsRole(Guid tenantId, Guid partyId, string roleCode, DateOnly day, CancellationToken cancellationToken);
 
     /// <summary>The party's country: of its latest open-ended address, else its nationality; null with neither.</summary>
     Task<string?> CountryOf(Guid tenantId, Guid partyId, CancellationToken cancellationToken);
