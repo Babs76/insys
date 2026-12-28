@@ -1,9 +1,11 @@
-# CLAUDE.md: INSYS Core back end
+# CLAUDE.md: OFTSure UIP back end
 
 Persistent instructions for Claude Code in this repository. The full build brief is in `PROMPT.md`.
 
 ## What this is
-INSYS Core is a multi-tenant insurance administration platform for Life, General and Health insurance. This repository is the C# back end: a .NET 10 modular monolith on PostgreSQL 18.
+OFTSure UIP (Unified Insurance Platform; formerly INSYS Core) is a multi-tenant insurance administration platform for Life, General and Health insurance. This repository is the C# back end: a .NET 10 modular monolith on PostgreSQL 18.
+- The product's name in user-visible text is OFTSure UIP (SRS-004). Code namespaces, project names and the repository name stay `Insys.*` and `insys`.
+- **This repository is public:** never name a customer, tender or country project in code, commits or docs. Write requirements and decisions as product capabilities.
 
 ## Sources of truth, in order of precedence
 1. `docs/srs/Unified_Insurance_Platform_-_INSYS.pdf`, signed-off SRS addenda (`docs/specs/addenda/srs-addendum-*.md`; A-001, ADR-028) and `docs/specs/requirements.json`

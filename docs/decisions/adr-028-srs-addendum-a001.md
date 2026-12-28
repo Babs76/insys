@@ -28,3 +28,4 @@
 - Each A-001 requirement is planned and built like an SRS requirement, with its tests named after it. Where it leaves a rule unstated, the gap goes in `docs/decisions/open-questions.md` and the code is marked `// TODO(spec):`, as for the SRS.
 - A-8 and ADR-022 agree: a fiscalisation failure parks and retries, as missing configuration does.
 - A-9 keeps ADR-001's tenant isolation: no query reads across tenants.
+- **The product is OFTSure UIP (SRS-004; Ade, 28 December 2026).** The source file header's `PRODUCT` line reads `OFTSure UIP` (`tools/source-header.txt`). Versioned migrations up to V0163 keep `PRODUCT : INSYS`, because an applied migration is never edited, headers included (ADR-021): `tools/source-headers.py` and `SourceHeaderTests` expect the former line on exactly those files. Repeatable scripts (`R__*.sql`) take the new header and are re-run once for it. Code namespaces, project names and the repository name stay `Insys.*` and `insys`.

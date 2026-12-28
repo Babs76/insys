@@ -5,7 +5,7 @@
 # ============================================================================
 # Copyright (c) 2026 OpenFactor Technology Group.
 # All rights reserved.
-# PRODUCT       : INSYS
+# PRODUCT       : OFTSure UIP
 # COMPONENT     : Tools
 # CONFIDENTIALITY AND INTELLECTUAL PROPERTY NOTICE
 # This source code and its associated documentation contain confidential and
@@ -44,6 +44,10 @@ C_STYLE = {".cs", ".sql"}
 HASH_STYLE = {".yml", ".yaml", ".sh", ".ps1", ".py"}
 XML_STYLE = {".csproj", ".props", ".targets", ".slnx"}
 MARKER = "OPENFACTOR TECHNOLOGY GROUP"
+# Versioned migrations up to this one were applied under the product's former name, INSYS, and keep that header: an
+# applied migration is never edited, headers included (ADR-021). Later migrations carry the current header.
+LAST_INSYS_MIGRATION = 163
+INSYS_PRODUCT_LINE = "PRODUCT       : INSYS"
 
 
 def style(path):
@@ -74,8 +78,16 @@ def component(rel):
     return "Build"
 
 
-def render(kind, name):
+def keeps_insys_header(rel):
+    """Whether rel is a versioned migration applied before the product was renamed (ADR-021, ADR-028)."""
+    match = re.fullmatch(r"db/migrations/V(\d+)__[^/]+\.sql", rel)
+    return match is not None and int(match.group(1)) <= LAST_INSYS_MIGRATION
+
+
+def render(kind, name, insys=False):
     lines = [line.replace("{COMPONENT}", name) for line in TEMPLATE]
+    if insys:
+        lines = [INSYS_PRODUCT_LINE if line.startswith("PRODUCT ") else line for line in lines]
     if kind == "c":
         return "/*\n" + "".join(f" * {line}\n" for line in lines) + " */\n"
     if kind == "hash":
@@ -124,7 +136,7 @@ def main():
     for rel, path, kind in in_scope():
         text = path.read_text(encoding="utf-8")
         preamble, rest = split_preamble(text)
-        expected = render(kind, component(rel))
+        expected = render(kind, component(rel), keeps_insys_header(rel))
         if rest.startswith(expected):
             continue
         current = existing_header(kind, rest)

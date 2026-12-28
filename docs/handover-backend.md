@@ -68,6 +68,7 @@ The front end is pinned at back-end `04b1f51` (batch 1) and can't sync while the
 | BR-105 statement and return periods | `7021743` | No shape change: commission statement and regulatory return `periodCode` fields carry the yyyy-MM pattern; see `contract-changes.md`. |
 | BR-105 parked prerequisite codes, search log document type | `6c69984` | No shape change: a parked delivery's `prerequisiteCode` lists its known values, and a search log entry's `identifierDocType` names its code list; see `contract-changes.md`. |
 | BR-105 commission entitlement source type | `6f7972e` | A commission entitlement's `sourceType` becomes the enum INVOICE or BROKER_SHARE, so its generated type narrows; see `contract-changes.md`. |
+| A-001 recorded; source header `PRODUCT : OFTSure UIP` | branch `a001-requirements` | No contract change. Ade's A-001 sign-off renames the product OFTSure UIP: the back end's header now reads `PRODUCT       : OFTSure UIP` (applied migrations keep INSYS). The console's own header rule (its CLAUDE.md and header check) still says INSYS: change it when the Mac is back. The user-visible rename (SRS-004) follows separately. |
 | DE-070 (a rule decision's rule set) | not built | No rule set record exists to open: a rule set is the rules in force at evaluation, and the decision keeps only the fired rules' codes (OQ-221). The rule set stays as text. |
 
 ## Two changes of plan (Ade, 15 November 2026)

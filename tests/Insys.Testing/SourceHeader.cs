@@ -5,7 +5,7 @@
  * ============================================================================
  * Copyright (c) 2026 OpenFactor Technology Group.
  * All rights reserved.
- * PRODUCT       : INSYS
+ * PRODUCT       : OFTSure UIP
  * COMPONENT     : Testing
  * CONFIDENTIALITY AND INTELLECTUAL PROPERTY NOTICE
  * This source code and its associated documentation contain confidential and
@@ -37,6 +37,14 @@ public static partial class SourceHeader
 {
     public const string Marker = "OPENFACTOR TECHNOLOGY GROUP";
 
+    /// <summary>
+    /// The last versioned migration applied under the product's former name, INSYS. Up to it, migrations keep that
+    /// header, as an applied migration is never edited, headers included (ADR-021, ADR-028); later ones carry the current one.
+    /// </summary>
+    public const int LastInsysMigration = 163;
+
+    private const string InsysProductLine = "PRODUCT       : INSYS";
+
     private static readonly string[] CStyle = [".cs", ".sql"];
     private static readonly string[] HashStyle = [".yml", ".yaml", ".sh", ".ps1", ".py"];
     private static readonly string[] XmlStyle = [".csproj", ".props", ".targets", ".slnx"];
@@ -54,9 +62,12 @@ public static partial class SourceHeader
     /// <summary>The header in C-style comment syntax, for generated C# and SQL.</summary>
     public static string Render(string component) => Render(Style.C, component);
 
-    public static string Render(Style style, string component)
+    public static string Render(Style style, string component) => Render(style, component, insys: false);
+
+    private static string Render(Style style, string component, bool insys)
     {
-        var lines = Template.Value.Select(line => line.Replace("{COMPONENT}", component, StringComparison.Ordinal)).ToList();
+        var lines = Template.Value.Select(line => line.Replace("{COMPONENT}", component, StringComparison.Ordinal))
+            .Select(line => insys && line.StartsWith("PRODUCT ", StringComparison.Ordinal) ? InsysProductLine : line).ToList();
         return style switch
         {
             Style.C => "/*\n" + string.Concat(lines.Select(l => $" * {l}\n")) + " */\n",
@@ -117,8 +128,18 @@ public static partial class SourceHeader
         var text = File.ReadAllText(Path.Combine(RepositoryPaths.Root, relativePath));
         text = text.TrimStart('﻿');
         text = Preamble().Replace(text, "", 1);
-        return text.StartsWith(Render(StyleOf(relativePath)!.Value, ComponentOf(relativePath)), StringComparison.Ordinal);
+        return text.StartsWith(Render(StyleOf(relativePath)!.Value, ComponentOf(relativePath), KeepsInsysHeader(relativePath)), StringComparison.Ordinal);
     }
+
+    /// <summary>Whether the file is a versioned migration applied before the product was renamed (ADR-021, ADR-028).</summary>
+    public static bool KeepsInsysHeader(string relativePath)
+    {
+        var match = VersionedMigration().Match(relativePath.Replace('\\', '/'));
+        return match.Success && int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) <= LastInsysMigration;
+    }
+
+    [GeneratedRegex(@"^db/migrations/V(\d+)__[^/]+\.sql$")]
+    private static partial Regex VersionedMigration();
 
     [GeneratedRegex(@"^(#![^\n]*\n)?(<\?xml[^>]*\?>\n)?")]
     private static partial Regex Preamble();

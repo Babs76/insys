@@ -5,7 +5,7 @@
  * ============================================================================
  * Copyright (c) 2026 OpenFactor Technology Group.
  * All rights reserved.
- * PRODUCT       : INSYS
+ * PRODUCT       : OFTSure UIP
  * COMPONENT     : Testing
  * CONFIDENTIALITY AND INTELLECTUAL PROPERTY NOTICE
  * This source code and its associated documentation contain confidential and
