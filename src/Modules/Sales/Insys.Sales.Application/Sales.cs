@@ -568,11 +568,19 @@ public sealed class SalesPipelineEvents(ISalesRepository sales, ISalesCodes code
             return;
         }
 
+        var today = businessDate.Today;
+        var stages = await codes.Stages(today, cancellationToken);
+        if (stages.Count == 0)
+        {
+            // TODO(spec): a tenant with no pipeline stage in force doesn't use Sales, so its renewals aren't parked for ever (OQ-225 item 5).
+            logger.LogInformation("Renewal {RenewalId} did not enter the pipeline: the tenant has no pipeline stage in force", opened.RenewalId);
+            return;
+        }
+
+        var first = stages.FirstOrDefault(s => s.Kind == PipelineStageKind.Open)
+            ?? throw new PrerequisiteMissingException(PrerequisiteCodes.SalesStageNotInForce, "OPEN");
         var policy = await general.Policy(tenant.RequireTenantId(), opened.PolicyId, cancellationToken)
             ?? throw new InvalidOperationException($"The policy of renewal {opened.RenewalId} was not found.");
-        var today = businessDate.Today;
-        var first = (await codes.Stages(today, cancellationToken)).FirstOrDefault(s => s.Kind == PipelineStageKind.Open)
-            ?? throw new PrerequisiteMissingException(PrerequisiteCodes.SalesStageNotInForce, "OPEN");
 
         // TODO(spec): the expected premium is the renewing policy's current annual premium until an offer is made (OQ-225 item 4).
         var created = Opportunity.OpenForRenewal(Guid.CreateVersion7(), opened.RenewalId, policy.PolicyNumber, policy.PolicyholderPartyId, policy.ProductCode,
