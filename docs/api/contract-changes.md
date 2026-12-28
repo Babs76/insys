@@ -2,7 +2,7 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## SAL-001 to SAL-004: the Sales module, slice 1 (28 December 2026; branch `sales-1`, not merged)
+## SAL-001 to SAL-004: the Sales module, slice 1 (28 December 2026; merged `ff52311`)
 Additions only. A-001 design note (b), slice 1: prospects and opportunities.
 - **Prospects** (`SALES_PROSPECTS` screen): `POST /sales/prospects` (`SalesCreateProspect`, `Idempotency-Key`), `GET /sales/prospects` (`SalesListProspects`, by `ownerUserId`, `teamCode`, `partyId`, cursor-paged), `GET /sales/prospects/{id}` (`SalesGetProspect`, ETag) and `POST /sales/prospects/{id}/assign` (`SalesAssignProspect`, `If-Match`). A prospect is a party holding the PROSPECT role in Party, with `sourceCode`, `channelCode`, `ownerUserId` and `teamCode`.
 - **Opportunities** (`SALES_OPPORTUNITIES` screen): `POST /sales/opportunities` (`SalesCreateOpportunity`, `Idempotency-Key`), `GET /sales/opportunities` (`SalesListOpportunities`, by `ownerUserId`, `teamCode`, `partyId`, `stageCode`, `open`, cursor-paged, each with `daysInStage`), `GET /sales/opportunities/{id}` (`SalesGetOpportunity`: `stages` with `enteredAt`, `enteredOn`, `leftOn` and `days` each, by the tenant's business date), and with `If-Match` `POST …/{id}/stage` (`SalesMoveOpportunityStage`), `POST …/{id}/lost` (`SalesMarkOpportunityLost`) and `POST …/{id}/assign` (`SalesAssignOpportunity`). The expected premium is `expectedPremium` (decimal) with `currency`. `stageKind` is `OPEN`, `QUOTATION`, `WON` or `LOST`.
