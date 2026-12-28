@@ -132,7 +132,7 @@ public sealed class OperationsTests(DatabaseFixture fixture) : IClassFixture<Dat
 
         await using var second = new InsysApiFactory(fixture.Database);
         var error = Should.Throw<InvalidOperationException>(() => second.CreateClient());
-        error.Message.ShouldContain("Another INSYS API instance");
+        error.Message.ShouldContain("Another OFTSure UIP API instance");
 
         await using var allowed = new MultiInstanceFactory(fixture.Database);
         (await allowed.CreateClient().GetAsync("/health/live")).StatusCode.ShouldBe(HttpStatusCode.OK);
