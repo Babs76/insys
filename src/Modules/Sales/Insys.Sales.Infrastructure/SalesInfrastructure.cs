@@ -26,6 +26,8 @@
  */
 using Insys.BuildingBlocks.Infrastructure;
 using Insys.BuildingBlocks.Infrastructure.StaticData;
+using Insys.General.Contracts;
+using Insys.Life.Contracts;
 using Insys.Sales.Application;
 using Insys.Sales.Infrastructure.Persistence;
 using Insys.Sales.Infrastructure.StaticData;
@@ -37,6 +39,8 @@ public static class SalesInfrastructure
 {
     public static IServiceCollection AddSalesInfrastructure(this IServiceCollection services)
     {
+        // ADR-026 §2: this module's event consumers run under its JOB function.
+        BuildingBlocks.Application.Context.JobFunctions.ForConsumers(SalesDbContext.SchemaName, "SALES_EVENT_PROCESSING");
         const string schema = SalesDbContext.SchemaName;
         services.AddModuleDbContext<SalesDbContext>(schema, "Sales");
         services.AddStaticData<SalesDbContext>(schema, SalesStaticData.Descriptors);
@@ -45,6 +49,11 @@ public static class SalesInfrastructure
         services.AddScoped<ISalesRepository, SalesRepository>();
         services.AddScoped<ISalesCodes, SalesCodes>();
         services.AddScoped<SalesChecks>();
+        // A-001 note (b): a linked quote, proposal or renewal became a policy (SAL-002); a renewal due enters the pipeline (SAL-005).
+        services.AddIntegrationEventHandler<GeneralPolicyIssued, SalesPipelineEvents, SalesDbContext>(schema, "GeneralPolicyIssued");
+        services.AddIntegrationEventHandler<LifePolicyIssued, SalesPipelineEvents, SalesDbContext>(schema, "LifePolicyIssued");
+        services.AddIntegrationEventHandler<GeneralRenewalOpened, SalesPipelineEvents, SalesDbContext>(schema, "GeneralRenewalOpened");
+        services.AddIntegrationEventHandler<GeneralRenewalRenewed, SalesPipelineEvents, SalesDbContext>(schema, "GeneralRenewalRenewed");
         return services;
     }
 }

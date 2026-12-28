@@ -57,7 +57,17 @@ internal sealed class SalesRepository(SalesDbContext db) : ISalesRepository
     public void Add(Prospect prospect) => db.Prospects.Add(prospect);
 
     public Task<Opportunity?> Opportunity(Guid id, CancellationToken cancellationToken) =>
-        db.Opportunities.Include(o => o.Stages).SingleOrDefaultAsync(o => o.Id == id, cancellationToken);
+        db.Opportunities.Include(o => o.Stages).Include(o => o.Links).SingleOrDefaultAsync(o => o.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<Opportunity>> LinkedTo(string domain, string recordType, Guid recordId, string? recordRef, CancellationToken cancellationToken)
+    {
+        bool Names(Opportunity o) => o.Links.Any(l => l.Domain == domain && l.RecordType == recordType && (l.RecordId == recordId || (recordRef != null && l.RecordRef == recordRef)));
+        var added = db.ChangeTracker.Entries<Opportunity>().Where(e => e.State == EntityState.Added).Select(e => e.Entity).Where(Names).ToList();
+        var stored = await db.Opportunities.Include(o => o.Stages).Include(o => o.Links)
+            .Where(o => o.Links.Any(l => l.Domain == domain && l.RecordType == recordType && (l.RecordId == recordId || (recordRef != null && l.RecordRef == recordRef))))
+            .ToListAsync(cancellationToken);
+        return [.. added, .. stored];
+    }
 
     public async Task<IReadOnlyList<OpportunitySummary>> Opportunities(ListOpportunities q, AccessScope scope, CancellationToken cancellationToken)
     {

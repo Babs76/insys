@@ -50,9 +50,13 @@ public sealed record SalesStageRequest([property: CodeList(SalesCodeLists.Pipeli
 public sealed record SalesLostRequest([property: CodeList(SalesCodeLists.LostReasons, "reason_code")] string LostReasonCode,
     [property: CodeList(SalesCodeLists.PipelineStages, "stage_code")] string? StageCode);
 
+/// <summary>Link a General quote version (GENERAL) or a Life proposal (LIFE) by its id (SAL-002). Health keeps no quotes yet.</summary>
+public sealed record SalesQuoteLinkRequest([property: OneOf("GENERAL", "LIFE", "HEALTH")] string Domain, Guid QuoteId);
+
 /// <summary>
-/// The Sales module (A-001 design note (b), slice 1): prospects (SAL-001), opportunities through the tenant's configurable pipeline with days in each
-/// stage (SAL-002), assignment to sales officers and teams (SAL-003) and lost reasons (SAL-004).
+/// The Sales module (A-001 design note (b), slices 1 and 2): prospects (SAL-001), opportunities through the tenant's configurable pipeline with days in each
+/// stage (SAL-002), assignment to sales officers and teams (SAL-003) and lost reasons (SAL-004); links to quotes and proposals, won from their policies'
+/// events, and renewals due into the pipeline (SAL-005).
 /// </summary>
 public sealed class SalesModule : IModule
 {
@@ -138,6 +142,18 @@ public sealed class SalesModule : IModule
             .WithName("SalesMarkOpportunityLost")
             .WithSummary("Mark an open opportunity lost with a reason in force (SAL-004), at the LOST stage given or the pipeline's first LOST stage")
             .WithDescription("SALES_LOST_REASON_REQUIRED (422) without a lost reason in force; SALES_OPPORTUNITY_CLOSED (409) once won or lost.")
+            .RequirePermission(SalesPermissions.OpportunityUpdate);
+
+        sales.MapPost("/opportunities/{id:guid}/quotes", async (Guid id, SalesQuoteLinkRequest r, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new LinkOpportunityQuote(id, r.Domain, r.QuoteId), ct)).ToHttp(Results.Ok))
+            .Produces<OpportunityView>(StatusCodes.Status200OK)
+            .TakesIfMatch()
+            .WithName("SalesLinkOpportunityQuote")
+            .WithSummary("Link an open opportunity to a General quote version or a Life proposal (SAL-002); at an OPEN stage it moves to the pipeline's first QUOTATION stage in force, if any")
+            .WithDescription("The quote or proposal is for the opportunity's party and product. Once its policy is issued, the opportunity moves to the first WON stage in force "
+                + "(sales.OpportunityWon). SALES_QUOTE_NOT_FOUND (422) for a quote or proposal not found in the domain; SALES_QUOTE_MISMATCH (422) for another party or product; "
+                + "SALES_QUOTE_LINKED (409) when it is linked to an opportunity already, by any of a General quote's versions; SALES_OPPORTUNITY_CLOSED (409) once won or lost; "
+                + "VALIDATION_FAILED (422) for HEALTH, which keeps no quotes yet.")
             .RequirePermission(SalesPermissions.OpportunityUpdate);
 
         sales.MapPost("/opportunities/{id:guid}/assign", async (Guid id, SalesAssignmentRequest r, IDispatcher d, CancellationToken ct) =>

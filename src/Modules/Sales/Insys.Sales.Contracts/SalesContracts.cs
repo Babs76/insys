@@ -46,9 +46,9 @@ public static class SalesPermissions
     public const string OpportunityAssign = "sales_opportunity.assign";
 }
 
-/// <summary>An opportunity was opened at the pipeline's first open stage (SAL-002).</summary>
+/// <summary>An opportunity was opened at the pipeline's first open stage (SAL-002); ownerUserId is null for a renewal's opportunity until it is assigned (SAL-005).</summary>
 [IntegrationEvent("sales.OpportunityCreated")]
-public sealed record OpportunityCreated(Guid OpportunityId, Guid PartyId, string ProductCode, decimal ExpectedPremium, string Currency, string StageCode, Guid OwnerUserId,
+public sealed record OpportunityCreated(Guid OpportunityId, Guid PartyId, string ProductCode, decimal ExpectedPremium, string Currency, string StageCode, Guid? OwnerUserId,
     string? TeamCode) : IIntegrationEvent;
 
 /// <summary>An opportunity moved to another stage of the pipeline (SAL-002); toStageKind is OPEN, QUOTATION, WON or LOST.</summary>

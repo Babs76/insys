@@ -77,6 +77,19 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, Mod
             opportunity.Property(o => o.LostReasonCode).HasMaxLength(20);
             opportunity.HasMany(o => o.Stages).WithOne().HasForeignKey(e => new { e.TenantId, e.OpportunityId });
             opportunity.Navigation(o => o.Stages).HasField("_stages").UsePropertyAccessMode(PropertyAccessMode.Field);
+            opportunity.HasMany(o => o.Links).WithOne().HasForeignKey(l => new { l.TenantId, l.OpportunityId });
+            opportunity.Navigation(o => o.Links).HasField("_links").UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        // Insert-only (module_grants.sql): a link is written once (SAL-002, SAL-005).
+        modelBuilder.Entity<OpportunityLink>(link =>
+        {
+            link.ToTable("opportunity_link");
+            link.HasKey(l => new { l.TenantId, l.Id });
+            link.HasAuditColumns(updatable: false);
+            link.Property(l => l.Domain).HasMaxLength(10);
+            link.Property(l => l.RecordType).HasMaxLength(10);
+            link.Property(l => l.RecordRef).HasMaxLength(30);
         });
 
         // Insert-only (module_grants.sql): an entry is written once, when the stage is entered.

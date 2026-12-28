@@ -28,11 +28,15 @@ using FluentValidation;
 using Insys.BuildingBlocks.Application.Auditing;
 using Insys.BuildingBlocks.Application.Context;
 using Insys.BuildingBlocks.Application.Messaging;
+using Insys.BuildingBlocks.Contracts;
 using Insys.BuildingBlocks.Domain;
+using Insys.General.Contracts;
 using Insys.Identity.Contracts;
+using Insys.Life.Contracts;
 using Insys.Party.Contracts;
 using Insys.ProductFactory.Contracts;
 using Insys.Sales.Domain;
+using Microsoft.Extensions.Logging;
 
 namespace Insys.Sales.Application;
 
@@ -61,6 +65,9 @@ public interface ISalesRepository
 
     Task<IReadOnlyList<OpportunitySummary>> Opportunities(ListOpportunities query, AccessScope scope, CancellationToken cancellationToken);
 
+    /// <summary>The opportunities linked to the record, by its id or, when given, its number (a General quote's versions share its number).</summary>
+    Task<IReadOnlyList<Opportunity>> LinkedTo(string domain, string recordType, Guid recordId, string? recordRef, CancellationToken cancellationToken);
+
     void Add(Opportunity opportunity);
 }
 
@@ -83,20 +90,30 @@ public sealed record ProspectView(Guid Id, Guid PartyId, [property: CodeList(Sal
     public static ProspectView From(Prospect p) => new(p.Id, p.PartyId, p.SourceCode, p.ChannelCode, p.OwnerUserId, p.TeamCode, p.RowVersion);
 }
 
+/// <summary>
+/// A record the opportunity is linked to (SAL-002, SAL-005): a General quote version (QUOTE) or renewal (RENEWAL), or a Life proposal (PROPOSAL), by its id,
+/// with its own number: the quote's number (shared by its versions), the proposal's, or the renewing policy's.
+/// </summary>
+public sealed record OpportunityLinkView([property: OneOf("GENERAL", "LIFE", "HEALTH")] string Domain, [property: OneOf("QUOTE", "PROPOSAL", "RENEWAL")] string RecordType,
+    Guid RecordId, string RecordRef, DateTimeOffset LinkedAt);
+
 /// <summary>A stage the opportunity entered, and the days it spent there (SAL-002): to the next stage's business date, or to today for the current one.</summary>
 public sealed record OpportunityStageView([property: CodeList(SalesCodeLists.PipelineStages, "stage_code")] string StageCode,
     [property: OneOf("OPEN", "QUOTATION", "WON", "LOST")] string StageKind, DateTimeOffset EnteredAt, DateOnly EnteredOn, DateOnly? LeftOn, int Days);
 
 public sealed record OpportunityView(Guid Id, Guid PartyId, [property: CodeList(SalesCodeLists.Products, "code")] string ProductCode, decimal ExpectedPremium, string Currency,
     [property: CodeList(SalesCodeLists.PipelineStages, "stage_code")] string StageCode, [property: OneOf("OPEN", "QUOTATION", "WON", "LOST")] string StageKind,
-    bool Closed, Guid OwnerUserId, [property: CodeList(SalesCodeLists.SalesTeams, "team_code")] string? TeamCode,
-    [property: CodeList(SalesCodeLists.LostReasons, "reason_code")] string? LostReasonCode, int DaysInStage, IReadOnlyList<OpportunityStageView> Stages, long RowVersion)
+    bool Closed, Guid? OwnerUserId, [property: CodeList(SalesCodeLists.SalesTeams, "team_code")] string? TeamCode,
+    [property: CodeList(SalesCodeLists.LostReasons, "reason_code")] string? LostReasonCode, int DaysInStage, IReadOnlyList<OpportunityStageView> Stages,
+    IReadOnlyList<OpportunityLinkView> Links, long RowVersion)
 {
     public static OpportunityView From(Opportunity o, DateOnly today)
     {
         var stages = o.DaysInStages(today).Select(s => new OpportunityStageView(s.StageCode, Kind(s.StageKind), s.EnteredAt, s.EnteredOn, s.LeftOn, s.Days)).ToList();
         return new(o.Id, o.PartyId, o.ProductCode, o.ExpectedPremium, o.Currency, o.StageCode, Kind(o.StageKind), o.IsClosed, o.OwnerUserId, o.TeamCode, o.LostReasonCode,
-            stages.Count == 0 ? 0 : stages[^1].Days, stages, o.RowVersion);
+            stages.Count == 0 ? 0 : stages[^1].Days, stages,
+            o.Links.OrderBy(l => l.LinkedAt).ThenBy(l => l.Id).Select(l => new OpportunityLinkView(l.Domain, l.RecordType, l.RecordId, l.RecordRef, l.LinkedAt)).ToList(),
+            o.RowVersion);
     }
 
     internal static string Kind(PipelineStageKind kind) => kind.ToString().ToUpperInvariant();
@@ -105,7 +122,7 @@ public sealed record OpportunityView(Guid Id, Guid PartyId, [property: CodeList(
 /// <summary>An opportunity in a list: its current stage, the business date it entered it and the days since (SAL-002).</summary>
 public sealed record OpportunitySummary(Guid Id, Guid PartyId, [property: CodeList(SalesCodeLists.Products, "code")] string ProductCode, decimal ExpectedPremium, string Currency,
     [property: CodeList(SalesCodeLists.PipelineStages, "stage_code")] string StageCode, [property: OneOf("OPEN", "QUOTATION", "WON", "LOST")] string StageKind,
-    Guid OwnerUserId, [property: CodeList(SalesCodeLists.SalesTeams, "team_code")] string? TeamCode,
+    Guid? OwnerUserId, [property: CodeList(SalesCodeLists.SalesTeams, "team_code")] string? TeamCode,
     [property: CodeList(SalesCodeLists.LostReasons, "reason_code")] string? LostReasonCode, DateOnly StageEnteredOn, int DaysInStage, long RowVersion);
 
 /// <summary>Command CreateProspect (SAL-001): for a party that holds the PROSPECT role in Party. The owner is the caller unless another is given.</summary>
@@ -138,6 +155,12 @@ public sealed record MarkOpportunityLost(Guid OpportunityId, [property: CodeList
 /// <summary>Command AssignOpportunity (SAL-003): to a sales officer and, optionally, a team.</summary>
 public sealed record AssignOpportunity(Guid OpportunityId, Guid OwnerUserId, [property: CodeList(SalesCodeLists.SalesTeams, "team_code")] string? TeamCode)
     : ICommand<OpportunityView>;
+
+/// <summary>
+/// Command LinkQuote (SAL-002): link a General quote version or a Life proposal, checked through its module's contract, for the opportunity's party and
+/// product. An opportunity at an OPEN stage moves to the pipeline's first QUOTATION stage in force, if there is one.
+/// </summary>
+public sealed record LinkOpportunityQuote(Guid OpportunityId, [property: OneOf("GENERAL", "LIFE", "HEALTH")] string Domain, Guid QuoteId) : ICommand<OpportunityView>;
 
 public sealed record GetOpportunity(Guid OpportunityId) : IQuery<OpportunityView>;
 
@@ -194,6 +217,16 @@ public sealed class MarkOpportunityLostValidator : AbstractValidator<MarkOpportu
     {
         RuleFor(c => c.LostReasonCode).MaximumLength(20); // an empty reason is refused as SALES_LOST_REASON_REQUIRED (SAL-004)
         RuleFor(c => c.StageCode).MaximumLength(20);
+    }
+}
+
+public sealed class LinkOpportunityQuoteValidator : AbstractValidator<LinkOpportunityQuote>
+{
+    public LinkOpportunityQuoteValidator()
+    {
+        RuleFor(c => c.Domain).NotEmpty().Must(d => d is LinkedDomains.General or LinkedDomains.Life or LinkedDomains.Health)
+            .WithMessage("The domain is GENERAL, LIFE or HEALTH.");
+        RuleFor(c => c.QuoteId).NotEmpty();
     }
 }
 
@@ -448,6 +481,132 @@ internal sealed class AssignOpportunityHandler(ISalesRepository sales, SalesChec
             new Dictionary<string, string?> { ["ownerUserId"] = owner.Value.ToString(), ["teamCode"] = command.TeamCode }));
         var result = opportunity.Assign(owner.Value, command.TeamCode);
         return result.IsFailure ? result.Error : OpportunityView.From(opportunity, today);
+    }
+}
+
+internal sealed class LinkOpportunityQuoteHandler(ISalesRepository sales, ISalesCodes codes, IGeneralSalesRecords general, ILifeSalesRecords life,
+    ITenantContext tenant, IExecutionContext execution, IBusinessDate businessDate, IClock clock) : ICommandHandler<LinkOpportunityQuote, OpportunityView>
+{
+    public async Task<Result<OpportunityView>> Handle(LinkOpportunityQuote command, CancellationToken cancellationToken)
+    {
+        if (await sales.Opportunity(command.OpportunityId, cancellationToken) is not { } opportunity || !execution.CurrentScope.Allows(opportunity.ProductCode, null))
+        {
+            return Error.NotFound(ErrorCodes.NotFound, "The opportunity was not found.");
+        }
+
+        var tenantId = tenant.RequireTenantId();
+        (string Type, string Ref, Guid PartyId, string ProductCode)? record = command.Domain switch
+        {
+            LinkedDomains.General => await general.Quote(tenantId, command.QuoteId, cancellationToken) is { } q
+                ? (LinkedRecordTypes.Quote, q.QuoteNumber, q.ProposerPartyId, q.ProductCode)
+                : null,
+            LinkedDomains.Life => await life.Proposal(tenantId, command.QuoteId, cancellationToken) is { } p
+                ? (LinkedRecordTypes.Proposal, p.ProposalNumber, p.ApplicantPartyId, p.ProductCode)
+                : null,
+            // TODO(spec): Health keeps no quote or proposal, so nothing can be linked there yet (OQ-225 item 1).
+            _ => null,
+        };
+        if (record is not { } found)
+        {
+            return command.Domain == LinkedDomains.Health
+                ? Error.Validation(ErrorCodes.ValidationFailed, "Health has no quotes or proposals to link yet.")
+                : Error.Validation(SalesErrorCodes.QuoteNotFound, $"No {command.Domain} quote or proposal {command.QuoteId} was found.");
+        }
+
+        // TODO(spec): a linked quote or proposal is for the opportunity's own party and product (OQ-225 item 2).
+        if (found.PartyId != opportunity.PartyId || found.ProductCode != opportunity.ProductCode)
+        {
+            return Error.Validation(SalesErrorCodes.QuoteMismatch, $"{found.Ref} is for another party or product than the opportunity.");
+        }
+
+        if ((await sales.LinkedTo(command.Domain, found.Type, command.QuoteId, found.Ref, cancellationToken)).Any(o => o.Id != opportunity.Id))
+        {
+            return Error.Conflict(SalesErrorCodes.QuoteLinked, $"{found.Ref} is already linked to another opportunity.");
+        }
+
+        var today = businessDate.Today;
+        var quotation = (await codes.Stages(today, cancellationToken)).FirstOrDefault(s => s.Kind == PipelineStageKind.Quotation);
+        var linked = opportunity.Link(command.Domain, found.Type, command.QuoteId, found.Ref, quotation, clock.UtcNow, today);
+        return linked.IsFailure ? linked.Error : OpportunityView.From(opportunity, today);
+    }
+}
+
+/// <summary>
+/// The events that move the pipeline (A-001 note (b)): a linked General quote or Life proposal became a policy, or a linked renewal renewed, so its open
+/// opportunity is won (SAL-002); a General renewal opened, so the renewing policy enters the pipeline (SAL-005). With no stage of the kind needed in force,
+/// the delivery is parked until the pipeline is configured (ADR-022).
+/// </summary>
+public sealed class SalesPipelineEvents(ISalesRepository sales, ISalesCodes codes, IGeneralSalesRecords general, ITenantContext tenant, IBusinessDate businessDate,
+    IClock clock, ILogger<SalesPipelineEvents> logger) :
+    IIntegrationEventHandler<GeneralPolicyIssued>,
+    IIntegrationEventHandler<LifePolicyIssued>,
+    IIntegrationEventHandler<GeneralRenewalOpened>,
+    IIntegrationEventHandler<GeneralRenewalRenewed>
+{
+    /// <summary>A General policy issued from a quote: the opportunity linked to that quote, by any of its versions, is won.</summary>
+    public async Task Handle(GeneralPolicyIssued issued, EventEnvelope envelope, CancellationToken cancellationToken)
+    {
+        if (await general.Policy(tenant.RequireTenantId(), issued.PolicyId, cancellationToken) is { QuoteId: { } quoteId, QuoteNumber: { } quoteNumber })
+        {
+            await Win(LinkedDomains.General, LinkedRecordTypes.Quote, quoteId, quoteNumber, cancellationToken);
+        }
+    }
+
+    /// <summary>A Life policy issued from a proposal: the opportunity linked to the proposal is won.</summary>
+    public Task Handle(LifePolicyIssued issued, EventEnvelope envelope, CancellationToken cancellationToken) =>
+        Win(LinkedDomains.Life, LinkedRecordTypes.Proposal, issued.ProposalId, null, cancellationToken);
+
+    /// <summary>F027: the renewal's policy renewed, so the renewal's opportunity is won.</summary>
+    public Task Handle(GeneralRenewalRenewed renewed, EventEnvelope envelope, CancellationToken cancellationToken) =>
+        Win(LinkedDomains.General, LinkedRecordTypes.Renewal, renewed.RenewalId, null, cancellationToken);
+
+    /// <summary>SAL-005: a renewal due enters the pipeline, once, as an opportunity for the renewing policy's policyholder and product.</summary>
+    public async Task Handle(GeneralRenewalOpened opened, EventEnvelope envelope, CancellationToken cancellationToken)
+    {
+        if ((await sales.LinkedTo(LinkedDomains.General, LinkedRecordTypes.Renewal, opened.RenewalId, null, cancellationToken)).Count > 0)
+        {
+            return;
+        }
+
+        var policy = await general.Policy(tenant.RequireTenantId(), opened.PolicyId, cancellationToken)
+            ?? throw new InvalidOperationException($"The policy of renewal {opened.RenewalId} was not found.");
+        var today = businessDate.Today;
+        var first = (await codes.Stages(today, cancellationToken)).FirstOrDefault(s => s.Kind == PipelineStageKind.Open)
+            ?? throw new PrerequisiteMissingException(PrerequisiteCodes.SalesStageNotInForce, "OPEN");
+
+        // TODO(spec): the expected premium is the renewing policy's current annual premium until an offer is made (OQ-225 item 4).
+        var created = Opportunity.OpenForRenewal(Guid.CreateVersion7(), opened.RenewalId, policy.PolicyNumber, policy.PolicyholderPartyId, policy.ProductCode,
+            Money.Of(policy.AnnualPremium, policy.Currency), first, clock.UtcNow, today);
+        if (created.IsFailure)
+        {
+            throw new InvalidOperationException($"Renewal {opened.RenewalId} could not enter the pipeline: {created.Error.Message}");
+        }
+
+        sales.Add(created.Value);
+        logger.LogInformation("Renewal {RenewalId} entered the pipeline as opportunity {OpportunityId}", opened.RenewalId, created.Value.Id);
+    }
+
+    private async Task Win(string domain, string recordType, Guid recordId, string? recordRef, CancellationToken cancellationToken)
+    {
+        var open = (await sales.LinkedTo(domain, recordType, recordId, recordRef, cancellationToken)).Where(o => !o.IsClosed).ToList();
+        if (open.Count == 0)
+        {
+            return;
+        }
+
+        var today = businessDate.Today;
+        var won = (await codes.Stages(today, cancellationToken)).FirstOrDefault(s => s.Kind == PipelineStageKind.Won)
+            ?? throw new PrerequisiteMissingException(PrerequisiteCodes.SalesStageNotInForce, "WON");
+        foreach (var opportunity in open)
+        {
+            var result = opportunity.Win(won, clock.UtcNow, today);
+            if (result.IsFailure)
+            {
+                throw new InvalidOperationException($"Opportunity {opportunity.Id} could not be won: {result.Error.Message}");
+            }
+
+            logger.LogInformation("Opportunity {OpportunityId} won from {Domain} {RecordType} {RecordId}", opportunity.Id, domain, recordType, recordId);
+        }
     }
 }
 

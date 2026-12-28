@@ -30,7 +30,7 @@ namespace Insys.Sales.Api;
 
 /// <summary>
 /// The Sales module's functions (ADR-026): each screen with the read operations it covers, each action with its operation, by endpoint name, in the
-/// SALES sub-domain of DISTRIBUTION. The function catalogue is generated from these. The module consumes no events yet, so it has no JOB function.
+/// SALES sub-domain of DISTRIBUTION. The function catalogue is generated from these. Its event consumers run under its JOB function.
 /// </summary>
 internal static class SalesFunctions
 {
@@ -45,6 +45,8 @@ internal static class SalesFunctions
         .Action("SALES_OPPORTUNITY_STAGE_UPDATE", "SALES_OPPORTUNITIES", "SalesMoveOpportunityStage")
         .Action("SALES_MARK_OPPORTUNITY_LOST", "SALES_OPPORTUNITIES", "SalesMarkOpportunityLost")
         .Action("SALES_OPPORTUNITY_ASSIGN", "SALES_OPPORTUNITIES", "SalesAssignOpportunity")
+        .Action("SALES_OPPORTUNITY_LINK_QUOTE", "SALES_OPPORTUNITIES", "SalesLinkOpportunityQuote")
+        .Job("SALES_EVENT_PROCESSING", "SALES", "Background processing")
             .Functions,
     ];
 }

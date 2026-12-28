@@ -81,9 +81,37 @@ public static class SalesErrorCodes
     [ErrorCode(409, "error.sales.stage_unchanged", Means = "The opportunity is already at that stage.",
         Remedy = "Choose a different stage.")]
     public const string StageUnchanged = "SALES_STAGE_UNCHANGED";
+
+    [ErrorCode(422, "error.sales.quote_not_found", Means = "No quote or proposal with that id was found in the domain given.",
+        Remedy = "Check the domain and the quote or proposal, then link it again.")]
+    public const string QuoteNotFound = "SALES_QUOTE_NOT_FOUND";
+
+    [ErrorCode(422, "error.sales.quote_mismatch", Means = "The quote or proposal is for another party or another product than the opportunity.",
+        Remedy = "Link a quote or proposal for the opportunity's party and product, or open an opportunity for the one you have.")]
+    public const string QuoteMismatch = "SALES_QUOTE_MISMATCH";
+
+    [ErrorCode(409, "error.sales.quote_linked", Means = "The quote or proposal is already linked to an opportunity, so it can't be linked again.",
+        Remedy = "Open the opportunity it is linked to.")]
+    public const string QuoteLinked = "SALES_QUOTE_LINKED";
 }
 
-public sealed record OpportunityCreated(Guid OpportunityId, Guid PartyId, string ProductCode, decimal ExpectedPremium, string Currency, string StageCode, Guid OwnerUserId,
+/// <summary>The domains an opportunity links to (A-001 note (b)).</summary>
+public static class LinkedDomains
+{
+    public const string General = "GENERAL";
+    public const string Life = "LIFE";
+    public const string Health = "HEALTH";
+}
+
+/// <summary>What an opportunity links to: a General quote, a Life proposal, or the General renewal it was opened for (SAL-005).</summary>
+public static class LinkedRecordTypes
+{
+    public const string Quote = "QUOTE";
+    public const string Proposal = "PROPOSAL";
+    public const string Renewal = "RENEWAL";
+}
+
+public sealed record OpportunityCreated(Guid OpportunityId, Guid PartyId, string ProductCode, decimal ExpectedPremium, string Currency, string StageCode, Guid? OwnerUserId,
     string? TeamCode, DateTimeOffset OccurredAt) : IDomainEvent;
 
 public sealed record OpportunityStageChanged(Guid OpportunityId, string FromStageCode, string ToStageCode, string ToStageKind, DateTimeOffset OccurredAt) : IDomainEvent;
@@ -117,6 +145,41 @@ public sealed class OpportunityStageEntry : Entity<Guid>, ITenantScoped
         new() { Id = Guid.CreateVersion7(), OpportunityId = opportunityId, StageCode = stage.Code, StageKind = stage.Kind, EnteredAt = now, EnteredOn = today };
 }
 
+/// <summary>
+/// Entity OpportunityLink (sales.opportunity_link): a General quote or renewal, or a Life proposal, the opportunity is linked to, by its id and its own
+/// number (<see cref="RecordRef"/>: a General quote's number, shared by its versions; a proposal's number; a renewing policy's number). Insert-only.
+/// </summary>
+public sealed class OpportunityLink : Entity<Guid>, ITenantScoped
+{
+    private OpportunityLink()
+    {
+    }
+
+    public Guid TenantId { get; private set; }
+
+    public Guid OpportunityId { get; private set; }
+
+    public string Domain { get; private set; } = "";
+
+    public string RecordType { get; private set; } = "";
+
+    public Guid RecordId { get; private set; }
+
+    public string RecordRef { get; private set; } = "";
+
+    public DateTimeOffset LinkedAt { get; private set; }
+
+    internal static OpportunityLink Of(Guid opportunityId, string domain, string recordType, Guid recordId, string recordRef, DateTimeOffset now) =>
+        new()
+        {
+            Id = Guid.CreateVersion7(), OpportunityId = opportunityId, Domain = Guard.MaxLength(domain, 10), RecordType = Guard.MaxLength(recordType, 10),
+            RecordId = Guard.NotEmpty(recordId), RecordRef = Guard.MaxLength(recordRef, 30), LinkedAt = now,
+        };
+
+    public bool Names(string domain, string recordType, Guid recordId, string recordRef) =>
+        Domain == domain && RecordType == recordType && (RecordId == recordId || RecordRef == recordRef);
+}
+
 /// <summary>Days in one stage (SAL-002): from the business date it was entered to the one the next stage was entered, or to today for the current stage.</summary>
 public sealed record StageDays(string StageCode, PipelineStageKind StageKind, DateTimeOffset EnteredAt, DateOnly EnteredOn, DateOnly? LeftOn, int Days);
 
@@ -128,6 +191,7 @@ public sealed record StageDays(string StageCode, PipelineStageKind StageKind, Da
 public sealed class Opportunity : AggregateRoot<Guid>
 {
     private readonly List<OpportunityStageEntry> _stages = [];
+    private readonly List<OpportunityLink> _links = [];
 
     private Opportunity()
     {
@@ -146,7 +210,8 @@ public sealed class Opportunity : AggregateRoot<Guid>
 
     public PipelineStageKind StageKind { get; private set; }
 
-    public Guid OwnerUserId { get; private set; }
+    /// <summary>The sales officer; null for a renewal's opportunity until someone assigns it (SAL-005, OQ-225).</summary>
+    public Guid? OwnerUserId { get; private set; }
 
     public string? TeamCode { get; private set; }
 
@@ -154,12 +219,14 @@ public sealed class Opportunity : AggregateRoot<Guid>
 
     public IReadOnlyList<OpportunityStageEntry> Stages => _stages;
 
+    public IReadOnlyList<OpportunityLink> Links => _links;
+
     public Money Premium => Money.Of(ExpectedPremium, Currency);
 
     public bool IsClosed => StageKind is PipelineStageKind.Won or PipelineStageKind.Lost;
 
     /// <summary>Command CreateOpportunity: it starts at the pipeline's first open stage.</summary>
-    public static Result<Opportunity> Create(Guid id, Guid partyId, string productCode, Money expectedPremium, PipelineStage firstStage, Guid ownerUserId, string? teamCode,
+    public static Result<Opportunity> Create(Guid id, Guid partyId, string productCode, Money expectedPremium, PipelineStage firstStage, Guid? ownerUserId, string? teamCode,
         DateTimeOffset now, DateOnly today)
     {
         if (expectedPremium.IsNegative)
@@ -175,12 +242,72 @@ public sealed class Opportunity : AggregateRoot<Guid>
         var opportunity = new Opportunity
         {
             Id = Guard.NotEmpty(id), PartyId = Guard.NotEmpty(partyId), ProductCode = Guard.MaxLength(productCode, 20), ExpectedPremium = expectedPremium.Amount,
-            Currency = expectedPremium.Currency.Code, StageCode = firstStage.Code, StageKind = firstStage.Kind, OwnerUserId = Guard.NotEmpty(ownerUserId), TeamCode = teamCode,
+            Currency = expectedPremium.Currency.Code, StageCode = firstStage.Code, StageKind = firstStage.Kind, OwnerUserId = ownerUserId is { } owner ? Guard.NotEmpty(owner) : null, TeamCode = teamCode,
         };
         opportunity._stages.Add(OpportunityStageEntry.Enter(opportunity.Id, firstStage, now, today));
         opportunity.Raise(new OpportunityCreated(opportunity.Id, partyId, opportunity.ProductCode, opportunity.ExpectedPremium, opportunity.Currency, firstStage.Code, ownerUserId,
             teamCode, now));
         return opportunity;
+    }
+
+    /// <summary>
+    /// From GeneralRenewalOpened (SAL-005): the renewing policy's opportunity, for its policyholder and product, at the pipeline's first open stage,
+    /// linked to the renewal. It has no owner until someone assigns it.
+    /// TODO(spec): design note (b) assigns it to "the policy's sales officer", which no record holds (OQ-225).
+    /// </summary>
+    public static Result<Opportunity> OpenForRenewal(Guid id, Guid renewalId, string policyNumber, Guid partyId, string productCode, Money expectedPremium,
+        PipelineStage firstStage, DateTimeOffset now, DateOnly today)
+    {
+        var created = Create(id, partyId, productCode, expectedPremium, firstStage, null, null, now, today);
+        if (created.IsSuccess)
+        {
+            created.Value._links.Add(OpportunityLink.Of(created.Value.Id, LinkedDomains.General, LinkedRecordTypes.Renewal, renewalId, policyNumber, now));
+        }
+
+        return created;
+    }
+
+    /// <summary>
+    /// Command LinkQuote (SAL-002): link a quote or proposal, checked by the caller in its own module. An open opportunity at an OPEN stage moves to
+    /// <paramref name="quotationStage"/>, the pipeline's first QUOTATION stage in force, when there is one; at a QUOTATION stage already, it stays there.
+    /// A record links once; a closed opportunity takes no links.
+    /// </summary>
+    public Result Link(string domain, string recordType, Guid recordId, string recordRef, PipelineStage? quotationStage, DateTimeOffset now, DateOnly today)
+    {
+        if (IsClosed)
+        {
+            return Error.Conflict(SalesErrorCodes.OpportunityClosed, $"The opportunity is {StageKind.ToString().ToLowerInvariant()} and closed.");
+        }
+
+        if (_links.Any(l => l.Names(domain, recordType, recordId, recordRef)))
+        {
+            return Error.Conflict(SalesErrorCodes.QuoteLinked, $"{recordRef} is already linked to this opportunity.");
+        }
+
+        if (quotationStage is not null && quotationStage.Kind != PipelineStageKind.Quotation)
+        {
+            return Error.Validation(ErrorCodes.ValidationFailed, $"Stage {quotationStage.Code} is not a quotation stage.");
+        }
+
+        _links.Add(OpportunityLink.Of(Id, domain, recordType, recordId, recordRef, now));
+        MarkChanged();
+        return quotationStage is not null && StageKind == PipelineStageKind.Open ? MoveTo(quotationStage, null, now, today) : Result.Success();
+    }
+
+    /// <summary>
+    /// A linked quote, proposal or renewal became a policy (SAL-002): the open opportunity moves to <paramref name="wonStage"/>, the pipeline's first WON stage
+    /// in force, and raises OpportunityWon. A closed opportunity is left as it is.
+    /// </summary>
+    public Result Win(PipelineStage wonStage, DateTimeOffset now, DateOnly today)
+    {
+        if (wonStage.Kind != PipelineStageKind.Won)
+        {
+            return Error.Validation(ErrorCodes.ValidationFailed, $"Stage {wonStage.Code} is not a won stage.");
+        }
+
+        return IsClosed
+            ? Error.Conflict(SalesErrorCodes.OpportunityClosed, $"The opportunity is {StageKind.ToString().ToLowerInvariant()} and closed.")
+            : MoveTo(wonStage, null, now, today);
     }
 
     /// <summary>
