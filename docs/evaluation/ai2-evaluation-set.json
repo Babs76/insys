@@ -666,6 +666,30 @@
       "fieldsInError": 0
     },
     {
+      "id": "R-SALES_QUOTE_LINKED",
+      "code": "SALES_QUOTE_LINKED",
+      "retryable": false,
+      "means": "The quote or proposal is already linked to an opportunity, so it can\u0027t be linked again.",
+      "remedy": "Open the opportunity it is linked to.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-SALES_QUOTE_MISMATCH",
+      "code": "SALES_QUOTE_MISMATCH",
+      "retryable": false,
+      "means": "The quote or proposal is for another party or another product than the opportunity.",
+      "remedy": "Link a quote or proposal for the opportunity\u0027s party and product, or open an opportunity for the one you have.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-SALES_QUOTE_NOT_FOUND",
+      "code": "SALES_QUOTE_NOT_FOUND",
+      "retryable": false,
+      "means": "No quote or proposal with that id was found in the domain given.",
+      "remedy": "Check the domain and the quote or proposal, then link it again.",
+      "fieldsInError": 0
+    },
+    {
       "id": "R-SALES_STAGE_UNCHANGED",
       "code": "SALES_STAGE_UNCHANGED",
       "retryable": false,
