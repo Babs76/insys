@@ -143,6 +143,12 @@ public static class PrerequisiteCodes
     /// <summary>Item: the case type. A case raised from an event whose type has no timelines in force (Wave 2 cases, addenda/cases.md §3).</summary>
     public const string CaseTimelineNotConfigured = "CASE_TIMELINE_NOT_CONFIGURED";
 
+    /// <summary>
+    /// Item: the stage kind (OPEN or WON, sales.cfg_pipeline_stages): no stage of that kind is in force, so a renewal can't enter the pipeline (SAL-005) or a
+    /// linked quote's policy can't win its opportunity (SAL-002).
+    /// </summary>
+    public const string SalesStageNotInForce = "SALES_STAGE_NOT_IN_FORCE";
+
     /// <summary>Item: the JOB function (ADR-026 §2): the tenant switched it off, or the catalogue has it not in force. Enabling it retries the delivery.</summary>
     public const string FunctionDisabled = "FUNCTION_DISABLED";
 
