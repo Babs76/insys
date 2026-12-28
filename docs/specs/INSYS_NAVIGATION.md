@@ -80,6 +80,7 @@ A Partial process area shows a dashed `demo-note`: "Partially available in INSYS
 | Intermediaries | `briefcase` | Brokers · Licences · Hierarchy | Intermediary | Built |
 | Commission | `percent` | Entitlements · Statements (second person) · Payment · Claw-back | CommissionStatement | Built |
 | Channels | `waypoints` | Channel definitions · Channel-transaction permissions | (static data) | Built |
+| Sales | `target` | Prospects · Opportunities through the pipeline (stages, days in stage, lost reasons) · Assignment to sales officers and teams *(A-001 slice 1)* | Prospect, Opportunity | Built (slice 1) |
 
 ## CLAIMS FRAMEWORK
 | Sub-domain | Icon | Process areas | Main record | Status |

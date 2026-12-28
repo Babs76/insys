@@ -1873,3 +1873,13 @@ Raised by the read-scope sweep (`docs/reviews/read-scope-sweep.md`, at `06ecae1`
      - Analytics branch and channel codes: these include `ALL`.
      - These are open-ended (each module, provider or event names its own): Communications `sourceType`, `failureCode`, Audit `targetType` and event types.
 - **Until then:** these rows stay "to declare" in the allowance file, and the contract doesn't change for them.
+
+### OQ-224 Sales slice 1: rules SAL-001 to SAL-004 leave open (A-001 design note (b); 28 December 2026)
+- **What happens:** slice 1 of the Sales module (prospects and opportunities) is built from SAL-001 to SAL-004 and note (b). Where they are silent, the code follows the smallest safe default below, each marked `TODO(spec)`.
+- **Built, as proposed:**
+  1. **One prospect per party.** A second prospect for a party is refused with `SALES_PROSPECT_EXISTS` (409). A prospect needs the party to hold the PROSPECT role in Party today (`SALES_PROSPECT_ROLE_MISSING`). The role is a platform-global role type (`party.ref_party_role_types`), which a platform operator adds; Party then gives it with its existing `POST /party/parties/{id}/roles`, which needs a domain (LIFE, GENERAL or HEALTH) and a context. Which domain and context a prospect's role carries isn't decided.
+  2. **An opportunity is for a product on sale today** (`SALES_PRODUCT_NOT_ON_SALE`), for any party that exists, prospect or customer. Product scope (F103) applies to opportunities; an opportunity has no organisation node, so a grant limited to nodes covers none.
+  3. **Won and lost are final.** An open opportunity moves to any other stage in force, forward or back. Once at a WON or LOST stage its stage no longer changes (`SALES_OPPORTUNITY_CLOSED`), but it can still be reassigned. In this slice a person moves it to QUOTATION or WON; slice 2 moves it from quote and policy events. Days in the final stage keep counting to today.
+  4. **An owner is any active user holding a role today.** It isn't checked that the owner holds a Sales function. When no owner is given, the caller owns the record. A team is a code of `sales.cfg_sales_teams`; team membership isn't modelled.
+  5. **Source, channel, team, stages and lost reasons are tenant static data** (`sales.cfg_*`, maintained under `SD_SALES_*`). No values are seeded, and no role template holds the Sales functions yet.
+- **Open, for Ade:** confirm or change items 1 to 5; in particular the PROSPECT role's domain and context (item 1), and whether a won or lost opportunity can be reopened (item 3).

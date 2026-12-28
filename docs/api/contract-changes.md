@@ -2,6 +2,15 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## SAL-001 to SAL-004: the Sales module, slice 1 (28 December 2026; branch `sales-1`, not merged)
+Additions only. A-001 design note (b), slice 1: prospects and opportunities.
+- **Prospects** (`SALES_PROSPECTS` screen): `POST /sales/prospects` (`SalesCreateProspect`, `Idempotency-Key`), `GET /sales/prospects` (`SalesListProspects`, by `ownerUserId`, `teamCode`, `partyId`, cursor-paged), `GET /sales/prospects/{id}` (`SalesGetProspect`, ETag) and `POST /sales/prospects/{id}/assign` (`SalesAssignProspect`, `If-Match`). A prospect is a party holding the PROSPECT role in Party, with `sourceCode`, `channelCode`, `ownerUserId` and `teamCode`.
+- **Opportunities** (`SALES_OPPORTUNITIES` screen): `POST /sales/opportunities` (`SalesCreateOpportunity`, `Idempotency-Key`), `GET /sales/opportunities` (`SalesListOpportunities`, by `ownerUserId`, `teamCode`, `partyId`, `stageCode`, `open`, cursor-paged, each with `daysInStage`), `GET /sales/opportunities/{id}` (`SalesGetOpportunity`: `stages` with `enteredAt`, `enteredOn`, `leftOn` and `days` each, by the tenant's business date), and with `If-Match` `POST …/{id}/stage` (`SalesMoveOpportunityStage`), `POST …/{id}/lost` (`SalesMarkOpportunityLost`) and `POST …/{id}/assign` (`SalesAssignOpportunity`). The expected premium is `expectedPremium` (decimal) with `currency`. `stageKind` is `OPEN`, `QUOTATION`, `WON` or `LOST`.
+- **Static data:** `sales.cfg_pipeline_stages` (`stage_code`, `name`, `stage_order`, `stage_kind`), `cfg_lost_reasons`, `cfg_prospect_sources`, `cfg_sales_channels` and `cfg_sales_teams`, under `/api/v1/sales/static/…` and the `SD_SALES_VIEW`, `SD_SALES_MAINTAIN` and `SD_SALES_APPROVE` functions (sub-domain `CONFIG_SALES`).
+- **Menu:** a new sub-domain `SALES` under `DISTRIBUTION`, with the screens above and the actions `SALES_PROSPECT_CREATE`, `SALES_PROSPECT_ASSIGN`, `SALES_OPPORTUNITY_CREATE`, `SALES_OPPORTUNITY_STAGE_UPDATE`, `SALES_MARK_OPPORTUNITY_LOST` and `SALES_OPPORTUNITY_ASSIGN` (French draft-ai labels).
+- **Error codes:** `SALES_PROSPECT_ROLE_MISSING`, `SALES_PROSPECT_EXISTS`, `SALES_CODE_NOT_IN_FORCE`, `SALES_NO_OPEN_STAGE`, `SALES_OWNER_NOT_ACTIVE`, `SALES_PRODUCT_NOT_ON_SALE`, `SALES_LOST_REASON_REQUIRED`, `SALES_OPPORTUNITY_CLOSED` and `SALES_STAGE_UNCHANGED`, with French titles.
+- **Events** (`sales.outbox_event`): `sales.OpportunityCreated`, `sales.OpportunityStageChanged`, `sales.OpportunityWon` and `sales.OpportunityLost`. The defaults the spec leaves open are OQ-224.
+
 ## BR-105: a commission entitlement's source type is an enum (24 December 2026; merged `6f7972e`)
 No operation or field is added or removed.
 - A commission entitlement's `sourceType` is now the enum `INVOICE` (accrued on a paid invoice) or `BROKER_SHARE` (the share kept by the outgoing broker on a broker change): the only two Distribution writes. The generated type narrows from `string` to that union.
