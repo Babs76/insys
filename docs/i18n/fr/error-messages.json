@@ -1328,6 +1328,21 @@
       "fr": "La partie n'a pas aujourd'hui le rôle PROSPECT dans Partie ; elle ne peut donc pas être enregistrée comme prospect.",
       "status": "draft-ai"
     },
+    "SALES_QUOTE_LINKED": {
+      "en": "The quote or proposal is already linked to an opportunity, so it can't be linked again.",
+      "fr": "Le devis ou la proposition est déjà lié à une opportunité et ne peut pas être lié de nouveau.",
+      "status": "draft-ai"
+    },
+    "SALES_QUOTE_MISMATCH": {
+      "en": "The quote or proposal is for another party or another product than the opportunity.",
+      "fr": "Le devis ou la proposition concerne une autre partie ou un autre produit que l'opportunité.",
+      "status": "draft-ai"
+    },
+    "SALES_QUOTE_NOT_FOUND": {
+      "en": "No quote or proposal with that id was found in the domain given.",
+      "fr": "Aucun devis ni aucune proposition avec cet identifiant n'a été trouvé dans le domaine indiqué.",
+      "status": "draft-ai"
+    },
     "SALES_STAGE_UNCHANGED": {
       "en": "The opportunity is already at that stage.",
       "fr": "L'opportunité est déjà à cette étape.",

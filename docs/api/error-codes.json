@@ -2122,6 +2122,30 @@
       "remedy": "Give the party the PROSPECT role on its page in Party, then record the prospect again."
     },
     {
+      "code": "SALES_QUOTE_LINKED",
+      "httpStatus": 409,
+      "messageKey": "error.sales.quote_linked",
+      "retryable": false,
+      "means": "The quote or proposal is already linked to an opportunity, so it can't be linked again.",
+      "remedy": "Open the opportunity it is linked to."
+    },
+    {
+      "code": "SALES_QUOTE_MISMATCH",
+      "httpStatus": 422,
+      "messageKey": "error.sales.quote_mismatch",
+      "retryable": false,
+      "means": "The quote or proposal is for another party or another product than the opportunity.",
+      "remedy": "Link a quote or proposal for the opportunity's party and product, or open an opportunity for the one you have."
+    },
+    {
+      "code": "SALES_QUOTE_NOT_FOUND",
+      "httpStatus": 422,
+      "messageKey": "error.sales.quote_not_found",
+      "retryable": false,
+      "means": "No quote or proposal with that id was found in the domain given.",
+      "remedy": "Check the domain and the quote or proposal, then link it again."
+    },
+    {
       "code": "SALES_STAGE_UNCHANGED",
       "httpStatus": 409,
       "messageKey": "error.sales.stage_unchanged",

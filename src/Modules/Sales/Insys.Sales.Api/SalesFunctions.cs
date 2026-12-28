@@ -45,7 +45,7 @@ internal static class SalesFunctions
         .Action("SALES_OPPORTUNITY_STAGE_UPDATE", "SALES_OPPORTUNITIES", "SalesMoveOpportunityStage")
         .Action("SALES_MARK_OPPORTUNITY_LOST", "SALES_OPPORTUNITIES", "SalesMarkOpportunityLost")
         .Action("SALES_OPPORTUNITY_ASSIGN", "SALES_OPPORTUNITIES", "SalesAssignOpportunity")
-        .Action("SALES_OPPORTUNITY_LINK_QUOTE", "SALES_OPPORTUNITIES", "SalesLinkOpportunityQuote")
+        .Action("SALES_OPPORTUNITY_QUOTE_LINK", "SALES_OPPORTUNITIES", "SalesLinkOpportunityQuote")
         .Job("SALES_EVENT_PROCESSING", "SALES", "Background processing")
             .Functions,
     ];

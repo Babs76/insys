@@ -49884,6 +49884,103 @@
         ]
       }
     },
+    "/api/v1/sales/opportunities/{id}/quotes": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Link an open opportunity to a General quote version or a Life proposal (SAL-002); at an OPEN stage it moves to the pipeline\u0027s first QUOTATION stage in force, if any",
+        "description": "The quote or proposal is for the opportunity\u0027s party and product. Once its policy is issued, the opportunity moves to the first WON stage in force (sales.OpportunityWon). SALES_QUOTE_NOT_FOUND (422) for a quote or proposal not found in the domain; SALES_QUOTE_MISMATCH (422) for another party or product; SALES_QUOTE_LINKED (409) when it is linked to an opportunity already, by any of a General quote\u0027s versions; SALES_OPPORTUNITY_CLOSED (409) once won or lost; VALIDATION_FAILED (422) for HEALTH, which keeps no quotes yet.",
+        "operationId": "SalesLinkOpportunityQuote",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag from the last GET (row_version, DBA-011). Missing gives 428; stale gives 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesQuoteLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOpportunityView"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem428"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "sales_opportunity.update",
+        "x-function": [
+          "SALES_OPPORTUNITY_QUOTE_LINK"
+        ]
+      }
+    },
     "/api/v1/sales/opportunities/{id}/assign": {
       "post": {
         "tags": [
@@ -78344,6 +78441,7 @@
               "APPROVAL_ENDING_NOT_APPLIED",
               "APPROVAL_NOT_APPLIED",
               "CASE_TIMELINE_NOT_CONFIGURED",
+              "SALES_STAGE_NOT_IN_FORCE",
               "FUNCTION_DISABLED",
               "FEATURE_NOT_ENTITLED"
             ]
@@ -87285,6 +87383,45 @@
           }
         }
       },
+      "SalesOpportunityLinkView": {
+        "required": [
+          "domain",
+          "recordType",
+          "recordId",
+          "recordRef",
+          "linkedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "domain": {
+            "enum": [
+              "GENERAL",
+              "LIFE",
+              "HEALTH"
+            ],
+            "type": "string"
+          },
+          "recordType": {
+            "enum": [
+              "QUOTE",
+              "PROPOSAL",
+              "RENEWAL"
+            ],
+            "type": "string"
+          },
+          "recordId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recordRef": {
+            "type": "string"
+          },
+          "linkedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "SalesOpportunityStageView": {
         "required": [
           "stageCode",
@@ -87392,7 +87529,10 @@
             "type": "string"
           },
           "ownerUserId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "teamCode": {
@@ -87448,6 +87588,7 @@
           "lostReasonCode",
           "daysInStage",
           "stages",
+          "links",
           "rowVersion"
         ],
         "type": "object",
@@ -87494,7 +87635,10 @@
             "type": "boolean"
           },
           "ownerUserId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "teamCode": {
@@ -87525,6 +87669,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SalesOpportunityStageView"
+            }
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesOpportunityLinkView"
             }
           },
           "rowVersion": {
@@ -87586,6 +87736,27 @@
               "string"
             ],
             "format": "int64"
+          }
+        }
+      },
+      "SalesQuoteLinkRequest": {
+        "required": [
+          "domain",
+          "quoteId"
+        ],
+        "type": "object",
+        "properties": {
+          "domain": {
+            "enum": [
+              "GENERAL",
+              "LIFE",
+              "HEALTH"
+            ],
+            "type": "string"
+          },
+          "quoteId": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },

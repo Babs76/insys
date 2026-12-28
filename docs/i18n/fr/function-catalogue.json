@@ -2703,6 +2703,11 @@
       "fr": "Décisions des règles",
       "status": "draft-ai"
     },
+    "function:SALES_EVENT_PROCESSING": {
+      "en": "Sales event processing",
+      "fr": "Traitement des événements commerciaux",
+      "status": "draft-ai"
+    },
     "function:SALES_MARK_OPPORTUNITY_LOST": {
       "en": "Sales mark opportunity lost",
       "fr": "Marquer l'opportunité comme perdue",
@@ -2721,6 +2726,11 @@
     "function:SALES_OPPORTUNITY_CREATE": {
       "en": "Create sales opportunity",
       "fr": "Créer une opportunité",
+      "status": "draft-ai"
+    },
+    "function:SALES_OPPORTUNITY_QUOTE_LINK": {
+      "en": "Link sales opportunity quote",
+      "fr": "Lier un devis à l'opportunité",
       "status": "draft-ai"
     },
     "function:SALES_OPPORTUNITY_STAGE_UPDATE": {
