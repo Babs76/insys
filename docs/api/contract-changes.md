@@ -2,7 +2,7 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## SAL-002 and SAL-005: the Sales module, slice 2 (28 December 2026; branch `sales-2`, not merged)
+## SAL-002 and SAL-005: the Sales module, slice 2 (28 December 2026; merged `d0b00da`)
 A-001 design note (b), slice 2: links to quotes and proposals, won from events, and renewals into the pipeline.
 - **Link a quote:** `POST /sales/opportunities/{id}/quotes` (`SalesLinkOpportunityQuote`, `If-Match`, permission `sales_opportunity.update`, action `SALES_OPPORTUNITY_QUOTE_LINK` on `SALES_OPPORTUNITIES`). Body `{ domain, quoteId }`: `GENERAL` with a General quote version's id, or `LIFE` with a Life proposal's id. `HEALTH` is refused with `VALIDATION_FAILED`: Health keeps no quotes. An opportunity at an OPEN stage moves to the first QUOTATION stage in force, if there is one.
 - **Opportunity view:** a new `links` array (`domain`, `recordType` `QUOTE`, `PROPOSAL` or `RENEWAL`, `recordId`, `recordRef` (the quote's, proposal's or renewing policy's number), `linkedAt`).
