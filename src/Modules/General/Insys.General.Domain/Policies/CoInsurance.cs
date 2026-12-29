@@ -33,7 +33,7 @@ namespace Insys.General.Domain.Policies;
 // TODO(spec): billing and commission by the policy's accounting model, bill 100% and pay followers when the tenant leads, its own share only when it
 //             follows (GEN-010, decision A-1). Until then Billing and Distribution act on the 100% figures for every policy.
 // TODO(spec): claims at 100% with each co-insurer's share, followers' shares of paid claims recoverable and invoiced, loss notices (GEN-011).
-// TODO(spec): Reinsurance cedes only the tenant's share (GEN-012).
+// Reinsurance cedes only the tenant's share (GEN-012) from the arrangement on the issue and endorsement events (slice 4; OQ-229).
 // TODO(spec): co-insurer statements per co-insurer and period (GEN-013).
 
 /// <summary>A participant's role in a co-insurance arrangement (GEN-009): the one lead insurer, or a follower.</summary>
