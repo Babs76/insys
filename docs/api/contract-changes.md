@@ -2,6 +2,13 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## GEN-012: Reinsurance cedes only the tenant's share of a co-insured risk, co-insurance slice 4 (29 December 2026; branch `coins-reinsurance`, not merged)
+No shape change: no new endpoint, field or error code. What changes is what a cession of a co-insured General policy holds:
+- **`CessionView`** (`ReinsuranceListCessions`, `ReinsuranceGetCession`): for a co-insured policy, `grossSumInsured` and `grossPremium` are the tenant's share of the policy's sum insured and annual premium (General's `ownShare`), and `cededSumInsured` and `cededPremium` are worked out on them. A policy without an arrangement is unchanged (GEN-014). The console may label the gross figures "own share" where the policy is co-insured.
+- **A share change:** once a `CO_INSURANCE` endorsement is applied, each cession in effect is recalculated on the new share as a new cession whose `supersedesId` names the old one, as for any endorsement.
+- **Bordereaux** list the cessions as they are, so the tenant's share.
+- Open defaults: OQ-229.
+
 ## GEN-009, GEN-010 and GEN-014: co-insurance on General policies, slice 1 (29 December 2026; merged `8b8a938`)
 A-001 design note (c), slice 1: the arrangement on the policy only. Billing and commission accounting (A-1), claims shares and loss notices (GEN-011), ceding only the tenant's share (GEN-012) and statements (GEN-013) are later slices (OQ-228).
 - **Quote (GEN-009):** `GeneralCreateQuote` takes an optional `coInsurance`: `{ ownRole, ownSharePct, coInsurers: [{ partyId, role, sharePct }] }`, roles `Lead` or `Follower`, shares in per cent to four decimals. Exactly one lead among the tenant and the co-insurers; each co-insurer once and holding Party's `CO_INSURER` role today; the shares total exactly 100%; no follower's share (the tenant's included when it follows) exceeds the lead's. Omitted, the quote is 100% own share. Each version states its own: a new version (`fromQuoteId`) doesn't inherit it. The broker portal's quote takes none.
