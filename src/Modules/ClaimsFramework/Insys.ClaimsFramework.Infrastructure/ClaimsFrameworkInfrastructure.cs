@@ -83,6 +83,8 @@ public static class ClaimsFrameworkInfrastructure
         // Report 10 (Ade, 28 November 2026), run by the reports framework in Compliance.
         services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.ClaimsRegisterReport>();
         services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.FraudCasesReport>();
+        // Reports batch 1 (Ade, 29 December 2026).
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.ClaimReserveMovesReport>();
         return services;
     }
 }
