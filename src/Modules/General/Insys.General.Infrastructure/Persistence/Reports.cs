@@ -290,3 +290,181 @@ internal sealed class GeneralOpenClaimsAgeingReport([FromKeyedServices(GeneralDb
     }
 }
 
+
+/// <summary>
+/// Reports batch 1 (Ade, 29 December 2026; RPT-001): claims turnaround by status (General), from general.claim_status_history and general.claim. A
+/// claim's "stage" is its status (decision 1). For each status, of the claims notified in the period: how many entered it, how many are in it now, and
+/// the average and longest days they spent in it (each claim's days summed over its entries; a claim still in it counts to the business date). Days
+/// are between the tenant's dates of the changes. A claim that existed before the history began has one row, its status then. Scope over the claim's
+/// product and branch (F103). Life and Health in a later batch.
+/// </summary>
+internal sealed class GeneralClaimTurnaroundReport([FromKeyedServices(GeneralDbContext.SchemaName)] NpgsqlDataSource dataSource, IExecutionContext execution, TenantTimeZones zones)
+    : IReport
+{
+    public ReportDescriptor Descriptor { get; } = new("GENERAL_CLAIM_TAT", "Claims turnaround by status", "General",
+        "For each status of General claims notified from and to dates: the claims that entered it, how many are still in it, and the average and longest days "
+        + "in it; optionally of one product.",
+        [
+            new("notifiedFrom", "Notified from", ReportParameterKind.Date, true, "year-start"), new("notifiedTo", "Notified to", ReportParameterKind.Date, true, "today"),
+            new("product", "Product", ReportParameterKind.Text, false),
+        ],
+        [
+            new("status", "Status", ReportColumnKind.Code), new("product", "Product", ReportColumnKind.Code), new("branch", "Branch", ReportColumnKind.Code),
+            new("claims", "Claims", ReportColumnKind.Integer), new("stillIn", "Still in it", ReportColumnKind.Integer),
+            new("averageDays", "Average days", ReportColumnKind.Decimal), new("longestDays", "Longest days", ReportColumnKind.Integer),
+        ],
+        [new("claims", ReportTotalKind.Sum)],
+        "General claims; Life and Health in a later batch. A claim from before the status history began has one row, its status then");
+
+    public Task<ReportRows> Run(ReportQuery query, CancellationToken cancellationToken)
+    {
+        var scopeCommand = new NpgsqlCommand();
+        var scope = ScopeSql.Predicate(execution.CurrentScope, "c.product_code", "c.org_node_code", scopeCommand);
+        return ReportSql.Rows(dataSource, query, $"""
+            WITH h AS (
+              SELECT h.record_id, h.to_status, (h.changed_at AT TIME ZONE @zone)::date AS entered,
+                     lead((h.changed_at AT TIME ZONE @zone)::date) OVER (PARTITION BY h.record_id ORDER BY h.changed_at, h.id) AS left_on
+              FROM general.claim_status_history h WHERE h.tenant_id = @t),
+            per AS (
+              SELECT c.id, c.product_code, c.org_node_code, c.status AS current_status, h.to_status, sum(coalesce(h.left_on, @day) - h.entered) AS days
+              FROM general.claim c JOIN h ON h.record_id = c.id
+              WHERE c.tenant_id = @t AND {scope} AND (c.notified_at AT TIME ZONE @zone)::date BETWEEN @from AND @to
+                AND (@product::text IS NULL OR c.product_code = @product)
+              GROUP BY c.id, c.product_code, c.org_node_code, c.status, h.to_status)
+            SELECT per.to_status, per.product_code, per.org_node_code, count(*)::int, (count(*) FILTER (WHERE per.current_status = per.to_status))::int,
+                   round(avg(per.days), 1), max(per.days)::int
+            FROM per
+            GROUP BY per.to_status, per.product_code, per.org_node_code
+            ORDER BY per.product_code, per.org_node_code, array_position(@order, per.to_status::text), per.to_status LIMIT @max
+            """, command =>
+        {
+            GeneralReportParameters.Scope(command, scopeCommand);
+            GeneralReportParameters.Date(command, "from", query, "notifiedFrom");
+            GeneralReportParameters.Date(command, "to", query, "notifiedTo");
+            GeneralReportParameters.Text(command, "product", query, "product");
+            command.Parameters.Add(new NpgsqlParameter("zone", NpgsqlDbType.Text) { Value = zones.For(query.TenantId).Id });
+            command.Parameters.Add(new NpgsqlParameter("day", NpgsqlDbType.Date) { Value = query.BusinessDate });
+            command.Parameters.Add(new NpgsqlParameter("order", NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = GeneralClaimStatusReport.Statuses });
+        }, cancellationToken);
+    }
+}
+
+/// <summary>
+/// Reports batch 1 (Ade, 29 December 2026; RPT-001): the claims status register with history (General), from general.claim_status_history and
+/// general.claim: one row per status change made in the period (the tenant's dates), with the claim's loss and notification dates, its current status,
+/// the change, the days in the status it left, and its decision outcome. A first notification has no claim number: it shows, the number blank
+/// (decision 2). TODO(spec): the status parameter is read as the status changed to (OQ-230). Scope over the claim's product and branch (F103).
+/// </summary>
+internal sealed class GeneralClaimStatusReport([FromKeyedServices(GeneralDbContext.SchemaName)] NpgsqlDataSource dataSource, IExecutionContext execution, TenantTimeZones zones)
+    : IReport
+{
+    public static readonly string[] Statuses = ["FIRST_NOTIFICATION", "REGISTERED", "UNDER_ASSESSMENT", "APPROVED", "DECLINED", "SETTLED", "CLOSED", "REOPENED"];
+
+    public ReportDescriptor Descriptor { get; } = new("GENERAL_CLAIM_STATUS", "Claims status register with history", "General",
+        "Each status change of a General claim made from and to dates, with the claim's dates, current status, the days in the status it left and its "
+        + "decision outcome; optionally to one status or of one product.",
+        [
+            new("changedFrom", "Changed from", ReportParameterKind.Date, true, "month-start"), new("changedTo", "Changed to", ReportParameterKind.Date, true, "today"),
+            new("status", "Status changed to", ReportParameterKind.Choice, false, Values: Statuses), new("product", "Product", ReportParameterKind.Text, false),
+        ],
+        [
+            new("claimNumber", "Claim number", ReportColumnKind.Code), new("product", "Product", ReportColumnKind.Code), new("branch", "Branch", ReportColumnKind.Code),
+            new("lossDate", "Loss date", ReportColumnKind.Date), new("notifiedOn", "Notified", ReportColumnKind.Date),
+            new("currentStatus", "Current status", ReportColumnKind.Code), new("fromStatus", "From status", ReportColumnKind.Code),
+            new("toStatus", "To status", ReportColumnKind.Code), new("changedOn", "Changed", ReportColumnKind.Date),
+            new("daysInPrevious", "Days in previous status", ReportColumnKind.Integer), new("decisionOutcome", "Decision outcome", ReportColumnKind.Code),
+        ],
+        [new("toStatus", ReportTotalKind.Count)],
+        "General claims; a claim from before the status history began has one row, its status then");
+
+    public Task<ReportRows> Run(ReportQuery query, CancellationToken cancellationToken)
+    {
+        var scopeCommand = new NpgsqlCommand();
+        var scope = ScopeSql.Predicate(execution.CurrentScope, "c.product_code", "c.org_node_code", scopeCommand);
+        return ReportSql.Rows(dataSource, query, $"""
+            WITH h AS (
+              SELECT h.id, h.record_id, h.from_status, h.to_status, h.changed_at, (h.changed_at AT TIME ZONE @zone)::date AS changed_on,
+                     lag((h.changed_at AT TIME ZONE @zone)::date) OVER (PARTITION BY h.record_id ORDER BY h.changed_at, h.id) AS previous_on
+              FROM general.claim_status_history h WHERE h.tenant_id = @t)
+            SELECT c.claim_number, c.product_code, c.org_node_code, c.loss_date, (c.notified_at AT TIME ZONE @zone)::date, c.status, h.from_status, h.to_status,
+                   h.changed_on, (h.changed_on - h.previous_on)::int, c.decision_outcome
+            FROM h JOIN general.claim c ON c.tenant_id = @t AND c.id = h.record_id
+            WHERE {scope} AND h.changed_on BETWEEN @from AND @to
+              AND (@status::text IS NULL OR h.to_status = @status) AND (@product::text IS NULL OR c.product_code = @product)
+            ORDER BY h.changed_at, c.claim_number, h.id LIMIT @max
+            """, command =>
+        {
+            GeneralReportParameters.Scope(command, scopeCommand);
+            GeneralReportParameters.Date(command, "from", query, "changedFrom");
+            GeneralReportParameters.Date(command, "to", query, "changedTo");
+            GeneralReportParameters.Text(command, "status", query, "status");
+            GeneralReportParameters.Text(command, "product", query, "product");
+            command.Parameters.Add(new NpgsqlParameter("zone", NpgsqlDbType.Text) { Value = zones.For(query.TenantId).Id });
+        }, cancellationToken);
+    }
+}
+
+/// <summary>
+/// Reports batch 1 (Ade, 29 December 2026; RPT-001): service provider workload (General), from general.loss_assessment, general.repair_estimate and
+/// their claim: per assessor or repairer, by party id (decision 4, OQ-208), the open jobs (an assessment not yet accepted, as GENERAL_ASSESSMENTS
+/// counts them; an estimate submitted and not decided), the jobs completed in the period (accepted), the oldest open job's days since it was made, and
+/// the open amount (assessed so far, or estimated). TODO(spec): neither table records when a job was accepted, so completion is dated by the record's
+/// last change; an estimate has no currency of its own, so it is its claim's policy's (BR-033, V0072) (OQ-230). Scope over the claim's product and
+/// branch (F103).
+/// </summary>
+internal sealed class GeneralProviderLoadReport([FromKeyedServices(GeneralDbContext.SchemaName)] NpgsqlDataSource dataSource, IExecutionContext execution, TenantTimeZones zones)
+    : IReport
+{
+    public static readonly string[] Kinds = ["ASSESSOR", "REPAIRER"];
+
+    public ReportDescriptor Descriptor { get; } = new("GENERAL_PROV_LOAD", "Service provider workload", "General",
+        "Per assessor or repairer on General claims: open jobs, jobs completed from and to dates, the oldest open job's days and the open amount; optionally of "
+        + "one kind or product.",
+        [
+            new("kind", "Kind", ReportParameterKind.Choice, false, Values: Kinds), new("completedFrom", "Completed from", ReportParameterKind.Date, true, "month-start"),
+            new("completedTo", "Completed to", ReportParameterKind.Date, true, "today"), new("product", "Product", ReportParameterKind.Text, false),
+        ],
+        [
+            new("provider", "Provider (party id)", ReportColumnKind.Code), new("kind", "Kind", ReportColumnKind.Code), new("open", "Open", ReportColumnKind.Integer),
+            new("completed", "Completed", ReportColumnKind.Integer), new("oldestOpenDays", "Oldest open (days)", ReportColumnKind.Integer),
+            new("currency", "Currency", ReportColumnKind.Code), new("openAmount", "Open amount", ReportColumnKind.Money, "currency"),
+        ],
+        [new("open", ReportTotalKind.Sum), new("completed", ReportTotalKind.Sum), new("openAmount", ReportTotalKind.Sum)],
+        "Providers by party id until their names are settled (OQ-208)");
+
+    public Task<ReportRows> Run(ReportQuery query, CancellationToken cancellationToken)
+    {
+        var scopeCommand = new NpgsqlCommand();
+        var scope = ScopeSql.Predicate(execution.CurrentScope, "j.product_code", "j.org_node_code", scopeCommand);
+        const string done = "j.done AND (j.updated_at AT TIME ZONE @zone)::date BETWEEN @from AND @to";
+        return ReportSql.Rows(dataSource, query, $"""
+            WITH j AS (
+              SELECT a.assessor_party_id AS provider, 'ASSESSOR'::text AS kind, a.status IN ('ASSIGNED', 'IN_PROGRESS', 'REPORTED') AS open, a.status = 'ACCEPTED' AS done,
+                     a.created_at, a.updated_at, a.currency, a.assessed_amount AS amount, c.product_code, c.org_node_code
+              FROM general.loss_assessment a JOIN general.claim c ON c.tenant_id = a.tenant_id AND c.id = a.claim_id
+              WHERE a.tenant_id = @t
+              UNION ALL
+              SELECT e.repairer_party_id, 'REPAIRER', e.status = 'SUBMITTED', e.status = 'ACCEPTED', e.created_at, e.updated_at, p.currency, e.amount, c.product_code,
+                     c.org_node_code
+              FROM general.repair_estimate e JOIN general.claim c ON c.tenant_id = e.tenant_id AND c.id = e.claim_id
+              JOIN general.policy p ON p.tenant_id = c.tenant_id AND p.id = c.policy_id
+              WHERE e.tenant_id = @t)
+            SELECT j.provider::text, j.kind, (count(*) FILTER (WHERE j.open))::int, (count(*) FILTER (WHERE {done}))::int,
+                   (max(@day - (j.created_at AT TIME ZONE @zone)::date) FILTER (WHERE j.open))::int, j.currency, coalesce(sum(j.amount) FILTER (WHERE j.open), 0)
+            FROM j
+            WHERE {scope} AND (@kind::text IS NULL OR j.kind = @kind) AND (@product::text IS NULL OR j.product_code = @product)
+            GROUP BY j.provider, j.kind, j.currency
+            HAVING count(*) FILTER (WHERE j.open OR ({done})) > 0
+            ORDER BY j.kind, j.provider, j.currency LIMIT @max
+            """, command =>
+        {
+            GeneralReportParameters.Scope(command, scopeCommand);
+            GeneralReportParameters.Text(command, "kind", query, "kind");
+            GeneralReportParameters.Date(command, "from", query, "completedFrom");
+            GeneralReportParameters.Date(command, "to", query, "completedTo");
+            GeneralReportParameters.Text(command, "product", query, "product");
+            command.Parameters.Add(new NpgsqlParameter("zone", NpgsqlDbType.Text) { Value = zones.For(query.TenantId).Id });
+            command.Parameters.Add(new NpgsqlParameter("day", NpgsqlDbType.Date) { Value = query.BusinessDate });
+        }, cancellationToken);
+    }
+}

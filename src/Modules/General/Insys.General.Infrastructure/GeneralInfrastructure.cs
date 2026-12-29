@@ -190,6 +190,10 @@ public static class GeneralInfrastructure
         services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.GeneralRiskAccumulationReport>();
         services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.GeneralLossAssessmentsReport>();
         services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.GeneralOpenClaimsAgeingReport>();
+        // Reports batch 1 (Ade, 29 December 2026).
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.GeneralClaimTurnaroundReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.GeneralClaimStatusReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.GeneralProviderLoadReport>();
         return services;
     }
 }
