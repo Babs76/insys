@@ -542,20 +542,91 @@ public sealed class GeneralTests
         var claim = GeneralClaim.NotifyLoss(Guid.CreateVersion7(), policy.Id, Vehicle, "OWN_DAMAGE", Today, "COLLISION", "ACC", null, null, Today, Now).Value;
         claim.RegisterClaim(policy, "GEN-R1", Now);
         claim.AppointAssessor(Guid.CreateVersion7(), Now);
-        claim.ReopenForCase("CASE-1").ShouldBeFalse("a claim under assessment is open");
+        claim.ReopenForCase("CASE-1", Now).ShouldBeFalse("a claim under assessment is open");
         claim.DeclineClaim("EXCLUDED", "Excluded peril", Guid.CreateVersion7(), Now).IsSuccess.ShouldBeTrue();
 
-        claim.ReopenForCase("").ShouldBeFalse("the case is the reason");
-        claim.ReopenForCase("CASE-1").ShouldBeTrue();
+        claim.ReopenForCase("", Now).ShouldBeFalse("the case is the reason");
+        claim.ReopenForCase("CASE-1", Now).ShouldBeTrue();
         claim.Status.ShouldBe(ClaimStatus.Reopened);
-        claim.ReopenForCase("CASE-1").ShouldBeFalse("a redelivery changes nothing");
+        claim.ReopenForCase("CASE-1", Now).ShouldBeFalse("a redelivery changes nothing");
         claim.AppointAssessor(Guid.CreateVersion7(), Now).IsSuccess.ShouldBeTrue();
         claim.Status.ShouldBe(ClaimStatus.UnderAssessment);
 
         claim.DeclineClaim("EXCLUDED", "Excluded peril", Guid.CreateVersion7(), Now);
         claim.CloseClaim(Now).IsSuccess.ShouldBeTrue();
-        claim.ReopenForCase("CASE-2").ShouldBeTrue();
+        claim.ReopenForCase("CASE-2", Now).ShouldBeTrue();
         claim.Status.ShouldBe(ClaimStatus.Reopened);
+    }
+
+    /// <summary>
+    /// CLM-011 (OQ-232 slice 4): reopening a closed or declined claim asks for a second person's approval; the claim stays as it is while it
+    /// waits, a second request is refused, the requester never decides it, and only a grant reopens it. A redelivered grant changes nothing.
+    /// </summary>
+    [Fact]
+    public void ReopeningAClosedClaim_NeedsASecondPersonsApproval_AndTheClaimStaysClosedWhileItWaits_CLM011()
+    {
+        var policy = Policy();
+        var claim = GeneralClaim.NotifyLoss(Guid.CreateVersion7(), policy.Id, Vehicle, "OWN_DAMAGE", Today, "COLLISION", "ACC", null, null, Today, Now).Value;
+        claim.RegisterClaim(policy, "GEN-RO1", Now);
+        claim.AppointAssessor(Guid.CreateVersion7(), Now);
+        var maker = Guid.CreateVersion7();
+        claim.RequestReopen(maker, Now).Error!.Code.ShouldBe(ErrorCodes.InvalidStateTransition, "a claim under assessment is open");
+
+        claim.DeclineClaim("EXCLUDED", "Excluded peril", Guid.CreateVersion7(), Now).IsSuccess.ShouldBeTrue();
+        claim.CloseClaim(Now).IsSuccess.ShouldBeTrue();
+        ((IAggregateRoot)claim).DequeueDomainEvents();
+        claim.RequestReopen(maker, Now).IsSuccess.ShouldBeTrue();
+        claim.Status.ShouldBe(ClaimStatus.Closed);
+        claim.ReopenPending.ShouldBeTrue();
+        claim.DomainEvents.OfType<ClaimReopenRequested>().Single().ShouldSatisfyAllConditions(e => e.RequestedBy.ShouldBe(maker), e => e.ClaimNumber.ShouldBe("GEN-RO1"));
+        claim.RequestReopen(Guid.CreateVersion7(), Now).Error!.Code.ShouldBe(ErrorCodes.InvalidStateTransition, "one reopen waits at a time");
+
+        claim.DecideReopen(true, Guid.CreateVersion7(), maker).Error!.Code.ShouldBe(ErrorCodes.MakerCheckerSamePerson);
+        claim.DecideReopen(false, Guid.CreateVersion7(), Guid.CreateVersion7()).IsSuccess.ShouldBeTrue();
+        claim.Status.ShouldBe(ClaimStatus.Closed);
+        claim.ReopenPending.ShouldBeFalse();
+        claim.DecideReopen(true, Guid.CreateVersion7(), Guid.CreateVersion7()).IsFailure.ShouldBeTrue("a grant with no reopen waiting is not applied");
+
+        claim.RequestReopen(maker, Now).IsSuccess.ShouldBeTrue();
+        var approval = Guid.CreateVersion7();
+        claim.DecideReopen(true, approval, Guid.CreateVersion7()).IsSuccess.ShouldBeTrue();
+        claim.Status.ShouldBe(ClaimStatus.Reopened);
+        claim.ReopenPending.ShouldBeFalse();
+        claim.ReopenApprovalApplied(approval).ShouldBeTrue("a redelivered grant changes nothing");
+        claim.ReopenEndingApplied(approval).ShouldBeFalse();
+    }
+
+    /// <summary>CLM-011, OQ-103: an upheld dispute reopens a declined claim whose own reopen waits for approval, and that approval is withdrawn.</summary>
+    [Fact]
+    public void AnUpheldDispute_ReopensTheClaim_AndWithdrawsItsWaitingReopen_CLM011_OQ103()
+    {
+        var policy = Policy();
+        var claim = GeneralClaim.NotifyLoss(Guid.CreateVersion7(), policy.Id, Vehicle, "OWN_DAMAGE", Today, "COLLISION", "ACC", null, null, Today, Now).Value;
+        claim.RegisterClaim(policy, "GEN-RO2", Now);
+        claim.AppointAssessor(Guid.CreateVersion7(), Now);
+        claim.DeclineClaim("EXCLUDED", "Excluded peril", Guid.CreateVersion7(), Now);
+        claim.RequestReopen(Guid.CreateVersion7(), Now).IsSuccess.ShouldBeTrue();
+        claim.Status.ShouldBe(ClaimStatus.Declined);
+
+        claim.ReopenForCase("CASE-9", Now).ShouldBeTrue();
+        claim.Status.ShouldBe(ClaimStatus.Reopened);
+        claim.ReopenPending.ShouldBeFalse();
+        claim.DomainEvents.OfType<ClaimReopenWithdrawn>().Single().Reason.ShouldContain("CASE-9");
+        claim.DecideReopen(false, Guid.CreateVersion7(), Guid.Empty).IsSuccess.ShouldBeTrue("the withdrawal's ending finds nothing waiting");
+    }
+
+    /// <summary>CLM-013: the claim's coverage limit is the settlement's own cap, the least of the sum insured and the limits and sublimits (GEN-008).</summary>
+    [Fact]
+    public void TheClaimsCoverageLimit_IsTheSettlementsCap_CLM013_GEN008()
+    {
+        ExcessCalculator.Cap(100_000m, []).ShouldBe(100_000m);
+        var limits = new[]
+        {
+            new CoverageLimit("L", "OWN_DAMAGE", "LIMIT", 80_000m, null, "FIXED", "ZAR"),
+            new CoverageLimit("E", "OWN_DAMAGE", "EXCESS", 1_000m, null, "FIXED", "ZAR"),
+        };
+        ExcessCalculator.Cap(100_000m, limits).ShouldBe(80_000m);
+        ExcessCalculator.Settlement(90_000m, 0m, 100_000m, limits).ShouldBe(ExcessCalculator.Cap(100_000m, limits));
     }
 
     /// <summary>F062 §2 (GEN-008): a settlement over what remains of the coverage's aggregate claims limit is refused.</summary>
@@ -608,7 +679,8 @@ public sealed class GeneralTests
 
         claim.SettleClaim(Today, Now).IsSuccess.ShouldBeTrue();
         claim.CloseClaim(Now).IsSuccess.ShouldBeTrue();
-        claim.ReopenClaim().IsSuccess.ShouldBeTrue();
+        claim.RequestReopen(maker, Now).IsSuccess.ShouldBeTrue();
+        claim.DecideReopen(true, Guid.CreateVersion7(), Guid.CreateVersion7()).IsSuccess.ShouldBeTrue();
         claim.AppointAssessor(Guid.CreateVersion7(), Now).IsSuccess.ShouldBeTrue();
         claim.Status.ShouldBe(ClaimStatus.UnderAssessment);
     }

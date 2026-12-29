@@ -136,7 +136,7 @@ public abstract class ApprovalEndings(DatabaseFixture fixture) : IClassFixture<D
     {
         "CLAIM_PAYMENT" or "REFUND" or "PAYOUT_RELEASE" or "UNKNOWN_PAYMENT_RESOLUTION" or "PROVIDER_PAYMENT_RUN" or "COMMISSION_STATEMENT" or "PERIOD_REOPEN"
             or "PAYOUT_RETRY" or "CREDIT_NOTE" => Family.Money,
-        "CLAIM_SETTLEMENT" or "LIFE_CLAIM" or "LIFE_UNDERWRITING" or "ENDORSEMENT" or "PRODUCT_PUBLICATION" => Family.ClaimsAndUnderwriting,
+        "CLAIM_SETTLEMENT" or "CLAIM_REOPEN" or "LIFE_CLAIM" or "LIFE_UNDERWRITING" or "ENDORSEMENT" or "PRODUCT_PUBLICATION" => Family.ClaimsAndUnderwriting,
         "PRIVILEGED_ROLE" or "EXTERNAL_SUBJECT_LINK" or "TENANT_ADMINISTRATOR" or "PARTY_MATCH_RESOLUTION" or "BANK_ACCOUNT_VERIFICATION" or "STATIC_DATA_T1"
             or "STATIC_DATA_T2" => Family.AccessPartiesAndStaticData,
         "LEGAL_HOLD_RELEASE" => Family.LegalHolds,
@@ -274,6 +274,47 @@ public abstract class ApprovalEndings(DatabaseFixture fixture) : IClassFixture<D
             ifMatch: "\"2\""), HttpStatusCode.NoContent);
         await _factory.DrainOutbox();
         (await waiting.State()).ShouldBe("Approved");
+    }
+
+    /// <summary>
+    /// CLM-011, CLM-013: a closed or declined claim's reopen waits for a second person (CLAIM_REOPEN) and a second request meanwhile is refused; the
+    /// request is audited; the claim view shows the policy's premium position and the claim's remaining limit; a grant reopens it and assessment resumes.
+    /// </summary>
+    protected async Task AClaimsReopen_WaitsForASecondPerson_AndTheClaimShowsItsFigures()
+    {
+        var @case = Cases[GeneralApprovals.ReopenApprovalType];
+        var world = await World.Create(fixture, _factory, @case);
+        var waiting = await @case.Setup(world);
+        var claim = waiting.BusinessRefId;
+        var view = await world.Get($"/api/v1/general/claims/{claim}");
+        view.GetProperty("status").GetString().ShouldBe("Declined");
+        view.GetProperty("reopen").GetProperty("requestedBy").GetGuid().ShouldBe(world.MakerId);
+        var again = await world.Maker.PostAsync($"/api/v1/general/claims/{claim}/reopen", null);
+        again.StatusCode.ShouldBe(HttpStatusCode.Conflict, await again.Content.ReadAsStringAsync());
+        (await again.Json()).GetProperty("code").GetString().ShouldBe("INVALID_STATE_TRANSITION");
+
+        // CLM-013: the policy's premium position from Billing, and the settlement's own cap: the sum insured (100 000) under the 500 000 limit, no aggregate.
+        var figures = view.GetProperty("figures");
+        figures.GetProperty("currency").GetString().ShouldBe("ZAR");
+        figures.GetProperty("coverageLimit").GetDecimal().ShouldBe(100_000m);
+        figures.GetProperty("aggregateLimit").ValueKind.ShouldBe(JsonValueKind.Null);
+        figures.GetProperty("remainingLimit").GetDecimal().ShouldBe(100_000m);
+        figures.GetProperty("premiumPosition").GetProperty("overdueInstalments").GetInt32().ShouldBeGreaterThanOrEqualTo(0);
+        var again2 = await (await world.Maker.PostAsync($"/api/v1/general/claims/{claim}/close", null)).Json();
+        again2.GetProperty("figures").ValueKind.ShouldBe(JsonValueKind.Null, "the figures are read on the claim alone, not on a command's response");
+        again2.GetProperty("status").GetString().ShouldBe("Closed", "a declined claim can be closed while its reopen waits");
+
+        await _factory.DrainOutbox();
+        var approval = await fixture.Database.ScalarAsOwner<Guid>("""
+            SELECT id FROM workflow.approval WHERE tenant_id = @t AND business_ref_type = @r AND business_ref_id = @i AND status = 'REQUESTED'
+            """, ("t", world.Tenant), ("r", GeneralApprovals.ReopenBusinessRefType), ("i", claim));
+        (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM audit.audit_event WHERE tenant_id = @t AND operation = 'RequestReopenClaim' AND target_id = @c",
+            ("t", world.Tenant), ("c", claim.ToString()))).ShouldBeGreaterThanOrEqualTo(1);
+        await world.Ok(await world.Checker.Send(HttpMethod.Post, $"/api/v1/workflow/approvals/{approval}/approve", ifMatch: "\"1\""), HttpStatusCode.NoContent);
+        await _factory.DrainOutbox();
+        (await waiting.State()).ShouldBe("Reopened|no reopen", "the grant reopens the claim closed meanwhile");
+        await world.Ok(await world.Maker.Send(HttpMethod.Post, $"/api/v1/general/claims/{claim}/assessor", new { assessorPartyId = Assessor }));
+        (await world.Get($"/api/v1/general/claims/{claim}")).GetProperty("status").GetString().ShouldBe("UnderAssessment");
     }
 
     protected async Task AGrantTheRecordWillNotTake(string approvalType)
@@ -673,6 +714,9 @@ public abstract class ApprovalEndings(DatabaseFixture fixture) : IClassFixture<D
         [GeneralApprovals.SettlementApprovalType] = new(GeneralPermissionSet, [GeneralApprovals.SettlementApprovalType, "BANK_ACCOUNT_VERIFICATION"], GeneralSettlement,
             "UnderAssessment|settlement pending", ["Approved"], "UnderAssessment|no settlement", Refuse: RefuseGeneralSettlement,
             WhenRefused: "UnderAssessment|settlement pending"),
+        // CLM-011: a declined claim's reopen; it stays declined while it waits, and only a grant reopens it.
+        [GeneralApprovals.ReopenApprovalType] = new(GeneralPermissionSet, [GeneralApprovals.ReopenApprovalType], GeneralClaimReopen,
+            "Declined|reopen pending", ["Reopened|no reopen"], "Declined|no reopen", Refuse: RefuseGeneralClaimReopen, WhenRefused: "Declined|no reopen"),
         [LifeApprovals.ClaimApprovalType] = new(LifePermissionSet, [PaymentApprovals.PayoutApprovalType, "BANK_ACCOUNT_VERIFICATION"], LifeClaim,
             "InAssessment|approval pending|payees 1", ["Approved|payees 1"], "InAssessment|payees 0", Refuse: RefuseLifeClaim,
             WhenRefused: "InAssessment|approval pending|payees 1"),
@@ -1728,6 +1772,33 @@ public abstract class ApprovalEndings(DatabaseFixture fixture) : IClassFixture<D
         return new(GeneralApprovals.SettlementBusinessRefType, claim, State);
     }
 
+    /// <summary>CLM-011: a registered General claim, declined, whose reopen is asked for; it opens with GET /general/claims/{id}, whose reopen.latestRejection shows the ending.</summary>
+    private static async Task<Waiting> GeneralClaimReopen(World w)
+    {
+        var (policy, vehicle) = await GeneralPolicy(w);
+        var claim = await w.Created("/api/v1/general/claims", new
+        {
+            policyId = policy, riskObjectId = vehicle, coverageCode = "OWN_DAMAGE", lossDate = Today, causeCode = "COLLISION", perilCode = "ACC", description = "Rear-ended",
+        });
+        await w.Ok(await w.Maker.PostAsync($"/api/v1/general/claims/{claim}/register", null));
+        await w.Ok(await w.Maker.Send(HttpMethod.Post, $"/api/v1/general/claims/{claim}/assessor", new { assessorPartyId = Assessor }));
+        await w.Ok(await w.Maker.Send(HttpMethod.Post, $"/api/v1/general/claims/{claim}/decline", new { decisionCode = "EXCLUDED", rationale = "Excluded peril" }));
+        await w.Ok(await w.Maker.PostAsync($"/api/v1/general/claims/{claim}/reopen", null));
+
+        async Task<string> State()
+        {
+            var view = await w.Get($"/api/v1/general/claims/{claim}");
+            return view.GetProperty("status").GetString() + (view.GetProperty("reopen").GetProperty("pending").GetBoolean() ? "|reopen pending" : "|no reopen");
+        }
+
+        return new(GeneralApprovals.ReopenBusinessRefType, claim, State, async () => (await w.Get($"/api/v1/general/claims/{claim}")).GetProperty("reopen"));
+    }
+
+    /// <summary>No API clears a reopen waiting for approval but an upheld dispute, which withdraws it; an owner update stands for a request no longer waiting.</summary>
+    private static Task RefuseGeneralClaimReopen(World w, Waiting waiting) =>
+        w.Db.ExecuteAsOwner("UPDATE general.claim SET reopen_requested_by = NULL, reopen_requested_at = NULL WHERE tenant_id = @t AND id = @c",
+            ("t", w.Tenant), ("c", waiting.BusinessRefId));
+
     /// <summary>
     /// No API changes a settlement waiting for approval (nor declines the claim meanwhile), so an owner update stands for
     /// one changed since it was submitted: its amount, which the approval's subject binds.
@@ -2062,6 +2133,10 @@ public sealed class ApprovalEndingsClaimsTests(DatabaseFixture fixture) : Approv
 
     [Fact]
     public Task ASettlementsApprovalCategory_ChoosesItsLevels_AndTheClaimWaitsForTheLast_CLM007_WFL006() => ASettlementsCategory_ChoosesItsApprovalLevels();
+
+    [Fact]
+    public Task ReopeningAClosedClaim_WaitsForASecondPersonsApproval_AndTheClaimShowsItsPremiumPositionAndRemainingLimit_CLM011_CLM013() =>
+        AClaimsReopen_WaitsForASecondPerson_AndTheClaimShowsItsFigures();
 }
 
 /// <summary>Approval endings (OQ-113) and refused grants (D-5) of access, parties and static data.</summary>

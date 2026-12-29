@@ -35,7 +35,7 @@ namespace Insys.General.Application;
 
 /// <summary>
 /// A claim dispute or appeal decided upheld or partly upheld (F011, F012, F013, OQ-103, addenda/cases.md §2): each
-/// General claim it links is reopened for reassessment, as ReopenClaim does, with the case number as the reason on the
+/// General claim it links is reopened for reassessment (a reopen waiting for approval, CLM-011, is withdrawn), with the case number as the reason on the
 /// audit trail. A claim already open (a redelivery, or one still being assessed) is left as it is; a link to another
 /// domain's claim is not General's and is passed over.
 /// </summary>
@@ -55,7 +55,7 @@ public sealed class ReopenClaimsOnUpheldCase(IGeneralRepository general, IAuditT
                 continue;
             }
 
-            if (claim.ReopenForCase(decided.CaseNumber))
+            if (claim.ReopenForCase(decided.CaseNumber, envelope.OccurredAt))
             {
                 audit.Record(new AuditEntry("GENERAL", "ReopenClaim", nameof(GeneralClaim), claim.Id.ToString(),
                     new Dictionary<string, string?> { ["case"] = decided.CaseNumber, ["outcome"] = decided.Outcome }));

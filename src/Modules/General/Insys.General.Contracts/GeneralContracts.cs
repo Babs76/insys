@@ -71,6 +71,10 @@ public static class GeneralApprovals
     public const string SettlementBusinessRefType = "GENERAL_CLAIM";
     public const string SettlementApprovalType = "CLAIM_SETTLEMENT";
 
+    /// <summary>CLM-011: reopening a closed or declined claim, a second person's approval (OQ-232 slice 4). Its business ref ID is the claim's.</summary>
+    public const string ReopenBusinessRefType = "GENERAL_CLAIM_REOPEN";
+    public const string ReopenApprovalType = "CLAIM_REOPEN";
+
     /// <summary>F025: an insurer's non-renewal whose reason needs a second person (Wave 4 §4.3).</summary>
     public const string NonRenewalBusinessRefType = "GENERAL_RENEWAL";
     public const string NonRenewalApprovalType = "GENERAL_NON_RENEWAL";

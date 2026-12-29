@@ -27991,7 +27991,8 @@
         "tags": [
           "General"
         ],
-        "summary": "Reopen a claim",
+        "summary": "Ask for a closed or declined claim to be reopened: a second person approves it in Workflow (CLAIM_REOPEN, CLM-011); reopen.pending until then",
+        "description": "Completes asynchronously (GAP-027): The claim stays closed or declined, with reopen.pending, until the CLAIM_REOPEN approval ends: granted, it is Reopened; rejected, expired or withdrawn, reopen.pending is cleared and reopen.latestRejection on GET /general/claims/{id} shows the ending. A second request while one waits is 409 INVALID_STATE_TRANSITION.",
         "operationId": "GeneralClaimReopen",
         "parameters": [
           {
@@ -28069,7 +28070,8 @@
         "x-permission": "general_claim.update",
         "x-function": [
           "GENERAL_CLAIM_REOPEN"
-        ]
+        ],
+        "x-eventual-effects": "The claim stays closed or declined, with reopen.pending, until the CLAIM_REOPEN approval ends: granted, it is Reopened; rejected, expired or withdrawn, reopen.pending is cleared and reopen.latestRejection on GET /general/claims/{id} shows the ending. A second request while one waits is 409 INVALID_STATE_TRANSITION."
       }
     },
     "/api/v1/general/claims/{id}/assessments": {
@@ -67516,6 +67518,61 @@
           }
         }
       },
+      "GeneralClaimFiguresView": {
+        "required": [
+          "currency",
+          "premiumPosition",
+          "coverageLimit",
+          "aggregateLimit",
+          "aggregateRemaining",
+          "remainingLimit"
+        ],
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "premiumPosition": {
+            "$ref": "#/components/schemas/GeneralClaimPremiumPositionView"
+          },
+          "coverageLimit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "aggregateLimit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "aggregateRemaining": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "remainingLimit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "GeneralClaimPartyView": {
         "required": [
           "partyId",
@@ -67572,6 +67629,77 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "GeneralClaimPremiumPositionView": {
+        "required": [
+          "overdueInstalments",
+          "oldestDueDate",
+          "outstanding"
+        ],
+        "type": "object",
+        "properties": {
+          "overdueInstalments": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "oldestDueDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "outstanding": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "GeneralClaimReopenView": {
+        "required": [
+          "pending",
+          "requestedBy",
+          "requestedAt",
+          "latestRejection"
+        ],
+        "type": "object",
+        "properties": {
+          "pending": {
+            "type": "boolean"
+          },
+          "requestedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "requestedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "latestRejection": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkflowLatestRejection"
+              }
+            ]
           }
         }
       },
@@ -67650,6 +67778,8 @@
           "parties",
           "rowVersion",
           "outcome",
+          "reopen",
+          "figures",
           "latestRejection"
         ],
         "type": "object",
@@ -67796,6 +67926,26 @@
               },
               {
                 "$ref": "#/components/schemas/GeneralClaimPaymentSplitView"
+              }
+            ]
+          },
+          "reopen": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GeneralClaimReopenView"
+              }
+            ]
+          },
+          "figures": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GeneralClaimFiguresView"
               }
             ]
           }
@@ -91436,6 +91586,7 @@
               "BANK_ACCOUNT_VERIFICATION",
               "CASE_REDRESS",
               "CLAIM_PAYMENT",
+              "CLAIM_REOPEN",
               "CLAIM_SETTLEMENT",
               "COMMISSION_CLAWBACK_INVOICE",
               "COMMISSION_STATEMENT",
@@ -91523,6 +91674,7 @@
               "DUE_DILIGENCE_RISK_OVERRIDE",
               "DUE_DILIGENCE_UNBLOCK",
               "GENERAL_CLAIM",
+              "GENERAL_CLAIM_REOPEN",
               "GENERAL_ENDORSEMENT",
               "GENERAL_RENEWAL",
               "GOVERNANCE_SETTING",
@@ -91558,6 +91710,7 @@
               "BANK_ACCOUNT_VERIFICATION",
               "CASE_REDRESS",
               "CLAIM_PAYMENT",
+              "CLAIM_REOPEN",
               "CLAIM_SETTLEMENT",
               "COMMISSION_CLAWBACK_INVOICE",
               "COMMISSION_STATEMENT",
@@ -91804,6 +91957,7 @@
               "BANK_ACCOUNT_VERIFICATION",
               "CASE_REDRESS",
               "CLAIM_PAYMENT",
+              "CLAIM_REOPEN",
               "CLAIM_SETTLEMENT",
               "COMMISSION_CLAWBACK_INVOICE",
               "COMMISSION_STATEMENT",
@@ -93135,6 +93289,7 @@
               "BANK_ACCOUNT_VERIFICATION",
               "CASE_REDRESS",
               "CLAIM_PAYMENT",
+              "CLAIM_REOPEN",
               "CLAIM_SETTLEMENT",
               "COMMISSION_CLAWBACK_INVOICE",
               "COMMISSION_STATEMENT",
@@ -93245,6 +93400,7 @@
               "DUE_DILIGENCE_UNBLOCK",
               "FRAUD_INDICATOR",
               "GENERAL_CLAIM",
+              "GENERAL_CLAIM_REOPEN",
               "GENERAL_ENDORSEMENT",
               "GENERAL_PROPOSAL",
               "GENERAL_QUOTE",
@@ -94059,6 +94215,7 @@
               "DUE_DILIGENCE_UNBLOCK",
               "FRAUD_INDICATOR",
               "GENERAL_CLAIM",
+              "GENERAL_CLAIM_REOPEN",
               "GENERAL_ENDORSEMENT",
               "GENERAL_PROPOSAL",
               "GENERAL_QUOTE",
@@ -94228,6 +94385,7 @@
               "DUE_DILIGENCE_UNBLOCK",
               "FRAUD_INDICATOR",
               "GENERAL_CLAIM",
+              "GENERAL_CLAIM_REOPEN",
               "GENERAL_ENDORSEMENT",
               "GENERAL_PROPOSAL",
               "GENERAL_QUOTE",

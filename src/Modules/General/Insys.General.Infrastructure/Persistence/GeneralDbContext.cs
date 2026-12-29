@@ -342,6 +342,7 @@ public sealed class GeneralDbContext(DbContextOptions<GeneralDbContext> options,
             claim.ToTable("claim");
             Root(claim);
             claim.Ignore(c => c.SettlementPending);
+            claim.Ignore(c => c.ReopenPending); // CLM-011: reopen_requested_by, reopen_requested_at and reopen_approval_id (V0171)
             claim.Ignore(c => c.SettlementSubjectHash);
             claim.Property(c => c.SettlementPayeeBankHash).HasMaxLength(64);
             claim.Property(c => c.ClaimNumber).HasMaxLength(25);

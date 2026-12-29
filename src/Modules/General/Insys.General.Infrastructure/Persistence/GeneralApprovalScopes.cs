@@ -31,7 +31,7 @@ using Npgsql;
 
 namespace Insys.General.Infrastructure.Persistence;
 
-/// <summary>The scope of the General records approvals are about (F103): an endorsement's policy, a claim's settlement, and a non-renewal's policy.</summary>
+/// <summary>The scope of the General records approvals are about (F103): an endorsement's policy, a claim's settlement and reopen (CLM-011), and a non-renewal's policy.</summary>
 internal sealed class GeneralApprovalScopes([FromKeyedServices(GeneralDbContext.SchemaName)] NpgsqlDataSource dataSource) : IApprovalScopeSource
 {
     public bool Covers(string businessRefType) => Sql(businessRefType) is not null;
@@ -46,7 +46,7 @@ internal sealed class GeneralApprovalScopes([FromKeyedServices(GeneralDbContext.
         Contracts.GeneralApprovals.EndorsementBusinessRefType => """
             SELECT p.product_code, p.org_node_code FROM general.endorsement e JOIN general.policy p ON p.tenant_id = e.tenant_id AND p.id = e.policy_id WHERE e.id = @id
             """,
-        Contracts.GeneralApprovals.SettlementBusinessRefType => """
+        Contracts.GeneralApprovals.SettlementBusinessRefType or Contracts.GeneralApprovals.ReopenBusinessRefType => """
             SELECT product_code, org_node_code FROM general.claim WHERE id = @id
             """,
         // A non-renewal is about its policy (F103, OQ-176).

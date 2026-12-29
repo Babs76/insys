@@ -142,7 +142,7 @@ public sealed class GeneralPolicies(IGeneralRepository general, IGeneralCodes co
     }
 
     /// <summary>
-    /// ApprovalGranted → ApproveEndorsement or ApproveSettlement. A redelivery of a grant already applied changes nothing; a
+    /// ApprovalGranted → ApproveEndorsement, ApproveSettlement or the claim's reopen (CLM-011). A redelivery of a grant already applied changes nothing; a
     /// record that will not take it (it changed after it was submitted: the settlement is no longer the one approved, or the
     /// endorsement's policy was cancelled, expired or renewed) parks the delivery (APPROVAL_NOT_APPLIED; D-5, ADR-022), and
     /// Workflow marks the approval not applied and tells the requester.
@@ -150,7 +150,7 @@ public sealed class GeneralPolicies(IGeneralRepository general, IGeneralCodes co
     public Task Handle(ApprovalGranted granted, EventEnvelope envelope, CancellationToken cancellationToken) =>
         Decide(granted.BusinessRefType, granted.BusinessRefId, approved: true, granted.ApprovalId, granted.CheckerId, granted.SubjectHash, cancellationToken);
 
-    /// <summary>ApprovalRejected → RejectEndorsement, or the claim stays under assessment.</summary>
+    /// <summary>ApprovalRejected → RejectEndorsement, or the claim stays under assessment, or (a reopen, CLM-011) closed or declined.</summary>
     public Task Handle(ApprovalRejected rejected, EventEnvelope envelope, CancellationToken cancellationToken) =>
         Decide(rejected.BusinessRefType, rejected.BusinessRefId, approved: false, rejected.ApprovalId, rejected.CheckerId, rejected.SubjectHash, cancellationToken);
 
@@ -268,6 +268,16 @@ public sealed class GeneralPolicies(IGeneralRepository general, IGeneralCodes co
 
             var decided = NonRenewals.Decide(renewal, policy, approved, checkerId, reason, businessDate.Today, clock.UtcNow);
             NotApplied(decided, approved, GeneralApprovals.NonRenewalApprovalType, approvalId);
+        }
+        else if (businessRefType == GeneralApprovals.ReopenBusinessRefType && await general.Claim(id, cancellationToken) is { } reopened)
+        {
+            // CLM-011: granted, the claim is reopened; any other ending leaves it closed or declined. A redelivery changes nothing.
+            if (approved ? reopened.ReopenApprovalApplied(approvalId) : reopened.ReopenEndingApplied(approvalId))
+            {
+                return;
+            }
+
+            NotApplied(reopened.DecideReopen(approved, approvalId, checkerId), approved, GeneralApprovals.ReopenApprovalType, approvalId);
         }
         else if (businessRefType == GeneralApprovals.SettlementBusinessRefType && await general.Claim(id, cancellationToken) is { } claim)
         {

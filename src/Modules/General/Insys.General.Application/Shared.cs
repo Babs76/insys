@@ -514,15 +514,40 @@ public sealed record ClaimView(Guid Id, string? ClaimNumber, Guid PolicyId, Guid
     IReadOnlyList<ClaimPartyView> Parties, long RowVersion,
     [property: OneOf(ClaimDecisionOutcomes.Approved, ClaimDecisionOutcomes.PartlyApproved, ClaimDecisionOutcomes.Declined), BuildingBlocks.Contracts.AlwaysPresent] string? Outcome = null,
     Workflow.Contracts.LatestRejection? LatestRejection = null, string? LossDescription = null, Guid? DecidedBy = null, DateTimeOffset? DecidedAt = null,
-    ClaimPaymentSplitView? PaymentSplit = null)
+    ClaimPaymentSplitView? PaymentSplit = null, [property: BuildingBlocks.Contracts.AlwaysPresent] ClaimReopenView? Reopen = null,
+    [property: BuildingBlocks.Contracts.AlwaysPresent] ClaimFiguresView? Figures = null)
 {
     public static ClaimView From(GeneralClaim c) => new(c.Id, c.ClaimNumber, c.PolicyId, c.RiskObjectId, c.CoverageCode, c.LossDate, c.NotifiedAt, c.CauseCode, c.PerilCode,
         c.CatEventCode, c.Status, c.DecisionCode, c.DecisionRationale,
         c.SettlementAmount is { } amount ? new SettlementView(amount, c.SettlementCurrency!, c.SettlementPayeePartyId!.Value, c.SettlementReserveType!, c.SettlementPending,
             c.SettlementApprovalId, c.ClaimedAmount, c.SettlementRequestedBy, c.SettlementBankAccountId) : null,
         c.Parties.Select(p => new ClaimPartyView(p.PartyId, p.Role, p.InsurerRef)).ToList(), c.RowVersion, c.DecisionOutcome, null, c.Description, c.DecidedBy, c.DecidedAt,
-        c.PremiumOffset > 0 && c.SettlementAmount is { } gross ? new ClaimPaymentSplitView(gross, c.PremiumOffset, gross - c.PremiumOffset) : null);
+        c.PremiumOffset > 0 && c.SettlementAmount is { } gross ? new ClaimPaymentSplitView(gross, c.PremiumOffset, gross - c.PremiumOffset) : null,
+        new ClaimReopenView(c.ReopenPending, c.ReopenRequestedBy, c.ReopenRequestedAt));
 }
+
+/// <summary>
+/// CLM-011: reopening the claim, which needs a second person's approval (CLAIM_REOPEN). While it waits the claim stays closed or declined.
+/// </summary>
+/// <param name="Pending">A reopen waits for approval; a second one is refused until it ends.</param>
+/// <param name="RequestedBy">Who asked for the waiting reopen; null when none waits.</param>
+/// <param name="LatestRejection">How the claim's latest reopen approval ended without being granted (OQ-113), on GET /general/claims/{id} only.</param>
+public sealed record ClaimReopenView(bool Pending, Guid? RequestedBy, DateTimeOffset? RequestedAt, Workflow.Contracts.LatestRejection? LatestRejection = null);
+
+/// <summary>
+/// CLM-013: the figures the claim screen shows, read on GET /general/claims/{id} only (null on every other response). Each figure is null when it
+/// can't be read (the product's terms aren't issued, the coverage has no aggregate). Amounts are in <paramref name="Currency"/>, the policy's.
+/// </summary>
+/// <param name="PremiumPosition">The policy's arrears, from Billing (its instalments past due and unpaid); zeros when nothing is overdue.</param>
+/// <param name="CoverageLimit">The most a settlement of the claim can be under the coverage's sum insured, limits and sublimits (GEN-008), as the settlement applies them.</param>
+/// <param name="AggregateLimit">The coverage's aggregate claims limit for the period (F062 §2); null when it has none.</param>
+/// <param name="AggregateRemaining">What remains of it after the settlements of the policy's other claims on the coverage in the period, as a settlement of this claim is checked against.</param>
+/// <param name="RemainingLimit">The lesser of <paramref name="CoverageLimit"/> and <paramref name="AggregateRemaining"/>: the most this claim can still be settled at.</param>
+public sealed record ClaimFiguresView(string Currency, ClaimPremiumPositionView PremiumPosition, decimal? CoverageLimit, decimal? AggregateLimit, decimal? AggregateRemaining,
+    decimal? RemainingLimit);
+
+/// <summary>CLM-013: the policy's premium position (Billing's IPolicyArrears): instalments past due whose invoice is unpaid, the oldest due date, and what remains unpaid.</summary>
+public sealed record ClaimPremiumPositionView(int OverdueInstalments, DateOnly? OldestDueDate, decimal Outstanding);
 
 /// <summary>A settlement paid less the policy's arrears (F006, OQ-137): the gross the claim pays, the premium deducted, and the net the payee receives.</summary>
 public sealed record ClaimPaymentSplitView(decimal Gross, decimal PremiumDeducted, decimal Net);

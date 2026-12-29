@@ -425,7 +425,8 @@ internal sealed class DeclineClaimHandler(IGeneralRepository general, ClaimsFram
     }
 }
 
-internal sealed class ChangeClaimHandler(IGeneralRepository general, IClock clock, IAuditTrail audit) : ICommandHandler<ChangeClaim, ClaimView>
+/// <summary>Close a claim; or ask for it to be reopened, which a second person approves in Workflow (CLM-011, CLAIM_REOPEN) before it reopens.</summary>
+internal sealed class ChangeClaimHandler(IGeneralRepository general, IExecutionContext execution, IClock clock, IAuditTrail audit) : ICommandHandler<ChangeClaim, ClaimView>
 {
     public async Task<Result<ClaimView>> Handle(ChangeClaim command, CancellationToken cancellationToken)
     {
@@ -434,18 +435,72 @@ internal sealed class ChangeClaimHandler(IGeneralRepository general, IClock cloc
             return Error.NotFound(ErrorCodes.NotFound, "The claim was not found.");
         }
 
-        audit.Record(new AuditEntry("GENERAL", $"{command.Action}Claim", nameof(GeneralClaim), claim.Id.ToString()));
-        var result = command.Action == ClaimAction.Close ? claim.CloseClaim(clock.UtcNow) : claim.ReopenClaim();
+        if (command.Action == ClaimAction.Close)
+        {
+            audit.Record(new AuditEntry("GENERAL", "CloseClaim", nameof(GeneralClaim), claim.Id.ToString()));
+            var closed = claim.CloseClaim(clock.UtcNow);
+            return closed.IsFailure ? closed.Error : ClaimView.From(claim);
+        }
+
+        var user = Users.Require(execution);
+        if (user.IsFailure)
+        {
+            return user.Error;
+        }
+
+        audit.Record(new AuditEntry("GENERAL", "RequestReopenClaim", nameof(GeneralClaim), claim.Id.ToString(), new Dictionary<string, string?> { ["status"] = claim.Status.ToString() }));
+        var result = claim.RequestReopen(user.Value, clock.UtcNow);
         return result.IsFailure ? result.Error : ClaimView.From(claim);
     }
 }
 
-internal sealed class GetClaimHandler(IGeneralRepository general, Workflow.Contracts.IApprovalHistory history) : IQueryHandler<GetClaim, ClaimView>
+internal sealed class GetClaimHandler(IGeneralRepository general, Workflow.Contracts.IApprovalHistory history, IGeneralCodes codes, ISellableProducts products,
+    Billing.Contracts.IPolicyArrears arrears, ITenantContext tenant, IBusinessDate businessDate) : IQueryHandler<GetClaim, ClaimView>
 {
-    public async Task<Result<ClaimView>> Handle(GetClaim query, CancellationToken cancellationToken) =>
-        await general.Claim(query.ClaimId, cancellationToken) is { } claim
-            ? ClaimView.From(claim) with { LatestRejection = await history.Latest(Contracts.GeneralApprovals.SettlementBusinessRefType, claim.Id, cancellationToken) }
-            : Error.NotFound(ErrorCodes.NotFound, "The claim was not found.");
+    public async Task<Result<ClaimView>> Handle(GetClaim query, CancellationToken cancellationToken)
+    {
+        if (await general.Claim(query.ClaimId, cancellationToken) is not { } claim)
+        {
+            return Error.NotFound(ErrorCodes.NotFound, "The claim was not found.");
+        }
+
+        var view = ClaimView.From(claim);
+        return view with
+        {
+            LatestRejection = await history.Latest(Contracts.GeneralApprovals.SettlementBusinessRefType, claim.Id, cancellationToken),
+            Reopen = view.Reopen! with { LatestRejection = await history.Latest(Contracts.GeneralApprovals.ReopenBusinessRefType, claim.Id, cancellationToken) },
+            Figures = await general.Policy(claim.PolicyId, cancellationToken) is { } policy ? await Figures(claim, policy, cancellationToken) : null,
+        };
+    }
+
+    /// <summary>
+    /// CLM-013: the policy's premium position (Billing's arrears query) and the claim's remaining limit and aggregate, by the settlement's own
+    /// rules (GEN-008, F062 §2), on the business date. Read only: nothing is changed.
+    /// </summary>
+    private async Task<ClaimFiguresView> Figures(GeneralClaim claim, GeneralPolicy policy, CancellationToken cancellationToken)
+    {
+        var tenantId = tenant.RequireTenantId();
+        var today = businessDate.Today;
+        var owed = await arrears.For(tenantId, Contracts.GeneralRatingSubjects.SourceDomain, policy.Id, today, cancellationToken);
+        var coverage = await ClaimContext.Coverage(claim, policy, products, tenantId, today, cancellationToken);
+        decimal? limit = coverage.IsSuccess
+            ? ExcessCalculator.Cap(coverage.Value.Coverage.SumInsured,
+                coverage.Value.Product.Limits.Where(l => l.CoverageCode == claim.CoverageCode && l.Currency == policy.Currency))
+            : null;
+        var aggregate = await codes.AggregateLimit(claim.CoverageCode, today, cancellationToken);
+        var remaining = aggregate is null ? null
+            : await ClaimsAggregate.Remaining(general, codes, claim.Id, policy.Id, claim.CoverageCode, claim.LossDate, policy.PeriodStart, policy.PeriodEnd, today,
+                cancellationToken);
+        decimal? remainingLimit = (limit, remaining) switch
+        {
+            ({ } l, { } r) => Math.Min(l, r),
+            ({ } l, null) => l,
+            _ => null,
+        };
+        return new ClaimFiguresView(policy.Currency,
+            new ClaimPremiumPositionView(owed.OverdueInstalments, owed.OldestDueDate, owed.Outstanding),
+            limit, aggregate?.Amount, remaining, remainingLimit);
+    }
 }
 
 internal sealed class ChangeAssessmentHandler(IGeneralRepository general, IExecutionContext execution) : ICommandHandler<ChangeAssessment, AssessmentView>

@@ -1013,8 +1013,9 @@ public sealed partial class OftzaSeed(SeedContext context)
 
         // DE-002 (Ade, 24 November 2026): approvals with no amount, as the other such types (a limit of 0). OQ-201 (Ade, 26 November 2026): the disclosure
         // setting's change, raised on every tenant, is the compliance officer's to approve.
+        // CLM-011 (OQ-232 slice 4): a claim's reopen, the claims manager's, as the template names it.
         foreach (var (type, role) in new[] { ("GENERAL_NON_RENEWAL", "GENERAL_UNDERWRITER"), ("PARTY_MATCH_RESOLUTION", "DATA_PROTECTION_OFFICER"),
-                     ("DISCLOSURE_SETTING_CHANGE", "COMPLIANCE_OFFICER") })
+                     ("DISCLOSURE_SETTING_CHANGE", "COMPLIANCE_OFFICER"), ("CLAIM_REOPEN", "CLAIMS_MANAGER") })
         {
             await Static("workflow/static/delegation-and-approval-authority", $"AUTH-{type}-{role}", new { roleCode = role, transactionType = type, limitValue = 0m, delegationAllowed = false });
         }

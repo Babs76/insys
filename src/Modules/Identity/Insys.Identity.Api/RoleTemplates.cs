@@ -214,10 +214,10 @@ public static class RoleTemplates
         new("CLAIMS_HANDLER", "Claims handler", "STAFF", "Registers, assesses and reserves General and Life claims and recoveries, and drafts payment instructions (the maker)",
             ["CLAIM_REGISTER", "CLAIM_FINANCIALS", "GENERAL_CLAIMS", "GENERAL_RECOVERIES", "LIFE_CLAIMS", "PARTIES", "DOCUMENTS", "DISPUTES_APPEALS"],
             Excluded: ["CLAIMS_RELEASE_INSTRUCTION", "PARTY_BANK_ACCOUNT_VERIFY", .. DueDiligenceAll, .. NamedHoldersOnly]),
-        new("CLAIMS_MANAGER", "Claims manager", "STAFF", "Releases payment instructions and approves settlements and Life claims within authority; does not draft instructions",
+        new("CLAIMS_MANAGER", "Claims manager", "STAFF", "Releases payment instructions and approves settlements, Life claims and claim reopens within authority; does not draft instructions",
             ["CLAIM_REGISTER", "CLAIM_FINANCIALS", "GENERAL_CLAIMS", "GENERAL_RECOVERIES", "LIFE_CLAIMS", "PARTIES", "DOCUMENTS", "DISPUTES_APPEALS", "CONFIG_CLAIMS_FRAMEWORK"],
             Extra: Approving, Excluded: ["CLAIMS_DRAFT_INSTRUCTION", "PARTY_BANK_ACCOUNT_VERIFY", .. DueDiligenceAll, .. NamedHoldersOnly],
-            Approves: ["CLAIM_SETTLEMENT", "LIFE_CLAIM", "CLAIM_PAYMENT", "STATIC_DATA_T1", "STATIC_DATA_T2"]), // DE-005
+            Approves: ["CLAIM_SETTLEMENT", "LIFE_CLAIM", "CLAIM_PAYMENT", "STATIC_DATA_T1", "STATIC_DATA_T2", "CLAIM_REOPEN"]), // DE-005; CLM-011 (OQ-232 slice 4)
         new("HEALTH_CLAIMS_ASSESSOR", "Health claims assessor", "STAFF", "Medical claims, preauthorisations, fraud and utilisation cases; providers' quality reviews, and approves overpayment findings",
             ["HEALTH_MEDICAL_CLAIMS", "HEALTH_ACCESS_TO_CARE", "HEALTH_FRAUD_UTILISATION", "PARTIES", "DOCUMENTS"], Excluded: ["PARTY_BANK_ACCOUNT_VERIFY", .. DueDiligenceAll, .. NamedHoldersOnly],
             // DE-004: the provider quality review and its screen; DE-002: the overpayment finding, decided in the inbox and opened on the recoveries screen.

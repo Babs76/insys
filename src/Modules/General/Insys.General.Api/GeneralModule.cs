@@ -369,13 +369,19 @@ public sealed class GeneralModule : IModule
             .Produces<ClaimView>(StatusCodes.Status200OK)
             .TakesIfMatch()
             .WithName("GeneralDeclineClaim").WithSummary("Decline a claim, with the decision's rationale (CLM-003)").RequirePermission(GeneralPermissions.ClaimDecide);
-        foreach (var (action, route) in new[] { (ClaimAction.Close, "close"), (ClaimAction.Reopen, "reopen") })
-        {
-            general.MapPost($"/claims/{{id:guid}}/{route}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new ChangeClaim(id, action), ct)).ToHttp(Results.Ok))
-                .Produces<ClaimView>(StatusCodes.Status200OK)
-                .TakesIfMatch()
-                .WithName($"GeneralClaim{action}").WithSummary($"{action} a claim").RequirePermission(GeneralPermissions.ClaimUpdate);
-        }
+        general.MapPost("/claims/{id:guid}/close", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new ChangeClaim(id, ClaimAction.Close), ct)).ToHttp(Results.Ok))
+            .Produces<ClaimView>(StatusCodes.Status200OK)
+            .TakesIfMatch()
+            .WithName("GeneralClaimClose").WithSummary("Close a claim").RequirePermission(GeneralPermissions.ClaimUpdate);
+        // CLM-011 (OQ-232 slice 4): reopening needs a second person's approval; the claim stays closed or declined until it is granted.
+        general.MapPost("/claims/{id:guid}/reopen", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new ChangeClaim(id, ClaimAction.Reopen), ct)).ToHttp(Results.Ok))
+            .Produces<ClaimView>(StatusCodes.Status200OK)
+            .TakesIfMatch()
+            .WithName("GeneralClaimReopen")
+            .WithSummary("Ask for a closed or declined claim to be reopened: a second person approves it in Workflow (CLAIM_REOPEN, CLM-011); reopen.pending until then")
+            .WithEventualEffects("The claim stays closed or declined, with reopen.pending, until the CLAIM_REOPEN approval ends: granted, it is Reopened; rejected, expired or "
+                + "withdrawn, reopen.pending is cleared and reopen.latestRejection on GET /general/claims/{id} shows the ending. A second request while one waits is 409 INVALID_STATE_TRANSITION.")
+            .RequirePermission(GeneralPermissions.ClaimUpdate).HasApprovalFlow();
 
         general.MapGet("/claims/{id:guid}/assessments", async (Guid id, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
                 await Page(cursor, limit, (after, size) => d.Query(new ListAssessments(id, null, null, after, size), ct), a => a.Id))

@@ -48,6 +48,7 @@ public static class ApprovalTypeNames
         ["BANK_ACCOUNT_VERIFICATION"] = "Bank account verification",
         ["CASE_REDRESS"] = "Case redress",
         ["CLAIM_PAYMENT"] = "Claim payment",
+        ["CLAIM_REOPEN"] = "Reopening of a claim",
         ["CLAIM_SETTLEMENT"] = "Claim settlement",
         ["COMMISSION_CLAWBACK_INVOICE"] = "Commission clawback invoice",
         ["COMMISSION_STATEMENT"] = "Commission statement",

@@ -18,6 +18,11 @@
       "fr": "Paiement de sinistre",
       "status": "draft-ai"
     },
+    "CLAIM_REOPEN": {
+      "en": "Reopening of a claim",
+      "fr": "Réouverture d'un sinistre",
+      "status": "draft-ai"
+    },
     "CLAIM_SETTLEMENT": {
       "en": "Claim settlement",
       "fr": "Règlement de sinistre",

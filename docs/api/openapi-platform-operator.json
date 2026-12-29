@@ -101329,6 +101329,7 @@
               "BANK_ACCOUNT_VERIFICATION",
               "CASE_REDRESS",
               "CLAIM_PAYMENT",
+              "CLAIM_REOPEN",
               "CLAIM_SETTLEMENT",
               "COMMISSION_CLAWBACK_INVOICE",
               "COMMISSION_STATEMENT",

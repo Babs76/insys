@@ -101,6 +101,12 @@ public sealed record GeneralClaimClosed(Guid ClaimId, string ClaimNumber, DateTi
 
 public sealed record GeneralClaimDeclined(Guid ClaimId, string ClaimNumber, string DecisionCode, DateTimeOffset OccurredAt) : IDomainEvent;
 
+/// <summary>CLM-011: asks Workflow for a second person's approval to reopen the closed or declined claim (CLAIM_REOPEN); the claim stays as it is until granted.</summary>
+public sealed record ClaimReopenRequested(Guid ClaimId, string ClaimNumber, Guid RequestedBy, DateTimeOffset OccurredAt) : IDomainEvent;
+
+/// <summary>CLM-011: the claim was reopened by a dispute or appeal upheld (OQ-103) while its reopen waited for approval, so that approval is no longer needed.</summary>
+public sealed record ClaimReopenWithdrawn(Guid ClaimId, string ClaimNumber, string Reason, DateTimeOffset OccurredAt) : IDomainEvent;
+
 /// <summary>
 /// A claim was partly approved (OQ-102): the claimant is sent their rights on the declined part (CLAIM_DECISION_RIGHTS,
 /// PPR 17.6.3) with the decision's reasons. Identifiers, amounts and the reason's customer wording only.
@@ -157,11 +163,12 @@ public static class ExcessCalculator
     /// The settlement (GEN-008): the assessed amount less the excess, within the coverage's sum insured and its limits
     /// and sublimits. TODO(spec): valuation rules beyond the sum insured are not specified (OQ-059).
     /// </summary>
-    public static decimal Settlement(decimal assessedAmount, decimal excessApplied, decimal sumInsured, IEnumerable<CoverageLimit> limits)
-    {
-        var cap = limits.Where(l => l.LimitType is "LIMIT" or "SUBLIMIT" && l.Amount is not null).Select(l => l.Amount!.Value).Append(sumInsured).Min();
-        return Math.Max(0, Math.Min(assessedAmount - excessApplied, cap));
-    }
+    public static decimal Settlement(decimal assessedAmount, decimal excessApplied, decimal sumInsured, IEnumerable<CoverageLimit> limits) =>
+        Math.Max(0, Math.Min(assessedAmount - excessApplied, Cap(sumInsured, limits)));
+
+    /// <summary>The most a settlement can be under the coverage's sum insured and its limits and sublimits (GEN-008); shown on the claim (CLM-013).</summary>
+    public static decimal Cap(decimal sumInsured, IEnumerable<CoverageLimit> limits) =>
+        limits.Where(l => l.LimitType is "LIMIT" or "SUBLIMIT" && l.Amount is not null).Select(l => l.Amount!.Value).Append(sumInsured).Min();
 }
 
 /// <summary>Entity ClaimParty (general.claim_party): a claimant, third party, witness or other party to the claim.</summary>
@@ -310,6 +317,18 @@ public sealed class GeneralClaim : AggregateRoot<Guid>
     public bool PartlyApproved => DecisionOutcome == ClaimDecisionOutcomes.PartlyApproved;
 
     public IReadOnlyList<ClaimParty> Parties => _parties;
+
+    /// <summary>CLM-011: who asked for the claim to be reopened, while that waits for a second person's approval (CLAIM_REOPEN); null otherwise.</summary>
+    public Guid? ReopenRequestedBy { get; private set; }
+
+    /// <summary>When the waiting reopen was asked for.</summary>
+    public DateTimeOffset? ReopenRequestedAt { get; private set; }
+
+    /// <summary>The approval that last reopened the claim (CLM-011), so a redelivered grant changes nothing.</summary>
+    public Guid? ReopenApprovalId { get; private set; }
+
+    /// <summary>A reopen is waiting for Workflow's decision (CLM-011).</summary>
+    public bool ReopenPending => ReopenRequestedBy is not null;
 
     /// <summary>A settlement is waiting for Workflow's decision.</summary>
     public bool SettlementPending => SettlementRequestedBy is not null && Status == ClaimStatus.UnderAssessment;
@@ -646,8 +665,71 @@ public sealed class GeneralClaim : AggregateRoot<Guid>
         return result;
     }
 
-    /// <summary>Command ReopenClaim. The earlier settlement stays on record; a new one is requested when assessment resumes.</summary>
-    public Result ReopenClaim()
+    /// <summary>
+    /// Command ReopenClaim (CLM-011): reopening a closed or declined claim needs a second person's approval, so this only asks for it
+    /// (CLAIM_REOPEN). The claim stays closed or declined while it waits (OQ-232 slice 4); a second request while one waits is refused.
+    /// </summary>
+    public Result RequestReopen(Guid requestedBy, DateTimeOffset now)
+    {
+        if (ReopenPending)
+        {
+            return Error.Conflict(ErrorCodes.InvalidStateTransition, "Reopening the claim is already waiting for approval.");
+        }
+
+        if (!Lifecycle.CanFire(Status, ClaimTrigger.ReopenClaim))
+        {
+            return Error.Conflict(ErrorCodes.InvalidStateTransition, $"Only a closed or declined claim is reopened; the claim is {Status}.");
+        }
+
+        ReopenRequestedBy = Guard.NotEmpty(requestedBy);
+        ReopenRequestedAt = now;
+        Raise(new ClaimReopenRequested(Id, ClaimNumber ?? "", requestedBy, now));
+        MarkChanged();
+        return Result.Success();
+    }
+
+    /// <summary>Whether this approval's grant is already applied (the claim was reopened by it): a redelivery changes nothing.</summary>
+    public bool ReopenApprovalApplied(Guid approvalId) => ReopenApprovalId == approvalId;
+
+    /// <summary>Whether a reopen approval's ending (not granted) is already applied: no reopen waits, and that approval did not reopen the claim.</summary>
+    public bool ReopenEndingApplied(Guid approvalId) => !ReopenPending && ReopenApprovalId != approvalId;
+
+    /// <summary>
+    /// Workflow's decision on the reopen (CLM-011). Granted, the claim is Reopened and its assessment resumes as before; any other ending
+    /// (rejected, expired, withdrawn) clears the request and the claim stays closed or declined. The checker is never the requester (SRS-002);
+    /// an expired or withdrawn ending has no checker (Guid.Empty).
+    /// </summary>
+    public Result DecideReopen(bool approved, Guid approvalId, Guid checkerId)
+    {
+        if (ReopenRequestedBy is not { } requester)
+        {
+            return approved ? Error.Conflict(ErrorCodes.InvalidStateTransition, "No reopening of the claim is waiting for approval.") : Result.Success();
+        }
+
+        if ((approved || checkerId != Guid.Empty) && checkerId == requester)
+        {
+            return MakerChecker.EnsureDifferentPeople(requester.ToString(), checkerId.ToString());
+        }
+
+        if (approved)
+        {
+            var result = Reopen();
+            if (result.IsFailure)
+            {
+                return result;
+            }
+
+            ReopenApprovalId = approvalId;
+        }
+
+        ReopenRequestedBy = null;
+        ReopenRequestedAt = null;
+        MarkChanged();
+        return Result.Success();
+    }
+
+    /// <summary>Reopens the claim (transition ReopenClaim). The earlier settlement stays on record; a new one is requested when assessment resumes.</summary>
+    private Result Reopen()
     {
         var result = Fire(ClaimTrigger.ReopenClaim);
         if (result.IsSuccess)
@@ -663,14 +745,23 @@ public sealed class GeneralClaim : AggregateRoot<Guid>
     /// is reopened for reassessment, with the case as its reason. Returns false, changing nothing, for a claim that is
     /// open already (a redelivery, or a claim still being assessed) or that cannot be reopened (approved or settled and not closed).
     /// </summary>
-    public bool ReopenForCase(string caseNumber)
+    public bool ReopenForCase(string caseNumber, DateTimeOffset now)
     {
         if (string.IsNullOrWhiteSpace(caseNumber) || Status is not (ClaimStatus.Declined or ClaimStatus.Closed))
         {
             return false;
         }
 
-        return ReopenClaim().IsSuccess;
+        // CLM-011: a reopen waiting for approval is no longer needed; its approval is withdrawn. TODO(spec): whether a reopen by an upheld
+        // dispute or appeal also needs a second person's approval (OQ-232 slice 4): the case's decision is taken as that reason, as before.
+        if (ReopenPending)
+        {
+            ReopenRequestedBy = null;
+            ReopenRequestedAt = null;
+            Raise(new ClaimReopenWithdrawn(Id, ClaimNumber ?? "", $"Reopened by case {caseNumber}", now));
+        }
+
+        return Reopen().IsSuccess;
     }
 
     /// <summary>
