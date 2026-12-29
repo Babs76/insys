@@ -2,7 +2,7 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## GEN-009, GEN-010 and GEN-014: co-insurance on General policies, slice 1 (29 December 2026; branch `coins-1`, not merged)
+## GEN-009, GEN-010 and GEN-014: co-insurance on General policies, slice 1 (29 December 2026; merged `8b8a938`)
 A-001 design note (c), slice 1: the arrangement on the policy only. Billing and commission accounting (A-1), claims shares and loss notices (GEN-011), ceding only the tenant's share (GEN-012) and statements (GEN-013) are later slices (OQ-228).
 - **Quote (GEN-009):** `GeneralCreateQuote` takes an optional `coInsurance`: `{ ownRole, ownSharePct, coInsurers: [{ partyId, role, sharePct }] }`, roles `Lead` or `Follower`, shares in per cent to four decimals. Exactly one lead among the tenant and the co-insurers; each co-insurer once and holding Party's `CO_INSURER` role today; the shares total exactly 100%; no follower's share (the tenant's included when it follows) exceeds the lead's. Omitted, the quote is 100% own share. Each version states its own: a new version (`fromQuoteId`) doesn't inherit it. The broker portal's quote takes none.
 - **Quote view:** `coInsurance` (always present, null without an arrangement) and `ownShare`: `{ sharePct, annualPremium (null until rated), sumInsured, coverages: [{ riskObjectId, coverageCode, sumInsured, premium (null) }] }` at the tenant's share. `premium` stays the rated 100% (GEN-010).
