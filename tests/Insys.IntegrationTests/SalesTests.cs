@@ -42,7 +42,8 @@ namespace Insys.IntegrationTests;
 /// <summary>
 /// The Sales module (A-001 design note (b)) through the API and its consumers. Slice 1 (SAL-001 to SAL-004): prospects of parties holding the PROSPECT role,
 /// opportunities through the tenant's pipeline with days in each stage, assignment, lost reasons, and the rules every create and change keeps. Slice 2
-/// (SAL-002, SAL-005): links to General quotes and Life proposals, won from their policies' events, and renewals due into the pipeline.
+/// (SAL-002, SAL-005): links to General quotes and Life proposals, won from their policies' events, and renewals due into the pipeline. Slice 3 (SAL-006,
+/// SAL-007): tenders with closing dates, reminders and outcome, and targets compared with actual production from policy events.
 /// </summary>
 public sealed class SalesTests(DatabaseFixture fixture) : IClassFixture<DatabaseFixture>
 {
@@ -52,11 +53,13 @@ public sealed class SalesTests(DatabaseFixture fixture) : IClassFixture<Database
     private const string Product = "SAL-GMOT";
     private const string LifeProduct = "SAL-LTRM";
     private const string Consumer = "sales.SalesPipelineEvents";
+    private const string ProductionConsumer = "sales.SalesProductionEvents";
 
     private static readonly string[] AllPermissions =
     [
         SalesPermissions.ProspectRead, SalesPermissions.ProspectCreate, SalesPermissions.ProspectAssign, SalesPermissions.OpportunityRead,
-        SalesPermissions.OpportunityCreate, SalesPermissions.OpportunityUpdate, SalesPermissions.OpportunityAssign,
+        SalesPermissions.OpportunityCreate, SalesPermissions.OpportunityUpdate, SalesPermissions.OpportunityAssign, SalesPermissions.TenderRead, SalesPermissions.TenderCreate,
+        SalesPermissions.TenderUpdate, SalesPermissions.TargetRead, SalesPermissions.TargetCreate, SalesPermissions.TargetUpdate,
     ];
 
     [Fact]
@@ -243,7 +246,7 @@ public sealed class SalesTests(DatabaseFixture fixture) : IClassFixture<Database
             await set.ExecuteScalarAsync();
         }
 
-        foreach (var table in new[] { "sales.opportunity", "sales.opportunity_stage_entry", "sales.outbox_event" })
+        foreach (var table in new[] { "sales.opportunity", "sales.opportunity_stage_entry", "sales.outbox_event", "sales.tender", "sales.target", "sales.production_entry" })
         {
             await using var count = new NpgsqlCommand($"SELECT count(*) FROM {table} WHERE tenant_id = @t", connection, transaction);
             count.Parameters.AddWithValue("t", T);
@@ -449,6 +452,201 @@ public sealed class SalesTests(DatabaseFixture fixture) : IClassFixture<Database
         (await fixture.Database.ScalarAsOwner<bool>("SELECT has_table_privilege('insys_sales', 'sales.opportunity_link', 'INSERT')")).ShouldBeTrue();
     }
 
+    [Fact]
+    public async Task ATender_IsRecordedForAnOpenOpportunity_RemindsFromItsDates_AndIsClosedByItsOutcome_SAL006()
+    {
+        var (client, _) = await World(T, "sal-tender");
+        var party = await Party(T, role: null);
+        var (opportunity, _) = await NewOpportunity(client, party);
+        var today = TestClock.Today;
+
+        var noKey = await client.Send(HttpMethod.Post, "/api/v1/sales/tenders", new { opportunityId = opportunity, closingOn = today.AddDays(30) }, raw: true);
+        (await noKey.Code()).ShouldBe("IDEMPOTENCY_KEY_REQUIRED", "a create takes an Idempotency-Key (INT-003)");
+        (await (await Create(client, "/api/v1/sales/tenders", new { opportunityId = opportunity, closingOn = today.AddDays(-5) })).Code())
+            .ShouldBe("SALES_TENDER_DATES_INVALID", "a closing date before today");
+        (await (await Create(client, "/api/v1/sales/tenders", new { opportunityId = opportunity, closingOn = today.AddDays(30), reminderDates = new[] { today.AddDays(31) } })).Code())
+            .ShouldBe("SALES_TENDER_DATES_INVALID", "a reminder after the closing date");
+
+        var created = await Create(client, "/api/v1/sales/tenders",
+            new { opportunityId = opportunity, tenderReference = "RFP-2027-01", closingOn = today.AddDays(30), reminderDates = new[] { today.AddDays(20), today.AddDays(10) } });
+        created.StatusCode.ShouldBe(HttpStatusCode.Created, await created.Content.ReadAsStringAsync());
+        var tender = await created.Json();
+        DocumentedSchema.ResponseProblems(tender, "core", "SalesRecordTender").ShouldBeEmpty();
+        var id = tender.GetProperty("id").GetGuid();
+        tender.GetProperty("reminderDates").EnumerateArray().Select(d => d.GetString()).ShouldBe([Text(today.AddDays(10)), Text(today.AddDays(20))], "in order");
+        (tender.GetProperty("open").GetBoolean(), tender.GetProperty("reminderDue").GetBoolean(), tender.GetProperty("nextReminderOn").GetString())
+            .ShouldBe((true, false, Text(today.AddDays(10))));
+        (tender.GetProperty("partyId").GetGuid(), tender.GetProperty("productCode").GetString()).ShouldBe((party, Product), "the opportunity's party and product");
+
+        // A reminder falls due on its business date and stays due until the tender closes or has an outcome (OQ-226).
+        (await (await client.GetAsync($"/api/v1/sales/tenders?opportunityId={opportunity}&reminderDue=true")).Json()).GetProperty("items").GetArrayLength().ShouldBe(0);
+        await fixture.Database.ExecuteAsOwner("UPDATE sales.tender SET reminder_dates = ARRAY[@due, @later]::date[] WHERE tenant_id = @t AND id = @id",
+            ("t", T), ("id", id), ("due", today.AddDays(-2)), ("later", today.AddDays(20)));
+        var due = await (await client.GetAsync($"/api/v1/sales/tenders?opportunityId={opportunity}&reminderDue=true")).Json();
+        DocumentedSchema.ResponseProblems(due, "core", "SalesListTenders").ShouldBeEmpty();
+        due.GetProperty("items").EnumerateArray().Select(t => t.GetProperty("id").GetGuid()).ShouldBe([id]);
+        var read = await client.GetAsync($"/api/v1/sales/tenders/{id}");
+        var view = await read.Json();
+        DocumentedSchema.ResponseProblems(view, "core", "SalesGetTender").ShouldBeEmpty();
+        view.GetProperty("reminderDue").GetBoolean().ShouldBeTrue();
+
+        (await client.Send(HttpMethod.Post, $"/api/v1/sales/tenders/{id}/schedule", new { closingOn = today.AddDays(45) }, raw: true))
+            .StatusCode.ShouldBe(HttpStatusCode.PreconditionRequired);
+        var rescheduled = await client.Send(HttpMethod.Post, $"/api/v1/sales/tenders/{id}/schedule",
+            new { closingOn = today.AddDays(45), reminderDates = new[] { today.AddDays(40) } }, ifMatch: read.ETag(), raw: true);
+        rescheduled.StatusCode.ShouldBe(HttpStatusCode.OK, await rescheduled.Content.ReadAsStringAsync());
+        var moved = await rescheduled.Json();
+        (moved.GetProperty("closingOn").GetString(), moved.GetProperty("reminderDue").GetBoolean()).ShouldBe((Text(today.AddDays(45)), false), "the reminders given replace its reminders");
+
+        var won = await client.Send(HttpMethod.Post, $"/api/v1/sales/tenders/{id}/outcome", new { outcome = "WON" }, ifMatch: rescheduled.ETag(), raw: true);
+        won.StatusCode.ShouldBe(HttpStatusCode.OK, await won.Content.ReadAsStringAsync());
+        var closed = await won.Json();
+        (closed.GetProperty("outcome").GetString(), closed.GetProperty("open").GetBoolean(), closed.GetProperty("outcomeOn").ValueKind).ShouldBe(("WON", false, JsonValueKind.String));
+        (await (await client.Send(HttpMethod.Post, $"/api/v1/sales/tenders/{id}/outcome", new { outcome = "LOST" }, ifMatch: won.ETag(), raw: true)).Code())
+            .ShouldBe("SALES_TENDER_CLOSED");
+        (await (await client.Send(HttpMethod.Post, $"/api/v1/sales/tenders/{id}/schedule", new { closingOn = today.AddDays(50) }, ifMatch: won.ETag(), raw: true)).Code())
+            .ShouldBe("SALES_TENDER_CLOSED");
+        (await (await client.GetAsync($"/api/v1/sales/tenders?opportunityId={opportunity}&open=false")).Json()).GetProperty("items").EnumerateArray()
+            .Select(t => t.GetProperty("id").GetGuid()).ShouldBe([id]);
+
+        (await Events(T, id)).ShouldBe(["sales.TenderRecorded", "sales.TenderRescheduled", "sales.TenderOutcomeRecorded"], ignoreOrder: true,
+            "each change writes its event to sales.outbox_event in its own transaction");
+    }
+
+    [Fact]
+    public async Task ATender_IsNotRecorded_ForAClosedOpportunity_OrAnotherTenantsOpportunity_SAL006_TEN004()
+    {
+        var (client, _) = await World(T, "sal-tender-closed");
+        var (otherClient, _) = await World(Other, "sal-tender-other");
+        var (id, etag) = await NewOpportunity(client, await Party(T, role: null));
+        var body = new { opportunityId = id, closingOn = TestClock.Today.AddDays(10) };
+
+        (await (await Create(otherClient, "/api/v1/sales/tenders", body)).Code()).ShouldBe("VALIDATION_FAILED", "another tenant's opportunity is not found");
+        (await client.Send(HttpMethod.Post, $"/api/v1/sales/opportunities/{id}/lost", new { lostReasonCode = "PRICE" }, ifMatch: etag, raw: true))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+        var refused = await Create(client, "/api/v1/sales/tenders", body);
+        refused.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await refused.Code()).ShouldBe("SALES_OPPORTUNITY_CLOSED");
+        (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM sales.tender WHERE opportunity_id = @o", ("o", id))).ShouldBe(0L);
+    }
+
+    [Fact]
+    public async Task ATarget_IsComparedWithActualProduction_FromGeneralAndLifePolicyEvents_ByBranchBusinessUnitClassAndSalesOfficer_SAL007()
+    {
+        var (client, officer) = await World(T, "sal-target");
+        var party = await Party(T, role: null);
+        var today = TestClock.Today;
+        var (from, to) = (today.AddDays(-1), today.AddDays(30));
+
+        // A General policy issued from the officer's linked quote, at a branch below SLNORTH: 1 200 at issue, +300 by endorsement, -200 refunded on cancellation.
+        var (general, generalEtag) = await NewOpportunity(client, party);
+        var quote = await GeneralQuote(T, party, "SQ-" + Guid.CreateVersion7().ToString("N")[^8..], 1);
+        (await client.Send(HttpMethod.Post, $"/api/v1/sales/opportunities/{general}/quotes", new { domain = "GENERAL", quoteId = quote }, ifMatch: generalEtag, raw: true))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+        var policy = await GeneralPolicy(T, party, quote);
+        var issued = Envelope(T, Issued(policy, party) with { OrgNodeCode = "SLNORTHA" }, "general.GeneralPolicyIssued", "GeneralPolicy", policy);
+        (await Deliver(issued, "GeneralPolicyIssued", ProductionConsumer)).ShouldBe(DeliveryStatus.Processed);
+        (await Deliver(issued, "GeneralPolicyIssued", ProductionConsumer)).ShouldBe(DeliveryStatus.Processed, "a replay is deduplicated by the inbox");
+        var endorsed = new GeneralPolicyEndorsed(policy, "SGP-E", Guid.CreateVersion7(), "END-1", today, 1_500m, 300m, "ZAR", Product, 1, []);
+        (await Deliver(Envelope(T, endorsed, "general.GeneralPolicyEndorsed", "GeneralPolicy", policy), "GeneralPolicyEndorsed", ProductionConsumer))
+            .ShouldBe(DeliveryStatus.Processed);
+        var cancelled = new GeneralPolicyCancelled(policy, "SGP-C", "CUSTOMER_REQUEST", today, 200m, "ZAR", Product, 1);
+        (await Deliver(Envelope(T, cancelled, "general.GeneralPolicyCancelled", "GeneralPolicy", policy), "GeneralPolicyCancelled", ProductionConsumer))
+            .ShouldBe(DeliveryStatus.Processed);
+
+        // A Life policy from the officer's linked proposal, with no branch: 100 a month is 1 200 a year.
+        var (life, lifeEtag) = await NewOpportunity(client, party, LifeProduct);
+        var proposal = await LifeProposal(T, party, LifeProduct);
+        (await client.Send(HttpMethod.Post, $"/api/v1/sales/opportunities/{life}/quotes", new { domain = "LIFE", quoteId = proposal }, ifMatch: lifeEtag, raw: true))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+        var lifePolicy = Guid.CreateVersion7();
+        var lifeIssued = new LifePolicyIssued(lifePolicy, $"SLP-{lifePolicy.ToString("N")[^8..]}", proposal, LifeProduct, 1, party, party, Guid.CreateVersion7(), "MONTHLY",
+            "DEBIT_ORDER", "ZAR", 100m, today, null, 500_000m);
+        (await Deliver(Envelope(T, lifeIssued, "life.LifePolicyIssued", "LifePolicy", lifePolicy), "LifePolicyIssued", ProductionConsumer)).ShouldBe(DeliveryStatus.Processed);
+
+        // A General policy no opportunity led to has no sales officer, so it counts for none of the officer's targets.
+        var unlinked = await GeneralPolicy(T, party, null);
+        (await Deliver(Envelope(T, Issued(unlinked, party), "general.GeneralPolicyIssued", "GeneralPolicy", unlinked), "GeneralPolicyIssued", ProductionConsumer))
+            .ShouldBe(DeliveryStatus.Processed);
+        (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM sales.production_entry WHERE tenant_id = @t AND policy_id = @p", ("t", T), ("p", policy)))
+            .ShouldBe(3L, "one entry per event, the replay none");
+
+        async Task<JsonElement> Set(object body)
+        {
+            var response = await Create(client, "/api/v1/sales/targets", body);
+            response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+            var target = await response.Json();
+            DocumentedSchema.ResponseProblems(target, "core", "SalesSetTarget").ShouldBeEmpty();
+            return target;
+        }
+
+        static (decimal Actual, decimal Variance, decimal Achieved) Compared(JsonElement t) =>
+            (t.GetProperty("actual").GetDecimal(), t.GetProperty("variance").GetDecimal(), t.GetProperty("achievedPercent").GetDecimal());
+
+        var all = await Set(new { salesOfficerUserId = officer, periodStart = from, periodEnd = to, amount = 5_000m, currency = "ZAR" });
+        Compared(all).ShouldBe((2_500m, -2_500m, 50m), "General 1 300 and Life 1 200");
+        Compared(await Set(new { branchCode = "SLNORTH", businessUnit = "GENERAL", salesOfficerUserId = officer, periodStart = from, periodEnd = to, amount = 1_000m, currency = "ZAR" }))
+            .ShouldBe((1_300m, 300m, 130m), "the branch and the nodes below it");
+        Compared(await Set(new { classCode = "TERM", salesOfficerUserId = officer, periodStart = from, periodEnd = to, amount = 1_200m, currency = "ZAR" }))
+            .ShouldBe((1_200m, 0m, 100m), "the product's class in the taxonomy");
+        Compared(await Set(new { businessUnit = "HEALTH", salesOfficerUserId = officer, periodStart = from, periodEnd = to, amount = 100m, currency = "ZAR" }))
+            .ShouldBe((0m, -100m, 0m), "Health isn't counted yet (OQ-226)");
+        Compared(await Set(new { businessUnit = "LIFE", salesOfficerUserId = officer, periodStart = from, periodEnd = to, amount = 100m, currency = "USD" }))
+            .ShouldBe((0m, -100m, 0m), "only production in the target's own currency");
+
+        var overlap = await Create(client, "/api/v1/sales/targets", new { salesOfficerUserId = officer, periodStart = to, periodEnd = to.AddDays(30), amount = 1m, currency = "ZAR" });
+        overlap.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await overlap.Code()).ShouldBe("SALES_TARGET_OVERLAPS");
+        (await Set(new { salesOfficerUserId = officer, periodStart = to.AddDays(1), periodEnd = to.AddDays(30), amount = 1m, currency = "ZAR" }))
+            .GetProperty("actual").GetDecimal().ShouldBe(0m, "the next period has no production yet");
+        foreach (var unknown in new object[]
+                 {
+                     new { branchCode = "SLNOPE", periodStart = from, periodEnd = to, amount = 1m, currency = "ZAR" },
+                     new { branchCode = "SLROOT", periodStart = from, periodEnd = to, amount = 1m, currency = "ZAR" },
+                     new { classCode = "NOPE", periodStart = from, periodEnd = to, amount = 1m, currency = "ZAR" },
+                 })
+        {
+            (await (await Create(client, "/api/v1/sales/targets", unknown)).Code()).ShouldBe("SALES_TARGET_DIMENSION_UNKNOWN", "an unknown node, a node that isn't a branch, an unknown class");
+        }
+
+        (await (await Create(client, "/api/v1/sales/targets", new { salesOfficerUserId = Guid.CreateVersion7(), periodStart = from, periodEnd = to, amount = 1m, currency = "ZAR" }))
+            .Code()).ShouldBe("SALES_OWNER_NOT_ACTIVE");
+
+        var id = all.GetProperty("id").GetGuid();
+        var read = await client.GetAsync($"/api/v1/sales/targets/{id}");
+        var view = await read.Json();
+        DocumentedSchema.ResponseProblems(view, "core", "SalesGetTarget").ShouldBeEmpty();
+        (await (await client.Send(HttpMethod.Post, $"/api/v1/sales/targets/{id}/amount", new { amount = 2_000m, currency = "USD" }, ifMatch: read.ETag(), raw: true)).Code())
+            .ShouldBe("VALIDATION_FAILED", "in the target's own currency");
+        var amended = await client.Send(HttpMethod.Post, $"/api/v1/sales/targets/{id}/amount", new { amount = 2_000m, currency = "ZAR" }, ifMatch: read.ETag(), raw: true);
+        amended.StatusCode.ShouldBe(HttpStatusCode.OK, await amended.Content.ReadAsStringAsync());
+        Compared(await amended.Json()).ShouldBe((2_500m, 500m, 125m));
+        (await client.Send(HttpMethod.Post, $"/api/v1/sales/targets/{id}/amount", new { amount = 3_000m, currency = "ZAR" }, ifMatch: read.ETag(), raw: true))
+            .StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed);
+
+        var page = await (await client.GetAsync($"/api/v1/sales/targets?salesOfficerUserId={officer}&activeOn={Text(today)}")).Json();
+        DocumentedSchema.ResponseProblems(page, "core", "SalesListTargets").ShouldBeEmpty();
+        page.GetProperty("items").GetArrayLength().ShouldBe(5, "the next period's target doesn't cover today");
+        await (await fixture.Host()).DrainOutbox();
+        (await fixture.Database.ScalarAsOwner<string>("""
+            SELECT string_agg(outcome, ',' ORDER BY outcome) FROM audit.audit_event WHERE tenant_id = @t AND event_type = 'SALES' AND operation = 'AmendTarget' AND target_id = @id
+            """, ("t", T), ("id", id.ToString()))).ShouldBe("FAILURE,SUCCESS", "an amendment is audited, and so is the one refused for a stale If-Match");
+        (await Events(T, id)).ShouldBe(["sales.TargetSet", "sales.TargetAmended"], ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task ActualProduction_IsInsertOnly_ForTheModuleRole_SAL007()
+    {
+        foreach (var privilege in new[] { "UPDATE", "DELETE" })
+        {
+            (await fixture.Database.ScalarAsOwner<bool>($"SELECT has_table_privilege('insys_sales', 'sales.production_entry', '{privilege}')")).ShouldBeFalse(privilege);
+        }
+
+        (await fixture.Database.ScalarAsOwner<bool>("SELECT has_table_privilege('insys_sales', 'sales.production_entry', 'INSERT')")).ShouldBeTrue();
+    }
+
+    private static string Text(DateOnly day) => day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
     private async Task<(Guid Id, string ETag)> NewOpportunity(HttpClient client, Guid party, string product = Product)
     {
         var created = await Create(client, "/api/v1/sales/opportunities", new { partyId = party, productCode = product, expectedPremium = 1_500m, currency = "ZAR" });
@@ -499,10 +697,10 @@ public sealed class SalesTests(DatabaseFixture fixture) : IClassFixture<Database
             JsonSerializer.SerializeToElement(integrationEvent, JsonSerializerOptions.Web));
 
     /// <summary>Delivers the event to every consumer, as the relay does, and returns the Sales consumer's outcome.</summary>
-    private async Task<DeliveryStatus> Deliver(EventEnvelope envelope, string suffix)
+    private async Task<DeliveryStatus> Deliver(EventEnvelope envelope, string suffix, string consumer = Consumer)
     {
         var factory = await fixture.Host();
-        var outcome = (await factory.Services.GetRequiredService<IEventBus>().Deliver(envelope, CancellationToken.None)).Single(d => d.Consumer == $"{Consumer}.{suffix}");
+        var outcome = (await factory.Services.GetRequiredService<IEventBus>().Deliver(envelope, CancellationToken.None)).Single(d => d.Consumer == $"{consumer}.{suffix}");
         outcome.Status.ShouldNotBe(DeliveryStatus.Failed, outcome.Error?.ToString());
         return outcome.Status;
     }
@@ -534,6 +732,18 @@ public sealed class SalesTests(DatabaseFixture fixture) : IClassFixture<Database
             SELECT @t, gen_random_uuid(), @p, 1, @from, 'PUBLISHED', 'seed', 'published', @p, 'LIFE', 'Term', @coverages, 'LIFE-TERM', 'TERM', 'ISSUE'
             WHERE NOT EXISTS (SELECT 1 FROM product.cfg_product_definitions_and_versions WHERE tenant_id = @t AND code = @p)
             """, ("t", tenant), ("p", LifeProduct), ("from", From), ("coverages", new[] { "DEATH" }));
+        // Slice 3 (SAL-007): a branch below a branch, the product taxonomy's classes and a billing frequency, through which targets are compared with production.
+        foreach (var (node, type, parent) in new[] { ("SLROOT", "LEGAL_ENTITY", (string?)null), ("SLNORTH", "BRANCH", "SLROOT"), ("SLNORTHA", "BRANCH", "SLNORTH") })
+        {
+            await db.SeedStatic(tenant, "tenant.mst_organisation_structure", "ACTIVE", node, From, ("node_code", node), ("type", type), ("parent", (object?)parent ?? DBNull.Value),
+                ("name", node));
+        }
+
+        await db.SeedStatic(tenant, "product.ref_product_taxonomy", "ACTIVE", "GEN-MOTOR", From, ("line", "GENERAL"), ("family_code", "GEN-MOTOR"), ("family_name", "Motor"),
+            ("class_code", "MOTOR"), ("class_name", "Motor"));
+        await db.SeedStatic(tenant, "product.ref_product_taxonomy", "ACTIVE", "LIFE-TERM", From, ("line", "LIFE"), ("family_code", "LIFE-TERM"), ("family_name", "Term"),
+            ("class_code", "TERM"), ("class_name", "Term"));
+        await db.SeedStatic(tenant, "billing.ref_billing_frequencies", "ACTIVE", "MONTHLY", From, ("label", "Monthly"), ("periods_per_year", 12));
         var user = await db.UserWithPermissions(tenant, subject, AllPermissions);
         return (factory.ClientFor(tenant, subject), user);
     }
