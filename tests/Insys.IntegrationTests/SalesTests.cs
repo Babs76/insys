@@ -43,7 +43,9 @@ namespace Insys.IntegrationTests;
 /// The Sales module (A-001 design note (b)) through the API and its consumers. Slice 1 (SAL-001 to SAL-004): prospects of parties holding the PROSPECT role,
 /// opportunities through the tenant's pipeline with days in each stage, assignment, lost reasons, and the rules every create and change keeps. Slice 2
 /// (SAL-002, SAL-005): links to General quotes and Life proposals, won from their policies' events, and renewals due into the pipeline. Slice 3 (SAL-006,
-/// SAL-007): tenders with closing dates, reminders and outcome, and targets compared with actual production from policy events.
+/// SAL-007): tenders with closing dates, reminders and outcome, and targets compared with actual production from policy events. Slice 4 (SAL-009, SAL-010,
+/// SAL-012): segments and cross-sell lists over the policies customers hold, and campaigns and greetings sent through Communications with marketing consent,
+/// credited with leads, opportunities, quotes and policies.
 /// </summary>
 public sealed class SalesTests(DatabaseFixture fixture) : IClassFixture<DatabaseFixture>
 {
@@ -54,12 +56,15 @@ public sealed class SalesTests(DatabaseFixture fixture) : IClassFixture<Database
     private const string LifeProduct = "SAL-LTRM";
     private const string Consumer = "sales.SalesPipelineEvents";
     private const string ProductionConsumer = "sales.SalesProductionEvents";
+    private const string HoldingConsumer = "sales.SalesHoldingEvents";
 
     private static readonly string[] AllPermissions =
     [
         SalesPermissions.ProspectRead, SalesPermissions.ProspectCreate, SalesPermissions.ProspectAssign, SalesPermissions.OpportunityRead,
         SalesPermissions.OpportunityCreate, SalesPermissions.OpportunityUpdate, SalesPermissions.OpportunityAssign, SalesPermissions.TenderRead, SalesPermissions.TenderCreate,
-        SalesPermissions.TenderUpdate, SalesPermissions.TargetRead, SalesPermissions.TargetCreate, SalesPermissions.TargetUpdate,
+        SalesPermissions.TenderUpdate, SalesPermissions.TargetRead, SalesPermissions.TargetCreate, SalesPermissions.TargetUpdate, SalesPermissions.SegmentRead,
+        SalesPermissions.SegmentCreate, SalesPermissions.SegmentUpdate, SalesPermissions.CampaignRead, SalesPermissions.CampaignCreate, SalesPermissions.CampaignLaunch,
+        SalesPermissions.CampaignCancel,
     ];
 
     [Fact]
@@ -644,6 +649,259 @@ public sealed class SalesTests(DatabaseFixture fixture) : IClassFixture<Database
 
         (await fixture.Database.ScalarAsOwner<bool>("SELECT has_table_privilege('insys_sales', 'sales.production_entry', 'INSERT')")).ShouldBeTrue();
     }
+
+    [Fact]
+    public async Task ASegment_SelectsCustomersByKindValueCountryAndHoldings_AndMakesCrossSellLists_SAL009()
+    {
+        var (client, _) = await World(T, "sal-segments");
+        var today = TestClock.Today;
+        var oneProduct = await Customer(T, "INDIVIDUAL", "FR");
+        var twoProducts = await Customer(T, "INDIVIDUAL", "FR");
+        var company = await Customer(T, "ORGANISATION", "BE");
+        var deceased = await Customer(T, "INDIVIDUAL", "FR", deceased: true);
+        var cancelled = await Customer(T, "INDIVIDUAL", "FR");
+        foreach (var (party, premium) in new[] { (oneProduct, 1_200m), (twoProducts, 1_200m), (company, 5_000m), (deceased, 1_200m), (cancelled, 1_200m) })
+        {
+            var policy = Guid.CreateVersion7();
+            (await Deliver(Envelope(T, Issued(policy, party) with { AnnualPremium = premium }, "general.GeneralPolicyIssued", "GeneralPolicy", policy), "GeneralPolicyIssued",
+                HoldingConsumer)).ShouldBe(DeliveryStatus.Processed);
+            if (party == cancelled)
+            {
+                (await Deliver(Envelope(T, new GeneralPolicyCancelled(policy, "SGP-X", "REQUEST", today, 0m, "ZAR", Product, 1), "general.GeneralPolicyCancelled",
+                    "GeneralPolicy", policy), "GeneralPolicyCancelled", HoldingConsumer)).ShouldBe(DeliveryStatus.Processed);
+            }
+        }
+
+        var life = Guid.CreateVersion7();
+        (await Deliver(Envelope(T, new LifePolicyIssued(life, "SLP-SEG", Guid.CreateVersion7(), LifeProduct, 1, twoProducts, twoProducts, Guid.CreateVersion7(), "MONTHLY",
+            "DEBIT_ORDER", "ZAR", 100m, today, null, 100_000m), "life.LifePolicyIssued", "LifePolicy", life), "LifePolicyIssued", HoldingConsumer)).ShouldBe(DeliveryStatus.Processed);
+
+        async Task<(Guid Id, string ETag)> Define(object body)
+        {
+            var response = await Create(client, "/api/v1/sales/segments", body);
+            response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+            var segment = await response.Json();
+            DocumentedSchema.ResponseProblems(segment, "core", "SalesDefineSegment").ShouldBeEmpty();
+            return (segment.GetProperty("id").GetGuid(), response.ETag());
+        }
+
+        async Task<List<Guid>> Members(Guid segment)
+        {
+            var page = await (await client.GetAsync($"/api/v1/sales/segments/{segment}/members")).Json();
+            DocumentedSchema.ResponseProblems(page, "core", "SalesListSegmentMembers").ShouldBeEmpty();
+            return page.GetProperty("items").EnumerateArray().Select(m => m.GetProperty("partyId").GetGuid()).ToList();
+        }
+
+        var crossSell = await Define(new { name = "One product", countryCodes = new[] { "FR" }, maxProducts = 1 });
+        (await Members(crossSell.Id)).ShouldBe([oneProduct], "one product; the deceased and the cancelled are left out");
+        (await Members((await Define(new { name = "Motor, no life", countryCodes = new[] { "FR" }, holdsBusinessUnit = "GENERAL", lacksBusinessUnit = "LIFE" })).Id))
+            .ShouldBe([oneProduct]);
+        var valuable = await Define(new { name = "Valuable", countryCodes = new[] { "FR", "BE" }, valueCurrency = "ZAR", valueFrom = 2_000m });
+        (await Members(valuable.Id)).ShouldBe(new[] { twoProducts, company }.Order().ToList(), "2 400 and 5 000 in force, by party id");
+        (await Members((await Define(new { name = "Companies", countryCodes = new[] { "FR", "BE" }, partyKind = "ORGANISATION" })).Id)).ShouldBe([company]);
+
+        var first = await (await client.GetAsync($"/api/v1/sales/segments/{valuable.Id}/members?limit=1")).Json();
+        var member = first.GetProperty("items").EnumerateArray().Single();
+        var cursor = first.GetProperty("nextCursor").GetString();
+        cursor.ShouldNotBeNull("a page as long as its limit has a next");
+        (await (await client.GetAsync($"/api/v1/sales/segments/{valuable.Id}/members?limit=1&cursor={Uri.EscapeDataString(cursor)}")).Json())
+            .GetProperty("items").GetArrayLength().ShouldBe(1);
+        var two = (await (await client.GetAsync($"/api/v1/sales/segments/{valuable.Id}/members")).Json()).GetProperty("items").EnumerateArray()
+            .Single(m => m.GetProperty("partyId").GetGuid() == twoProducts);
+        (two.GetProperty("productCount").GetInt32(), string.Join(',', two.GetProperty("businessUnits").EnumerateArray().Select(u => u.GetString())),
+            two.GetProperty("countryCode").GetString()).ShouldBe((2, "GENERAL,LIFE", "FR"));
+        member.GetProperty("annualPremium")[0].GetProperty("currency").GetString().ShouldBe("ZAR");
+
+        (await (await Create(client, "/api/v1/sales/segments", new { name = "Bad", valueFrom = 1m })).Code()).ShouldBe("VALIDATION_FAILED", "a value band has a currency");
+        var changed = await client.Send(HttpMethod.Post, $"/api/v1/sales/segments/{crossSell.Id}/criteria", new { name = "Two or more", countryCodes = new[] { "FR" }, minProducts = 2 },
+            ifMatch: crossSell.ETag, raw: true);
+        changed.StatusCode.ShouldBe(HttpStatusCode.OK, await changed.Content.ReadAsStringAsync());
+        (await Members(crossSell.Id)).ShouldBe([twoProducts]);
+        (await client.Send(HttpMethod.Post, $"/api/v1/sales/segments/{crossSell.Id}/criteria", new { name = "Stale" }, ifMatch: crossSell.ETag, raw: true))
+            .StatusCode.ShouldBe(HttpStatusCode.PreconditionFailed);
+        (await Events(T, crossSell.Id)).ShouldBe(["sales.SegmentDefined", "sales.SegmentChanged"], ignoreOrder: true);
+        var list = await (await client.GetAsync("/api/v1/sales/segments")).Json();
+        DocumentedSchema.ResponseProblems(list, "core", "SalesListSegments").ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ACampaign_SendsConsentCheckedMarketingThroughCommunications_OncePerMember_AndIsCreditedWithLeadsQuotesAndPolicies_SAL010()
+    {
+        var (client, _) = await World(T, "sal-campaign");
+        await Marketing(T);
+        var today = TestClock.Today;
+        var consented = await Customer(T, "INDIVIDUAL", "LU", consent: true);
+        var refused = await Customer(T, "INDIVIDUAL", "LU");
+        var withdrawn = await Customer(T, "INDIVIDUAL", "LU", consent: true);
+        await Consent(T, withdrawn, granted: false);
+        foreach (var party in new[] { consented, refused, withdrawn })
+        {
+            var held = Guid.CreateVersion7();
+            (await Deliver(Envelope(T, Issued(held, party), "general.GeneralPolicyIssued", "GeneralPolicy", held), "GeneralPolicyIssued", HoldingConsumer))
+                .ShouldBe(DeliveryStatus.Processed);
+        }
+
+        var segment = (await (await Create(client, "/api/v1/sales/segments", new { name = "Luxembourg", countryCodes = new[] { "LU" } })).Json()).GetProperty("id").GetGuid();
+        (await (await Create(client, "/api/v1/sales/campaigns", new { name = "Service", kind = "MESSAGE", segmentId = segment, notificationTypeCode = "SAL_SERVICE", startsOn = today }))
+            .Code()).ShouldBe("SALES_CAMPAIGN_NOT_MARKETING", "a campaign sends only a marketing type, whose consent Communications checks");
+        (await (await Create(client, "/api/v1/sales/campaigns", new { name = "Late", kind = "MESSAGE", segmentId = segment, notificationTypeCode = "SAL_PROMO", startsOn = today.AddDays(-1) }))
+            .Code()).ShouldBe("SALES_CAMPAIGN_DATES_INVALID");
+
+        var created = await Create(client, "/api/v1/sales/campaigns", new { name = "Year end", kind = "MESSAGE", segmentId = segment, notificationTypeCode = "SAL_PROMO", startsOn = today });
+        created.StatusCode.ShouldBe(HttpStatusCode.Created, await created.Content.ReadAsStringAsync());
+        var campaign = await created.Json();
+        DocumentedSchema.ResponseProblems(campaign, "core", "SalesCreateCampaign").ShouldBeEmpty();
+        (campaign.GetProperty("status").GetString(), campaign.GetProperty("consentPurpose").GetString()).ShouldBe(("DRAFT", "SAL_MKT"), "the type's own consent purpose");
+        var id = campaign.GetProperty("id").GetGuid();
+
+        var lead = await Party(T, role: "PROSPECT");
+        (await (await Create(client, "/api/v1/sales/prospects", new { partyId = lead, sourceCode = "REFERRAL", channelCode = "DIRECT", campaignId = id })).Code())
+            .ShouldBe("SALES_CAMPAIGN_NOT_LAUNCHED", "a draft is credited with nothing");
+
+        var launched = await client.Send(HttpMethod.Post, $"/api/v1/sales/campaigns/{id}/launch", new { }, ifMatch: created.ETag(), raw: true);
+        launched.StatusCode.ShouldBe(HttpStatusCode.OK, await launched.Content.ReadAsStringAsync());
+        (await (await client.Send(HttpMethod.Post, $"/api/v1/sales/campaigns/{id}/launch", new { }, ifMatch: launched.ETag(), raw: true)).Code()).ShouldBe("SALES_CAMPAIGN_NOT_DRAFT");
+
+        var jobs = (await fixture.Host()).Services.GetRequiredService<Insys.Sales.Infrastructure.SalesCampaignJobs>();
+        await jobs.RunForTenant(T, CancellationToken.None);
+        await jobs.RunForTenant(T, CancellationToken.None);
+        (await fixture.Database.ScalarAsOwner<string>("""
+            SELECT string_agg(outcome, ',' ORDER BY outcome) FROM sales.campaign_recipient WHERE tenant_id = @t AND campaign_id = @c AND party_id = ANY(@p)
+            """, ("t", T), ("c", id), ("p", new[] { consented, refused, withdrawn }))).ShouldBe("NO_CONSENT,NO_CONSENT,REQUESTED", "once each, the run again sends nothing");
+        var notice = await fixture.Database.ScalarAsOwner<string>("""
+            SELECT string_agg(payload::text, '|') FROM sales.outbox_event WHERE tenant_id = @t AND aggregate_id = @c AND event_type = 'communication.NotificationRequested'
+            """, ("t", T), ("c", id));
+        var payload = JsonDocument.Parse(notice!).RootElement;
+        (payload.GetProperty("recipientPartyId").GetGuid(), payload.GetProperty("notificationType").GetString(), payload.GetProperty("sourceType").GetString())
+            .ShouldBe((consented, "SAL_PROMO", "SALES_CAMPAIGN"), "only the member whose consent is granted, through Communications");
+        payload.GetProperty("mergeValues").EnumerateObject().Select(p => p.Name).ShouldBe(["campaign_name"], "a business reference only, never a name or contact");
+
+        var read = await client.GetAsync($"/api/v1/sales/campaigns/{id}");
+        var sent = await read.Json();
+        DocumentedSchema.ResponseProblems(sent, "core", "SalesGetCampaign").ShouldBeEmpty();
+        (sent.GetProperty("status").GetString(), sent.GetProperty("requestedCount").GetInt32(), sent.GetProperty("noConsentCount").GetInt32())
+            .ShouldBe(("COMPLETED", 1, 2));
+        (await (await client.Send(HttpMethod.Post, $"/api/v1/sales/campaigns/{id}/cancel", new { }, ifMatch: read.ETag(), raw: true)).Code()).ShouldBe("SALES_CAMPAIGN_CLOSED");
+
+        // Attribution: a lead and an opportunity from the campaign; the opportunity's quote becomes a policy.
+        var prospect = await Create(client, "/api/v1/sales/prospects", new { partyId = lead, sourceCode = "REFERRAL", channelCode = "DIRECT", campaignId = id });
+        prospect.StatusCode.ShouldBe(HttpStatusCode.Created, await prospect.Content.ReadAsStringAsync());
+        (await prospect.Json()).GetProperty("campaignId").GetGuid().ShouldBe(id);
+        var opened = await Create(client, "/api/v1/sales/opportunities",
+            new { partyId = consented, productCode = Product, expectedPremium = 1_200m, currency = "ZAR", campaignId = id });
+        opened.StatusCode.ShouldBe(HttpStatusCode.Created, await opened.Content.ReadAsStringAsync());
+        var opportunity = (await opened.Json()).GetProperty("id").GetGuid();
+        var quote = await GeneralQuote(T, consented, "SGQ-CMP-" + id.ToString("N")[^6..], 1);
+        (await client.Send(HttpMethod.Post, $"/api/v1/sales/opportunities/{opportunity}/quotes", new { domain = "GENERAL", quoteId = quote }, ifMatch: opened.ETag(), raw: true))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+        var policy = await GeneralPolicy(T, consented, quote);
+        (await Deliver(Envelope(T, Issued(policy, consented), "general.GeneralPolicyIssued", "GeneralPolicy", policy), "GeneralPolicyIssued", ProductionConsumer))
+            .ShouldBe(DeliveryStatus.Processed);
+
+        var credit = await (await client.GetAsync($"/api/v1/sales/campaigns/{id}/attribution")).Json();
+        DocumentedSchema.ResponseProblems(credit, "core", "SalesGetCampaignAttribution").ShouldBeEmpty();
+        (credit.GetProperty("leads").GetInt32(), credit.GetProperty("opportunities").GetInt32(), credit.GetProperty("opportunitiesWon").GetInt32(),
+            credit.GetProperty("quotes").GetInt32(), credit.GetProperty("policies").GetInt32()).ShouldBe((1, 1, 1, 1, 1));
+        credit.GetProperty("writtenPremium")[0].GetProperty("amount").GetDecimal().ShouldBe(1_200m);
+        var policies = await (await client.GetAsync($"/api/v1/sales/campaigns/{id}/policies")).Json();
+        DocumentedSchema.ResponseProblems(policies, "core", "SalesListCampaignPolicies").ShouldBeEmpty();
+        policies.GetProperty("items").EnumerateArray().Single().GetProperty("policyId").GetGuid().ShouldBe(policy);
+        (await (await client.GetAsync($"/api/v1/sales/prospects?campaignId={id}")).Json()).GetProperty("items").GetArrayLength().ShouldBe(1);
+        (await (await client.GetAsync($"/api/v1/sales/opportunities?campaignId={id}")).Json()).GetProperty("items").GetArrayLength().ShouldBe(1);
+        var campaigns = await (await client.GetAsync($"/api/v1/sales/campaigns?segmentId={segment}")).Json();
+        DocumentedSchema.ResponseProblems(campaigns, "core", "SalesListCampaigns").ShouldBeEmpty();
+
+        (await Events(T, id)).Where(e => e.StartsWith("sales.", StringComparison.Ordinal))
+            .ShouldBe(["sales.CampaignCreated", "sales.CampaignLaunched", "sales.CampaignCompleted"], ignoreOrder: true);
+        await (await fixture.Host()).DrainOutbox();
+        (await fixture.Database.ScalarAsOwner<long>("""
+            SELECT count(*) FROM audit.audit_event WHERE tenant_id = @t AND event_type = 'SALES' AND operation = 'LaunchCampaign' AND target_id = @id AND outcome = 'SUCCESS'
+            """, ("t", T), ("id", id.ToString()))).ShouldBe(1L, "a launch is audited");
+    }
+
+    [Fact]
+    public async Task ABirthdayGreeting_GoesOnlyToMembersWhoseBirthdayItIs_WithConsent_SAL012()
+    {
+        var (client, _) = await World(T, "sal-birthday");
+        await Marketing(T);
+        var today = TestClock.Today;
+        var birthday = await Customer(T, "INDIVIDUAL", "MT", consent: true, born: today.AddYears(-40));
+        var tomorrow = await Customer(T, "INDIVIDUAL", "MT", consent: true, born: today.AddYears(-40).AddDays(1));
+        var noConsent = await Customer(T, "INDIVIDUAL", "MT", born: today.AddYears(-30));
+        var company = await Customer(T, "ORGANISATION", "MT", consent: true);
+        foreach (var party in new[] { birthday, tomorrow, noConsent, company })
+        {
+            var policy = Guid.CreateVersion7();
+            (await Deliver(Envelope(T, Issued(policy, party), "general.GeneralPolicyIssued", "GeneralPolicy", policy), "GeneralPolicyIssued", HoldingConsumer))
+                .ShouldBe(DeliveryStatus.Processed);
+        }
+
+        var segment = (await (await Create(client, "/api/v1/sales/segments", new { name = "Malta", countryCodes = new[] { "MT" } })).Json()).GetProperty("id").GetGuid();
+        (await (await Create(client, "/api/v1/sales/campaigns", new { name = "Birthdays", kind = "BIRTHDAY_GREETING", segmentId = segment, notificationTypeCode = "SAL_PROMO", startsOn = today }))
+            .Code()).ShouldBe("SALES_CAMPAIGN_DATES_INVALID", "a birthday greeting runs to an end date");
+        var created = await Create(client, "/api/v1/sales/campaigns",
+            new { name = "Birthdays", kind = "BIRTHDAY_GREETING", segmentId = segment, notificationTypeCode = "SAL_PROMO", startsOn = today, endsOn = today });
+        created.StatusCode.ShouldBe(HttpStatusCode.Created, await created.Content.ReadAsStringAsync());
+        var id = (await created.Json()).GetProperty("id").GetGuid();
+        (await client.Send(HttpMethod.Post, $"/api/v1/sales/campaigns/{id}/launch", new { }, ifMatch: created.ETag(), raw: true)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        await (await fixture.Host()).Services.GetRequiredService<Insys.Sales.Infrastructure.SalesCampaignJobs>().RunForTenant(T, CancellationToken.None);
+        (await fixture.Database.ScalarAsOwner<string>("""
+            SELECT string_agg(party_id::text || ':' || outcome, ',' ORDER BY outcome) FROM sales.campaign_recipient WHERE tenant_id = @t AND campaign_id = @c
+            """, ("t", T), ("c", id))).ShouldBe($"{noConsent}:NO_CONSENT,{birthday}:REQUESTED",
+            "today's birthdays only, never an organisation; the one without consent is held back; Sales keeps no birth date");
+        (await (await client.GetAsync($"/api/v1/sales/campaigns/{id}")).Json()).GetProperty("status").GetString().ShouldBe("COMPLETED", "its last day is sent");
+    }
+
+    [Fact]
+    public async Task CampaignRecipients_AreInsertOnly_AndSalesKeepsNoIdentityData_SAL010()
+    {
+        foreach (var privilege in new[] { "UPDATE", "DELETE" })
+        {
+            (await fixture.Database.ScalarAsOwner<bool>($"SELECT has_table_privilege('insys_sales', 'sales.campaign_recipient', '{privilege}')")).ShouldBeFalse(privilege);
+        }
+
+        (await fixture.Database.ScalarAsOwner<long>("""
+            SELECT count(*) FROM information_schema.columns WHERE table_schema = 'sales'
+              AND (column_name LIKE '%birth%' OR column_name IN ('email', 'mobile', 'surname', 'first_names', 'display_name'))
+            """)).ShouldBe(0L, "no birth date, personal name or contact detail in the sales schema");
+    }
+
+    /// <summary>A marketing notification type needing consent purpose SAL_MKT, and a service type.</summary>
+    private async Task Marketing(Guid tenant)
+    {
+        await fixture.Database.SeedStatic(tenant, "communication.cfg_notification_types", "EFFECTIVE", "SAL_PROMO", From, ("type_code", "SAL_PROMO"), ("category", "MARKETING"),
+            ("consent_purpose", "SAL_MKT"), ("channels", new[] { "EMAIL" }), ("portal_visible", false));
+        await fixture.Database.SeedStatic(tenant, "communication.cfg_notification_types", "EFFECTIVE", "SAL_SERVICE", From, ("type_code", "SAL_SERVICE"), ("category", "SERVICE"),
+            ("consent_purpose", DBNull.Value), ("channels", new[] { "EMAIL" }), ("portal_visible", false));
+    }
+
+    /// <summary>A party of the kind, with an address in the country, an individual's birth date, and consent for SAL_MKT if given.</summary>
+    private async Task<Guid> Customer(Guid tenant, string kind, string country, bool consent = false, bool deceased = false, DateOnly? born = null)
+    {
+        var rows = new RowFiller(fixture.Database, DateTimeOffset.UtcNow);
+        var party = await rows.Insert(tenant, "party.party", ("status_code", deceased ? "DECEASED" : "ACTIVE"), ("party_kind", kind), ("display_name", "Sales customer"));
+        if (kind == "INDIVIDUAL")
+        {
+            await fixture.Database.ExecuteAsOwner("""
+                INSERT INTO party.individual (tenant_id, row_version, created_at, created_by, updated_at, updated_by, party_id, first_names, surname, birth_date, deceased_date)
+                VALUES (@t, 1, now(), 'seed', now(), 'seed', @p, 'Test', 'Customer', @born, @dead)
+                """, ("t", tenant), ("p", party), ("born", born ?? new DateOnly(1980, 1, 1).AddDays(Random.Shared.Next(1, 300))),
+                ("dead", deceased ? TestClock.Today.AddDays(-1) : (object)DBNull.Value));
+        }
+
+        await rows.Insert(tenant, "party.address", ("party_id", party), ("country", country), ("valid_from", From), ("valid_to", DBNull.Value));
+        if (consent)
+        {
+            await Consent(tenant, party, granted: true);
+        }
+
+        return party;
+    }
+
+    private async Task Consent(Guid tenant, Guid party, bool granted) =>
+        await new RowFiller(fixture.Database, DateTimeOffset.UtcNow).Insert(tenant, "party.consent_record", ("party_id", party), ("purpose_code", "SAL_MKT"), ("granted", granted),
+            ("captured_at", DateTimeOffset.UtcNow.AddSeconds(granted ? -10 : 0)));
 
     private static string Text(DateOnly day) => day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
