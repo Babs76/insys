@@ -43,6 +43,12 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, Mod
 
     public DbSet<Opportunity> Opportunities => Set<Opportunity>();
 
+    public DbSet<Tender> Tenders => Set<Tender>();
+
+    public DbSet<Target> Targets => Set<Target>();
+
+    public DbSet<ProductionEntry> Production => Set<ProductionEntry>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
         SalesStaticData.Configure(modelBuilder);
@@ -90,6 +96,51 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, Mod
             link.Property(l => l.Domain).HasMaxLength(10);
             link.Property(l => l.RecordType).HasMaxLength(10);
             link.Property(l => l.RecordRef).HasMaxLength(30);
+        });
+
+        modelBuilder.Entity<Tender>(tender =>
+        {
+            tender.ToTable("tender");
+            tender.HasKey(t => new { t.TenantId, t.Id });
+            tender.HasAuditColumns();
+            tender.Ignore(t => t.DomainEvents);
+            tender.Ignore(t => t.HasChanges);
+            tender.Ignore(t => t.IsOpen);
+            tender.Property(t => t.ProductCode).HasMaxLength(20);
+            tender.Property(t => t.TenderReference).HasMaxLength(60);
+            tender.Property(t => t.ReminderDates).HasColumnName("reminder_dates").HasColumnType("date[]");
+            tender.Property(t => t.Outcome).HasMaxLength(10);
+        });
+
+        modelBuilder.Entity<Target>(target =>
+        {
+            target.ToTable("target");
+            target.HasKey(t => new { t.TenantId, t.Id });
+            target.HasAuditColumns();
+            target.Ignore(t => t.DomainEvents);
+            target.Ignore(t => t.HasChanges);
+            target.Ignore(t => t.Dimensions);
+            target.Property(t => t.BranchCode).HasMaxLength(15);
+            target.Property(t => t.BusinessUnit).HasMaxLength(10);
+            target.Property(t => t.ClassCode).HasMaxLength(40);
+            target.Property(t => t.Amount).HasPrecision(18, 2);
+            target.Property(t => t.Currency).HasColumnType("char(3)");
+        });
+
+        // Insert-only (module_grants.sql): one entry per policy event (SAL-007).
+        modelBuilder.Entity<ProductionEntry>(entry =>
+        {
+            entry.ToTable("production_entry");
+            entry.HasKey(e => new { e.TenantId, e.Id });
+            entry.HasAuditColumns(updatable: false);
+            entry.Property(e => e.EntryKind).HasMaxLength(10);
+            entry.Property(e => e.BusinessUnit).HasMaxLength(10);
+            entry.Property(e => e.PolicyNumber).HasMaxLength(30);
+            entry.Property(e => e.ProductCode).HasMaxLength(20);
+            entry.Property(e => e.ClassCode).HasMaxLength(40);
+            entry.Property(e => e.OrgNodeCode).HasMaxLength(15);
+            entry.Property(e => e.Amount).HasPrecision(18, 2);
+            entry.Property(e => e.Currency).HasColumnType("char(3)");
         });
 
         // Insert-only (module_grants.sql): an entry is written once, when the stage is entered.

@@ -53,10 +53,20 @@ public sealed record SalesLostRequest([property: CodeList(SalesCodeLists.LostRea
 /// <summary>Link a General quote version (GENERAL) or a Life proposal (LIFE) by its id (SAL-002). Health keeps no quotes yet.</summary>
 public sealed record SalesQuoteLinkRequest([property: OneOf("GENERAL", "LIFE", "HEALTH")] string Domain, Guid QuoteId);
 
+/// <summary>A tender's new closing date and the business dates its reminders fall due on (SAL-006).</summary>
+public sealed record SalesTenderScheduleRequest(DateOnly ClosingOn, IReadOnlyList<DateOnly>? ReminderDates);
+
+/// <summary>A tender's outcome (SAL-006).</summary>
+public sealed record SalesTenderOutcomeRequest([property: OneOf("WON", "LOST", "WITHDRAWN", "CANCELLED")] string Outcome);
+
+/// <summary>A target's new amount, in its own currency (SAL-007).</summary>
+public sealed record SalesTargetAmountRequest(decimal Amount, string Currency);
+
 /// <summary>
-/// The Sales module (A-001 design note (b), slices 1 and 2): prospects (SAL-001), opportunities through the tenant's configurable pipeline with days in each
+/// The Sales module (A-001 design note (b), slices 1 to 3): prospects (SAL-001), opportunities through the tenant's configurable pipeline with days in each
 /// stage (SAL-002), assignment to sales officers and teams (SAL-003) and lost reasons (SAL-004); links to quotes and proposals, won from their policies'
-/// events, and renewals due into the pipeline (SAL-005).
+/// events, and renewals due into the pipeline (SAL-005); tenders with their closing dates, reminders and outcome (SAL-006); and targets compared with
+/// actual production (SAL-007).
 /// </summary>
 public sealed class SalesModule : IModule
 {
@@ -162,6 +172,79 @@ public sealed class SalesModule : IModule
             .TakesIfMatch()
             .WithName("SalesAssignOpportunity").WithSummary("Assign or reassign an opportunity to a sales officer and team (SAL-003); audited")
             .RequirePermission(SalesPermissions.OpportunityAssign);
+
+        sales.MapPost("/tenders", async (RecordTender r, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(r, ct)).ToHttp(v => Results.Created($"/api/v1/sales/tenders/{v.Id}", v)))
+            .Produces<TenderView>(StatusCodes.Status201Created)
+            .WithName("SalesRecordTender")
+            .WithSummary("Record a tender or bid (SAL-006) for an open opportunity, with its closing date and the business dates its reminders fall due on")
+            .WithDescription("SALES_TENDER_DATES_INVALID (422) for a closing date before today, or a reminder before today or after the closing date; "
+                + "SALES_OPPORTUNITY_CLOSED (409) for a won or lost opportunity; VALIDATION_FAILED (422) for an opportunity not found. A reminder is due from its date "
+                + "until the tender closes or has an outcome; it isn't sent yet (OQ-226).")
+            .RequirePermission(SalesPermissions.TenderCreate).RequireIdempotencyKey();
+
+        sales.MapGet("/tenders", async (Guid? opportunityId, [System.ComponentModel.Description("true: no outcome yet; false: with an outcome")] bool? open,
+                [System.ComponentModel.Description("true: open, its closing date not past, and a reminder due today or earlier")] bool? reminderDue, string? cursor, int? limit,
+                IDispatcher d, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListTenders(opportunityId, open, reminderDue, after, size), ct), t => t.Id))
+            .Produces<CursorPage<TenderView>>(StatusCodes.Status200OK).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithName("SalesListTenders").WithSummary("List tenders, by opportunity, whether open, or whether a reminder is due by the business date, cursor-paged (SAL-006)")
+            .WithDescription("Tenders on products in your scope (F103).")
+            .RequirePermission(SalesPermissions.TenderRead);
+
+        sales.MapGet("/tenders/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Query(new GetTender(id), ct)).ToHttp(Results.Ok))
+            .Produces<TenderView>(StatusCodes.Status200OK)
+            .WithName("SalesGetTender").WithSummary("A tender, with whether a reminder is due and the next one by the business date; its rowVersion is the ETag")
+            .RequirePermission(SalesPermissions.TenderRead);
+
+        sales.MapPost("/tenders/{id:guid}/schedule", async (Guid id, SalesTenderScheduleRequest r, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new RescheduleTender(id, r.ClosingOn, r.ReminderDates), ct)).ToHttp(Results.Ok))
+            .Produces<TenderView>(StatusCodes.Status200OK)
+            .TakesIfMatch()
+            .WithName("SalesRescheduleTender").WithSummary("Change an open tender's closing date and reminder dates (SAL-006); the reminders given replace its reminders")
+            .WithDescription("SALES_TENDER_DATES_INVALID (422) for dates out of order; SALES_TENDER_CLOSED (409) once its outcome is recorded.")
+            .RequirePermission(SalesPermissions.TenderUpdate);
+
+        sales.MapPost("/tenders/{id:guid}/outcome", async (Guid id, SalesTenderOutcomeRequest r, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new RecordTenderOutcome(id, r.Outcome), ct)).ToHttp(Results.Ok))
+            .Produces<TenderView>(StatusCodes.Status200OK)
+            .TakesIfMatch()
+            .WithName("SalesRecordTenderOutcome").WithSummary("Record a tender's outcome, WON, LOST, WITHDRAWN or CANCELLED, on the business date (SAL-006); the tender is then closed")
+            .WithDescription("SALES_TENDER_CLOSED (409) once an outcome is recorded. The outcome doesn't move the linked opportunity (OQ-226).")
+            .RequirePermission(SalesPermissions.TenderUpdate);
+
+        sales.MapPost("/targets", async (SetTarget r, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(r, ct)).ToHttp(v => Results.Created($"/api/v1/sales/targets/{v.Id}", v)))
+            .Produces<TargetView>(StatusCodes.Status201Created)
+            .WithName("SalesSetTarget")
+            .WithSummary("Set a target or budget (SAL-007) for a period, by branch, business unit, class and sales officer, each optional (empty covers every value)")
+            .WithDescription("SALES_TARGET_DIMENSION_UNKNOWN (422) for a branch not a BRANCH of the organisation structure today, or a class not in the product taxonomy; "
+                + "SALES_OWNER_NOT_ACTIVE (422) for a sales officer who isn't an active user with a role; SALES_TARGET_OVERLAPS (409) when a target for the same "
+                + "dimensions covers part of the period. The response compares it with actual production.")
+            .RequirePermission(SalesPermissions.TargetCreate).RequireIdempotencyKey();
+
+        sales.MapGet("/targets", async ([System.ComponentModel.Description("A node of tenant.mst_organisation_structure (node_code)")] string? branchCode,
+                [System.ComponentModel.Description("LIFE, GENERAL or HEALTH")] string? businessUnit,
+                [System.ComponentModel.Description("A class or family code of product.ref_product_taxonomy")] string? classCode, Guid? salesOfficerUserId,
+                [System.ComponentModel.Description("Targets whose period covers this day")] DateOnly? activeOn, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListTargets(branchCode, businessUnit, classCode, salesOfficerUserId, activeOn, after, size), ct), t => t.Id))
+            .Produces<CursorPage<TargetView>>(StatusCodes.Status200OK).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithName("SalesListTargets")
+            .WithSummary("List targets, by their dimensions or a day their period covers, each compared with actual production to the business date (SAL-007), cursor-paged")
+            .WithDescription("A dimension filter matches that value exactly. Actual production is in the target's currency, from Sales' own read model of policy events (RPT-002).")
+            .RequirePermission(SalesPermissions.TargetRead);
+
+        sales.MapGet("/targets/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Query(new GetTarget(id), ct)).ToHttp(Results.Ok))
+            .Produces<TargetView>(StatusCodes.Status200OK)
+            .WithName("SalesGetTarget").WithSummary("A target compared with actual production to the business date: actual, variance and percentage achieved (SAL-007); its rowVersion is the ETag")
+            .RequirePermission(SalesPermissions.TargetRead);
+
+        sales.MapPost("/targets/{id:guid}/amount", async (Guid id, SalesTargetAmountRequest r, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new AmendTarget(id, r.Amount, r.Currency), ct)).ToHttp(Results.Ok))
+            .Produces<TargetView>(StatusCodes.Status200OK)
+            .TakesIfMatch()
+            .WithName("SalesAmendTarget").WithSummary("Amend a target's amount, in its own currency (SAL-007); audited")
+            .RequirePermission(SalesPermissions.TargetUpdate);
     }
 
     private static async Task<IResult> Page<T>(string? cursor, int? limit, Func<Guid?, int, Task<Result<IReadOnlyList<T>>>> query, Func<T, Guid> id)

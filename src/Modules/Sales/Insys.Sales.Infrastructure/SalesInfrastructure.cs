@@ -49,11 +49,21 @@ public static class SalesInfrastructure
         services.AddScoped<ISalesRepository, SalesRepository>();
         services.AddScoped<ISalesCodes, SalesCodes>();
         services.AddScoped<SalesChecks>();
+        services.AddScoped<ISalesTenders, SalesTenders>();
+        services.AddScoped<ISalesTargets, SalesTargets>();
+        services.AddScoped<ISalesProduction, SalesProduction>();
+        services.AddScoped<TargetChecks>();
+        services.AddScoped<TargetActuals>();
         // A-001 note (b): a linked quote, proposal or renewal became a policy (SAL-002); a renewal due enters the pipeline (SAL-005).
         services.AddIntegrationEventHandler<GeneralPolicyIssued, SalesPipelineEvents, SalesDbContext>(schema, "GeneralPolicyIssued");
         services.AddIntegrationEventHandler<LifePolicyIssued, SalesPipelineEvents, SalesDbContext>(schema, "LifePolicyIssued");
         services.AddIntegrationEventHandler<GeneralRenewalOpened, SalesPipelineEvents, SalesDbContext>(schema, "GeneralRenewalOpened");
         services.AddIntegrationEventHandler<GeneralRenewalRenewed, SalesPipelineEvents, SalesDbContext>(schema, "GeneralRenewalRenewed");
+        // SAL-007: actual production for targets, from policy events into Sales' own read model (RPT-002).
+        services.AddIntegrationEventHandler<GeneralPolicyIssued, SalesProductionEvents, SalesDbContext>(schema, "GeneralPolicyIssued");
+        services.AddIntegrationEventHandler<GeneralPolicyEndorsed, SalesProductionEvents, SalesDbContext>(schema, "GeneralPolicyEndorsed");
+        services.AddIntegrationEventHandler<GeneralPolicyCancelled, SalesProductionEvents, SalesDbContext>(schema, "GeneralPolicyCancelled");
+        services.AddIntegrationEventHandler<LifePolicyIssued, SalesProductionEvents, SalesDbContext>(schema, "LifePolicyIssued");
         return services;
     }
 }

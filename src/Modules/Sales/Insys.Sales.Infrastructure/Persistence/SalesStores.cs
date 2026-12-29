@@ -97,6 +97,82 @@ internal sealed class SalesRepository(SalesDbContext db) : ISalesRepository
     public void Add(Opportunity opportunity) => db.Opportunities.Add(opportunity);
 }
 
+internal sealed class SalesTenders(SalesDbContext db) : ISalesTenders
+{
+    public Task<Tender?> Tender(Guid id, CancellationToken cancellationToken) => db.Tenders.SingleOrDefaultAsync(t => t.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<Tender>> Tenders(ListTenders q, DateOnly today, AccessScope scope, CancellationToken cancellationToken)
+    {
+        // F103: product scope, as the tender's opportunity has it (OQ-224 item 5).
+        var rows = db.Tenders.AsNoTracking().InScope(scope, t => t.ProductCode, t => null);
+        if (q.OpportunityId is { } opportunity) rows = rows.Where(t => t.OpportunityId == opportunity);
+        if (q.Open is { } open) rows = open ? rows.Where(t => t.Outcome == null) : rows.Where(t => t.Outcome != null);
+        if (q.ReminderDue is { } due)
+        {
+            // The reminder dates are kept in order, so the first is the earliest (OQ-226 item 1).
+            rows = due
+                ? rows.Where(t => t.Outcome == null && t.ClosingOn >= today && t.ReminderDates.Count > 0 && t.ReminderDates[0] <= today)
+                : rows.Where(t => !(t.Outcome == null && t.ClosingOn >= today && t.ReminderDates.Count > 0 && t.ReminderDates[0] <= today));
+        }
+
+        if (q.AfterId is { } after) rows = rows.Where(t => t.Id.CompareTo(after) > 0);
+        return await rows.OrderBy(t => t.Id).Take(q.Limit).ToListAsync(cancellationToken);
+    }
+
+    public void Add(Tender tender) => db.Tenders.Add(tender);
+}
+
+internal sealed class SalesTargets(SalesDbContext db) : ISalesTargets
+{
+    public Task<Target?> Target(Guid id, CancellationToken cancellationToken) => db.Targets.SingleOrDefaultAsync(t => t.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<Target>> Targets(ListTargets q, CancellationToken cancellationToken)
+    {
+        var rows = db.Targets.AsNoTracking();
+        if (q.BranchCode is { } branch) rows = rows.Where(t => t.BranchCode == branch);
+        if (q.BusinessUnit is { } unit) rows = rows.Where(t => t.BusinessUnit == unit);
+        if (q.ClassCode is { } classCode) rows = rows.Where(t => t.ClassCode == classCode);
+        if (q.SalesOfficerUserId is { } officer) rows = rows.Where(t => t.SalesOfficerUserId == officer);
+        if (q.ActiveOn is { } day) rows = rows.Where(t => t.PeriodStart <= day && t.PeriodEnd >= day);
+        if (q.AfterId is { } after) rows = rows.Where(t => t.Id.CompareTo(after) > 0);
+        return await rows.OrderBy(t => t.Id).Take(q.Limit).ToListAsync(cancellationToken);
+    }
+
+    public Task<bool> Overlaps(TargetDimensions d, DateOnly periodStart, DateOnly periodEnd, CancellationToken cancellationToken) =>
+        db.Targets.AnyAsync(t => t.BranchCode == d.BranchCode && t.BusinessUnit == d.BusinessUnit && t.ClassCode == d.ClassCode && t.SalesOfficerUserId == d.SalesOfficerUserId
+                                 && t.PeriodStart <= periodEnd && t.PeriodEnd >= periodStart, cancellationToken);
+
+    public void Add(Target target) => db.Targets.Add(target);
+}
+
+internal sealed class SalesProduction(SalesDbContext db) : ISalesProduction
+{
+    public Task<bool> Recorded(Guid eventId, CancellationToken cancellationToken) => db.Production.AnyAsync(e => e.EventId == eventId, cancellationToken);
+
+    public Task<ProductionEntry?> IssuedEntry(string businessUnit, Guid policyId, CancellationToken cancellationToken) =>
+        db.Production.AsNoTracking().Where(e => e.BusinessUnit == businessUnit && e.PolicyId == policyId && e.EntryKind == ProductionEntryKinds.Issued)
+            .OrderBy(e => e.ProducedOn).ThenBy(e => e.Id).FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<decimal> Actual(TargetDimensions d, IReadOnlySet<string>? branchNodes, DateOnly periodStart, DateOnly periodEnd, string currency,
+        CancellationToken cancellationToken)
+    {
+        // TODO(spec): only production in the target's own currency counts; other currencies are not converted (OQ-226 item 5).
+        var rows = db.Production.AsNoTracking().Where(e => e.ProducedOn >= periodStart && e.ProducedOn <= periodEnd && e.Currency == currency);
+        if (d.BusinessUnit is { } unit) rows = rows.Where(e => e.BusinessUnit == unit);
+        if (d.ClassCode is { } classCode) rows = rows.Where(e => e.ClassCode == classCode);
+        if (d.SalesOfficerUserId is { } officer) rows = rows.Where(e => e.SalesOfficerUserId == officer);
+        if (branchNodes is not null)
+        {
+            var nodes = branchNodes.ToArray();
+            rows = rows.Where(e => e.OrgNodeCode != null && nodes.Contains(e.OrgNodeCode));
+        }
+
+        return await rows.SumAsync(e => (decimal?)e.Amount, cancellationToken) ?? 0m;
+    }
+
+    public void Add(ProductionEntry entry) => db.Production.Add(entry);
+}
+
 internal sealed class SalesCodes(SalesDbContext db) : ISalesCodes
 {
     public async Task<PipelineStage?> Stage(string stageCode, DateOnly day, CancellationToken cancellationToken) =>
@@ -129,6 +205,12 @@ internal sealed class SalesEventMapper : IDomainEventMapper
         Domain.OpportunityStageChanged e => new Contracts.OpportunityStageChanged(e.OpportunityId, e.FromStageCode, e.ToStageCode, e.ToStageKind),
         Domain.OpportunityWon e => new Contracts.OpportunityWon(e.OpportunityId, e.PartyId, e.ProductCode, e.ExpectedPremium, e.Currency, e.StageCode),
         Domain.OpportunityLost e => new Contracts.OpportunityLost(e.OpportunityId, e.PartyId, e.ProductCode, e.StageCode, e.LostReasonCode),
+        Domain.TenderRecorded e => new Contracts.TenderRecorded(e.TenderId, e.OpportunityId, e.PartyId, e.ProductCode, e.TenderReference, e.ClosingOn, e.ReminderDates),
+        Domain.TenderRescheduled e => new Contracts.TenderRescheduled(e.TenderId, e.OpportunityId, e.ClosingOn, e.ReminderDates),
+        Domain.TenderOutcomeRecorded e => new Contracts.TenderOutcomeRecorded(e.TenderId, e.OpportunityId, e.Outcome, e.OutcomeOn),
+        Domain.TargetSet e => new Contracts.TargetSet(e.TargetId, e.BranchCode, e.BusinessUnit, e.ClassCode, e.SalesOfficerUserId, e.PeriodStart, e.PeriodEnd, e.Amount,
+            e.Currency),
+        Domain.TargetAmended e => new Contracts.TargetAmended(e.TargetId, e.PreviousAmount, e.Amount, e.Currency),
         _ => null,
     };
 }

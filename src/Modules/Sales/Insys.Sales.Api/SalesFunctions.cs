@@ -46,6 +46,13 @@ internal static class SalesFunctions
         .Action("SALES_MARK_OPPORTUNITY_LOST", "SALES_OPPORTUNITIES", "SalesMarkOpportunityLost")
         .Action("SALES_OPPORTUNITY_ASSIGN", "SALES_OPPORTUNITIES", "SalesAssignOpportunity")
         .Action("SALES_OPPORTUNITY_QUOTE_LINK", "SALES_OPPORTUNITIES", "SalesLinkOpportunityQuote")
+        .Screen("SALES_TENDERS", "SALES", "Tenders", "sales/tenders", "SalesListTenders", "SalesGetTender")
+        .Action("SALES_TENDER_CREATE", "SALES_TENDERS", "SalesRecordTender")
+        .Action("SALES_TENDER_SCHEDULE_UPDATE", "SALES_TENDERS", "SalesRescheduleTender")
+        .Action("SALES_TENDER_OUTCOME_RECORD", "SALES_TENDERS", "SalesRecordTenderOutcome")
+        .Screen("SALES_TARGETS", "SALES", "Targets", "sales/targets", "SalesListTargets", "SalesGetTarget")
+        .Action("SALES_TARGET_CREATE", "SALES_TARGETS", "SalesSetTarget")
+        .Action("SALES_TARGET_UPDATE", "SALES_TARGETS", "SalesAmendTarget")
         .Job("SALES_EVENT_PROCESSING", "SALES", "Background processing")
             .Functions,
     ];

@@ -93,6 +93,22 @@ public static class SalesErrorCodes
     [ErrorCode(409, "error.sales.quote_linked", Means = "The quote or proposal is already linked to an opportunity, so it can't be linked again.",
         Remedy = "Open the opportunity it is linked to.")]
     public const string QuoteLinked = "SALES_QUOTE_LINKED";
+
+    [ErrorCode(422, "error.sales.tender_dates_invalid", Means = "A tender's closing date is today or later, and each reminder falls due on or before the closing date, not before today.",
+        Remedy = "Correct the closing date or the reminder dates, then save the tender again.")]
+    public const string TenderDatesInvalid = "SALES_TENDER_DATES_INVALID";
+
+    [ErrorCode(409, "error.sales.tender_closed", Means = "The tender's outcome is already recorded, so it no longer changes.",
+        Remedy = "Record a new tender if the opportunity is tendered again.")]
+    public const string TenderClosed = "SALES_TENDER_CLOSED";
+
+    [ErrorCode(409, "error.sales.target_overlaps", Means = "A target for the same branch, business unit, class and sales officer already covers part of that period.",
+        Remedy = "Change the existing target's amount, or choose a period it doesn't cover.")]
+    public const string TargetOverlaps = "SALES_TARGET_OVERLAPS";
+
+    [ErrorCode(422, "error.sales.target_dimension_unknown", Means = "The branch isn't a branch of your organisation structure today, or the class isn't in your product taxonomy today.",
+        Remedy = "Choose a branch and a class from the current lists.")]
+    public const string TargetDimensionUnknown = "SALES_TARGET_DIMENSION_UNKNOWN";
 }
 
 /// <summary>The domains an opportunity links to (A-001 note (b)).</summary>
