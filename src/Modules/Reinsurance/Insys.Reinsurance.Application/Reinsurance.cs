@@ -324,6 +324,28 @@ internal static class Recoveries
 }
 
 /// <summary>
+/// GEN-012 (A-001 design note (c); OQ-229): Reinsurance cedes only the tenant's share of a co-insured risk. General rates and holds a policy's sum
+/// insured and premium at 100%, and its events carry the co-insurance arrangement in effect (null for 100% own share, GEN-014). The risk a treaty or
+/// facultative arrangement applies to is the tenant's share of each figure, by General's own <see cref="GeneralCoInsurance.ShareOf"/>; the treaty
+/// arithmetic, retention and capacity then apply to that share as to any risk.
+/// TODO(spec): the retention and capacity apply to the tenant's share, not to 100% (OQ-229 item 1).
+/// TODO(spec): a facultative arrangement's share is of the tenant's share (OQ-229 item 2).
+/// TODO(spec): each figure is rounded to the cent on its own before the treaty arithmetic (OQ-229 item 3).
+/// </summary>
+public static class CoInsuredRisks
+{
+    /// <summary>The risk at the tenant's share in <paramref name="coInsurance"/>; with no arrangement, the risk itself, unchanged (GEN-014).</summary>
+    public static PolicyRisk OwnShare(PolicyRisk risk, GeneralCoInsurance? coInsurance) =>
+        coInsurance is null
+            ? risk
+            : risk with
+            {
+                SumInsured = GeneralCoInsurance.ShareOf(risk.SumInsured, coInsurance.OwnSharePct),
+                Premium = GeneralCoInsurance.ShareOf(risk.Premium, coInsurance.OwnSharePct),
+            };
+}
+
+/// <summary>
 /// Reinsurance's policies (domain-model.json: reinsurance consumes; "General quote to cash": CalculateCession; "Life
 /// proposal to policy": CalculateCession where cover exceeds retention; "General claim to settlement": IdentifyRecovery
 /// and BillRecovery). A policy is ceded under the proportional treaties whose cession rules name its product, or under
@@ -339,13 +361,18 @@ public sealed class ReinsurancePolicies(IReinsuranceRepository repository, IRein
     IIntegrationEventHandler<GeneralClaimSettled>,
     IIntegrationEventHandler<LifeClaimSettled>
 {
+    /// <summary>GEN-012: a co-insured policy cedes only the tenant's share of its sum insured and premium (the arrangement on its period start).</summary>
     public Task Handle(GeneralPolicyIssued issued, EventEnvelope envelope, CancellationToken cancellationToken) =>
         issued.SumInsured is not { } sumInsured
             ? Task.CompletedTask
-            : Cede(new PolicyRisk(GeneralRatingSubjects.SourceDomain, issued.PolicyId, issued.PolicyNumber, issued.ProductCode, sumInsured, issued.AnnualPremium,
-                issued.Currency, issued.PeriodStart, issued.PeriodEnd), issued.PeriodStart, cancellationToken);
+            : Cede(CoInsuredRisks.OwnShare(new PolicyRisk(GeneralRatingSubjects.SourceDomain, issued.PolicyId, issued.PolicyNumber, issued.ProductCode, sumInsured,
+                issued.AnnualPremium, issued.Currency, issued.PeriodStart, issued.PeriodEnd), issued.CoInsurance), issued.PeriodStart, cancellationToken);
 
-    /// <summary>RecalculateCession: each cession in effect is recalculated on the new sum insured and premium, under the arrangement in force on the effective date.</summary>
+    /// <summary>
+    /// RecalculateCession: each cession in effect is recalculated on the new sum insured and premium, under the arrangement in force on the effective
+    /// date. GEN-012: at the tenant's share in the co-insurance arrangement in effect on that date, so a CO_INSURANCE endorsement that changes the share
+    /// re-cedes from its date; the superseded cession stays as it was (REI-002).
+    /// </summary>
     public async Task Handle(GeneralPolicyEndorsed endorsed, EventEnvelope envelope, CancellationToken cancellationToken)
     {
         if (endorsed.NewSumInsured is not { } sumInsured)
@@ -355,8 +382,8 @@ public sealed class ReinsurancePolicies(IReinsuranceRepository repository, IRein
 
         foreach (var current in await repository.CurrentCessions(Cession.SourceTypeOf(GeneralRatingSubjects.SourceDomain), endorsed.PolicyId, cancellationToken))
         {
-            var risk = new PolicyRisk(GeneralRatingSubjects.SourceDomain, endorsed.PolicyId, endorsed.PolicyNumber, endorsed.ProductCode, sumInsured,
-                endorsed.NewAnnualPremium, endorsed.Currency, current.PeriodStart, current.PeriodEnd);
+            var risk = CoInsuredRisks.OwnShare(new PolicyRisk(GeneralRatingSubjects.SourceDomain, endorsed.PolicyId, endorsed.PolicyNumber, endorsed.ProductCode,
+                sumInsured, endorsed.NewAnnualPremium, endorsed.Currency, current.PeriodStart, current.PeriodEnd), endorsed.CoInsurance);
             Result<Cession> recalculated;
             if (current.ArrangementCode is { } arrangementCode)
             {
@@ -440,7 +467,11 @@ public sealed class ReinsurancePolicies(IReinsuranceRepository repository, IRein
         }
     }
 
-    /// <summary>IdentifyRecovery on each cession in effect and each excess of loss treaty for the product, then BillRecovery.</summary>
+    /// <summary>
+    /// IdentifyRecovery on each cession in effect and each excess of loss treaty for the product, then BillRecovery.
+    /// TODO(spec): a co-insured policy's claims are paid at 100% until claims carry each co-insurer's share (GEN-011, slice 3), so a recovery is still
+    /// the ceded share of the full amount paid (OQ-229 item 7).
+    /// </summary>
     private async Task Recover(SettledClaim claim, DateOnly paidOn, CancellationToken cancellationToken)
     {
         var found = new List<ReinsuranceRecovery>();

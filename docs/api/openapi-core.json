@@ -47062,8 +47062,8 @@
         "tags": [
           "Reports"
         ],
-        "summary": "The CSV of one of your runs, while the catalogue allows the report\u0027s export; each download is audited",
-        "description": "A header of the column labels, then every row of the run, masked as the run was. REPORT_NOT_ALLOWED (403) when the catalogue doesn\u0027t allow its export.",
+        "summary": "One of your runs as CSV (the default), XLSX or PDF, while the catalogue allows the report\u0027s export; each download is audited",
+        "description": "Every row of the run, masked as the run was, and nothing the run doesn\u0027t return. CSV: a header of the column labels, then each row. XLSX: one sheet with the report\u0027s name, tenant, run and parameters, a header row, typed cells (dates as dates, amounts as numbers beside their currency column) and the run\u0027s totals, per currency for money. PDF: the same as a table on A4, landscape when the columns need it, with page numbers. REPORT_NOT_ALLOWED (403) when the catalogue doesn\u0027t allow its export; an unknown format is 400.",
         "operationId": "ReportsExport",
         "parameters": [
           {
@@ -47074,6 +47074,15 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "Csv (the default), Xlsx or Pdf (RPT-003)",
+            "schema": {
+              "default": "Csv",
+              "$ref": "#/components/schemas/ComplianceReportExportFormat"
+            }
           }
         ],
         "responses": {
@@ -47083,6 +47092,18 @@
               "text/csv": {
                 "schema": {
                   "type": "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }
@@ -62148,6 +62169,13 @@
             "type": "string"
           }
         }
+      },
+      "ComplianceReportExportFormat": {
+        "enum": [
+          "Csv",
+          "Xlsx",
+          "Pdf"
+        ]
       },
       "ComplianceReportParameterView": {
         "required": [

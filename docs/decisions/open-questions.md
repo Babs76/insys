@@ -1956,7 +1956,7 @@ Raised by the read-scope sweep (`docs/reviews/read-scope-sweep.md`, at `06ecae1`
 - **Proposed plan for the other slices:**
   - **Slice 2, billing and commission (A-1, GEN-010):** the accounting model is the tenant's role: leading, Billing bills 100% and General's share contract gives each follower's share to pay; following, Billing bills the tenant's share only. Billing reads the arrangement from the issue and endorsement events (and `IGeneralCoInsurance` for a re-bill), from each version's effective date. Followers' shares become payables to the co-insurer parties, through Payments. Distribution's commission follows the billed basis. Needs Ade: whether the lead keeps a fee from followers' shares, and on which share commission is paid.
   - **Slice 3, claims (GEN-011):** reserves, settlement and recoveries stay at 100% with each co-insurer's share by the version in effect on the loss date; followers' shares of paid claims become receivables invoiced to them (Billing); a loss notice goes to each co-insurer from a Communications template. Needs Ade: whether a follower's notice is sent on registration, on payment, or both.
-  - **Slice 4, reinsurance (GEN-012):** Reinsurance cedes only the tenant's share of the sum insured and premium (`ShareOf`), re-ceding from an endorsement's effective date when the share changes.
+  - **Slice 4, reinsurance (GEN-012):** Reinsurance cedes only the tenant's share of the sum insured and premium (`ShareOf`), re-ceding from an endorsement's effective date when the share changes. Built: OQ-229 records its defaults.
   - **Slice 5, statements (GEN-013):** a read model per co-insurer and period fed by the events of slices 2 and 3 (premium, commission, claims, balance), with a report and export.
   - **Later:** migrating co-insured policies (item 8), and whether portals show the arrangement.
 - **Open, for Ade:**
@@ -1969,6 +1969,26 @@ Raised by the read-scope sweep (`docs/reviews/read-scope-sweep.md`, at `06ecae1`
   - Whether a follower's share may equal the lead's (item 9).
   - The billing and commission questions of slice 2 and the notice question of slice 3.
 
+### OQ-229 Co-insurance slice 4: ceding only the tenant's share, what GEN-012 leaves open (A-001 design note (c); OQ-228 slice plan; 29 December 2026)
+- **What happens:** GEN-012 says Reinsurance cedes only the tenant's share of a co-insured risk. Reinsurance reads the arrangement only from `GeneralPolicyIssued` and `GeneralPolicyEndorsed` (`coInsurance`, null for 100% own share), never General's schema. The risk a treaty or facultative arrangement applies to is the tenant's share of the policy's sum insured and annual premium, by General's `GeneralCoInsurance.ShareOf` (`CoInsuredRisks.OwnShare`); the treaty arithmetic is unchanged (OQ-063 item 1). A policy without an arrangement cedes exactly as before (GEN-014). No migration, no contract shape change, no new error code. Where GEN-012 and note (c) are silent, the code follows the defaults below, each marked `TODO(spec)`.
+- **Built, as proposed:**
+  1. **Retention and capacity:** apply to the tenant's share, as to any risk the tenant writes: a surplus treaty's retention amount is compared with the tenant's share of the sum insured, and a capacity caps what is ceded of that share. A quota share cedes the same percentage either way. So a co-insured risk whose share is within a surplus retention cedes nothing under it.
+  2. **Facultative:** an arrangement for the policy number cedes its share of the tenant's share, not of 100%.
+  3. **Rounding:** the tenant's share of the sum insured and of the annual premium are each rounded to the cent, half away from zero, as General's `ShareOf` (OQ-228 item 3); the treaty's ceded share (six decimals) and the ceded amounts (cents) are then rounded as for any cession.
+  4. **Which arrangement:** the one the event carries: at issue (and renewal), the version in effect on the period start; on an endorsement, the version in effect on its effective date. A back-dated endorsement effective before a later share change re-cedes on the share of its own date, as it already re-cedes on the sum insured of its own date.
+  5. **Re-ceding:** as for every endorsement, each cession in effect is recalculated under the treaty or arrangement in force on the effective date, as a new cession superseding the old one, which is never changed (REI-002). A cession covers the policy period and has no effective date of its own, so the ceded premium change on `CessionCalculated` is the full annual difference, not pro rata from the effective date. Finance posts an increase as `PREMIUM_CEDED`; a decrease (a smaller share) posts nothing until a return of ceded premium has a transaction type (the existing OQ-063 TODO). Nothing posted is updated (FIN-002, FIN-003).
+  6. **New cessions on a share change:** only cessions in effect are recalculated, as for a sum insured change: a larger share that would now exceed a surplus retention, on a policy that ceded nothing under it, doesn't start a new cession.
+  7. **Recoveries:** until claims carry each co-insurer's share (GEN-011, slice 3), a co-insured policy's settled claims are at 100%, so a proportional recovery is the cession's ceded share of the full amount paid, and an excess of loss recovery is on the full amount.
+  8. **What a cession records:** its gross sum insured and premium are the tenant's share it was calculated on, so it stays reproducible from what it records (REI-002) and bordereaux show the tenant's share; the 100% figures and the share are General's (policy view, `IGeneralCoInsurance`).
+  9. **Lead or follower:** the tenant cedes its own share in either role.
+- **Open, for Ade:**
+  - Whether retention and capacity apply to the tenant's share or to 100% (item 1), and whether a facultative share is of the tenant's share (item 2).
+  - The rounding (item 3).
+  - Whether a back-dated endorsement should re-cede on the share in effect now (item 4).
+  - Whether a re-cession's premium change is pro rata from the effective date, and how a decrease is returned (item 5).
+  - Whether a share change starts a cession under a treaty the policy didn't cede to (item 6).
+  - How recoveries take the share once claims carry it (item 7, with slice 3).
+  - Whether a cession should also record the share and the 100% figures (item 8).
 ### OQ-230 Reports batch 1: what the approved columns leave open (RPT-001; `docs/specs/reports-batch-1.md`; 29 December 2026)
 - **What happens:** the ten batch 1 reports are built as approved (decisions 1 to 12). Where the spec is silent or conflicts with the schema, the code follows the readings below, each marked `TODO(spec)` where it is a guess.
 - **Built, as proposed:**

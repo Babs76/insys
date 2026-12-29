@@ -37,7 +37,8 @@ namespace Insys.IntegrationTests;
 /// <summary>
 /// Co-insurance slice 1 (A-001 design note (c)) through the API, the outbox and General's contract, on a tenant of its own: the arrangement a quote is
 /// offered on and its checks (GEN-009), the policy's figures at 100% and at the tenant's share (GEN-010), a share changed by an approved, effective-dated
-/// endorsement, and a policy without an arrangement, 100% own share and unchanged (GEN-014).
+/// endorsement, and a policy without an arrangement, 100% own share and unchanged (GEN-014). Slice 4: Reinsurance cedes only the tenant's share, and
+/// re-cedes from the date of an endorsement that changes it (GEN-012); a policy without an arrangement cedes as before (GEN-014).
 /// </summary>
 public sealed class GeneralCoInsuranceTests(DatabaseFixture fixture) : IClassFixture<DatabaseFixture>, IAsyncLifetime
 {
@@ -186,7 +187,59 @@ public sealed class GeneralCoInsuranceTests(DatabaseFixture fixture) : IClassFix
         (await contract.InEffect(_tenant, policyId, Today, CancellationToken.None)).ShouldBeNull();
         (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM general.policy_co_insurance WHERE tenant_id = @t AND policy_id = @p", ("t", _tenant), ("p", policyId)))
             .ShouldBe(0);
+
+        // GEN-014: Reinsurance cedes it exactly as before, on its 100% figures: 70% of 100,000 and of 3,050 under the 30% retention quota share.
+        await _factory.DrainOutbox();
+        (await Cessions(policyId)).ShouldBe(["100000.00:3050.00:70000.00:2135.00:none"]);
     }
+
+    [Fact]
+    public async Task Reinsurance_CedesOnlyTheTenantsShare_AndAnEndorsementThatChangesTheShareReCedesFromItsDate_GEN012()
+    {
+        var coInsurer = await Party(PartyRoleCodes.CoInsurer);
+        var created = await QuoteRequest(await Vehicle(),
+            new { ownRole = "Lead", ownSharePct = 60m, coInsurers = new[] { new { partyId = coInsurer, role = "Follower", sharePct = 40m } } });
+        created.StatusCode.ShouldBe(HttpStatusCode.Created, await created.Content.ReadAsStringAsync());
+        var policyId = await Issue((await created.Json()).GetProperty("id").GetGuid());
+        await _factory.DrainOutbox();
+
+        // The tenant's 60%: 60,000 and 1,830; 70% of it is ceded. The followers' 40% is never ceded.
+        var issued = await Cessions(policyId);
+        issued.ShouldBe(["60000.00:1830.00:42000.00:1281.00:none"]);
+
+        await Seed("general.cfg_endorsement_types", "EFFECTIVE", "CO_INSURANCE", ("premium_method", "NONE"), ("documents", Array.Empty<string>()), ("requires_underwriting", false));
+        var drafted = await _maker.Send(HttpMethod.Post, $"/api/v1/general/policies/{policyId}/co-insurance-endorsements", new
+        {
+            effectiveDate = Today.AddDays(30),
+            coInsurance = new { ownRole = "Follower", ownSharePct = 30m, coInsurers = new[] { new { partyId = coInsurer, role = "Lead", sharePct = 70m } } },
+        }, idempotent: true);
+        drafted.StatusCode.ShouldBe(HttpStatusCode.Created, await drafted.Content.ReadAsStringAsync());
+        var endorsementId = (await drafted.Json()).GetProperty("id").GetGuid();
+        (await _maker.PostAsync($"/api/v1/general/endorsements/{endorsementId}/submit", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        await _factory.DrainOutbox();
+        var approval = await fixture.Database.ScalarAsOwner<Guid>("""
+            SELECT id FROM workflow.approval WHERE tenant_id = @t AND business_ref_type = @r AND business_ref_id = @i AND status = 'REQUESTED'
+            """, ("t", _tenant), ("r", GeneralApprovals.EndorsementBusinessRefType), ("i", endorsementId));
+        (await _checker.Send(HttpMethod.Post, $"/api/v1/workflow/approvals/{approval}/approve", ifMatch: "\"1\"")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await _factory.DrainOutbox();
+
+        // Re-ceded at the 30% in effect from the endorsement's date, as a new cession superseding the first, which stays as it was (REI-002).
+        var cessions = await Cessions(policyId);
+        cessions.Count.ShouldBe(2);
+        cessions[0].ShouldBe(issued[0], "the superseded cession is never changed");
+        cessions[1].ShouldBe("30000.00:915.00:21000.00:640.50:supersedes");
+        (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM integration.dead_letter_message WHERE tenant_id = @t", ("t", _tenant))).ShouldBe(0L);
+        (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM integration.parked_delivery WHERE tenant_id = @t AND consumer LIKE 'reinsurance.%'", ("t", _tenant)))
+            .ShouldBe(0L, "no Reinsurance delivery is parked");
+    }
+
+    /// <summary>The policy's cessions, oldest first: gross sum insured, gross premium, ceded sum insured, ceded premium, and whether it supersedes another.</summary>
+    private async Task<List<string>> Cessions(Guid policy) =>
+        ((await fixture.Database.ScalarAsOwner<string>("""
+            SELECT string_agg(gross_sum_insured || ':' || gross_premium || ':' || ceded_sum_insured || ':' || ceded_premium || ':'
+                              || CASE WHEN supersedes_id IS NULL THEN 'none' ELSE 'supersedes' END, '|' ORDER BY calculated_at, id)
+            FROM reinsurance.cession WHERE tenant_id = @t AND source_id = @p
+            """, ("t", _tenant), ("p", policy))) ?? "").Split('|', StringSplitOptions.RemoveEmptyEntries).ToList();
 
     private Task Seed(string table, string status, string code, params (string Column, object Value)[] fields) =>
         fixture.Database.SeedStatic(_tenant, table, status, code, From, fields);
@@ -301,5 +354,10 @@ public sealed class GeneralCoInsuranceTests(DatabaseFixture fixture) : IClassFix
             ("time_zone", "Africa/Johannesburg"), ("country", "ZA"));
         await Seed("billing.ref_billing_frequencies", "ACTIVE", "MONTHLY", ("label", "Monthly"), ("periods_per_year", 12));
         await Seed("billing.ref_collection_methods", "ACTIVE", "DEBIT_ORDER", ("method_code", "DEBIT_ORDER"), ("payment_method", "DEBIT_ORDER"), ("lead_time", TimeSpan.FromDays(2)));
+        // A 30% retention quota share on the product (GEN-012).
+        await Seed("reinsurance.cfg_treaty_definitions", "EFFECTIVE", "CI-QS", ("treaty_code", "CI-QS"), ("type", "QUOTA_SHARE"), ("retention", "30"), ("capacity", 5_000_000m),
+            ("period_from", Today.AddYears(-1)), ("period_to", Today.AddYears(1)), ("participants", JsonSerializer.SerializeToElement(new[] { new { reinsurer = "RE-1", share = 100 } })));
+        await Seed("reinsurance.cfg_cession_rules", "EFFECTIVE", "CI-CR", ("rule_code", "CI-CR"), ("treaty", "CI-QS"), ("products", new[] { Product }),
+            ("allocation_basis", "SUM_INSURED"));
     }
 }

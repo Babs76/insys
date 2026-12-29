@@ -238,6 +238,52 @@ public sealed class ReportsTests(DatabaseFixture fixture) : IClassFixture<Databa
     }
 
     [Fact]
+    public async Task TheExport_IsAlsoXlsxAndPdf_OfTheSameRun_AuditedWithItsFormat_RPT003()
+    {
+        var run = await Run(_analyst, "WRITTEN_PREMIUM", Months);
+        (await _analyst.GetAsync($"/api/v1/reports/runs/{run}/export?format=Csv")).Content.Headers.ContentType!.MediaType.ShouldBe("text/csv");
+
+        var xlsx = await _analyst.GetAsync($"/api/v1/reports/runs/{run}/export?format=Xlsx");
+        xlsx.StatusCode.ShouldBe(HttpStatusCode.OK);
+        xlsx.Content.Headers.ContentType!.MediaType.ShouldBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        xlsx.Content.Headers.ContentDisposition!.FileNameStar.ShouldBe($"WRITTEN_PREMIUM-{run:N}.xlsx");
+        using (var workbook = new ClosedXML.Excel.XLWorkbook(new MemoryStream(await xlsx.Content.ReadAsByteArrayAsync())))
+        {
+            var sheet = workbook.Worksheet("WRITTEN_PREMIUM");
+            var header = sheet.CellsUsed().First(c => c.GetString() == "Month").Address.RowNumber;
+            sheet.Row(header).CellsUsed().Select(c => c.GetString()).ShouldBe(["Month", "Product", "Branch", "Channel", "Policies written", "Written premium", "Currency"]);
+            var rows = Enumerable.Range(header + 1, 3).Select(r => sheet.Row(r)).ToList();
+            rows.Sum(r => r.Cell(6).GetValue<decimal>()).ShouldBe(180.50m, "the amounts are numbers");
+            rows.Select(r => r.Cell(7).GetString()).Order().ShouldBe(["USD", "ZAR", "ZAR"]);
+            var totals = sheet.CellsUsed().First(c => c.GetString() == "Totals").Address.RowNumber;
+            Enumerable.Range(totals + 2, 3).Select(r => sheet.Row(r)).Where(r => r.Cell(1).GetString() == "Written premium")
+                .Select(r => (r.Cell(3).GetString(), r.Cell(4).GetValue<decimal>())).ShouldBe([("USD", 30.00m), ("ZAR", 150.50m)]);
+        }
+
+        var pdf = await _analyst.GetAsync($"/api/v1/reports/runs/{run}/export?format=Pdf");
+        pdf.StatusCode.ShouldBe(HttpStatusCode.OK);
+        pdf.Content.Headers.ContentType!.MediaType.ShouldBe("application/pdf");
+        using (var document = UglyToad.PdfPig.PdfDocument.Open(await pdf.Content.ReadAsByteArrayAsync()))
+        {
+            document.NumberOfPages.ShouldBe(1);
+            var text = document.GetPage(1).Text;
+            foreach (var expected in new[] { "WRITTEN_PREMIUM", "Written premium", "150.50", "Page 1 of 1" })
+            {
+                text.ShouldContain(expected);
+            }
+        }
+
+        (await _analyst.GetAsync($"/api/v1/reports/runs/{run}/export?format=Docx")).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var claims = await Run(_analyst, "CLAIMS_INCURRED", Months);
+        (await (await _analyst.GetAsync($"/api/v1/reports/runs/{claims}/export?format=Pdf")).Code()).ShouldBe("REPORT_NOT_ALLOWED", "the catalogue governs every format");
+        await _factory.DrainOutbox();
+        (await fixture.Database.ScalarAsOwner<string>("""
+            SELECT string_agg(concat_ws('|', target_id, details->>'format', outcome), ',' ORDER BY occurred_at) FROM audit.audit_event
+            WHERE tenant_id = @t AND operation = 'ExportReport' AND target_id = ANY(@ids)
+            """, ("t", Tenant), ("ids", new[] { run.ToString(), claims.ToString() }))).ShouldBe($"{run}|CSV|SUCCESS,{run}|XLSX|SUCCESS,{run}|PDF|SUCCESS,{claims}|PDF|DENIED");
+    }
+
+    [Fact]
     public async Task ARunAboveTheRowCap_IsRefused_AndNothingIsKept()
     {
         var capped = await fixture.Host(new Dictionary<string, string?> { ["Reports:RowCap"] = "2", ["Identity:PermissionCache:AllowMultipleInstances"] = "true" });
