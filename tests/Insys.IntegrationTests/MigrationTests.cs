@@ -70,7 +70,8 @@ public sealed class MigrationTests(DatabaseFixture fixture) : IClassFixture<Data
         // V0147: assist.setup_ai_run, setup_document and setup_unmapped. V0150: billing.credit_note_request (DE-010). V0151: health.provider_recovery_credit (DE-009). V0160: channel.disclosure_setting (DE-039).
         // V0164: the sales schema's outbox, inbox, prospect, opportunity, opportunity_stage_entry and five static data tables (SAL-001 to SAL-004).
         // V0165: sales.opportunity_link (SAL-002, SAL-005).
-        tables.ShouldBe(154 + 252 + 23 + 3 + 2 + 1 + 3 + 1 + 1 + 1 + 1 + 1 + 2 + 1 + 2 + 1 + 1 + 12 + 5 + 1 + 1 - 1 + 12 + 1 + 7 + 1 + 1 + 1 + 1 + 1 + 1 + 8 + 1 + 3 + 5 + 1 + 4 + 5 + 6 + 4 + 1 + 1 + 2 + 3 + 1 + 3 + 2 + 2 + 1 + 3 + 2 + 2 + 2 + 3 + 2 + 3 + 3 + 1 + 1 + 1 + 10 + 1);
+        // V0166: sales.tender, sales.target and sales.production_entry (SAL-006, SAL-007).
+        tables.ShouldBe(154 + 252 + 23 + 3 + 2 + 1 + 3 + 1 + 1 + 1 + 1 + 1 + 2 + 1 + 2 + 1 + 1 + 12 + 5 + 1 + 1 - 1 + 12 + 1 + 7 + 1 + 1 + 1 + 1 + 1 + 1 + 8 + 1 + 3 + 5 + 1 + 4 + 5 + 6 + 4 + 1 + 1 + 2 + 3 + 1 + 3 + 2 + 2 + 1 + 3 + 2 + 2 + 2 + 3 + 2 + 3 + 3 + 1 + 1 + 1 + 10 + 1 + 3);
     }
 
     [Fact]
