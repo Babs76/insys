@@ -2,7 +2,7 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## REI-004: reinsurance participants, slice 1 of the reinsurance extensions (29 December 2026; branch `rei-participants`, not merged)
+## REI-004: reinsurance participants, slice 1 of the reinsurance extensions (29 December 2026; merged `fba8cb2`)
 A-001 design note (h) step 6; OQ-231 holds the slice plan and the defaults. Additions only; no new endpoint, error code or function.
 - **`ReinsuranceCessionView.participants`** (on `ReinsuranceGetCession` and `ReinsuranceListCessions`): each participating reinsurer's part of the cession, the lead first: `sequence` (from 1), `reinsurer` (the treaty participant's code, or a facultative arrangement's reinsurer), `sharePct` (per cent, to four decimals), `cededSumInsured`, `cededPremium`, `currency`. The parts total the cession's ceded amounts exactly. Empty for a cession calculated before this change.
 - **`ReinsuranceRecoveryView.participants`** (on `ReinsuranceGetRecovery`, `ReinsuranceListRecoveries`, and the bill and settle responses): `sequence`, `reinsurer`, `sharePct`, `recoverable`, `currency`, totalling the recovery's `recoverable`. Empty for a recovery identified before this change, or on an older cession whose shares can't be found. Billing and settling are still whole, to the lead.
