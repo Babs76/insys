@@ -210,7 +210,7 @@ public sealed class Cession : AggregateRoot<Guid>
 
     /// <summary>
     /// A facultative arrangement for the risk cedes its share instead of the treaty (OQ-063 item 1). REI-004: the arrangement names one reinsurer, which
-    /// takes all of it. TODO(spec): several participants on a facultative placement come with REI-019 (OQ-231 slice 7).
+    /// takes all of it. TODO(spec): several participants on a facultative placement come with REI-019 (OQ-231 slice 9).
     /// </summary>
     public static Result<Cession> CalculateFacultative(Guid id, PolicyRisk risk, FacultativeArrangement arrangement, Cession? superseded, DateTimeOffset now) =>
         Create(id, risk, arrangement.ArrangementCode, null, arrangement.ArrangementCode, "FACULTATIVE", arrangement.Version, arrangement.SharePct / 100m,

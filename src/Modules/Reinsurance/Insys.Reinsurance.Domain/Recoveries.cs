@@ -56,7 +56,7 @@ public sealed record RecoverySettled(Guid RecoveryId, string ClaimNumber, string
 /// The ReinsuranceRecovery aggregate (reinsurance.recovery): what a treaty recovers on one settled claim, traceable to
 /// the claim, its policy and the cession it came from, and reconcilable against what the reinsurer settles (REI-003). REI-004: what is recoverable is
 /// split across the participants when it is identified, each part recorded with it and never changed; the recovery's lifecycle stays the treaty's.
-/// TODO(spec): billing and settling per participant come with cash calls, receipts and payments (REI-017, REI-018; OQ-231 slice 6).
+/// TODO(spec): billing and settling per participant come with cash calls, receipts and payments (REI-017, REI-018; OQ-231 slice 8).
 /// </summary>
 public sealed class ReinsuranceRecovery : AggregateRoot<Guid>
 {
