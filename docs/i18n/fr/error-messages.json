@@ -523,6 +523,26 @@
       "fr": "La demande n'est pas valide.",
       "status": "draft-ai"
     },
+    "GENERAL_COINSURANCE_ABOVE_LEAD": {
+      "en": "A follower's share is larger than the lead insurer's share; no follower's share may exceed the lead's.",
+      "fr": "La quote-part d'un coassureur suiveur est supérieure à celle de l'apériteur ; aucune quote-part de suiveur ne peut dépasser celle de l'apériteur.",
+      "status": "draft-ai"
+    },
+    "GENERAL_COINSURANCE_INVALID": {
+      "en": "A co-insurance arrangement names at least one co-insurer, each once, exactly one lead among you and the co-insurers, and every share above 0 and below 100%, to at most four decimals.",
+      "fr": "Un accord de coassurance désigne au moins un coassureur, chacun une seule fois, exactement un apériteur parmi vous et les coassureurs, et chaque quote-part est supérieure à 0 et inférieure à 100 %, avec au plus quatre décimales.",
+      "status": "draft-ai"
+    },
+    "GENERAL_COINSURANCE_NOT_100": {
+      "en": "The shares of the co-insurance arrangement, yours included, don't total exactly 100%.",
+      "fr": "Les quotes-parts de l'accord de coassurance, la vôtre comprise, ne totalisent pas exactement 100 %.",
+      "status": "draft-ai"
+    },
+    "GENERAL_COINSURER_ROLE_MISSING": {
+      "en": "A party named as a co-insurer doesn't hold the CO_INSURER role today.",
+      "fr": "Une partie désignée comme coassureur n'a pas aujourd'hui le rôle CO_INSURER.",
+      "status": "draft-ai"
+    },
     "GENERAL_FREQUENCY_NOT_QUOTED": {
       "en": null,
       "fr": "La demande n'est pas valide.",

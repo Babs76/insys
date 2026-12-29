@@ -1103,6 +1103,11 @@
       "fr": "Céder le sauvetage",
       "status": "draft-ai"
     },
+    "function:GENERAL_DRAFT_COINSURANCE_ENDORSEMENT": {
+      "en": "Draft coinsurance endorsement",
+      "fr": "Préparer un avenant de coassurance",
+      "status": "draft-ai"
+    },
     "function:GENERAL_DRAFT_ENDORSEMENT": {
       "en": "Draft endorsement",
       "fr": "Préparer un avenant",

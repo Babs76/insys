@@ -24980,7 +24980,7 @@
           "General"
         ],
         "summary": "Create a quote, or (fromQuoteId) the next version of one",
-        "description": "Rate it through Rating (POST /api/v1/rating/calculations with subjectType GENERAL_QUOTE and the quote\u0027s id); the recorded calculation is attached to the quote (PRD-008). A General product\u0027s line is its class code, or its family code when it has no class; panels, perils and approved lines are matched on it. Completes asynchronously (GAP-027): The quote reads Rated (with its premium) once General handles Rating\u0027s PremiumCalculated for it, after the calculation is requested (POST /rating/calculations); read the quote again (BR-038). A new version of a quote priced as it is made (pricedOnCreation, a broker\u0027s portal quote) is priced the same way, with no request (BR-095).",
+        "description": "Rate it through Rating (POST /api/v1/rating/calculations with subjectType GENERAL_QUOTE and the quote\u0027s id); the recorded calculation is attached to the quote (PRD-008). A General product\u0027s line is its class code, or its family code when it has no class; panels, perils and approved lines are matched on it. coInsurance records the arrangement the quote is offered on (GEN-009): the shares total exactly 100%, no follower\u0027s share exceeds the lead\u0027s, and each co-insurer holds the CO_INSURER role (422 GENERAL_COINSURANCE_INVALID, GENERAL_COINSURANCE_NOT_100, GENERAL_COINSURANCE_ABOVE_LEAD, GENERAL_COINSURER_ROLE_MISSING). The premium is rated at 100%; ownShare gives the tenant\u0027s share (GEN-010). Completes asynchronously (GAP-027): The quote reads Rated (with its premium) once General handles Rating\u0027s PremiumCalculated for it, after the calculation is requested (POST /rating/calculations); read the quote again (BR-038). A new version of a quote priced as it is made (pricedOnCreation, a broker\u0027s portal quote) is priced the same way, with no request (BR-095).",
         "operationId": "GeneralCreateQuote",
         "parameters": [
           {
@@ -26765,6 +26765,98 @@
         "x-permission": "general_endorsement.read",
         "x-function": [
           "GENERAL_ENDORSEMENTS"
+        ]
+      }
+    },
+    "/api/v1/general/policies/{id}/co-insurance-endorsements": {
+      "post": {
+        "tags": [
+          "General"
+        ],
+        "summary": "Draft a change to a policy\u0027s co-insurance shares, effective from a date in its period (GEN-009)",
+        "description": "After issue a policy\u0027s co-insurance arrangement changes only by this endorsement (A-001 design note (c)). It is a CO_INSURANCE endorsement (general.cfg_endorsement_types; otherwise 422 GENERAL_CODE_NOT_IN_FORCE), rated at once with no premium change, as rating is at 100% (GEN-010); submit it for a second person\u0027s approval as any endorsement. Once applied, the policy\u0027s coInsurance lists a new version from the effective date. 422 GENERAL_COINSURANCE_INVALID, GENERAL_COINSURANCE_NOT_100, GENERAL_COINSURANCE_ABOVE_LEAD or GENERAL_COINSURER_ROLE_MISSING when the arrangement fails its checks.",
+        "operationId": "GeneralDraftCoInsuranceEndorsement",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique key for this operation. A retry with the same key returns the original response.",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeneralCoInsuranceEndorsementRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralEndorsementView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "general_endorsement.create",
+        "x-function": [
+          "GENERAL_DRAFT_COINSURANCE_ENDORSEMENT"
         ]
       }
     },
@@ -67677,6 +67769,88 @@
           }
         }
       },
+      "GeneralCoInsuranceEndorsementRequest": {
+        "required": [
+          "effectiveDate",
+          "coInsurance"
+        ],
+        "type": "object",
+        "properties": {
+          "effectiveDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "coInsurance": {
+            "$ref": "#/components/schemas/GeneralCoInsuranceTerms"
+          }
+        }
+      },
+      "GeneralCoInsuranceRole": {
+        "enum": [
+          "Lead",
+          "Follower"
+        ]
+      },
+      "GeneralCoInsuranceTerms": {
+        "required": [
+          "ownRole",
+          "ownSharePct",
+          "coInsurers"
+        ],
+        "type": "object",
+        "properties": {
+          "ownRole": {
+            "$ref": "#/components/schemas/GeneralCoInsuranceRole"
+          },
+          "ownSharePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "coInsurers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeneralCoInsurerShare"
+            }
+          },
+          "leadSharePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "GeneralCoInsurerShare": {
+        "required": [
+          "partyId",
+          "role",
+          "sharePct"
+        ],
+        "type": "object",
+        "properties": {
+          "partyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "$ref": "#/components/schemas/GeneralCoInsuranceRole"
+          },
+          "sharePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "GeneralCoverageRequest": {
         "required": [
           "coverageCode",
@@ -67705,6 +67879,43 @@
             ],
             "x-code-list": "product.cfg_limit_and_deductible_schedules",
             "x-code-list-column": "schedule_code"
+          }
+        }
+      },
+      "GeneralCoverageShareView": {
+        "required": [
+          "riskObjectId",
+          "coverageCode",
+          "sumInsured",
+          "premium"
+        ],
+        "type": "object",
+        "properties": {
+          "riskObjectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "coverageCode": {
+            "type": "string",
+            "x-code-list": "product.cfg_coverage_and_benefit_library",
+            "x-code-list-column": "code"
+          },
+          "sumInsured": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "premium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           }
         }
       },
@@ -67828,6 +68039,16 @@
             ],
             "x-code-list": "billing.ref_billing_frequencies",
             "x-code-list-column": "code"
+          },
+          "coInsurance": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GeneralCoInsuranceTerms"
+              }
+            ]
           }
         }
       },
@@ -68129,6 +68350,16 @@
             ],
             "x-code-list": "billing.ref_billing_frequencies",
             "x-code-list-column": "code"
+          },
+          "newCoInsurance": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GeneralCoInsuranceTerms"
+              }
+            ]
           }
         }
       },
@@ -68689,6 +68920,48 @@
           }
         }
       },
+      "GeneralOwnShareView": {
+        "required": [
+          "sharePct",
+          "annualPremium",
+          "sumInsured",
+          "coverages"
+        ],
+        "type": "object",
+        "properties": {
+          "sharePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "annualPremium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "sumInsured": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "coverages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeneralCoverageShareView"
+            }
+          }
+        }
+      },
       "GeneralPartyRequest": {
         "required": [
           "partyId",
@@ -68711,6 +68984,55 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "GeneralPolicyCoInsuranceView": {
+        "required": [
+          "sequence",
+          "effectiveFrom",
+          "endorsementId",
+          "ownRole",
+          "ownSharePct",
+          "coInsurers"
+        ],
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "endorsementId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "ownRole": {
+            "$ref": "#/components/schemas/GeneralCoInsuranceRole"
+          },
+          "ownSharePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "coInsurers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeneralCoInsurerShare"
+            }
           }
         }
       },
@@ -69108,6 +69430,25 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "coInsurance": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/GeneralPolicyCoInsuranceView"
+            }
+          },
+          "ownShare": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GeneralOwnShareView"
+              }
             ]
           }
         }
@@ -69968,7 +70309,8 @@
           "ratingVersion",
           "risks",
           "referrals",
-          "rowVersion"
+          "rowVersion",
+          "coInsurance"
         ],
         "type": "object",
         "properties": {
@@ -70125,6 +70467,26 @@
               "string"
             ],
             "format": "double"
+          },
+          "coInsurance": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GeneralCoInsuranceTerms"
+              }
+            ]
+          },
+          "ownShare": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GeneralOwnShareView"
+              }
+            ]
           }
         }
       },

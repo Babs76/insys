@@ -834,6 +834,38 @@
       "remedy": null
     },
     {
+      "code": "GENERAL_COINSURANCE_ABOVE_LEAD",
+      "httpStatus": 422,
+      "messageKey": "error.general.co_insurance_follower_above_lead",
+      "retryable": false,
+      "means": "A follower's share is larger than the lead insurer's share; no follower's share may exceed the lead's.",
+      "remedy": "Lower that follower's share, or make the insurer with the largest share the lead."
+    },
+    {
+      "code": "GENERAL_COINSURANCE_INVALID",
+      "httpStatus": 422,
+      "messageKey": "error.general.co_insurance_invalid",
+      "retryable": false,
+      "means": "A co-insurance arrangement names at least one co-insurer, each once, exactly one lead among you and the co-insurers, and every share above 0 and below 100%, to at most four decimals.",
+      "remedy": "Correct the roles and shares, then save again."
+    },
+    {
+      "code": "GENERAL_COINSURANCE_NOT_100",
+      "httpStatus": 422,
+      "messageKey": "error.general.co_insurance_shares_not_whole",
+      "retryable": false,
+      "means": "The shares of the co-insurance arrangement, yours included, don't total exactly 100%.",
+      "remedy": "Change the shares so they total 100%, then save again."
+    },
+    {
+      "code": "GENERAL_COINSURER_ROLE_MISSING",
+      "httpStatus": 422,
+      "messageKey": "error.general.co_insurer_role_missing",
+      "retryable": false,
+      "means": "A party named as a co-insurer doesn't hold the CO_INSURER role today.",
+      "remedy": "Give the party the CO_INSURER role in Parties, or choose another co-insurer."
+    },
+    {
       "code": "GENERAL_FREQUENCY_NOT_QUOTED",
       "httpStatus": 422,
       "messageKey": "error.general.frequency_not_quoted",
