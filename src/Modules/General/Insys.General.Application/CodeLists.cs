@@ -54,4 +54,5 @@ public static class CodeLists
     public const string UnderwritingDecisions = "general.ref_underwriting_decision_codes";
     public const string ReserveTypes = "claims.ref_reserve_types";
     public const string ClaimDecisionReasons = "claims.ref_claim_decision_reason_codes";
+    public const string ClaimApprovalCategories = "claims.ref_claim_approval_categories";
 }

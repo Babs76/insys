@@ -67,6 +67,72 @@ public sealed record ApprovalGranted(Guid ApprovalId, string BusinessRefType, Gu
 public sealed record ApprovalRejected(Guid ApprovalId, string BusinessRefType, Guid BusinessRefId, string ApprovalType, Guid MakerId, Guid CheckerId,
     string Reason, string? SubjectHash, DateTimeOffset OccurredAt, string Ending = "REJECTED") : IDomainEvent;
 
+/// <summary>One amount band of workflow.cfg_approval_levels in force (WFL-006): from <paramref name="AmountFrom"/>, in the tenant's base currency, it needs <paramref name="Levels"/>.</summary>
+/// <param name="Category">The claims approval category the band is for (CLM-007); null for any approval of the type without a band of its own category.</param>
+public sealed record ApprovalLevelBand(string? Category, decimal AmountFrom, int Levels);
+
+/// <summary>How many levels an approval needs (WFL-006, OQ-232 items 1.1 to 1.5): one unless a band of its type says more.</summary>
+public static class ApprovalLevelBands
+{
+    /// <summary>A guard (OQ-232 item 1.4), as workflow.cfg_approval_levels and workflow.approval check.</summary>
+    public const int MaxLevels = 5;
+
+    /// <param name="bands">The type's bands in force on the business date.</param>
+    /// <param name="amountInBase">
+    /// The amount compared, in the tenant's base currency (an approval without an amount is compared as 0), or null when it can't be: the approval is in
+    /// another currency, or the tenant has none. It then needs the most levels any of its bands requires (fail closed).
+    /// </param>
+    public static int Required(IReadOnlyCollection<ApprovalLevelBand> bands, string? category, decimal? amountInBase)
+    {
+        // The category's own bands where it has any (CLM-007), otherwise the type's bands for any category.
+        var ofCategory = category is null ? [] : bands.Where(b => b.Category == category).ToList();
+        var candidates = ofCategory.Count > 0 ? ofCategory : bands.Where(b => b.Category is null).ToList();
+        if (candidates.Count == 0)
+        {
+            return 1;
+        }
+
+        // TODO(spec): note (g) compares an amount in another currency at the business date's rate, which no Contracts query offers yet (OQ-232 item 1.5).
+        if (amountInBase is not { } amount)
+        {
+            return Math.Clamp(candidates.Max(b => b.Levels), 1, MaxLevels);
+        }
+
+        var band = candidates.Where(b => b.AmountFrom <= amount).OrderByDescending(b => b.AmountFrom).ThenByDescending(b => b.Levels).FirstOrDefault();
+        return band is null ? 1 : Math.Clamp(band.Levels, 1, MaxLevels);
+    }
+}
+
+/// <summary>
+/// One level's decision on an approval (workflow.approval_level; WFL-006, WFL-007): its own row, written once and never changed. The approval's own
+/// checker and decision stay the final decision's.
+/// </summary>
+public sealed class ApprovalLevel : Entity<Guid>, ITenantScoped
+{
+    private ApprovalLevel()
+    {
+    }
+
+    public Guid TenantId { get; private set; }
+
+    public Guid ApprovalId { get; private set; }
+
+    /// <summary>From 1.</summary>
+    public int Level { get; private set; }
+
+    public Guid CheckerId { get; private set; }
+
+    /// <summary>APPROVED or REJECTED.</summary>
+    public string Decision { get; private set; } = "";
+
+    public string? Reason { get; private set; }
+
+    public DateTimeOffset DecidedAt { get; private set; }
+
+    internal static ApprovalLevel Decided(Guid approvalId, int level, Guid checkerId, string decision, string? reason, DateTimeOffset at) =>
+        new() { Id = Guid.CreateVersion7(), ApprovalId = approvalId, Level = level, CheckerId = checkerId, Decision = decision, Reason = reason, DecidedAt = at };
+}
+
 /// <summary>
 /// The Approval aggregate: maker-checker for sensitive operations (SRS-002). The checker is a different person from
 /// the maker, and holds authority for the type and amount (WFL-004).
@@ -94,6 +160,20 @@ public sealed class Approval : AggregateRoot<Guid>
     public Guid MakerId { get; private set; }
 
     public Guid? CheckerId { get; private set; }
+
+    /// <summary>How many levels must approve it, each a different person (WFL-006): fixed when it is requested, 1 unless a band says more.</summary>
+    public int RequiredLevels { get; private set; } = 1;
+
+    /// <summary>The claims approval category it carries (CLM-007), or null.</summary>
+    public string? Category { get; private set; }
+
+    private readonly List<ApprovalLevel> _levels = [];
+
+    /// <summary>Each level's decision so far, in order (WFL-007). An approval decided before V0170 has none.</summary>
+    public IReadOnlyList<ApprovalLevel> Levels => _levels;
+
+    /// <summary>How many levels have approved it.</summary>
+    public int ApprovedLevels => _levels.Count(l => l.Decision == "APPROVED");
 
     public ApprovalStatus Status { get; private set; }
 
@@ -160,8 +240,14 @@ public sealed class Approval : AggregateRoot<Guid>
 
     /// <summary>Command RequestApproval.</summary>
     public static Approval RequestApproval(Guid id, string businessRefType, Guid businessRefId, string approvalType, Guid makerId, decimal? amount, string? currency,
-        string? reason, DateTimeOffset now, DateTimeOffset? expiresAt, string? subjectHash = null, string? requiredPermission = null)
+        string? reason, DateTimeOffset now, DateTimeOffset? expiresAt, string? subjectHash = null, string? requiredPermission = null, int requiredLevels = 1,
+        string? category = null)
     {
+        if (requiredLevels is < 1 or > ApprovalLevelBands.MaxLevels)
+        {
+            throw new ArgumentOutOfRangeException(nameof(requiredLevels), requiredLevels, $"An approval needs 1 to {ApprovalLevelBands.MaxLevels} levels.");
+        }
+
         var approval = new Approval
         {
             Id = Guard.NotEmpty(id),
@@ -174,6 +260,8 @@ public sealed class Approval : AggregateRoot<Guid>
             Reason = reason,
             SubjectHash = subjectHash is null ? null : Guard.MaxLength(subjectHash, 64),
             RequiredPermission = requiredPermission is null ? null : Guard.MaxLength(requiredPermission, 80),
+            RequiredLevels = requiredLevels,
+            Category = category is null ? null : Guard.MaxLength(category, 30),
             RequestedAt = now,
             ExpiresAt = expiresAt,
             Status = ApprovalStatus.Requested,
@@ -201,18 +289,37 @@ public sealed class Approval : AggregateRoot<Guid>
             return covered;
         }
 
+        var decisionReason = string.IsNullOrWhiteSpace(reason) ? null : Guard.MaxLength(reason.Trim(), 2000);
+        // WFL-006: a level below the last is recorded and the approval keeps waiting for the next, decided by yet another person.
+        if (ApprovedLevels + 1 < RequiredLevels)
+        {
+            var waiting = Lifecycle.Fire(Status, ApprovalTrigger.Approve);
+            if (waiting.IsFailure)
+            {
+                return waiting.Error;
+            }
+
+            _levels.Add(ApprovalLevel.Decided(Id, ApprovedLevels + 1, checkerId, "APPROVED", decisionReason, now));
+            MarkChanged();
+            return Result.Success();
+        }
+
         var result = Fire(ApprovalTrigger.Approve);
         if (result.IsSuccess)
         {
+            _levels.Add(ApprovalLevel.Decided(Id, ApprovedLevels + 1, checkerId, "APPROVED", decisionReason, now));
             CheckerId = checkerId;
             Decision = "APPROVED";
-            DecisionReason = string.IsNullOrWhiteSpace(reason) ? null : Guard.MaxLength(reason.Trim(), 2000);
+            DecisionReason = decisionReason;
             DecidedAt = now;
             Raise(new ApprovalGranted(Id, BusinessRefType, BusinessRefId, ApprovalType, MakerId, checkerId, SubjectHash, now));
         }
 
         return result;
     }
+
+    /// <summary>The level the next decision is on, from 1 (WFL-006).</summary>
+    public int CurrentLevel => Math.Min(ApprovedLevels + 1, RequiredLevels);
 
     /// <summary>
     /// Whether the checker could approve it now, without approving (BR-004): it is waiting, the checker is not the maker,
@@ -265,6 +372,8 @@ public sealed class Approval : AggregateRoot<Guid>
         var result = Fire(ApprovalTrigger.Reject);
         if (result.IsSuccess)
         {
+            // WFL-006: a rejection at any level ends the approval.
+            _levels.Add(ApprovalLevel.Decided(Id, ApprovedLevels + 1, checkerId, "REJECTED", reason, now));
             CheckerId = checkerId;
             Decision = "REJECTED";
             DecisionReason = reason;
@@ -359,6 +468,12 @@ public sealed class Approval : AggregateRoot<Guid>
         if (checkerId == MakerId)
         {
             return MakerChecker.EnsureDifferentPeople(MakerId.ToString(), checkerId.ToString());
+        }
+
+        // WFL-006, SRS-002: each level is decided by a different person from every earlier level.
+        if (_levels.Any(l => l.CheckerId == checkerId))
+        {
+            return Error.Forbidden(ErrorCodes.MakerCheckerSamePerson, "You decided an earlier level of this approval, so another person must decide the next (WFL-006).");
         }
 
         return Status == ApprovalStatus.Requested && ExpiresAt is { } limit && now >= limit

@@ -235,6 +235,47 @@ public abstract class ApprovalEndings(DatabaseFixture fixture) : IClassFixture<D
     /// submitted, is never only logged. The module's delivery parks (APPROVAL_NOT_APPLIED, with an alert), the approval is
     /// NOT_APPLIED naming the module, the requester gets a follow-up task, and the record is left as the change left it.
     /// </summary>
+    /// <summary>
+    /// CLM-007, WFL-006 (OQ-232 items 1.11, 1.12): a General settlement's approval carries the category the maker gives, one in force, and needs the levels the
+    /// tenant's bands for that category say; the claim waits for its last level, decided by another person, and is approved only then.
+    /// </summary>
+    protected async Task ASettlementsCategory_ChoosesItsApprovalLevels()
+    {
+        var @case = Cases[GeneralApprovals.SettlementApprovalType];
+        var world = await World.Create(fixture, _factory, @case);
+        await world.Seed("workflow.cfg_approval_levels", "EFFECTIVE", $"LVL-CIL-{world.Suffix}", ("approval_type", GeneralApprovals.SettlementApprovalType),
+            ("approval_category", "CASH_IN_LIEU"), ("amount_from", 0m), ("levels", 2));
+        var (claim, payee, account) = await GeneralClaimToSettle(world);
+        object Body(string category) => new
+        {
+            payeePartyId = payee, bankAccountId = account, reserveType = "INDEMNITY", decisionCode = "SETTLE", rationale = "Cash in lieu of repair",
+            approvalCategory = category,
+        };
+
+        var unknown = await world.Maker.Send(HttpMethod.Post, $"/api/v1/general/claims/{claim}/settlement", Body("NO_SUCH_CATEGORY"));
+        unknown.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity, await unknown.Content.ReadAsStringAsync());
+        (await unknown.Json()).GetProperty("errors").TryGetProperty("approvalCategory", out _).ShouldBeTrue();
+        await world.Ok(await world.Maker.Send(HttpMethod.Post, $"/api/v1/general/claims/{claim}/settlement", Body("CASH_IN_LIEU")));
+        var waiting = GeneralSettlementWaiting(world, claim);
+        await _factory.DrainOutbox();
+        var approval = await fixture.Database.ScalarAsOwner<Guid>("""
+            SELECT id FROM workflow.approval WHERE tenant_id = @t AND business_ref_type = @r AND business_ref_id = @i AND status = 'REQUESTED'
+            """, ("t", world.Tenant), ("r", waiting.BusinessRefType), ("i", claim));
+        (await fixture.Database.ScalarAsOwner<string>("SELECT category || '|' || required_levels FROM workflow.approval WHERE id = @a", ("a", approval)))
+            .ShouldBe("CASH_IN_LIEU|2");
+
+        await world.Ok(await world.Checker.Send(HttpMethod.Post, $"/api/v1/workflow/approvals/{approval}/approve", ifMatch: "\"1\""), HttpStatusCode.NoContent);
+        await _factory.DrainOutbox();
+        (await waiting.State()).ShouldBe("UnderAssessment|settlement pending", "one level of two");
+
+        var second = await fixture.Database.UserWithPermissions(world.Tenant, $"checker2-{world.Suffix}", @case.Permissions.CheckerSide());
+        await fixture.Database.AssignRole(world.Tenant, second, world.ApproverRole);
+        await world.Ok(await _factory.ClientFor(world.Tenant, $"checker2-{world.Suffix}").Send(HttpMethod.Post, $"/api/v1/workflow/approvals/{approval}/approve",
+            ifMatch: "\"2\""), HttpStatusCode.NoContent);
+        await _factory.DrainOutbox();
+        (await waiting.State()).ShouldBe("Approved");
+    }
+
     protected async Task AGrantTheRecordWillNotTake(string approvalType)
     {
         var @case = Cases[approvalType];
@@ -1644,6 +1685,17 @@ public abstract class ApprovalEndings(DatabaseFixture fixture) : IClassFixture<D
 
     private static async Task<Waiting> GeneralSettlement(World w)
     {
+        var (claim, payee, account) = await GeneralClaimToSettle(w);
+        await w.Ok(await w.Maker.Send(HttpMethod.Post, $"/api/v1/general/claims/{claim}/settlement", new
+        {
+            payeePartyId = payee, bankAccountId = account, reserveType = "INDEMNITY", decisionCode = "SETTLE", rationale = "Repair estimate within the assessed amount",
+        }));
+        return GeneralSettlementWaiting(w, claim);
+    }
+
+    /// <summary>A registered General claim with its reserve set and its assessment accepted, and a payee with a verified account: ready to settle.</summary>
+    private static async Task<(Guid Claim, Guid Payee, Guid Account)> GeneralClaimToSettle(World w)
+    {
         var (policy, vehicle) = await GeneralPolicy(w);
         var claim = await w.Created("/api/v1/general/claims", new
         {
@@ -1660,11 +1712,11 @@ public abstract class ApprovalEndings(DatabaseFixture fixture) : IClassFixture<D
         await w.Ok(await w.Maker.Send(HttpMethod.Post, $"/api/v1/general/assessments/{assessment}/report", new { assessedAmount = 40_000m }));
         await w.Ok(await w.Maker.PostAsync($"/api/v1/general/assessments/{assessment}/accept", null));
         var (payee, account) = await w.Payee("Repairs", "62000123450");
-        await w.Ok(await w.Maker.Send(HttpMethod.Post, $"/api/v1/general/claims/{claim}/settlement", new
-        {
-            payeePartyId = payee, bankAccountId = account, reserveType = "INDEMNITY", decisionCode = "SETTLE", rationale = "Repair estimate within the assessed amount",
-        }));
+        return (claim, payee, account);
+    }
 
+    private static Waiting GeneralSettlementWaiting(World w, Guid claim)
+    {
         async Task<string> State()
         {
             var view = await w.Get($"/api/v1/general/claims/{claim}");
@@ -2007,6 +2059,9 @@ public sealed class ApprovalEndingsClaimsTests(DatabaseFixture fixture) : Approv
     [Theory]
     [MemberData(nameof(Types))]
     public Task AGrantTheRecordWillNotTake_Parks_IsMarkedNotApplied_AndTellsTheRequester_D5(string approvalType) => AGrantTheRecordWillNotTake(approvalType);
+
+    [Fact]
+    public Task ASettlementsApprovalCategory_ChoosesItsLevels_AndTheClaimWaitsForTheLast_CLM007_WFL006() => ASettlementsCategory_ChoosesItsApprovalLevels();
 }
 
 /// <summary>Approval endings (OQ-113) and refused grants (D-5) of access, parties and static data.</summary>

@@ -56,8 +56,10 @@ public sealed record AppointAssessor(Guid ClaimId, Guid AssessorPartyId) : IComm
 
 /// <summary>Command ApproveSettlement: requested by the maker, approved in Workflow by a second person within authority (SRS-002).</summary>
 /// <param name="BankAccountId">The payee's verified bank account (party.bank_account); the approval covers it with the payee and amount.</param>
+/// <param name="ApprovalCategory">Optional (CLM-007): what the settlement's approval is for, a claims approval category in force, so the levels it needs can differ by it (WFL-006).</param>
 public sealed record RequestSettlement(Guid ClaimId, Guid PayeePartyId, Guid BankAccountId, [property: CodeList(CodeLists.ReserveTypes, "code")] string ReserveType,
-    [property: CodeList(CodeLists.ClaimDecisionReasons, "code")] string DecisionCode, string Rationale)
+    [property: CodeList(CodeLists.ClaimDecisionReasons, "code")] string DecisionCode, string Rationale,
+    [property: CodeList(CodeLists.ClaimApprovalCategories, "category_code")] string? ApprovalCategory = null)
     : ICommand<ClaimView>;
 
 public sealed record DeclineClaim(Guid ClaimId, [property: CodeList(CodeLists.ClaimDecisionReasons, "code")] string DecisionCode, string Rationale) : ICommand<ClaimView>;
@@ -145,6 +147,7 @@ public sealed class RequestSettlementValidator : AbstractValidator<RequestSettle
         RuleFor(c => c.ReserveType).NotEmpty().MaximumLength(15);
         RuleFor(c => c.DecisionCode).NotEmpty().MaximumLength(15);
         RuleFor(c => c.Rationale).NotEmpty().MaximumLength(4000);
+        RuleFor(c => c.ApprovalCategory).MaximumLength(30);
     }
 }
 
@@ -340,7 +343,8 @@ internal sealed class AppointAssessorHandler(IGeneralRepository general, IGenera
 }
 
 internal sealed class RequestSettlementHandler(IGeneralRepository general, IGeneralCodes codes, ISellableProducts products, IBankAccounts bankAccounts, ITenantContext tenant,
-    IClaimDecisionReasons reasons, IExecutionContext execution, IBusinessDate businessDate, IClock clock, IAuditTrail audit) : ICommandHandler<RequestSettlement, ClaimView>
+    IClaimDecisionReasons reasons, IClaimApprovalCategories categories, IExecutionContext execution, IBusinessDate businessDate, IClock clock, IAuditTrail audit)
+    : ICommandHandler<RequestSettlement, ClaimView>
 {
     public async Task<Result<ClaimView>> Handle(RequestSettlement command, CancellationToken cancellationToken)
     {
@@ -371,6 +375,13 @@ internal sealed class RequestSettlementHandler(IGeneralRepository general, IGene
             return Error.Validation(GeneralErrorCodes.BankAccountNotPayable, "The bank account is not the payee's verified, current account in the policy's currency.");
         }
 
+        // CLM-007: the approval's category, when given, is one in force (OQ-232 item 1.12).
+        if (command.ApprovalCategory is { } category && !await categories.InForce(tenant.RequireTenantId(), category, businessDate.Today, cancellationToken))
+        {
+            return Error.Validation(ErrorCodes.ValidationFailed, "The approval category is not a claims approval category in force.",
+                new Dictionary<string, string[]> { ["approvalCategory"] = ["Not a claims approval category in force (claims.ref_claim_approval_categories)."] });
+        }
+
         audit.Record(new AuditEntry("GENERAL", "ApproveSettlement", nameof(GeneralClaim), claim.Id.ToString()));
         var limits = coverage.Value.Product.Limits.Where(l => l.CoverageCode == claim.CoverageCode && l.Currency == policy.Currency).ToList();
         var aggregate = await ClaimsAggregate.Remaining(general, codes, claim.Id, policy.Id, claim.CoverageCode, claim.LossDate, policy.PeriodStart, policy.PeriodEnd,
@@ -378,7 +389,8 @@ internal sealed class RequestSettlementHandler(IGeneralRepository general, IGene
         // The decision code as a claim decision reason (OQ-102): a settlement below the claimed amount needs a PARTIAL one.
         var reason = await reasons.InForce(tenant.RequireTenantId(), command.DecisionCode, businessDate.Today, cancellationToken);
         var result = claim.RequestSettlement(new SettlementRequest(assessment.AssessedAmount!.Value, assessment.ExcessApplied!.Value, command.PayeePartyId,
-            account.Id, account.AccountNumberHash, command.ReserveType, command.DecisionCode, command.Rationale, reason?.DecisionType), coverage.Value.Coverage, limits,
+            account.Id, account.AccountNumberHash, command.ReserveType, command.DecisionCode, command.Rationale, reason?.DecisionType, command.ApprovalCategory),
+            coverage.Value.Coverage, limits,
             policy.Currency, user.Value, clock.UtcNow, aggregate);
         return result.IsFailure ? result.Error : ClaimView.From(claim);
     }

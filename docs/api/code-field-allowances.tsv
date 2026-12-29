@@ -190,6 +190,8 @@ platform-operator	WorkflowCaseCategories.categoryCode	defines the code: cases na
 platform-operator	WorkflowCaseCategoriesInput.categoryCode	defines the code: cases name it
 platform-operator	WorkflowAppealRoutes.routeCode	defines the code: case types name it
 platform-operator	WorkflowAppealRoutesInput.routeCode	defines the code: case types name it
+platform-operator	ClaimsFrameworkClaimApprovalCategories.categoryCode	defines the code: claims approvals and approval levels name it
+platform-operator	ClaimsFrameworkClaimApprovalCategoriesInput.categoryCode	defines the code: claims approvals and approval levels name it
 platform-operator	WorkflowOmbudSchemes.schemeCode	defines the code: ombud referrals name it
 platform-operator	WorkflowOmbudSchemesInput.schemeCode	defines the code: ombud referrals name it
 platform-operator	AssistStarterPackView.packCode	a starter pack's own code, from its pack file (base, a country such as NG, a line such as GENERAL_MOTOR): packs are reference data held by Assist (D-18), not a code list

@@ -72,9 +72,11 @@ public sealed record PartyRequest(Guid PartyId, [property: BuildingBlocks.Domain
 
 public sealed record AssessorRequest(Guid AssessorPartyId);
 
+/// <param name="ApprovalCategory">Optional (CLM-007): what the settlement's approval is for (REPAIR_AUTHORISATION, CASH_IN_LIEU, TOTAL_LOSS_DISCHARGE or the tenant's own), so its approval levels can differ by it (WFL-006).</param>
 public sealed record SettlementRequestBody(Guid PayeePartyId, Guid BankAccountId,
     [property: BuildingBlocks.Domain.CodeList(CodeLists.ReserveTypes, "code")] string ReserveType,
-    [property: BuildingBlocks.Domain.CodeList(CodeLists.ClaimDecisionReasons, "code")] string DecisionCode, string Rationale);
+    [property: BuildingBlocks.Domain.CodeList(CodeLists.ClaimDecisionReasons, "code")] string DecisionCode, string Rationale,
+    [property: BuildingBlocks.Domain.CodeList(CodeLists.ClaimApprovalCategories, "category_code")] string? ApprovalCategory = null);
 
 public sealed record DeclineRequest([property: BuildingBlocks.Domain.CodeList(CodeLists.ClaimDecisionReasons, "code")] string DecisionCode, string Rationale);
 
@@ -357,7 +359,7 @@ public sealed class GeneralModule : IModule
             .WithName("GeneralAppointAssessor").WithSummary("Appoint an assessor on an approved panel (GEN-007)")
             .WithEventualEffects("The loss assessment is created from the AssessorAppointed event; it appears in GET /general/claims/{id}/assessments (BR-038).").RequirePermission(GeneralPermissions.ClaimUpdate);
         general.MapPost("/claims/{id:guid}/settlement", async (Guid id, SettlementRequestBody r, IDispatcher d, CancellationToken ct) =>
-                (await d.Send(new RequestSettlement(id, r.PayeePartyId, r.BankAccountId, r.ReserveType, r.DecisionCode, r.Rationale), ct)).ToHttp(Results.Ok))
+                (await d.Send(new RequestSettlement(id, r.PayeePartyId, r.BankAccountId, r.ReserveType, r.DecisionCode, r.Rationale, r.ApprovalCategory), ct)).ToHttp(Results.Ok))
             .Produces<ClaimView>(StatusCodes.Status200OK)
             .TakesIfMatch()
             .WithName("GeneralRequestSettlement").WithSummary("Approve a settlement: excess and limits are applied (GEN-008); a second person approves it in Workflow (SRS-002)")

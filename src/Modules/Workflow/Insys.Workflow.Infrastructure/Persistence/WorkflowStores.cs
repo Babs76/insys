@@ -365,8 +365,13 @@ public sealed class WorkflowOptions
 
 /// <summary>Reads workflow configuration from the Workflow module's static data in force.</summary>
 internal sealed class WorkflowConfiguration(WorkflowDbContext db, IOptions<WorkflowOptions> options, IHolidayCalendar holidayCalendar, ITenantContext tenant,
-    ILogger<WorkflowConfiguration> logger) : IWorkflowConfiguration, IAuthorityReader, IApprovalExpiry
+    ILogger<WorkflowConfiguration> logger) : IWorkflowConfiguration, IAuthorityReader, IApprovalExpiry, IApprovalLevelConfiguration
 {
+    /// <summary>WFL-006: the type's amount bands in force (workflow.cfg_approval_levels), for every category.</summary>
+    public async Task<IReadOnlyList<ApprovalLevelBand>> Bands(string approvalType, DateOnly day, CancellationToken cancellationToken) =>
+        await db.Set<ApprovalLevels>().AsNoTracking().InForce(Descriptor<ApprovalLevels>().Lifecycle, day).Where(l => l.ApprovalType == approvalType)
+            .Select(l => new ApprovalLevelBand(l.ApprovalCategory, l.AmountFrom, l.Levels)).ToListAsync(cancellationToken);
+
     public async Task<Result<ProcessDefinition>> Definition(string processCode, int? version, DateOnly day, CancellationToken cancellationToken)
     {
         if (BuiltInProcesses.Find(processCode, version) is { } builtIn)
@@ -606,6 +611,47 @@ internal sealed class ApprovalExpiryValidator : BuildingBlocks.Infrastructure.St
         {
             return new Dictionary<string, string[]> { ["expiresAfter"] = ["An ISO 8601 duration, such as P14D."] };
         }
+    }
+}
+
+/// <summary>
+/// WFL-006: a band of approval levels is for a declared approval type, starts at 0 or more, and its category is an upper-case code. Whether the category
+/// is one of the Claims Framework's in force isn't checked here: the band applies only to approvals that carry it (OQ-232).
+/// </summary>
+internal sealed class ApprovalLevelsValidator : BuildingBlocks.Infrastructure.StaticData.IStaticRecordValidator
+{
+    public string Schema => WorkflowDbContext.SchemaName;
+
+    public string Table => "cfg_approval_levels";
+
+    public string Rules => "approvalType is a declared approval type; amountFrom is at least 0, in the tenant's base currency, and the band runs to the next band's; "
+        + "levels is 1 to 5; approvalCategory, when given, is a claims approval category code (CASH_IN_LIEU), and a type's bands for a category replace its "
+        + "bands without one for approvals in that category. A type with no band in force needs one level.";
+
+    public IReadOnlyDictionary<string, string[]> Validate(BuildingBlocks.Infrastructure.StaticData.StaticRecord record)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (record is not ApprovalLevels band)
+        {
+            return errors;
+        }
+
+        if (!BuildingBlocks.Contracts.Approvals.ApprovalKinds.ApprovalTypes.Contains(band.ApprovalType))
+        {
+            errors["approvalType"] = ["Not a declared approval type."];
+        }
+
+        if (band.AmountFrom < 0)
+        {
+            errors["amountFrom"] = ["At least 0."];
+        }
+
+        if (band.ApprovalCategory is { } category && !Regex.IsMatch(category, "^[A-Z][A-Z0-9_]*$"))
+        {
+            errors["approvalCategory"] = ["An upper-case code, such as CASH_IN_LIEU."];
+        }
+
+        return errors;
     }
 }
 

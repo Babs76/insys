@@ -37,10 +37,13 @@ namespace Insys.BuildingBlocks.Contracts.Approvals;
 /// <param name="Amount">The amount the checker's authority must cover, if any (WFL-004).</param>
 /// <param name="SubjectHash">A hash of exactly what is approved (BuildingBlocks.Domain.ApprovalSubject), returned with the decision so it applies only to that.</param>
 /// <param name="RequiredPermission">A permission the checker must hold besides authority for the type (bank_account.verify, for example).</param>
+/// <param name="Category">
+/// A claims approval's category (CLM-007; claims.ref_claim_approval_categories), so the tenant's approval levels can differ by category (WFL-006).
+/// </param>
 [IntegrationEvent("workflow.ApprovalRequested")]
 public sealed record ApprovalRequested(
     string BusinessRefType, Guid BusinessRefId, string ApprovalType, Guid MakerId, decimal? Amount, string? Currency, string? Reason, string? SubjectHash = null,
-    string? RequiredPermission = null)
+    string? RequiredPermission = null, string? Category = null)
     : IIntegrationEvent;
 
 /// <summary>

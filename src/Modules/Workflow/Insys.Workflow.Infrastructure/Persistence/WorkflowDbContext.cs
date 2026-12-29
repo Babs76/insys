@@ -109,6 +109,20 @@ public sealed class WorkflowDbContext(DbContextOptions<WorkflowDbContext> option
             approval.Property(a => a.Currency).HasColumnType("char(3)");
             approval.Property(a => a.SubjectHash).HasMaxLength(64);
             approval.Property(a => a.RequiredPermission).HasMaxLength(80);
+            approval.Property(a => a.Category).HasMaxLength(30);
+            approval.Ignore(a => a.ApprovedLevels);
+            approval.Ignore(a => a.CurrentLevel);
+            // WFL-006, WFL-007: each level's decision, loaded with the approval (earlier checkers are excluded from later levels); new ones are inserted.
+            approval.HasMany(a => a.Levels).WithOne().HasForeignKey(l => new { l.TenantId, l.ApprovalId });
+            approval.Navigation(a => a.Levels).UsePropertyAccessMode(PropertyAccessMode.Field).AutoInclude();
+        });
+
+        modelBuilder.Entity<ApprovalLevel>(level =>
+        {
+            level.ToTable("approval_level");
+            level.HasKey(l => new { l.TenantId, l.Id });
+            level.HasAuditColumns(updatable: false);
+            level.Property(l => l.Decision).HasMaxLength(10);
         });
 
         modelBuilder.Entity<ProcessInstance>(process =>

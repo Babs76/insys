@@ -43,6 +43,20 @@ internal sealed class ClaimDecisionReasons([FromKeyedServices(ClaimsFrameworkDbC
             """, r => new ClaimDecisionReason(r.GetString(0), r.GetString(1), r.GetString(2)), cancellationToken, ("t", tenantId), ("code", code), ("day", day));
 }
 
+/// <summary>
+/// CLM-007: whether a claims approval category is in force (claims.ref_claim_approval_categories): the tenant's own version in force, or else a global one.
+/// </summary>
+internal sealed class ClaimApprovalCategories([FromKeyedServices(ClaimsFrameworkDbContext.SchemaName)] NpgsqlDataSource dataSource) : IClaimApprovalCategories
+{
+    public async Task<bool> InForce(Guid tenantId, string categoryCode, DateOnly day, CancellationToken cancellationToken) =>
+        await TenantReads.First(dataSource, tenantId, """
+            SELECT category_code FROM claims.ref_claim_approval_categories
+            WHERE (tenant_id = @t OR tenant_id IS NULL) AND category_code = @code AND record_status IN ('APPROVED', 'ACTIVE') AND effective_from <= @day
+              AND (effective_to IS NULL OR effective_to > @day)
+            LIMIT 1
+            """, r => r.GetString(0), cancellationToken, ("t", tenantId), ("code", categoryCode), ("day", day)) is not null;
+}
+
 /// <summary>The claims of policies a fraud indicator referred (Wave 4, F015): counted once per claim.</summary>
 internal sealed class ClaimFraudReferrals([FromKeyedServices(ClaimsFrameworkDbContext.SchemaName)] NpgsqlDataSource dataSource) : IClaimFraudReferrals
 {

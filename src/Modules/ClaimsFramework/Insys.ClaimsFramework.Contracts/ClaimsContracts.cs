@@ -159,6 +159,16 @@ public interface IClaimFraudReferrals
     Task<int> ReferredClaims(Guid tenantId, string domain, IReadOnlyCollection<Guid> policyRefs, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Public query interface: the claims approval categories in force (claims.ref_claim_approval_categories; CLM-007), so a claim module checks the category
+/// an approval it asks for carries. A tenant's own row wins over a global one with the same code.
+/// </summary>
+public interface IClaimApprovalCategories
+{
+    /// <summary>Whether the category is in force for the tenant on the day.</summary>
+    Task<bool> InForce(Guid tenantId, string categoryCode, DateOnly day, CancellationToken cancellationToken);
+}
+
 public interface IClaimDecisionReasons
 {
     /// <summary>The reason in force on the day, or null.</summary>

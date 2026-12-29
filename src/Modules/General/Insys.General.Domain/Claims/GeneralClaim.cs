@@ -66,7 +66,9 @@ public sealed record GeneralClaimRegistered(Guid ClaimId, string ClaimNumber, Gu
 public sealed record AssessorAppointed(Guid ClaimId, Guid AssessorPartyId, DateTimeOffset OccurredAt) : IDomainEvent;
 
 /// <summary>Asks Workflow for a second person's approval of the settlement amount, within authority (SRS-002).</summary>
-public sealed record SettlementRequested(Guid ClaimId, string ClaimNumber, Guid RequestedBy, decimal Amount, string Currency, string SubjectHash, DateTimeOffset OccurredAt)
+/// <param name="ApprovalCategory">The claims approval category the maker gave (CLM-007), so the tenant's approval levels can differ by it (WFL-006).</param>
+public sealed record SettlementRequested(Guid ClaimId, string ClaimNumber, Guid RequestedBy, decimal Amount, string Currency, string SubjectHash, DateTimeOffset OccurredAt,
+    string? ApprovalCategory = null)
     : IDomainEvent;
 
 /// <param name="HoldReason">PREMIUM_ARREARS when the loss falls in grace without cover and the arrears are unpaid (F006): the payment waits for them.</param>
@@ -122,8 +124,9 @@ public static class ClaimDecisionOutcomes
 /// keyed hash of its number), the reserve, and the maker's decision and rationale (CLM-003).
 /// </summary>
 /// <param name="DecisionType">The decision type of <paramref name="DecisionCode"/> as a claim decision reason in force, or null when it is none (OQ-102).</param>
+/// <param name="ApprovalCategory">The claims approval category its approval carries (CLM-007), already checked in force; null for none.</param>
 public sealed record SettlementRequest(decimal AssessedAmount, decimal ExcessApplied, Guid PayeePartyId, Guid BankAccountId, string PayeeBankHash, string ReserveType,
-    string DecisionCode, string Rationale, string? DecisionType = null);
+    string DecisionCode, string Rationale, string? DecisionType = null, string? ApprovalCategory = null);
 
 /// <summary>
 /// The excess or deductible of a coverage's schedule (product.cfg_limit_and_deductible_schedules, GEN-008): a fixed
@@ -443,7 +446,8 @@ public sealed class GeneralClaim : AggregateRoot<Guid>
         SettlementRequestedBy = requestedBy;
         DecisionCode = Guard.MaxLength(request.DecisionCode, 15);
         DecisionRationale = request.Rationale;
-        Raise(new SettlementRequested(Id, ClaimNumber!, requestedBy, amount, currency, SettlementSubjectHash!, now));
+        Raise(new SettlementRequested(Id, ClaimNumber!, requestedBy, amount, currency, SettlementSubjectHash!, now,
+            request.ApprovalCategory is null ? null : Guard.MaxLength(request.ApprovalCategory, 30)));
         MarkChanged();
         return Result.Success();
     }

@@ -54682,6 +54682,7 @@
                 "cfg_alteration_types",
                 "cfg_api_catalogue_entries",
                 "cfg_approval_expiry",
+                "cfg_approval_levels",
                 "cfg_arrears_ageing_buckets",
                 "cfg_assumption_set_references",
                 "cfg_audit_retention_policies",
@@ -54889,6 +54890,7 @@
                 "ref_cause_of_event_codes",
                 "ref_channels",
                 "ref_claim_adjustment_reason_co",
+                "ref_claim_approval_categories",
                 "ref_claim_decision_reason_code",
                 "ref_claim_status_model",
                 "ref_collection_methods",
@@ -55189,6 +55191,7 @@
                 "cfg_alteration_types",
                 "cfg_api_catalogue_entries",
                 "cfg_approval_expiry",
+                "cfg_approval_levels",
                 "cfg_arrears_ageing_buckets",
                 "cfg_assumption_set_references",
                 "cfg_audit_retention_policies",
@@ -55396,6 +55399,7 @@
                 "ref_cause_of_event_codes",
                 "ref_channels",
                 "ref_claim_adjustment_reason_co",
+                "ref_claim_approval_categories",
                 "ref_claim_decision_reason_code",
                 "ref_claim_status_model",
                 "ref_collection_methods",
@@ -71831,6 +71835,14 @@
           },
           "rationale": {
             "type": "string"
+          },
+          "approvalCategory": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "claims.ref_claim_approval_categories",
+            "x-code-list-column": "category_code"
           }
         }
       },
@@ -91329,6 +91341,47 @@
           }
         }
       },
+      "WorkflowApprovalLevelView": {
+        "required": [
+          "level",
+          "checkerId",
+          "decision",
+          "reason",
+          "decidedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "level": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "checkerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decision": {
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ],
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "WorkflowApprovalParkedOutcome": {
         "required": [
           "parkedDeliveryId",
@@ -91444,6 +91497,7 @@
           "notAppliedAt",
           "myDecision",
           "parkedOutcome",
+          "category",
           "screen",
           "subjectOperation",
           "subjectPath"
@@ -91648,6 +91702,38 @@
                 "$ref": "#/components/schemas/WorkflowApprovalParkedOutcome"
               }
             ]
+          },
+          "requiredLevels": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 1
+          },
+          "approvedLevels": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "category": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "claims.ref_claim_approval_categories",
+            "x-code-list-column": "category_code"
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowApprovalLevelView"
+            }
           },
           "screen": {
             "type": [

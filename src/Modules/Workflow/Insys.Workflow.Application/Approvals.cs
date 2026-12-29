@@ -80,8 +80,12 @@ public sealed record ApprovalView(Guid Id, [property: BusinessRefTypeField] stri
     string? SubjectHash, string? RequiredPermission, long RowVersion, [property: BuildingBlocks.Contracts.AlwaysPresent] string? NotAppliedBy = null,
     [property: BuildingBlocks.Contracts.AlwaysPresent] DateTimeOffset? NotAppliedAt = null,
     [property: BuildingBlocks.Contracts.AlwaysPresent] ApprovalDecidability? MyDecision = null,
-    [property: BuildingBlocks.Contracts.AlwaysPresent] ApprovalParkedOutcome? ParkedOutcome = null)
+    [property: BuildingBlocks.Contracts.AlwaysPresent] ApprovalParkedOutcome? ParkedOutcome = null, int RequiredLevels = 1, int ApprovedLevels = 0,
+    [property: BuildingBlocks.Contracts.AlwaysPresent, CodeList(ApprovalCategoryCodes.Table, "category_code")] string? Category = null)
 {
+    /// <summary>WFL-006, WFL-007: each level's decision so far, in order; empty while none is decided, and for an approval decided before multi-level approvals.</summary>
+    public IReadOnlyList<ApprovalLevelView> Levels { get; init; } = [];
+
     [BuildingBlocks.Contracts.AlwaysPresent]
     public string? Screen => ApprovalKinds.ScreenFor(BusinessRefType);
 
@@ -98,7 +102,24 @@ public sealed record ApprovalView(Guid Id, [property: BusinessRefTypeField] stri
 
     public static ApprovalView Of(Approval a) =>
         new(a.Id, a.BusinessRefType, a.BusinessRefId, a.ApprovalType, a.MakerId, a.CheckerId, a.Status, a.Amount, a.Currency, a.Reason, a.DecisionReason,
-            a.RequestedAt, a.DecidedAt, a.ExpiresAt, a.SubjectHash, a.RequiredPermission, a.RowVersion, a.NotAppliedBy, a.NotAppliedAt);
+            a.RequestedAt, a.DecidedAt, a.ExpiresAt, a.SubjectHash, a.RequiredPermission, a.RowVersion, a.NotAppliedBy, a.NotAppliedAt, RequiredLevels: a.RequiredLevels,
+            ApprovedLevels: a.ApprovedLevels, Category: a.Category)
+        {
+            Levels = a.Levels.OrderBy(l => l.Level).Select(l => new ApprovalLevelView(l.Level, l.CheckerId, l.Decision, l.Reason, l.DecidedAt)).ToList(),
+        };
+}
+
+/// <summary>
+/// One level's decision on an approval (WFL-006, WFL-007): the requester and checkers see each level's outcome. The last level's is the approval's own
+/// decision; an approval decided before multi-level approvals has none.
+/// </summary>
+public sealed record ApprovalLevelView(int Level, Guid CheckerId, [property: OneOf("APPROVED", "REJECTED")] string Decision,
+    [property: BuildingBlocks.Contracts.AlwaysPresent] string? Reason, DateTimeOffset DecidedAt);
+
+/// <summary>The claims approval categories (CLM-007), the Claims Framework's static data, named for the contract's code list.</summary>
+public static class ApprovalCategoryCodes
+{
+    public const string Table = "claims.ref_claim_approval_categories";
 }
 
 /// <summary>
@@ -185,6 +206,12 @@ public sealed record ExpireApproval(Guid ApprovalId) : ICommand<long>, IReturnsS
 
 /// <summary>Command WithdrawApproval: the requester no longer wants it; the owning module is told, as for a rejection.</summary>
 public sealed record WithdrawApproval(Guid ApprovalId, string Reason, long ExpectedVersion) : ICommand<long>, IVersionedCommand;
+
+/// <summary>The amount bands of an approval type in force (workflow.cfg_approval_levels; WFL-006), for every category.</summary>
+public interface IApprovalLevelConfiguration
+{
+    Task<IReadOnlyList<ApprovalLevelBand>> Bands(string approvalType, DateOnly day, CancellationToken cancellationToken);
+}
 
 /// <summary>How long an approval of each type waits before it expires (workflow.cfg_approval_expiry); the default when none is in force.</summary>
 public interface IApprovalExpiry
@@ -273,7 +300,11 @@ public sealed class ApprovalDecision(IUserRoleQuery roles, IAuthorityReader auth
     public async Task<Result> Decide(Approval approval, Guid checkerId, bool approve, string? reason, CancellationToken cancellationToken)
     {
         audit.Record(new AuditEntry("APPROVAL", approve ? "Approve" : "Reject", nameof(Approval), approval.Id.ToString(),
-            new Dictionary<string, string?> { ["type"] = approval.ApprovalType, ["businessRef"] = $"{approval.BusinessRefType}:{approval.BusinessRefId}" }));
+            new Dictionary<string, string?>
+            {
+                ["type"] = approval.ApprovalType, ["businessRef"] = $"{approval.BusinessRefType}:{approval.BusinessRefId}",
+                ["level"] = $"{approval.CurrentLevel} of {approval.RequiredLevels}",
+            }));
         // F103 (addenda/access-scopes.md §4): the checker's scope for deciding approvals covers the record the approval is about.
         if (!execution.ScopeFor(WorkflowPermissions.ApprovalApprove).Covers(approval))
         {
@@ -751,7 +782,8 @@ internal sealed class DueApprovalsHandler(IApprovalRepository approvals) : IQuer
 /// reference that already has an approval waiting is a duplicate and changes nothing.
 /// </summary>
 public sealed class RequestApprovalPolicy(IApprovalRepository approvals, IClock clock, IOptions<ApprovalOptions> options, IEnumerable<IApprovalScopeSource> scopes,
-    ITenantContext tenant, IApprovalExpiry expiry, IBusinessDate businessDate) : IIntegrationEventHandler<ApprovalRequested>
+    ITenantContext tenant, IApprovalExpiry expiry, IBusinessDate businessDate, IApprovalLevelConfiguration levels, Tenancy.Contracts.ITenantBaseCurrency baseCurrency)
+    : IIntegrationEventHandler<ApprovalRequested>
 {
     public async Task Handle(ApprovalRequested requested, EventEnvelope envelope, CancellationToken cancellationToken)
     {
@@ -771,7 +803,7 @@ public sealed class RequestApprovalPolicy(IApprovalRepository approvals, IClock 
         var approval = Approval.RequestApproval(Guid.CreateVersion7(), requested.BusinessRefType, requested.BusinessRefId, requested.ApprovalType, requested.MakerId,
             requested.Amount, requested.Currency, requested.Reason, now,
             now + (await expiry.For(requested.ApprovalType, businessDate.Today, cancellationToken) ?? options.Value.DefaultExpiry), requested.SubjectHash,
-            requested.RequiredPermission);
+            requested.RequiredPermission, await RequiredLevels(requested, cancellationToken), requested.Category);
 
         // F103 (addenda/access-scopes.md §4): an approval about a scoped record carries that record's product and node. OQ-176, fail closed: a type no
         // source covers and its module hasn't declared unscoped is decided only by a checker with unrestricted scope.
@@ -786,6 +818,22 @@ public sealed class RequestApprovalPolicy(IApprovalRepository approvals, IClock 
         }
 
         approvals.Add(approval);
+    }
+
+    /// <summary>WFL-006: the levels the tenant's bands in force require, fixed now (OQ-232 item 1.3); one when the type has none.</summary>
+    private async Task<int> RequiredLevels(ApprovalRequested requested, CancellationToken cancellationToken)
+    {
+        var bands = await levels.Bands(requested.ApprovalType, businessDate.Today, cancellationToken);
+        if (bands.Count == 0)
+        {
+            return 1;
+        }
+
+        // Note (g): compared in the base currency. An approval without an amount is compared as 0; one in another currency fails closed (OQ-232 item 1.5).
+        var amountInBase = requested.Amount is not { } amount ? 0m
+            : requested.Currency is null || requested.Currency == await baseCurrency.BaseCurrency(tenant.RequireTenantId(), businessDate.Today, cancellationToken) ? amount
+            : (decimal?)null;
+        return ApprovalLevelBands.Required(bands, requested.Category, amountInBase);
     }
 }
 
