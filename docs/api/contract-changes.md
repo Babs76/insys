@@ -2,7 +2,7 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## SAL-009, SAL-010 and SAL-012: the Sales module, slice 4 (29 December 2026; branch `sales-4`, not merged)
+## SAL-009, SAL-010 and SAL-012: the Sales module, slice 4 (29 December 2026; merged `59ad5c9`)
 A-001 design note (b), slice 4: segments and cross-sell lists, campaigns, and seasonal and birthday greetings. SAL-011 (loyalty and surveys) waits for INT-008; the pipeline report (SAL-008) for reports approval.
 - **Segments (SAL-009):** `POST /sales/segments` (`SalesDefineSegment`, `Idempotency-Key`, `sales_segment.create`) with `{ name, partyKind?, countryCodes?, valueCurrency?, valueFrom?, valueTo?, minProducts?, maxProducts?, holdsBusinessUnit?, lacksBusinessUnit? }`; `GET /sales/segments` (`SalesListSegments`, cursor-paged) and `GET /sales/segments/{id}` (`SalesGetSegment`), `sales_segment.read`; `POST /sales/segments/{id}/criteria` (`SalesChangeSegment`, `If-Match`, the same body, which replaces the segment's), `sales_segment.update`.
 - **Members, the cross-sell list:** `GET /sales/segments/{id}/members` (`SalesListSegmentMembers`, `sales_segment.read`, cursor-paged by party id): `partyId`, `partyKind`, `countryCode`, `productCount`, `productCodes`, `businessUnits` and `annualPremium` (`[{ amount, currency }]`) in force on the business date. A customer is a party holding a General or Life policy in force; the deceased, merged and anonymised are left out. `maxProducts: 1` lists customers with one product; `lacksBusinessUnit` those with none in that line. Ids and codes only: name the party from Party.
