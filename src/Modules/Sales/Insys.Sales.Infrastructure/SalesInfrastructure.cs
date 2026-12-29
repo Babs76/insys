@@ -54,6 +54,9 @@ public static class SalesInfrastructure
         services.AddScoped<ISalesProduction, SalesProduction>();
         services.AddScoped<TargetChecks>();
         services.AddScoped<TargetActuals>();
+        // Reports batch 1 (Ade, 29 December 2026), run by the reports framework in Compliance.
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.SalesPipelineReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.SalesConversionReport>();
         // A-001 note (b): a linked quote, proposal or renewal became a policy (SAL-002); a renewal due enters the pipeline (SAL-005).
         services.AddIntegrationEventHandler<GeneralPolicyIssued, SalesPipelineEvents, SalesDbContext>(schema, "GeneralPolicyIssued");
         services.AddIntegrationEventHandler<LifePolicyIssued, SalesPipelineEvents, SalesDbContext>(schema, "LifePolicyIssued");
