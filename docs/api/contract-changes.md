@@ -2,7 +2,7 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## GEN-012: Reinsurance cedes only the tenant's share of a co-insured risk, co-insurance slice 4 (29 December 2026; branch `coins-reinsurance`, not merged)
+## GEN-012: Reinsurance cedes only the tenant's share of a co-insured risk, co-insurance slice 4 (29 December 2026; merged `f19af2a`)
 No shape change: no new endpoint, field or error code. What changes is what a cession of a co-insured General policy holds:
 - **`CessionView`** (`ReinsuranceListCessions`, `ReinsuranceGetCession`): for a co-insured policy, `grossSumInsured` and `grossPremium` are the tenant's share of the policy's sum insured and annual premium (General's `ownShare`), and `cededSumInsured` and `cededPremium` are worked out on them. A policy without an arrangement is unchanged (GEN-014). The console may label the gross figures "own share" where the policy is co-insured.
 - **A share change:** once a `CO_INSURANCE` endorsement is applied, each cession in effect is recalculated on the new share as a new cession whose `supersedesId` names the old one, as for any endorsement.
