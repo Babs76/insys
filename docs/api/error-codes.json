@@ -2058,6 +2058,46 @@
       "remedy": null
     },
     {
+      "code": "SALES_CAMPAIGN_CLOSED",
+      "httpStatus": 409,
+      "messageKey": "error.sales.campaign_closed",
+      "retryable": false,
+      "means": "The campaign is already completed or cancelled.",
+      "remedy": "Create a new campaign if it should run again."
+    },
+    {
+      "code": "SALES_CAMPAIGN_DATES_INVALID",
+      "httpStatus": 422,
+      "messageKey": "error.sales.campaign_dates_invalid",
+      "retryable": false,
+      "means": "A campaign starts today or later. A birthday greeting runs to an end date on or after its start; a message or seasonal greeting is sent on its start date and has no end date.",
+      "remedy": "Correct the campaign's dates, then save it again."
+    },
+    {
+      "code": "SALES_CAMPAIGN_NOT_DRAFT",
+      "httpStatus": 409,
+      "messageKey": "error.sales.campaign_not_draft",
+      "retryable": false,
+      "means": "The campaign is already launched, completed or cancelled, so it can't be launched again.",
+      "remedy": "Create a new campaign to send again."
+    },
+    {
+      "code": "SALES_CAMPAIGN_NOT_LAUNCHED",
+      "httpStatus": 422,
+      "messageKey": "error.sales.campaign_not_launched",
+      "retryable": false,
+      "means": "Only a launched or completed campaign can be credited with a lead or an opportunity.",
+      "remedy": "Choose a campaign that has been launched, or leave the campaign out."
+    },
+    {
+      "code": "SALES_CAMPAIGN_NOT_MARKETING",
+      "httpStatus": 422,
+      "messageKey": "error.sales.campaign_not_marketing",
+      "retryable": false,
+      "means": "The notification type isn't a marketing type in force with a consent purpose, so a campaign can't send it.",
+      "remedy": "Choose a marketing notification type in force, or ask whoever maintains the communications configuration to set one up."
+    },
+    {
       "code": "SALES_CODE_NOT_IN_FORCE",
       "httpStatus": 422,
       "messageKey": "error.sales.code_not_in_force",

@@ -2703,6 +2703,31 @@
       "fr": "Décisions des règles",
       "status": "draft-ai"
     },
+    "function:SALES_CAMPAIGNS": {
+      "en": "Sales campaigns",
+      "fr": "Campagnes commerciales",
+      "status": "draft-ai"
+    },
+    "function:SALES_CAMPAIGN_CANCEL": {
+      "en": "Cancel sales campaign",
+      "fr": "Annuler la campagne commerciale",
+      "status": "draft-ai"
+    },
+    "function:SALES_CAMPAIGN_CREATE": {
+      "en": "Create sales campaign",
+      "fr": "Créer une campagne commerciale",
+      "status": "draft-ai"
+    },
+    "function:SALES_CAMPAIGN_JOBS": {
+      "en": "Sales campaign jobs",
+      "fr": "Traitements des campagnes commerciales",
+      "status": "draft-ai"
+    },
+    "function:SALES_CAMPAIGN_LAUNCH": {
+      "en": "Sales campaign launch",
+      "fr": "Lancement de la campagne commerciale",
+      "status": "draft-ai"
+    },
     "function:SALES_EVENT_PROCESSING": {
       "en": "Sales event processing",
       "fr": "Traitement des événements commerciaux",
@@ -2751,6 +2776,21 @@
     "function:SALES_PROSPECT_CREATE": {
       "en": "Create sales prospect",
       "fr": "Créer un prospect",
+      "status": "draft-ai"
+    },
+    "function:SALES_SEGMENTS": {
+      "en": "Sales segments",
+      "fr": "Segments de clientèle",
+      "status": "draft-ai"
+    },
+    "function:SALES_SEGMENT_CREATE": {
+      "en": "Create sales segment",
+      "fr": "Créer un segment de clientèle",
+      "status": "draft-ai"
+    },
+    "function:SALES_SEGMENT_UPDATE": {
+      "en": "Update sales segment",
+      "fr": "Modifier le segment de clientèle",
       "status": "draft-ai"
     },
     "function:SALES_TARGETS": {

@@ -232,3 +232,6 @@ core	IntegrationBrokerAcknowledgeDisclosure.businessRefType	to declare (OQ-201: 
 core	IntegrationPortalDisclosureAcknowledgementView.businessRefType	to declare (DE-039: the business reference types the disclosure gate names)
 core	IntegrationPortalDisclosureAcknowledgementView.intermediaryCode	to declare (DE-039: the broker's intermediary code, commission.mst_intermediary_register)
 core	WorkflowApprovalDecidability.refusalCode	an error code from the error catalogue (docs/api), the one approving would answer with (BR-156), not static data
+core	SalesSegmentMemberView.countryCode	ISO 3166 alpha-2, as Party holds a party's country (the latest address, else nationality); compared with Party's value, not a code list of Sales (OQ-227)
+core	SalesSegmentRequest.countryCodes	ISO 3166 alpha-2, as Party holds a party's country (the latest address, else nationality); compared with Party's value, not a code list of Sales (OQ-227)
+core	SalesSegmentView.countryCodes	ISO 3166 alpha-2, as Party holds a party's country (the latest address, else nationality); compared with Party's value, not a code list of Sales (OQ-227)

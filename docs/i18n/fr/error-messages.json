@@ -1288,6 +1288,31 @@
       "fr": "La ressource est introuvable.",
       "status": "draft-ai"
     },
+    "SALES_CAMPAIGN_CLOSED": {
+      "en": "The campaign is already completed or cancelled.",
+      "fr": "La campagne est déjà terminée ou annulée.",
+      "status": "draft-ai"
+    },
+    "SALES_CAMPAIGN_DATES_INVALID": {
+      "en": "A campaign starts today or later. A birthday greeting runs to an end date on or after its start; a message or seasonal greeting is sent on its start date and has no end date.",
+      "fr": "Une campagne commence aujourd'hui ou plus tard. Un message d'anniversaire court jusqu'à une date de fin égale ou postérieure à son début ; un message ou un message de saison est envoyé à sa date de début et n'a pas de date de fin.",
+      "status": "draft-ai"
+    },
+    "SALES_CAMPAIGN_NOT_DRAFT": {
+      "en": "The campaign is already launched, completed or cancelled, so it can't be launched again.",
+      "fr": "La campagne est déjà lancée, terminée ou annulée ; elle ne peut donc pas être lancée à nouveau.",
+      "status": "draft-ai"
+    },
+    "SALES_CAMPAIGN_NOT_LAUNCHED": {
+      "en": "Only a launched or completed campaign can be credited with a lead or an opportunity.",
+      "fr": "Seule une campagne lancée ou terminée peut se voir attribuer un prospect ou une opportunité.",
+      "status": "draft-ai"
+    },
+    "SALES_CAMPAIGN_NOT_MARKETING": {
+      "en": "The notification type isn't a marketing type in force with a consent purpose, so a campaign can't send it.",
+      "fr": "Le type de notification n'est pas un type marketing en vigueur avec une finalité de consentement ; une campagne ne peut donc pas l'envoyer.",
+      "status": "draft-ai"
+    },
     "SALES_CODE_NOT_IN_FORCE": {
       "en": "A source, channel, team, stage or lost reason isn't in force in your organisation's sales configuration today.",
       "fr": "Une source, un canal, une équipe, une étape ou un motif de perte n'est pas en vigueur aujourd'hui dans le paramétrage commercial de votre organisation.",
