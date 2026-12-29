@@ -602,6 +602,46 @@
       "fieldsInError": 0
     },
     {
+      "id": "R-SALES_CAMPAIGN_CLOSED",
+      "code": "SALES_CAMPAIGN_CLOSED",
+      "retryable": false,
+      "means": "The campaign is already completed or cancelled.",
+      "remedy": "Create a new campaign if it should run again.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-SALES_CAMPAIGN_DATES_INVALID",
+      "code": "SALES_CAMPAIGN_DATES_INVALID",
+      "retryable": false,
+      "means": "A campaign starts today or later. A birthday greeting runs to an end date on or after its start; a message or seasonal greeting is sent on its start date and has no end date.",
+      "remedy": "Correct the campaign\u0027s dates, then save it again.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-SALES_CAMPAIGN_NOT_DRAFT",
+      "code": "SALES_CAMPAIGN_NOT_DRAFT",
+      "retryable": false,
+      "means": "The campaign is already launched, completed or cancelled, so it can\u0027t be launched again.",
+      "remedy": "Create a new campaign to send again.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-SALES_CAMPAIGN_NOT_LAUNCHED",
+      "code": "SALES_CAMPAIGN_NOT_LAUNCHED",
+      "retryable": false,
+      "means": "Only a launched or completed campaign can be credited with a lead or an opportunity.",
+      "remedy": "Choose a campaign that has been launched, or leave the campaign out.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-SALES_CAMPAIGN_NOT_MARKETING",
+      "code": "SALES_CAMPAIGN_NOT_MARKETING",
+      "retryable": false,
+      "means": "The notification type isn\u0027t a marketing type in force with a consent purpose, so a campaign can\u0027t send it.",
+      "remedy": "Choose a marketing notification type in force, or ask whoever maintains the communications configuration to set one up.",
+      "fieldsInError": 0
+    },
+    {
       "id": "R-SALES_CODE_NOT_IN_FORCE",
       "code": "SALES_CODE_NOT_IN_FORCE",
       "retryable": false,
