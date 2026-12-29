@@ -60,6 +60,9 @@ public static class ReinsuranceInfrastructure
         // The Reinsurance batch of the reports framework (Ade, 28 November 2026).
         services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.ReinsuranceRecoveriesReport>();
         services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.ReinsuranceCessionsReport>();
+        // Reports batch 1 (Ade, 29 December 2026).
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.ReinsuranceRiskProfileReport>();
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.ReinsuranceFacultativeOutwardReport>();
         return services;
     }
 }
