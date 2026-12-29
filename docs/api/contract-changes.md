@@ -2,7 +2,7 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## SAL-006 and SAL-007: the Sales module, slice 3 (29 December 2026; branch `sales-3`, not merged)
+## SAL-006 and SAL-007: the Sales module, slice 3 (29 December 2026; merged `f5120ce`)
 A-001 design note (b), slice 3: tenders, and targets compared with actual production. The pipeline report (SALES_PIPELINE) isn't in this slice: its columns wait for reports batch 1.
 - **Tenders (SAL-006):** `POST /sales/tenders` (`SalesRecordTender`, `Idempotency-Key`, `sales_tender.create`) with `{ opportunityId, tenderReference?, closingOn, reminderDates? }` for an open opportunity; `GET /sales/tenders` (`SalesListTenders`, filters `opportunityId`, `open`, `reminderDue`, cursor-paged) and `GET /sales/tenders/{id}` (`SalesGetTender`), `sales_tender.read`; `POST /sales/tenders/{id}/schedule` (`SalesRescheduleTender`, `If-Match`, `{ closingOn, reminderDates? }`, the dates given replace the tender's) and `POST /sales/tenders/{id}/outcome` (`SalesRecordTenderOutcome`, `If-Match`, `{ outcome }`: `WON`, `LOST`, `WITHDRAWN` or `CANCELLED`), `sales_tender.update`.
 - **Tender view:** `opportunityId`, `partyId`, `productCode` (the opportunity's), `tenderReference`, `closingOn`, `reminderDates` (in order), `reminderDue` (open, closing date not past, and a reminder on or before today's business date), `nextReminderOn`, `open`, `outcome`, `outcomeOn`, `daysToClose`, `rowVersion` (the ETag). Reminders aren't sent yet (OQ-226).
