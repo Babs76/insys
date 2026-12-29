@@ -2,7 +2,7 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## RPT-001: reports batch 1, ten single-module reports (29 December 2026; branch `reports-batch1`, not merged)
+## RPT-001: reports batch 1, ten single-module reports (29 December 2026; merged `ad819c9`)
 `docs/specs/reports-batch-1.md` (approved by Ade, 29 December 2026). Ten reports join `GET /reports` and `POST /reports/{code}/runs`, each declared by its module; no endpoint, schema or error code changes. Money is an amount with its currency column, totalled per currency. Who may run and export each is the tenant's report catalogue.
 - **Claims, `CLAIM_RESERVE_MOVES`** (Reserve movement register): `movedFrom` (month start), `movedTo` (today), `line` (`LIFE`, `GENERAL`), `movementType` (`RESERVE`, `PAYMENT`, `RECOVERY`), `reserveType`, `product`. Columns `claimNumber`, `line`, `product`, `branch`, `movedOn`, `movementType`, `reserveType`, `currency`, `reserveChange`, `paid`, `recovered`, `premiumOffset`, `netPaid`, `outstandingAfter` (reserves less payments of the type, over all the claim's movements). Totals: a count; `reserveChange`, `paid`, `recovered`. Dated when made (decision 3); Life and General only.
 - **General, `GENERAL_CLAIM_TAT`** (Claims turnaround by status): `notifiedFrom` (year start), `notifiedTo` (today), `product`. Columns `status`, `product`, `branch`, `claims`, `stillIn`, `averageDays` (one decimal), `longestDays`. Total: `claims`. A claim still in a status counts to the business date.
