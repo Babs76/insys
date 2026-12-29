@@ -29,4 +29,18 @@
     <ProjectReference Include="..\..\..\BuildingBlocks\Insys.BuildingBlocks.Infrastructure\Insys.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\Insys.Compliance.Application\Insys.Compliance.Application.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- RPT-003 export (ADR-029): XLSX and PDF. PDFsharp is frozen at 6.2.4; SixLabors.Fonts is held below 2.0.0; OpenXml and Pkcs at
+         the central versions, above what ClosedXML and PDFsharp ask for (Directory.Packages.props). -->
+    <PackageReference Include="ClosedXML" />
+    <PackageReference Include="DocumentFormat.OpenXml" />
+    <PackageReference Include="SixLabors.Fonts" />
+    <PackageReference Include="PDFsharp" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Liberation Sans 2.1.5 (SIL OFL 1.1), for PDFsharp's font resolver: Linux has no fonts PDFsharp can find. Its licence is beside it. -->
+    <EmbeddedResource Include="Reports\Fonts\LiberationSans-Regular.ttf" LogicalName="Insys.Compliance.Reports.LiberationSans-Regular.ttf" />
+    <EmbeddedResource Include="Reports\Fonts\LiberationSans-Bold.ttf" LogicalName="Insys.Compliance.Reports.LiberationSans-Bold.ttf" />
+  </ItemGroup>
 </Project>
