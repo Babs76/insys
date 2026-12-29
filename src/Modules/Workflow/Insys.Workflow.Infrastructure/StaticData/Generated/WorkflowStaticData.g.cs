@@ -34,12 +34,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insys.Workflow.Infrastructure.StaticData;
 
-/// <summary>The 15 static data tables owned by the Workflow module.</summary>
+/// <summary>The 16 static data tables owned by the Workflow module.</summary>
 public static class WorkflowStaticData
 {
     public static readonly IReadOnlyList<StaticDataDescriptor> Descriptors =
     [
         new("workflow", "cfg_approval_expiry", "cfg_approval_expiry", "Approval expiry", "workflow", "approval-expiry", StaticScope.T, 2, StaticLifecycle.Configuration, typeof(ApprovalExpiry), typeof(ApprovalExpiryInput), "Workflow and Case Management"),
+        new("workflow", "cfg_approval_levels", "cfg_approval_levels", "Approval levels", "workflow", "approval-levels", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(ApprovalLevels), typeof(ApprovalLevelsInput), "Workflow and Case Management"),
         new("workflow", "cfg_case_reportability", "cfg_case_reportability", "Case reportability", "workflow", "case-reportability", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(CaseReportability), typeof(CaseReportabilityInput), "Workflow and Case Management"),
         new("workflow", "cfg_case_retention", "cfg_case_retention", "Case retention", "workflow", "case-retention", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(CaseRetention), typeof(CaseRetentionInput), "Workflow and Case Management"),
         new("workflow", "cfg_case_timelines", "cfg_case_timelines", "Case timelines", "workflow", "case-timelines", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(CaseTimelines), typeof(CaseTimelinesInput), "Workflow and Case Management"),
@@ -64,6 +65,15 @@ public static class WorkflowStaticData
             StaticModel.ConfigureCommon(entity);
             entity.Property(x => x.ApprovalType).HasColumnName("approval_type").HasMaxLength(30);
             entity.Property(x => x.ExpiresAfter).HasColumnName("expires_after").HasMaxLength(20);
+        });
+        modelBuilder.Entity<ApprovalLevels>(entity =>
+        {
+            entity.ToTable("cfg_approval_levels", "workflow");
+            StaticModel.ConfigureCommon(entity);
+            entity.Property(x => x.ApprovalType).HasColumnName("approval_type").HasMaxLength(30);
+            entity.Property(x => x.ApprovalCategory).HasColumnName("approval_category").HasMaxLength(30);
+            entity.Property(x => x.AmountFrom).HasColumnName("amount_from").HasPrecision(18, 2);
+            entity.Property(x => x.Levels).HasColumnName("levels");
         });
         modelBuilder.Entity<CaseReportability>(entity =>
         {

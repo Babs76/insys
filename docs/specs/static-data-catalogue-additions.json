@@ -1983,6 +1983,72 @@
      "sample": "Corporate sales"
     }
    ]
+  },
+  {
+   "layer": "Shared Insurance Services",
+   "module": "Workflow and Case Management",
+   "subModule": "Delegated authority",
+   "entity": "Approval levels",
+   "table": "workflow.cfg_approval_levels",
+   "class": "CFG",
+   "scope": "T",
+   "tier": 1,
+   "proposedOwner": "Tenant Administrator",
+   "provenance": "A-001 design note (g) (Ade, 28 December 2026); OQ-232",
+   "basis": "WFL-006, CLM-007",
+   "fields": [
+    {
+     "name": "approval_type",
+     "logicalType": "Ref Approval type",
+     "mandatory": true,
+     "sample": "CLAIM_SETTLEMENT"
+    },
+    {
+     "name": "approval_category",
+     "logicalType": "Code(30)",
+     "mandatory": false,
+     "sample": "CASH_IN_LIEU"
+    },
+    {
+     "name": "amount_from",
+     "logicalType": "Decimal(18,2)",
+     "mandatory": true,
+     "sample": "100000.00"
+    },
+    {
+     "name": "levels",
+     "logicalType": "Integer",
+     "mandatory": true,
+     "sample": "2"
+    }
+   ]
+  },
+  {
+   "layer": "Shared Insurance Services",
+   "module": "Shared Claims Framework",
+   "subModule": "Claim approvals",
+   "entity": "Claim approval categories",
+   "table": "claims.ref_claim_approval_categories",
+   "class": "REF",
+   "scope": "GT",
+   "tier": 2,
+   "proposedOwner": "Claims Manager",
+   "provenance": "A-001 design note (g) (Ade, 28 December 2026); OQ-232",
+   "basis": "CLM-007",
+   "fields": [
+    {
+     "name": "category_code",
+     "logicalType": "Code(30)",
+     "mandatory": true,
+     "sample": "CASH_IN_LIEU"
+    },
+    {
+     "name": "name",
+     "logicalType": "String(200)",
+     "mandatory": true,
+     "sample": "Cash in lieu"
+    }
+   ]
   }
  ]
 }

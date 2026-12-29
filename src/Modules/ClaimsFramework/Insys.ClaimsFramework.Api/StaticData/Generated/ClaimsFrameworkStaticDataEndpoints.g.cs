@@ -44,9 +44,10 @@ public static class ClaimsFrameworkStaticDataEndpoints
     {
         api.MapStaticEntity<ClaimsFrameworkDbContext, ClaimNumberingSchemes, ClaimNumberingSchemesInput>(ClaimsFrameworkStaticData.Descriptors[0], Tag);
         api.MapStaticEntity<ClaimsFrameworkDbContext, FraudIndicatorDefinitions, FraudIndicatorDefinitionsInput>(ClaimsFrameworkStaticData.Descriptors[1], Tag);
-        api.MapStaticEntity<ClaimsFrameworkDbContext, ClaimDecisionReasonCodes, ClaimDecisionReasonCodesInput>(ClaimsFrameworkStaticData.Descriptors[2], Tag);
-        api.MapStaticEntity<ClaimsFrameworkDbContext, ClaimStatusModel, ClaimStatusModelInput>(ClaimsFrameworkStaticData.Descriptors[3], Tag);
-        api.MapStaticEntity<ClaimsFrameworkDbContext, EvidenceTypes, EvidenceTypesInput>(ClaimsFrameworkStaticData.Descriptors[4], Tag);
-        api.MapStaticEntity<ClaimsFrameworkDbContext, ReserveTypes, ReserveTypesInput>(ClaimsFrameworkStaticData.Descriptors[5], Tag);
+        api.MapStaticEntity<ClaimsFrameworkDbContext, ClaimApprovalCategories, ClaimApprovalCategoriesInput>(ClaimsFrameworkStaticData.Descriptors[2], Tag);
+        api.MapStaticEntity<ClaimsFrameworkDbContext, ClaimDecisionReasonCodes, ClaimDecisionReasonCodesInput>(ClaimsFrameworkStaticData.Descriptors[3], Tag);
+        api.MapStaticEntity<ClaimsFrameworkDbContext, ClaimStatusModel, ClaimStatusModelInput>(ClaimsFrameworkStaticData.Descriptors[4], Tag);
+        api.MapStaticEntity<ClaimsFrameworkDbContext, EvidenceTypes, EvidenceTypesInput>(ClaimsFrameworkStaticData.Descriptors[5], Tag);
+        api.MapStaticEntity<ClaimsFrameworkDbContext, ReserveTypes, ReserveTypesInput>(ClaimsFrameworkStaticData.Descriptors[6], Tag);
     }
 }

@@ -34,13 +34,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insys.ClaimsFramework.Infrastructure.StaticData;
 
-/// <summary>The 6 static data tables owned by the ClaimsFramework module.</summary>
+/// <summary>The 7 static data tables owned by the ClaimsFramework module.</summary>
 public static class ClaimsFrameworkStaticData
 {
     public static readonly IReadOnlyList<StaticDataDescriptor> Descriptors =
     [
         new("claims", "cfg_claim_numbering_schemes", "cfg_claim_numbering_schemes", "Claim numbering schemes", "claims-framework", "claim-numbering-schemes", StaticScope.T, 2, StaticLifecycle.Configuration, typeof(ClaimNumberingSchemes), typeof(ClaimNumberingSchemesInput), "Shared Claims Framework"),
         new("claims", "cfg_fraud_indicator_definitions", "cfg_fraud_indicator_definitions", "Fraud indicator definitions", "claims-framework", "fraud-indicator-definitions", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(FraudIndicatorDefinitions), typeof(FraudIndicatorDefinitionsInput), "Shared Claims Framework"),
+        new("claims", "ref_claim_approval_categories", "ref_claim_approval_categories", "Claim approval categories", "claims-framework", "claim-approval-categories", StaticScope.GT, 2, StaticLifecycle.Reference, typeof(ClaimApprovalCategories), typeof(ClaimApprovalCategoriesInput), "Shared Claims Framework"),
         new("claims", "ref_claim_decision_reason_codes", "ref_claim_decision_reason_codes", "Claim decision reason codes", "claims-framework", "claim-decision-reason-codes", StaticScope.T, 2, StaticLifecycle.Reference, typeof(ClaimDecisionReasonCodes), typeof(ClaimDecisionReasonCodesInput), "Shared Claims Framework"),
         new("claims", "ref_claim_status_model", "ref_claim_status_model", "Claim status model", "claims-framework", "claim-status-model", StaticScope.GT, 2, StaticLifecycle.Reference, typeof(ClaimStatusModel), typeof(ClaimStatusModelInput), "Shared Claims Framework"),
         new("claims", "ref_evidence_types", "ref_evidence_types", "Evidence types", "claims-framework", "evidence-types", StaticScope.T, 2, StaticLifecycle.Reference, typeof(EvidenceTypes), typeof(EvidenceTypesInput), "Shared Claims Framework"),
@@ -68,6 +69,13 @@ public static class ClaimsFrameworkStaticData
             entity.Property(x => x.Score).HasColumnName("score");
             entity.Property(x => x.ReferralThreshold).HasColumnName("referral_threshold");
             entity.Property(x => x.ReferralQueue).HasColumnName("referral_queue").HasMaxLength(80);
+        });
+        modelBuilder.Entity<ClaimApprovalCategories>(entity =>
+        {
+            entity.ToTable("ref_claim_approval_categories", "claims");
+            StaticModel.ConfigureCommon(entity);
+            entity.Property(x => x.CategoryCode).HasColumnName("category_code").HasMaxLength(30);
+            entity.Property(x => x.Name).HasColumnName("name").HasMaxLength(200);
         });
         modelBuilder.Entity<ClaimDecisionReasonCodes>(entity =>
         {
