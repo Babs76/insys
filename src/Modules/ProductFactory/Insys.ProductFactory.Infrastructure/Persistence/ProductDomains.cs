@@ -63,3 +63,43 @@ internal sealed class ProductDomains([FromKeyedServices(ProductFactoryDbContext.
         return domains;
     }
 }
+
+/// <summary>The product taxonomy's classes and each product version's class (SAL-007), read on the Product Factory's own connection.</summary>
+internal sealed class ProductClasses([FromKeyedServices(ProductFactoryDbContext.SchemaName)] NpgsqlDataSource dataSource) : IProductClasses
+{
+    public async Task<bool> InTaxonomy(Guid tenantId, string classCode, DateOnly day, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await TenantSession.SetTenant(connection, transaction, tenantId, cancellationToken);
+        await using var command = new NpgsqlCommand("""
+            SELECT EXISTS (SELECT 1 FROM product.ref_product_taxonomy
+                           WHERE tenant_id = @t AND (class_code = @c OR family_code = @c) AND record_status = ANY(@statuses)
+                             AND effective_from <= @day AND (effective_to IS NULL OR effective_to > @day))
+            """, connection, transaction);
+        command.Parameters.AddWithValue("t", tenantId);
+        command.Parameters.AddWithValue("c", classCode);
+        command.Parameters.AddWithValue("statuses", BuildingBlocks.Infrastructure.StaticData.StaticLifecycle.Reference.InForce);
+        command.Parameters.AddWithValue("day", day);
+        var found = (bool)(await command.ExecuteScalarAsync(cancellationToken))!;
+        await transaction.CommitAsync(cancellationToken);
+        return found;
+    }
+
+    public async Task<string?> ClassOf(Guid tenantId, string productCode, int version, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await TenantSession.SetTenant(connection, transaction, tenantId, cancellationToken);
+        await using var command = new NpgsqlCommand("""
+            SELECT coalesce(class_code, family_code, domain) FROM product.cfg_product_definitions_and_versions
+            WHERE tenant_id = @t AND code = @c AND version = @v LIMIT 1
+            """, connection, transaction);
+        command.Parameters.AddWithValue("t", tenantId);
+        command.Parameters.AddWithValue("c", productCode);
+        command.Parameters.AddWithValue("v", version);
+        var line = await command.ExecuteScalarAsync(cancellationToken) as string;
+        await transaction.CommitAsync(cancellationToken);
+        return line;
+    }
+}

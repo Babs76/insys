@@ -80,6 +80,20 @@ public interface IProductDomains
     Task<IReadOnlyDictionary<string, string>> DomainsOf(Guid tenantId, IReadOnlyCollection<string> productCodes, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Public query interface (Sales targets, SAL-007): the class a product is sold under, by the product taxonomy (product.ref_product_taxonomy). A
+/// product's class is its class code where it has one, otherwise its family code, as <see cref="SellableProduct.Line"/> reads it. Read on Product
+/// Factory's own connection.
+/// </summary>
+public interface IProductClasses
+{
+    /// <summary>Whether the code is a class or family code of the tenant's product taxonomy in force on the day.</summary>
+    Task<bool> InTaxonomy(Guid tenantId, string classCode, DateOnly day, CancellationToken cancellationToken);
+
+    /// <summary>The product version's class (its class code, else its family code, else its domain), in any status; null for an unknown version.</summary>
+    Task<string?> ClassOf(Guid tenantId, string productCode, int version, CancellationToken cancellationToken);
+}
+
 /// <summary>The product versions published and sellable in a tenant on a day (onboarding readiness PRODUCT_FACTORY, RATING).</summary>
 public interface IPublishedProducts
 {

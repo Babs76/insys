@@ -58,6 +58,7 @@ public static class ProductFactoryInfrastructure
         services.AddSingleton<IPublishedProducts>(sp => sp.GetRequiredService<SellableProducts>());
         services.AddSingleton<BuildingBlocks.Application.IReadinessCheck, ProductReadiness>();
         services.AddSingleton<IProductDomains, ProductDomains>();
+        services.AddSingleton<IProductClasses, ProductClasses>();
         services.AddSingleton<IExclusionCodes, ExclusionCodesQuery>();
         services.AddIntegrationEventHandler<ApprovalGranted, ProductPolicies, ProductFactoryDbContext>(schema, "ApprovalGranted");
         services.AddIntegrationEventHandler<ApprovalRejected, ProductPolicies, ProductFactoryDbContext>(schema, "ApprovalRejected");
