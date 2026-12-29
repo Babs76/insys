@@ -698,6 +698,38 @@
       "fieldsInError": 0
     },
     {
+      "id": "R-SALES_TARGET_DIMENSION_UNKNOWN",
+      "code": "SALES_TARGET_DIMENSION_UNKNOWN",
+      "retryable": false,
+      "means": "The branch isn\u0027t a branch of your organisation structure today, or the class isn\u0027t in your product taxonomy today.",
+      "remedy": "Choose a branch and a class from the current lists.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-SALES_TARGET_OVERLAPS",
+      "code": "SALES_TARGET_OVERLAPS",
+      "retryable": false,
+      "means": "A target for the same branch, business unit, class and sales officer already covers part of that period.",
+      "remedy": "Change the existing target\u0027s amount, or choose a period it doesn\u0027t cover.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-SALES_TENDER_CLOSED",
+      "code": "SALES_TENDER_CLOSED",
+      "retryable": false,
+      "means": "The tender\u0027s outcome is already recorded, so it no longer changes.",
+      "remedy": "Record a new tender if the opportunity is tendered again.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-SALES_TENDER_DATES_INVALID",
+      "code": "SALES_TENDER_DATES_INVALID",
+      "retryable": false,
+      "means": "A tender\u0027s closing date is today or later, and each reminder falls due on or before the closing date, not before today.",
+      "remedy": "Correct the closing date or the reminder dates, then save the tender again.",
+      "fieldsInError": 0
+    },
+    {
       "id": "R-SEGREGATION_BASELINE_PROTECTED",
       "code": "SEGREGATION_BASELINE_PROTECTED",
       "retryable": false,
