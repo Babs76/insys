@@ -54,10 +54,14 @@ public sealed record RecoverySettled(Guid RecoveryId, string ClaimNumber, string
 
 /// <summary>
 /// The ReinsuranceRecovery aggregate (reinsurance.recovery): what a treaty recovers on one settled claim, traceable to
-/// the claim, its policy and the cession it came from, and reconcilable against what the reinsurer settles (REI-003).
+/// the claim, its policy and the cession it came from, and reconcilable against what the reinsurer settles (REI-003). REI-004: what is recoverable is
+/// split across the participants when it is identified, each part recorded with it and never changed; the recovery's lifecycle stays the treaty's.
+/// TODO(spec): billing and settling per participant come with cash calls, receipts and payments (REI-017, REI-018; OQ-231 slice 6).
 /// </summary>
 public sealed class ReinsuranceRecovery : AggregateRoot<Guid>
 {
+    private readonly List<RecoveryParticipant> _participants = [];
+
     public static readonly StateMachine<RecoveryStatus, RecoveryTrigger> Lifecycle = new StateMachine<RecoveryStatus, RecoveryTrigger>()
         .Allow(RecoveryStatus.Identified, RecoveryTrigger.BillRecovery, RecoveryStatus.Billed)
         .Allow(RecoveryStatus.Billed, RecoveryTrigger.SettleRecovery, RecoveryStatus.Settled);
@@ -97,21 +101,46 @@ public sealed class ReinsuranceRecovery : AggregateRoot<Guid>
 
     public Guid? SettledBy { get; private set; }
 
+    /// <summary>REI-004: each participant's part of the recoverable, the lead first; empty when its cession was calculated before REI-004 and its shares are unknown.</summary>
+    public IReadOnlyList<RecoveryParticipant> Participants => _participants;
+
     /// <summary>What the reinsurer settled less what was recoverable; zero when reconciled, null until settled.</summary>
     public decimal? Difference => SettledAmount - Recoverable;
 
-    /// <summary>Command IdentifyRecovery on a proportional cession: the paid amount × the cession's ceded share (OQ-063 item 3).</summary>
-    public static Result<ReinsuranceRecovery> Proportional(Guid id, SettledClaim claim, Guid cessionId, string treatyCode, decimal cededShare) =>
-        Identify(id, claim, treatyCode, cessionId, TreatyMath.Money(claim.Paid * cededShare));
+    /// <summary>
+    /// Command IdentifyRecovery on a proportional cession: the paid amount × the cession's ceded share (OQ-063 item 3). REI-004: split by
+    /// <paramref name="participants"/>, the shares the cession itself was split by; none (a cession calculated before REI-004 whose shares can't be found)
+    /// leaves it unsplit, as before.
+    /// </summary>
+    public static Result<ReinsuranceRecovery> Proportional(Guid id, SettledClaim claim, Guid cessionId, string treatyCode, decimal cededShare,
+        IReadOnlyList<ParticipantShare> participants)
+    {
+        if (participants.Count > 0 && Domain.Participants.Problem(participants) is { } problem)
+        {
+            return Error.Validation(ReinsuranceErrorCodes.TreatyNotSupported, $"Treaty {treatyCode}'s participants can't be applied: {problem}");
+        }
 
-    /// <summary>Command IdentifyRecovery under an excess of loss treaty: what the claim paid above the retention (OQ-063 item 1).</summary>
+        return Identify(id, claim, treatyCode, cessionId, TreatyMath.Money(claim.Paid * cededShare), participants);
+    }
+
+    /// <summary>
+    /// Command IdentifyRecovery under an excess of loss treaty: what the claim paid above the retention (OQ-063 item 1). REI-004: split across the treaty
+    /// version's participants, which total exactly 100%.
+    /// </summary>
     public static Result<ReinsuranceRecovery> Excess(Guid id, SettledClaim claim, TreatyTerms treaty)
     {
         var recoverable = TreatyMath.ExcessRecoverable(treaty, claim.Paid);
-        return recoverable.IsFailure ? recoverable.Error : Identify(id, claim, treaty.TreatyCode, null, recoverable.Value);
+        if (recoverable.IsFailure)
+        {
+            return recoverable.Error;
+        }
+
+        var participants = Domain.Participants.Checked(treaty.TreatyCode, treaty.Participants);
+        return participants.IsFailure ? participants.Error : Identify(id, claim, treaty.TreatyCode, null, recoverable.Value, participants.Value);
     }
 
-    private static Result<ReinsuranceRecovery> Identify(Guid id, SettledClaim claim, string treatyCode, Guid? cessionId, decimal recoverable)
+    private static Result<ReinsuranceRecovery> Identify(Guid id, SettledClaim claim, string treatyCode, Guid? cessionId, decimal recoverable,
+        IReadOnlyList<ParticipantShare> participants)
     {
         if (recoverable <= 0)
         {
@@ -124,6 +153,11 @@ public sealed class ReinsuranceRecovery : AggregateRoot<Guid>
             PolicyRef = claim.PolicyRef, TreatyCode = Guard.MaxLength(treatyCode, 15), CessionId = cessionId, PaidAmount = claim.Paid, Recoverable = recoverable,
             Currency = claim.Currency, Status = RecoveryStatus.Identified,
         };
+        if (participants.Count > 0)
+        {
+            recovery._participants.AddRange(RecoveryParticipant.For(recovery.Id, participants, recoverable, claim.Currency));
+        }
+
         recovery.MarkChanged();
         return recovery;
     }

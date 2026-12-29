@@ -47,9 +47,15 @@ public static class AllocationBases
     public const string ProbableMaximumLoss = "PROBABLE_MAXIMUM_LOSS";
 }
 
-/// <summary>A treaty version in force (reinsurance.cfg_treaty_definitions); <paramref name="LeadReinsurer"/> is the first participant.</summary>
+/// <summary>
+/// A treaty version in force (reinsurance.cfg_treaty_definitions), with its participating reinsurers and their shares in the version's order (REI-004);
+/// empty when the version's participants can't be read. <see cref="LeadReinsurer"/> is the first participant.
+/// </summary>
 public sealed record TreatyTerms(string TreatyCode, int Version, string Type, string Retention, decimal Capacity, DateOnly PeriodFrom, DateOnly PeriodTo,
-    string? LeadReinsurer);
+    IReadOnlyList<ParticipantShare> Participants)
+{
+    public string? LeadReinsurer => Participants.Count > 0 ? Participants[0].Reinsurer : null;
+}
 
 /// <summary>A cession rule version in force (reinsurance.cfg_cession_rules): the treaty for its products.</summary>
 public sealed record CessionRule(string RuleCode, int Version, string TreatyCode, IReadOnlyList<string> Products, string AllocationBasis);
@@ -126,13 +132,22 @@ public static class TreatyMath
 /// The Cession aggregate (reinsurance.cession): one policy's share ceded under one treaty (or facultative arrangement).
 /// Immutable once written: a recalculation is a new cession superseding it (RecalculateCession). It is reproducible
 /// from the treaty, rule and arrangement versions and the gross amounts it records (REI-002), and linked to its policy
-/// (REI-001).
+/// (REI-001). REI-004: what it cedes is split across the treaty's participants (or given to the facultative arrangement's reinsurer), each part recorded
+/// with it and never changed either. A cession calculated before REI-004 has no parts.
 /// </summary>
 public sealed class Cession : AggregateRoot<Guid>
 {
+    private readonly List<CessionParticipant> _participants = [];
+
     private Cession()
     {
     }
+
+    /// <summary>REI-004: each participant's part, in the treaty's order (the lead first); empty for a cession calculated before REI-004.</summary>
+    public IReadOnlyList<CessionParticipant> Participants => _participants;
+
+    /// <summary>The shares the cession was split by, to split its recoveries the same way (REI-004); empty before REI-004.</summary>
+    public IReadOnlyList<ParticipantShare> Shares => _participants.OrderBy(p => p.Sequence).Select(p => new ParticipantShare(p.Reinsurer, p.SharePct)).ToList();
 
     public string TreatyCode { get; private set; } = "";
 
@@ -175,19 +190,37 @@ public sealed class Cession : AggregateRoot<Guid>
 
     public static string SourceTypeOf(string sourceDomain) => sourceDomain + "_POLICY";
 
-    /// <summary>Command CalculateCession under a treaty, through its cession rule; nothing is ceded when the share is zero.</summary>
+    /// <summary>
+    /// Command CalculateCession under a treaty, through its cession rule; nothing is ceded when the share is zero. REI-004: split across the treaty
+    /// version's participants, which total exactly 100%; a version whose participants don't is a treaty that can't be applied.
+    /// </summary>
     public static Result<Cession> CalculateCession(Guid id, PolicyRisk risk, TreatyTerms treaty, CessionRule rule, Cession? superseded, DateTimeOffset now)
     {
         var share = TreatyMath.CededShare(treaty, rule.AllocationBasis, risk.SumInsured);
-        return share.IsFailure ? share.Error : Create(id, risk, treaty.TreatyCode, treaty.Version, null, rule.RuleCode, rule.Version, share.Value, superseded, now);
+        if (share.IsFailure)
+        {
+            return share.Error;
+        }
+
+        var participants = Domain.Participants.Checked(treaty.TreatyCode, treaty.Participants);
+        return participants.IsFailure
+            ? participants.Error
+            : Create(id, risk, treaty.TreatyCode, treaty.Version, null, rule.RuleCode, rule.Version, share.Value, participants.Value, superseded, now);
     }
 
-    /// <summary>A facultative arrangement for the risk cedes its share instead of the treaty (OQ-063 item 1).</summary>
+    /// <summary>
+    /// A facultative arrangement for the risk cedes its share instead of the treaty (OQ-063 item 1). REI-004: the arrangement names one reinsurer, which
+    /// takes all of it. TODO(spec): several participants on a facultative placement come with REI-019 (OQ-231 slice 7).
+    /// </summary>
     public static Result<Cession> CalculateFacultative(Guid id, PolicyRisk risk, FacultativeArrangement arrangement, Cession? superseded, DateTimeOffset now) =>
-        Create(id, risk, arrangement.ArrangementCode, null, arrangement.ArrangementCode, "FACULTATIVE", arrangement.Version, arrangement.SharePct / 100m, superseded, now);
+        Create(id, risk, arrangement.ArrangementCode, null, arrangement.ArrangementCode, "FACULTATIVE", arrangement.Version, arrangement.SharePct / 100m,
+            FacultativeShares(arrangement), superseded, now);
+
+    /// <summary>A facultative arrangement's one participant: its reinsurer, at 100% of what it cedes.</summary>
+    public static IReadOnlyList<ParticipantShare> FacultativeShares(FacultativeArrangement arrangement) => [new ParticipantShare(arrangement.Reinsurer, 100m)];
 
     private static Result<Cession> Create(Guid id, PolicyRisk risk, string treatyCode, int? treatyVersion, string? arrangementCode, string ruleCode, int ruleVersion,
-        decimal share, Cession? superseded, DateTimeOffset now)
+        decimal share, IReadOnlyList<ParticipantShare> participants, Cession? superseded, DateTimeOffset now)
     {
         var cededSumInsured = TreatyMath.Money(risk.SumInsured * share);
         var cededPremium = TreatyMath.Money(risk.Premium * share);
@@ -204,6 +237,7 @@ public sealed class Cession : AggregateRoot<Guid>
             CededPremium = cededPremium, Currency = risk.Currency, RuleCode = Guard.MaxLength(ruleCode, 15), RuleVersion = ruleVersion, CalculatedAt = now,
             SupersedesId = superseded?.Id,
         };
+        cession._participants.AddRange(CessionParticipant.For(cession.Id, participants, cededSumInsured, cededPremium, risk.Currency));
         cession.Raise(new CessionCalculated(cession.Id, cession.TreatyCode, risk.SourceDomain, risk.PolicyRef, cededSumInsured, cededPremium,
             cededPremium - (superseded?.CededPremium ?? 0m), risk.Currency, risk.PeriodStart, risk.PeriodEnd, cession.RuleCode, ruleVersion, superseded?.Id, now));
         return cession;

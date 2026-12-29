@@ -84,6 +84,12 @@ public interface IReinsuranceCodes
 
     Task<TreatyTerms?> Treaty(string treatyCode, DateOnly day, CancellationToken cancellationToken);
 
+    /// <summary>REI-004: one version of a treaty, whether in force or not, for a cession calculated under it before its parts were recorded.</summary>
+    Task<TreatyTerms?> TreatyVersion(string treatyCode, int version, CancellationToken cancellationToken);
+
+    /// <summary>REI-004: one version of a facultative arrangement, for a cession calculated under it before its parts were recorded.</summary>
+    Task<FacultativeArrangement?> FacultativeVersion(string arrangementCode, int version, CancellationToken cancellationToken);
+
     /// <summary>A facultative arrangement in force for a risk reference (the policy number).</summary>
     Task<FacultativeArrangement?> Facultative(string riskReference, DateOnly day, CancellationToken cancellationToken);
 
@@ -93,25 +99,41 @@ public interface IReinsuranceCodes
 /// <summary>A search of cessions (BR-048): a policy's (sourceDomain and policyRef together), a treaty's, or those calculated in a month; each optional.</summary>
 public sealed record CessionSearch(string? SourceDomain, Guid? PolicyRef, string? TreatyCode, string? PeriodCode);
 
+/// <summary>REI-004: a participant's part of a cession: its reinsurer (the lead first), its share in per cent and what it takes of the ceded amounts.</summary>
+public sealed record CessionParticipantView(int Sequence, string Reinsurer, decimal SharePct, decimal CededSumInsured, decimal CededPremium, string Currency)
+{
+    public static CessionParticipantView From(CessionParticipant p) => new(p.Sequence, p.Reinsurer, p.SharePct, p.CededSumInsured, p.CededPremium, p.Currency);
+}
+
+/// <summary>REI-004: a participant's part of a recovery: its reinsurer (the lead first), its share in per cent and what is recoverable from it.</summary>
+public sealed record RecoveryParticipantView(int Sequence, string Reinsurer, decimal SharePct, decimal Recoverable, string Currency)
+{
+    public static RecoveryParticipantView From(RecoveryParticipant p) => new(p.Sequence, p.Reinsurer, p.SharePct, p.Recoverable, p.Currency);
+}
+
 /// <param name="SourceType">The kind of record ceded: a policy of the domain (BR-048).</param>
+/// <param name="Participants">REI-004: each participating reinsurer's part, the lead first; their amounts total the cession's. Empty for a cession calculated before REI-004.</param>
 public sealed record CessionView(Guid Id, [property: CodeList("reinsurance.cfg_treaty_definitions", "treaty_code")] string TreatyCode, int? TreatyVersion, [property: CodeList("reinsurance.mst_facultative_arrangements", "arrangement_code")] string? ArrangementCode,
     [property: OneOf("GENERAL_POLICY", "LIFE_POLICY", "HEALTH_POLICY")] string SourceType, Guid PolicyRef, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode,
     DateOnly PeriodStart, DateOnly PeriodEnd, decimal GrossSumInsured, decimal GrossPremium, decimal CededShare, decimal CededSumInsured, decimal CededPremium,
-    string Currency, string RuleCode, int RuleVersion, DateTimeOffset CalculatedAt, Guid? SupersedesId, string? PeriodCode = null)
+    string Currency, string RuleCode, int RuleVersion, DateTimeOffset CalculatedAt, Guid? SupersedesId, IReadOnlyList<CessionParticipantView> Participants,
+    string? PeriodCode = null)
 {
     public static CessionView From(Cession c) => new(c.Id, c.TreatyCode, c.TreatyVersion, c.ArrangementCode, c.SourceType, c.SourceId, c.ProductCode, c.PeriodStart,
         c.PeriodEnd, c.GrossSumInsured, c.GrossPremium, c.CededShare, c.CededSumInsured, c.CededPremium, c.Currency, c.RuleCode, c.RuleVersion, c.CalculatedAt,
-        c.SupersedesId);
+        c.SupersedesId, c.Participants.OrderBy(p => p.Sequence).Select(CessionParticipantView.From).ToList());
 }
 
 /// <param name="BilledBy">The user who billed it (BR-049); null when billed automatically when identified.</param>
 /// <param name="SettledBy">The user who recorded the reinsurer's settlement (BR-049).</param>
+/// <param name="Participants">REI-004: each participating reinsurer's part of the recoverable, the lead first; they total it. Empty for a recovery identified before REI-004, or on a cession calculated before it whose shares can't be found.</param>
 public sealed record RecoveryView(Guid Id, string ClaimNumber, Guid ClaimId, [property: OneOf("GENERAL", "LIFE", "HEALTH")] string SourceDomain, Guid PolicyRef,
     [property: CodeList("reinsurance.cfg_treaty_definitions", "treaty_code")] string TreatyCode, Guid? CessionId, decimal PaidAmount, decimal Recoverable, string Currency, RecoveryStatus Status, DateOnly? BilledOn, decimal? SettledAmount,
-    DateOnly? SettledOn, decimal? Difference, long RowVersion, Guid? BilledBy = null, Guid? SettledBy = null)
+    DateOnly? SettledOn, decimal? Difference, long RowVersion, IReadOnlyList<RecoveryParticipantView> Participants, Guid? BilledBy = null, Guid? SettledBy = null)
 {
     public static RecoveryView From(ReinsuranceRecovery r) => new(r.Id, r.ClaimNumber, r.ClaimId, r.SourceDomain, r.PolicyRef, r.TreatyCode, r.CessionId, r.PaidAmount,
-        r.Recoverable, r.Currency, r.Status, r.BilledOn, r.SettledAmount, r.SettledOn, r.Difference, r.RowVersion, r.BilledBy, r.SettledBy);
+        r.Recoverable, r.Currency, r.Status, r.BilledOn, r.SettledAmount, r.SettledOn, r.Difference, r.RowVersion,
+        r.Participants.OrderBy(p => p.Sequence).Select(RecoveryParticipantView.From).ToList(), r.BilledBy, r.SettledBy);
 }
 
 /// <param name="FileName">The name the content is downloaded under (BR-047): bordereau-{treaty}-{period}.csv.</param>
@@ -479,7 +501,8 @@ public sealed class ReinsurancePolicies(IReinsuranceRepository repository, IRein
         {
             if (cession.CededShare > 0 && await repository.Recovery(claim.ClaimNumber, cession.TreatyCode, cancellationToken) is null)
             {
-                Keep(ReinsuranceRecovery.Proportional(Guid.CreateVersion7(), claim, cession.Id, cession.TreatyCode, cession.CededShare), found);
+                Keep(ReinsuranceRecovery.Proportional(Guid.CreateVersion7(), claim, cession.Id, cession.TreatyCode, cession.CededShare,
+                    await SharesOf(cession, cancellationToken)), found);
             }
         }
 
@@ -506,11 +529,35 @@ public sealed class ReinsurancePolicies(IReinsuranceRepository repository, IRein
         }
     }
 
+    /// <summary>
+    /// REI-004: the shares a proportional recovery is split by: those the cession was split by. A cession calculated before REI-004 has no parts, so its
+    /// shares are those of the very treaty or facultative arrangement version it was calculated under, as that version names them; none when they can't be
+    /// found or aren't valid, and the recovery is then unsplit, as before.
+    /// TODO(spec): a recovery takes the cession's shares, not those of the treaty in force on the payment date (OQ-231 item 1.6).
+    /// </summary>
+    private async Task<IReadOnlyList<ParticipantShare>> SharesOf(Cession cession, CancellationToken cancellationToken)
+    {
+        if (cession.Participants.Count > 0)
+        {
+            return cession.Shares;
+        }
+
+        IReadOnlyList<ParticipantShare> shares = cession.ArrangementCode is { } arrangementCode
+            ? await codes.FacultativeVersion(arrangementCode, cession.RuleVersion, cancellationToken) is { } arrangement ? Cession.FacultativeShares(arrangement) : []
+            : cession.TreatyVersion is { } version && await codes.TreatyVersion(cession.TreatyCode, version, cancellationToken) is { } treaty ? treaty.Participants : [];
+        return Participants.Problem(shares) is null ? shares : [];
+    }
+
     private static void Keep(Result<ReinsuranceRecovery> recovery, List<ReinsuranceRecovery> found)
     {
         if (recovery.IsSuccess)
         {
             found.Add(recovery.Value);
+        }
+        else if (recovery.Error.Code == ReinsuranceErrorCodes.TreatyNotSupported)
+        {
+            // REI-004: a treaty whose participants can't be applied is configuration, parked until it is fixed (ADR-022), as on a cession.
+            throw new PrerequisiteMissingException(PrerequisiteCodes.TreatyNotApplicable, recovery.Error.Code);
         }
         else if (recovery.Error.Code != ReinsuranceErrorCodes.NothingRecoverable)
         {

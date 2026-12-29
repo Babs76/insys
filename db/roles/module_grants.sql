@@ -93,6 +93,7 @@ BEGIN
                  ('life', 'policy_status_history', 'insys_life'), ('life', 'claim_status_history', 'insys_life'),
                  ('general', 'policy_status_history', 'insys_general'), ('general', 'claim_status_history', 'insys_general'),
                  ('general', 'policy_co_insurance', 'insys_general'), ('general', 'policy_co_insurer', 'insys_general'),
+                 ('reinsurance', 'cession_participant', 'insys_reinsurance'), ('reinsurance', 'recovery_participant', 'insys_reinsurance'),
                  ('health', 'membership_status_history', 'insys_health'), ('health', 'medical_claim_status_history', 'insys_health'),
                  ('party', 'party_search_log', 'insys_party'))
       AS r(schema_name, table_name, role_name)

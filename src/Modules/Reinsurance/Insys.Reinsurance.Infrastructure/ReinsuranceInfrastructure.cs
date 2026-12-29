@@ -48,6 +48,7 @@ public static class ReinsuranceInfrastructure
         services.AddDomainEventMapper<ReinsuranceEventMapper>(schema);
         services.AddScoped<IReinsuranceRepository, ReinsuranceRepository>();
         services.AddScoped<IReinsuranceCodes, ReinsuranceCodes>();
+        services.AddSingleton<IStaticRecordValidator, TreatyParticipantsValidator>();
         services.AddIntegrationEventHandler<GeneralPolicyIssued, ReinsurancePolicies, ReinsuranceDbContext>(schema, "GeneralPolicyIssued");
         services.AddIntegrationEventHandler<GeneralPolicyEndorsed, ReinsurancePolicies, ReinsuranceDbContext>(schema, "GeneralPolicyEndorsed");
         services.AddIntegrationEventHandler<LifePolicyIssued, ReinsurancePolicies, ReinsuranceDbContext>(schema, "LifePolicyIssued");

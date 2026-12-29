@@ -70,6 +70,33 @@ public sealed class ReinsuranceDbContext(DbContextOptions<ReinsuranceDbContext> 
             cession.Property(c => c.CededPremium).HasPrecision(18, 2);
             cession.Property(c => c.Currency).HasColumnType("char(3)");
             cession.Property(c => c.RuleCode).HasMaxLength(15);
+            cession.Ignore(c => c.Shares);
+            cession.HasMany(c => c.Participants).WithOne().HasForeignKey(p => new { p.TenantId, p.CessionId });
+            cession.Navigation(c => c.Participants).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        // REI-004: each participant's part of a cession or recovery is never changed (V0169, insert-only).
+        modelBuilder.Entity<CessionParticipant>(participant =>
+        {
+            participant.ToTable("cession_participant");
+            participant.HasKey(p => new { p.TenantId, p.Id });
+            participant.HasAuditColumns(updatable: false);
+            participant.Property(p => p.Reinsurer).HasMaxLength(Participants.RecordedReinsurerMaxLength);
+            participant.Property(p => p.SharePct).HasPrecision(7, 4);
+            participant.Property(p => p.CededSumInsured).HasPrecision(20, 2);
+            participant.Property(p => p.CededPremium).HasPrecision(18, 2);
+            participant.Property(p => p.Currency).HasColumnType("char(3)");
+        });
+
+        modelBuilder.Entity<RecoveryParticipant>(participant =>
+        {
+            participant.ToTable("recovery_participant");
+            participant.HasKey(p => new { p.TenantId, p.Id });
+            participant.HasAuditColumns(updatable: false);
+            participant.Property(p => p.Reinsurer).HasMaxLength(Participants.RecordedReinsurerMaxLength);
+            participant.Property(p => p.SharePct).HasPrecision(7, 4);
+            participant.Property(p => p.Recoverable).HasPrecision(18, 2);
+            participant.Property(p => p.Currency).HasColumnType("char(3)");
         });
 
         modelBuilder.Entity<ReinsuranceRecovery>(recovery =>
@@ -88,6 +115,8 @@ public sealed class ReinsuranceDbContext(DbContextOptions<ReinsuranceDbContext> 
             recovery.Property(r => r.SettledAmount).HasPrecision(18, 2);
             recovery.Property(r => r.Currency).HasColumnType("char(3)");
             recovery.Property(r => r.Status).HasConversion(new UpperCaseEnumConverter<RecoveryStatus>()).HasMaxLength(10);
+            recovery.HasMany(r => r.Participants).WithOne().HasForeignKey(p => new { p.TenantId, p.RecoveryId });
+            recovery.Navigation(r => r.Participants).UsePropertyAccessMode(PropertyAccessMode.Field);
         });
 
         modelBuilder.Entity<Bordereau>(bordereau =>

@@ -35,9 +35,9 @@ public sealed class ReinsuranceTests
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 23, 12, 0, 0, TimeSpan.Zero);
     private static readonly DateOnly Start = new(2026, 11, 1);
-    private static readonly TreatyTerms QuotaShare = new("QS-2026", 3, TreatyTypes.QuotaShare, "30", 5_000_000m, new(2026, 1, 1), new(2026, 12, 31), "RE-1");
-    private static readonly TreatyTerms Surplus = new("SUR-2026", 1, TreatyTypes.Surplus, "1000000", 4_000_000m, new(2026, 1, 1), new(2026, 12, 31), null);
-    private static readonly TreatyTerms Excess = new("XL-2026", 1, TreatyTypes.ExcessOfLoss, "250000", 1_000_000m, new(2026, 1, 1), new(2026, 12, 31), null);
+    private static readonly TreatyTerms QuotaShare = new("QS-2026", 3, TreatyTypes.QuotaShare, "30", 5_000_000m, new(2026, 1, 1), new(2026, 12, 31), [new ParticipantShare("RE-1", 100m)]);
+    private static readonly TreatyTerms Surplus = new("SUR-2026", 1, TreatyTypes.Surplus, "1000000", 4_000_000m, new(2026, 1, 1), new(2026, 12, 31), [new ParticipantShare("RE-1", 100m)]);
+    private static readonly TreatyTerms Excess = new("XL-2026", 1, TreatyTypes.ExcessOfLoss, "250000", 1_000_000m, new(2026, 1, 1), new(2026, 12, 31), [new ParticipantShare("RE-1", 100m)]);
     private static readonly CessionRule Rule = new("CR-MOTOR", 2, "QS-2026", ["MOTOR"], AllocationBases.SumInsured);
 
     private static PolicyRisk Risk(decimal sumInsured, decimal premium = 12_000m) =>
@@ -97,7 +97,7 @@ public sealed class ReinsuranceTests
     public void Recoveries_AreTraceableAndReconcilable_REI003()
     {
         var claim = new SettledClaim("GENERAL", Guid.CreateVersion7(), "GEN-00000001", Guid.CreateVersion7(), 100_000m, "ZAR");
-        var proportional = ReinsuranceRecovery.Proportional(Guid.CreateVersion7(), claim, Guid.CreateVersion7(), "QS-2026", 0.7m).Value;
+        var proportional = ReinsuranceRecovery.Proportional(Guid.CreateVersion7(), claim, Guid.CreateVersion7(), "QS-2026", 0.7m, []).Value;
         proportional.Recoverable.ShouldBe(70_000m);
         proportional.SettleRecovery(70_000m, Start, Now).IsFailure.ShouldBeTrue();
         proportional.BillRecovery(Start, Now).IsSuccess.ShouldBeTrue();

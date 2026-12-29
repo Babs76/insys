@@ -38,8 +38,8 @@ public sealed class CoInsuranceCessionTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 29, 12, 0, 0, TimeSpan.Zero);
     private static readonly DateOnly Start = new(2027, 1, 1);
-    private static readonly TreatyTerms QuotaShare = new("QS-2027", 1, TreatyTypes.QuotaShare, "30", 5_000_000m, new(2027, 1, 1), new(2027, 12, 31), "RE-1");
-    private static readonly TreatyTerms Surplus = new("SUR-2027", 1, TreatyTypes.Surplus, "1000000", 4_000_000m, new(2027, 1, 1), new(2027, 12, 31), null);
+    private static readonly TreatyTerms QuotaShare = new("QS-2027", 1, TreatyTypes.QuotaShare, "30", 5_000_000m, new(2027, 1, 1), new(2027, 12, 31), [new ParticipantShare("RE-1", 100m)]);
+    private static readonly TreatyTerms Surplus = new("SUR-2027", 1, TreatyTypes.Surplus, "1000000", 4_000_000m, new(2027, 1, 1), new(2027, 12, 31), [new ParticipantShare("RE-1", 100m)]);
     private static readonly CessionRule Rule = new("CR-MOTOR", 1, "QS-2027", ["MOTOR"], AllocationBases.SumInsured);
     private static readonly FacultativeArrangement Facultative = new("FAC-1", 1, "GP-1", "RE-2", 40m);
 

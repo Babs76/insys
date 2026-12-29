@@ -48,7 +48,8 @@ internal sealed class ReinsuranceRepository(ReinsuranceDbContext db, IBusinessDa
 
     public async Task<IReadOnlyList<Cession>> CessionsFor(string sourceType, Guid policyRef, CancellationToken cancellationToken)
     {
-        var stored = await db.Cessions.AsNoTracking().Where(c => c.SourceType == sourceType && c.SourceId == policyRef).ToListAsync(cancellationToken);
+        var stored = await db.Cessions.AsNoTracking().Include(c => c.Participants).Where(c => c.SourceType == sourceType && c.SourceId == policyRef)
+            .ToListAsync(cancellationToken);
 
         // Cessions added in this unit of work count too.
         var added = db.ChangeTracker.Entries<Cession>().Where(e => e.State == EntityState.Added && e.Entity.SourceType == sourceType && e.Entity.SourceId == policyRef)
@@ -68,17 +69,19 @@ internal sealed class ReinsuranceRepository(ReinsuranceDbContext db, IBusinessDa
     private DateTimeOffset StartOf(DateOnly day) =>
         new(TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(TimeOnly.MinValue), businessDate.Zone), TimeSpan.Zero);
 
-    public Task<ReinsuranceRecovery?> Recovery(Guid id, CancellationToken cancellationToken) => db.Recoveries.SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
+    public Task<ReinsuranceRecovery?> Recovery(Guid id, CancellationToken cancellationToken) =>
+        db.Recoveries.Include(r => r.Participants).SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
 
     public async Task<ReinsuranceRecovery?> Recovery(string claimNumber, string treatyCode, CancellationToken cancellationToken) =>
         db.ChangeTracker.Entries<ReinsuranceRecovery>().Select(e => e.Entity).FirstOrDefault(r => r.ClaimNumber == claimNumber && r.TreatyCode == treatyCode)
         ?? await db.Recoveries.SingleOrDefaultAsync(r => r.ClaimNumber == claimNumber && r.TreatyCode == treatyCode, cancellationToken);
 
-    public Task<Cession?> CessionById(Guid id, CancellationToken cancellationToken) => db.Cessions.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
+    public Task<Cession?> CessionById(Guid id, CancellationToken cancellationToken) =>
+        db.Cessions.AsNoTracking().Include(c => c.Participants).SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
 
     public async Task<IReadOnlyList<Cession>> Cessions(CessionSearch search, Guid? afterId, int limit, CancellationToken cancellationToken)
     {
-        var query = db.Cessions.AsNoTracking();
+        var query = db.Cessions.AsNoTracking().Include(c => c.Participants).AsSplitQuery();
         if (search.SourceDomain is { } domain && search.PolicyRef is { } policy)
         {
             var sourceType = Cession.SourceTypeOf(domain);
@@ -134,7 +137,7 @@ internal sealed class ReinsuranceRepository(ReinsuranceDbContext db, IBusinessDa
     public async Task<IReadOnlyList<ReinsuranceRecovery>> Recoveries(string? claimNumber, RecoveryStatus? status, Guid? afterId, int limit,
         CancellationToken cancellationToken)
     {
-        var query = db.Recoveries.AsNoTracking();
+        var query = db.Recoveries.AsNoTracking().Include(r => r.Participants).AsSplitQuery();
         if (claimNumber is not null)
         {
             query = query.Where(r => r.ClaimNumber == claimNumber);
@@ -184,8 +187,20 @@ internal sealed class ReinsuranceCodes(ReinsuranceDbContext db) : IReinsuranceCo
 
     public async Task<TreatyTerms?> Treaty(string treatyCode, DateOnly day, CancellationToken cancellationToken) =>
         await InForce<TreatyDefinitions>(day).Where(t => t.TreatyCode == treatyCode).OrderByDescending(t => t.Version).FirstOrDefaultAsync(cancellationToken) is { } t
-            ? new TreatyTerms(t.TreatyCode, t.Version, t.Type, t.Retention, t.Capacity, t.PeriodFrom, t.PeriodTo, Lead(t.Participants))
+            ? Terms(t)
             : null;
+
+    public async Task<TreatyTerms?> TreatyVersion(string treatyCode, int version, CancellationToken cancellationToken) =>
+        await db.Set<TreatyDefinitions>().AsNoTracking().Where(t => t.TreatyCode == treatyCode && t.Version == version).FirstOrDefaultAsync(cancellationToken) is { } t
+            ? Terms(t)
+            : null;
+
+    public Task<FacultativeArrangement?> FacultativeVersion(string arrangementCode, int version, CancellationToken cancellationToken) =>
+        db.Set<FacultativeArrangements>().AsNoTracking().Where(f => f.ArrangementCode == arrangementCode && f.Version == version)
+            .Select(f => new FacultativeArrangement(f.ArrangementCode, f.Version, f.RiskReference, f.Reinsurer, f.Share)).FirstOrDefaultAsync(cancellationToken);
+
+    private static TreatyTerms Terms(TreatyDefinitions t) =>
+        new(t.TreatyCode, t.Version, t.Type, t.Retention, t.Capacity, t.PeriodFrom, t.PeriodTo, TreatyParticipants.Read(t.Participants) ?? []);
 
     public async Task<FacultativeArrangement?> Facultative(string riskReference, DateOnly day, CancellationToken cancellationToken) =>
         await InForce<FacultativeArrangements>(day).Where(f => f.RiskReference == riskReference).OrderBy(f => f.ArrangementCode)
@@ -195,15 +210,67 @@ internal sealed class ReinsuranceCodes(ReinsuranceDbContext db) : IReinsuranceCo
         await InForce<BordereauxLayouts>(day).Where(l => l.LayoutCode == layoutCode).OrderByDescending(l => l.Version)
             .Select(l => new BordereauLayout(l.LayoutCode, l.Treaty, l.Fields, l.Frequency)).FirstOrDefaultAsync(cancellationToken);
 
-    /// <summary>The first participant's reinsurer ([{"reinsurer": "RE-1", "share": 60}, ...]), as the treaty's partner for the adapter.</summary>
-    private static string? Lead(JsonElement participants) =>
-        participants.ValueKind == JsonValueKind.Array && participants.EnumerateArray().FirstOrDefault() is { ValueKind: JsonValueKind.Object } first
-        && first.TryGetProperty("reinsurer", out var reinsurer) && reinsurer.ValueKind == JsonValueKind.String
-            ? reinsurer.GetString()
-            : null;
-
     private IQueryable<T> InForce<T>(DateOnly day) where T : StaticRecord =>
         db.Set<T>().AsNoTracking().InForce(ReinsuranceStaticData.Descriptors.Single(d => d.EntityType == typeof(T)).Lifecycle, day);
+}
+
+/// <summary>
+/// REI-004: a treaty version's participants as stored ([{"reinsurer": "RE-1", "share": 60}, ...]), in order: the first is the lead, the reinsurer adapter's
+/// partner. Null when the JSON is not that shape (a share that isn't a number, say); the shares' own rules are <see cref="Participants.Problem"/>.
+/// </summary>
+internal static class TreatyParticipants
+{
+    public static IReadOnlyList<ParticipantShare>? Read(JsonElement participants)
+    {
+        if (participants.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        var shares = new List<ParticipantShare>();
+        foreach (var entry in participants.EnumerateArray())
+        {
+            if (entry.ValueKind != JsonValueKind.Object || !entry.TryGetProperty("reinsurer", out var reinsurer) || reinsurer.ValueKind != JsonValueKind.String
+                || !entry.TryGetProperty("share", out var share) || share.ValueKind != JsonValueKind.Number || !share.TryGetDecimal(out var pct))
+            {
+                return null;
+            }
+
+            shares.Add(new ParticipantShare(reinsurer.GetString()!, pct));
+        }
+
+        return shares;
+    }
+}
+
+/// <summary>
+/// REI-004: a treaty version names at least one participating reinsurer, each once, with a share above 0 and at most 100% to four decimals, and the shares
+/// total exactly 100%. Checked when a draft is created or edited and on import, so the version that would be refused at cession is refused at setup;
+/// approval is maker-checker as for any tier 1 static data.
+/// TODO(spec): a participant isn't checked against the reinsurer register, or its status there (OQ-231 item 1.5).
+/// </summary>
+internal sealed class TreatyParticipantsValidator : IStaticRecordValidator
+{
+    public string Schema => ReinsuranceDbContext.SchemaName;
+
+    public string Table => "cfg_treaty_definitions";
+
+    public string Rules =>
+        "participants is a list of {\"reinsurer\": code, \"share\": per cent}, the lead first: at least one, each reinsurer once (a code of at most 15 characters), "
+        + "each share above 0 and at most 100 to four decimals, and the shares total exactly 100 (REI-004).";
+
+    public IReadOnlyDictionary<string, string[]> Validate(StaticRecord record)
+    {
+        if (record is not TreatyDefinitions treaty)
+        {
+            return new Dictionary<string, string[]>();
+        }
+
+        var problem = TreatyParticipants.Read(treaty.Participants) is { } shares
+            ? Participants.Problem(shares)
+            : "participants is a list of {\"reinsurer\": code, \"share\": per cent}.";
+        return problem is null ? new Dictionary<string, string[]>() : new Dictionary<string, string[]> { ["participants"] = [problem] };
+    }
 }
 
 internal sealed class ReinsuranceEventMapper : IDomainEventMapper
