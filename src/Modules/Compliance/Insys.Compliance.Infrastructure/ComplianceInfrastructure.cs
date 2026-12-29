@@ -62,6 +62,7 @@ public static class ComplianceInfrastructure
         services.AddOptions<ReportOptions>().BindConfiguration("Reports");
         services.AddScoped<ReportRegistry>();
         services.AddScoped<ReportAccess>();
+        services.AddSingleton<IReportDocumentWriter, Reports.ReportDocumentWriter>();
         services.AddIntegrationEventHandler<AccountingPeriodClosed, ReturnPolicies, ComplianceDbContext>(schema, "AccountingPeriodClosed");
         return services;
     }

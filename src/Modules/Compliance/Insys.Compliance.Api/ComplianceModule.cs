@@ -97,12 +97,33 @@ public sealed class ComplianceModule : IModule
             .WithDescription("A run is read only by who ran it; anyone else gets 404. Each row's values are in the order of columns; masked columns' values are null.")
             .RequirePermission(CompliancePermissions.ReportRead);
 
-        reports.MapGet("/runs/{id:guid}/export", async (Guid id, IDispatcher d, CancellationToken ct) =>
-                (await d.Send(new ExportReportResult(id), ct)).ToHttp(file => Results.File(file.Content, file.ContentType, file.FileName)))
+        reports.MapGet("/runs/{id:guid}/export", async (Guid id,
+                IDispatcher d, CancellationToken ct,
+                [System.ComponentModel.Description("Csv (the default), Xlsx or Pdf (RPT-003)")] ReportExportFormat format = ReportExportFormat.Csv) =>
+                (await d.Send(new ExportReportResult(id, format), ct)).ToHttp(file => Results.File(file.Content, file.ContentType, file.FileName)))
             .Produces<string>(StatusCodes.Status200OK, "text/csv")
+            .AddOpenApiOperationTransformer((operation, _, _) =>
+            {
+                // The CSV stays a string, as before; XLSX and PDF are files beside it (RPT-003).
+                if (operation.Responses?.GetValueOrDefault("200") is Microsoft.OpenApi.OpenApiResponse { Content: { } content })
+                {
+                    foreach (var type in new[] { ReportExportFormats.XlsxType, ReportExportFormats.PdfType })
+                    {
+                        content[type] = new Microsoft.OpenApi.OpenApiMediaType
+                        {
+                            Schema = new Microsoft.OpenApi.OpenApiSchema { Type = Microsoft.OpenApi.JsonSchemaType.String, Format = "binary" },
+                        };
+                    }
+                }
+
+                return Task.CompletedTask;
+            })
             .WithName("ReportsExport")
-            .WithSummary("The CSV of one of your runs, while the catalogue allows the report's export; each download is audited")
-            .WithDescription("A header of the column labels, then every row of the run, masked as the run was. REPORT_NOT_ALLOWED (403) when the catalogue doesn't allow its export.")
+            .WithSummary("One of your runs as CSV (the default), XLSX or PDF, while the catalogue allows the report's export; each download is audited")
+            .WithDescription("Every row of the run, masked as the run was, and nothing the run doesn't return. CSV: a header of the column labels, then each row. "
+                + "XLSX: one sheet with the report's name, tenant, run and parameters, a header row, typed cells (dates as dates, amounts as numbers beside their "
+                + "currency column) and the run's totals, per currency for money. PDF: the same as a table on A4, landscape when the columns need it, with "
+                + "page numbers. REPORT_NOT_ALLOWED (403) when the catalogue doesn't allow its export; an unknown format is 400.")
             .RequirePermission(CompliancePermissions.ReportExport);
 
         compliance.MapPost("/returns", async (PrepareReturn r, IDispatcher d, HttpContext http, CancellationToken ct) =>

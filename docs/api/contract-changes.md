@@ -9,6 +9,15 @@ No shape change: no new endpoint, field or error code. What changes is what a ce
 - **Bordereaux** list the cessions as they are, so the tenant's share.
 - Open defaults: OQ-229.
 
+## RPT-003: report exports as XLSX and PDF (29 December 2026; merged `b48202d`)
+Additions only; CSV is unchanged and stays the default.
+- **`ReportsExport`** (`GET /reports/runs/{id}/export`) takes an optional query parameter `format`: `Csv` (the default), `Xlsx` or `Pdf` (enum `ComplianceReportExportFormat`, as other enum query parameters are named). An unknown value is 400. The 200 response lists `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` and `application/pdf` (binary) beside `text/csv` (string, as before). The file name is `<reportCode>-<run id>.xlsx` or `.pdf`.
+- **Same rules for every format:** only the requester's own run; `REPORT_NOT_ALLOWED` (403) unless the tenant's catalogue allows the report's export to the caller's roles; each download audited (`ExportReport`), now with `format` in its details. The file carries only what the run returns: masked columns stay empty, and a line names them ("Withheld by data classification").
+- **XLSX:** one sheet named after the report code: the report's name (the catalogue's label in the request's language, as `ReportsList` gives it), the tenant's name, when it ran (UTC) and the business date, the parameters by label, a header row of the column labels (frozen, with a filter), the rows as typed cells (dates and months as dates, integers, decimals, money and percentages as numbers, money beside its currency column), then the run's totals: column, Sum or Count, currency, value, money per currency.
+- **PDF:** the same as a table on A4 (portrait, landscape when the columns need it; type down to 6 pt and then wrapped cells for very wide reports), the header row repeated on each page, the totals, and "Page n of m".
+- Fixed labels in both files are English, as the CSV's are; only the report's name follows the request's language.
+- No new error codes, menu functions or events.
+
 ## GEN-009, GEN-010 and GEN-014: co-insurance on General policies, slice 1 (29 December 2026; merged `8b8a938`)
 A-001 design note (c), slice 1: the arrangement on the policy only. Billing and commission accounting (A-1), claims shares and loss notices (GEN-011), ceding only the tenant's share (GEN-012) and statements (GEN-013) are later slices (OQ-228).
 - **Quote (GEN-009):** `GeneralCreateQuote` takes an optional `coInsurance`: `{ ownRole, ownSharePct, coInsurers: [{ partyId, role, sharePct }] }`, roles `Lead` or `Follower`, shares in per cent to four decimals. Exactly one lead among the tenant and the co-insurers; each co-insurer once and holding Party's `CO_INSURER` role today; the shares total exactly 100%; no follower's share (the tenant's included when it follows) exceeds the lead's. Omitted, the quote is 100% own share. Each version states its own: a new version (`fromQuoteId`) doesn't inherit it. The broker portal's quote takes none.
