@@ -133,6 +133,8 @@ public static class PaymentsInfrastructure
         services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.CollectionsReport>();
         services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.PayoutsReport>();
         services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.ReconciliationExceptionsReport>();
+        // Reports batch 1 (Ade, 29 December 2026).
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.CashMovementsReport>();
         return services;
     }
 }

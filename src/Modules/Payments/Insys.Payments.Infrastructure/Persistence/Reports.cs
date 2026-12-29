@@ -177,3 +177,57 @@ internal sealed class ReconciliationExceptionsReport([FromKeyedServices(Payments
         }, cancellationToken);
     }
 }
+
+/// <summary>
+/// Reports batch 1 (Ade, 29 December 2026; RPT-001): payments and receipts combined, from payment.payment: each payment, in or out, initiated in the
+/// period (the tenant's dates), with its purpose, the kind of record it is for, method, provider, status and value date; money in shows as received,
+/// money out as paid out (decision 8: each payment; a summary later if wanted). "Receipts" are payments in, not the numbered receipts E06 adds.
+/// </summary>
+internal sealed class CashMovementsReport([FromKeyedServices(PaymentsDbContext.SchemaName)] NpgsqlDataSource dataSource, IExecutionContext execution, TenantTimeZones zones) : IReport
+{
+    public static readonly string[] Directions = ["IN", "OUT"];
+
+    public ReportDescriptor Descriptor { get; } = new("CASH_MOVEMENTS", "Payments and receipts combined", "Payments",
+        "Each payment in or out initiated from and to dates, with its purpose, method, provider, status and value date: money received and paid out; "
+        + "optionally of one direction, status or method.",
+        [
+            new("from", "Initiated from", ReportParameterKind.Date, true, "month-start"), new("to", "Initiated to", ReportParameterKind.Date, true, "today"),
+            new("direction", "Direction", ReportParameterKind.Choice, false, Values: Directions),
+            new("status", "Status", ReportParameterKind.Choice, false, Values: CollectionsReport.Statuses), new("method", "Method", ReportParameterKind.Text, false),
+        ],
+        [
+            new("paymentRef", "Payment reference", ReportColumnKind.Code), new("direction", "Direction", ReportColumnKind.Code), new("purpose", "Purpose", ReportColumnKind.Code),
+            new("businessRefType", "For", ReportColumnKind.Code), new("method", "Method", ReportColumnKind.Code), new("provider", "Provider", ReportColumnKind.Code),
+            new("status", "Status", ReportColumnKind.Code), new("initiatedOn", "Initiated", ReportColumnKind.Date), new("valueDate", "Value date", ReportColumnKind.Date),
+            new("currency", "Currency", ReportColumnKind.Code), new("received", "Received", ReportColumnKind.Money, "currency"),
+            new("paidOut", "Paid out", ReportColumnKind.Money, "currency"),
+        ],
+        [new("paymentRef", ReportTotalKind.Count), new("received", ReportTotalKind.Sum), new("paidOut", ReportTotalKind.Sum)],
+        PaymentReportParameters.Unrestricted + ". Receipts are payments in, not numbered receipts");
+
+    public Task<ReportRows> Run(ReportQuery query, CancellationToken cancellationToken)
+    {
+        if (!execution.CurrentScope.IsUnrestricted)
+        {
+            return Task.FromResult(new ReportRows([]));
+        }
+
+        return ReportSql.Rows(dataSource, query, """
+            SELECT p.payment_ref, p.direction, p.purpose, p.business_ref_type, p.method_code, p.provider_code, p.status, (p.initiated_at AT TIME ZONE @zone)::date,
+                   p.value_date, p.currency, CASE WHEN p.direction = 'IN' THEN p.amount END, CASE WHEN p.direction = 'OUT' THEN p.amount END
+            FROM payment.payment p
+            WHERE p.tenant_id = @t AND (p.initiated_at AT TIME ZONE @zone)::date BETWEEN @from AND @to
+              AND (@direction::text IS NULL OR p.direction = @direction) AND (@status::text IS NULL OR p.status = @status)
+              AND (@method::text IS NULL OR p.method_code = @method)
+            ORDER BY p.initiated_at, p.payment_ref LIMIT @max
+            """, command =>
+        {
+            PaymentReportParameters.Date(command, "from", query, "from");
+            PaymentReportParameters.Date(command, "to", query, "to");
+            PaymentReportParameters.Text(command, "direction", query, "direction");
+            PaymentReportParameters.Text(command, "status", query, "status");
+            PaymentReportParameters.Text(command, "method", query, "method");
+            command.Parameters.Add(new NpgsqlParameter("zone", NpgsqlDbType.Text) { Value = zones.For(query.TenantId).Id });
+        }, cancellationToken);
+    }
+}
