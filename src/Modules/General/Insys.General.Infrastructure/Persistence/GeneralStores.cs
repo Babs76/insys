@@ -375,7 +375,8 @@ internal sealed class GeneralRepository(GeneralDbContext db, IExecutionContext e
         db.Quotes.Include(q => q.Risks).ThenInclude(r => r.Coverages).Include(q => q.Referrals).AsSplitQuery();
 
     private IQueryable<GeneralPolicy> Policies() =>
-        db.Policies.Include(p => p.Risks).ThenInclude(r => r.Coverages).Include(p => p.Cancellations).AsSplitQuery();
+        db.Policies.Include(p => p.Risks).ThenInclude(r => r.Coverages).Include(p => p.Cancellations).Include(p => p.CoInsuranceVersions).ThenInclude(v => v.CoInsurers)
+            .AsSplitQuery();
 }
 
 internal sealed class GeneralCodes(GeneralDbContext db) : IGeneralCodes
@@ -530,6 +531,15 @@ internal static class DecisionRightsMerge
     }
 }
 
+/// <summary>A version of a policy's co-insurance arrangement as General's contract carries it (GEN-009).</summary>
+internal static class CoInsuranceContract
+{
+    public static Contracts.GeneralCoInsurance? Of(PolicyCoInsurance? version) => version is null ? null : new(version.EffectiveFrom, Role(version.OwnRole), version.OwnSharePct,
+        version.Terms.CoInsurers.Select(c => new Contracts.GeneralCoInsurer(c.PartyId, Role(c.Role), c.SharePct)).ToList(), version.EndorsementId, version.Sequence);
+
+    public static string Role(CoInsuranceRole role) => role == CoInsuranceRole.Lead ? Contracts.CoInsuranceRoles.Lead : Contracts.CoInsuranceRoles.Follower;
+}
+
 internal sealed class GeneralEventMapper : IDomainEventMapper
 {
     public IIntegrationEvent? Map(IDomainEvent domainEvent) => domainEvent switch
@@ -549,9 +559,10 @@ internal sealed class GeneralEventMapper : IDomainEventMapper
             e.Billing.CollectionMethod, e.Currency, e.AnnualPremium, e.PeriodStart, e.PeriodEnd),
         GeneralPolicyIssued e => new Contracts.GeneralPolicyIssued(e.PolicyId, e.PolicyNumber, e.ProductCode, e.ProductVersion, e.PolicyholderPartyId, e.Billing.PayerPartyId,
             e.Billing.BillingAccountRef, e.Billing.Frequency, e.Billing.CollectionMethod, e.Currency, e.AnnualPremium, e.PeriodStart, e.PeriodEnd, e.RenewalOfId,
-            e.SumInsured, e.OrgNodeCode, e.InstalmentLoadingPct),
+            e.SumInsured, e.OrgNodeCode, e.InstalmentLoadingPct, CoInsuranceContract.Of(e.CoInsurance)),
         GeneralPolicyEndorsed e => new Contracts.GeneralPolicyEndorsed(e.PolicyId, e.PolicyNumber, e.EndorsementId, e.EndorsementNumber, e.EffectiveDate, e.NewAnnualPremium,
-            e.PremiumDelta, e.Currency, e.ProductCode, e.ProductVersion, e.DocumentTypes, e.NewSumInsured, e.PolicyholderPartyId, e.NewBillingFrequency, e.NewLoadingPct),
+            e.PremiumDelta, e.Currency, e.ProductCode, e.ProductVersion, e.DocumentTypes, e.NewSumInsured, e.PolicyholderPartyId, e.NewBillingFrequency, e.NewLoadingPct,
+            CoInsuranceContract.Of(e.CoInsurance)),
         GeneralPolicyRenewed e => new Contracts.GeneralPolicyRenewed(e.PolicyId, e.PolicyNumber, e.RenewalPolicyId),
         GeneralRenewalReminderDue e => new Contracts.GeneralRenewalReminderDue(e.PolicyId, e.PolicyNumber, e.ProductCode, e.PeriodEnd, e.DaysBefore, e.PolicyholderPartyId,
             e.OrgNodeCode),

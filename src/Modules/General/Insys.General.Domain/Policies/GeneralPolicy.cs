@@ -87,13 +87,14 @@ public sealed record GeneralPolicyCancelledForNonPayment(Guid PolicyId, string P
 public sealed record GeneralPolicyMigrated(Guid PolicyId, string PolicyNumber, string ProductCode, int ProductVersion, BillingArrangement Billing, string Currency, decimal AnnualPremium,
     DateOnly PeriodStart, DateOnly PeriodEnd, DateTimeOffset OccurredAt) : IDomainEvent;
 
+/// <param name="CoInsurance">The co-insurance arrangement the policy starts with (GEN-009); null is 100% own share (GEN-014).</param>
 public sealed record GeneralPolicyIssued(Guid PolicyId, string PolicyNumber, string ProductCode, int ProductVersion, Guid PolicyholderPartyId, BillingArrangement Billing,
     string Currency, decimal AnnualPremium, DateOnly PeriodStart, DateOnly PeriodEnd, Guid? RenewalOfId, decimal SumInsured, DateTimeOffset OccurredAt, string? OrgNodeCode = null,
-    decimal? InstalmentLoadingPct = null) : IDomainEvent;
+    decimal? InstalmentLoadingPct = null, PolicyCoInsurance? CoInsurance = null) : IDomainEvent;
 
 public sealed record GeneralPolicyEndorsed(Guid PolicyId, string PolicyNumber, Guid EndorsementId, string EndorsementNumber, DateOnly EffectiveDate,
     decimal NewAnnualPremium, decimal PremiumDelta, string Currency, string ProductCode, int ProductVersion, IReadOnlyList<string> DocumentTypes, decimal NewSumInsured,
-    DateTimeOffset OccurredAt, Guid? PolicyholderPartyId = null, string? NewBillingFrequency = null, decimal? NewLoadingPct = null) : IDomainEvent;
+    DateTimeOffset OccurredAt, Guid? PolicyholderPartyId = null, string? NewBillingFrequency = null, decimal? NewLoadingPct = null, PolicyCoInsurance? CoInsurance = null) : IDomainEvent;
 
 public sealed record GeneralRenewalReminderDue(Guid PolicyId, string PolicyNumber, string ProductCode, DateOnly PeriodEnd, int DaysBefore, Guid PolicyholderPartyId,
     string? OrgNodeCode, DateTimeOffset OccurredAt) : IDomainEvent;
@@ -300,6 +301,7 @@ public sealed class GeneralPolicy : AggregateRoot<Guid>
 
     private readonly List<PolicyRisk> _risks = [];
     private readonly List<Cancellation> _cancellations = [];
+    private readonly List<PolicyCoInsurance> _coInsurance = [];
 
     private GeneralPolicy()
     {
@@ -382,6 +384,23 @@ public sealed class GeneralPolicy : AggregateRoot<Guid>
 
     public IReadOnlyList<Cancellation> Cancellations => _cancellations;
 
+    /// <summary>The versions of the co-insurance arrangement (GEN-009), in order; none means the policy is 100% own share (GEN-014).</summary>
+    public IReadOnlyList<PolicyCoInsurance> CoInsuranceVersions => _coInsurance;
+
+    /// <summary>
+    /// The arrangement in effect on the day: the latest version from that day or before (of two from the same day, the later one), or, before the
+    /// first version's date, the first. Null when the policy has none: 100% own share (GEN-014).
+    /// </summary>
+    public PolicyCoInsurance? CoInsuranceOn(DateOnly day) =>
+        _coInsurance.Where(v => v.EffectiveFrom <= day).OrderBy(v => v.EffectiveFrom).ThenBy(v => v.Sequence).LastOrDefault()
+        ?? _coInsurance.OrderBy(v => v.EffectiveFrom).ThenBy(v => v.Sequence).FirstOrDefault();
+
+    /// <summary>The tenant's share in per cent on the day (GEN-010): its share of the arrangement in effect, or 100 (GEN-014).</summary>
+    public decimal OwnSharePctOn(DateOnly day) => CoInsuranceOn(day)?.OwnSharePct ?? 100m;
+
+    private void AddCoInsurance(DateOnly effectiveFrom, Guid? endorsementId, CoInsuranceTerms terms) =>
+        _coInsurance.Add(PolicyCoInsurance.Create(Id, _coInsurance.Count + 1, effectiveFrom, endorsementId, terms));
+
     public Cancellation? CancellationInEffect => _cancellations.SingleOrDefault(c => c.ReinstatedAt is null);
 
     public IEnumerable<GeneralCoverage> Coverages => _risks.Where(r => r.DetachedOn is null).SelectMany(r => r.Coverages);
@@ -418,6 +437,12 @@ public sealed class GeneralPolicy : AggregateRoot<Guid>
         policy._risks.AddRange(quote.Risks.Select(r => PolicyRisk.Create(id, r.ToRequest(), quote.PeriodStart)));
         policy.SetPremium(quote.Premium!.Value);
         policy.InstalmentLoadingPct = quote.PremiumLoadingPct is > 0 ? quote.PremiumLoadingPct : null;
+        if (quote.CoInsurance is { } coInsurance)
+        {
+            // GEN-009: the arrangement the quote was offered on, from the start of the period.
+            policy.AddCoInsurance(quote.PeriodStart, null, coInsurance);
+        }
+
         return policy.Issued(today, now);
     }
 
@@ -428,6 +453,7 @@ public sealed class GeneralPolicy : AggregateRoot<Guid>
         string? intermediary, BillingArrangement billing, IReadOnlyList<RiskRequest> risks, decimal annualPremium, DateOnly today, DateTimeOffset now)
     {
         var policy = New(id, policyNumber, productCode, productVersion, 0, holder, currency, start, end, intermediary, billing, null, null);
+        // TODO(spec): a migrated policy is brought in as 100% own share; migrating co-insured policies is a later slice (OQ-228 item 8).
         policy.MigrationBatch = Guard.MaxLength(batch, 30);
         policy.SourceReference = Guard.MaxLength(sourceReference, 40);
         policy.CoverStartsOn = "ISSUE";
@@ -468,6 +494,12 @@ public sealed class GeneralPolicy : AggregateRoot<Guid>
 
         renewal.SetPremium(premium ?? expiring.AnnualPremium);
         renewal.InstalmentLoadingPct = expiring.InstalmentLoadingPct;
+        if (expiring.CoInsuranceOn(expiring.PeriodEnd) is { } coInsurance)
+        {
+            // TODO(spec): a renewal keeps the arrangement in effect on the expiring policy's last day (OQ-228 item 5).
+            renewal.AddCoInsurance(start, null, coInsurance.Terms);
+        }
+
         return renewal.Issued(today, now);
     }
 
@@ -864,9 +896,17 @@ public sealed class GeneralPolicy : AggregateRoot<Guid>
             InstalmentLoadingPct = endorsement.NewLoadingPct is > 0 ? endorsement.NewLoadingPct : null;
         }
 
-        SetPremium(endorsement.NewAnnualPremium!.Value);
+        if (endorsement.NewCoInsurance is { } coInsurance)
+        {
+            // GEN-009 (decided): after issue a share changes only by endorsement, from its effective date.
+            AddCoInsurance(endorsement.EffectiveDate, endorsement.Id, coInsurance);
+        }
+
+        // A co-insurance change keeps the premium as it is now (rated at 100%, GEN-010), whatever was applied since it was drafted.
+        SetPremium(endorsement.NewCoInsurance is null ? endorsement.NewAnnualPremium!.Value : AnnualPremium);
         Raise(new GeneralPolicyEndorsed(Id, PolicyNumber, endorsement.Id, endorsement.EndorsementNumber, endorsement.EffectiveDate, AnnualPremium,
-            endorsement.PremiumDelta, Currency, ProductCode, ProductVersion, documentTypes, SumInsuredOn(endorsement.EffectiveDate), now, PolicyholderPartyId, endorsement.NewBillingFrequency, endorsement.NewLoadingPct));
+            endorsement.PremiumDelta, Currency, ProductCode, ProductVersion, documentTypes, SumInsuredOn(endorsement.EffectiveDate), now, PolicyholderPartyId, endorsement.NewBillingFrequency, endorsement.NewLoadingPct,
+            CoInsuranceOn(endorsement.EffectiveDate)));
         MarkChanged();
         return Result.Success();
     }
@@ -963,7 +1003,7 @@ public sealed class GeneralPolicy : AggregateRoot<Guid>
     private Result<GeneralPolicy> Issued(DateOnly today, DateTimeOffset now)
     {
         Raise(new GeneralPolicyIssued(Id, PolicyNumber, ProductCode, ProductVersion, PolicyholderPartyId, Billing, Currency, AnnualPremium, PeriodStart, PeriodEnd,
-            RenewalOfId, SumInsuredOn(PeriodStart), now, OrgNodeCode, InstalmentLoadingPct));
+            RenewalOfId, SumInsuredOn(PeriodStart), now, OrgNodeCode, InstalmentLoadingPct, CoInsuranceOn(PeriodStart)));
         if (PeriodStart <= today && CoverMayStart)
         {
             Fire(PolicyTrigger.PeriodStarts);

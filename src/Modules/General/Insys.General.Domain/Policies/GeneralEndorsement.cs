@@ -193,6 +193,40 @@ public sealed class GeneralEndorsement : AggregateRoot<Guid>
 
     public const string PremiumAdjustmentType = "PREMIUM_ADJUST";
 
+    /// <summary>GEN-009 (decided): the endorsement type that changes the co-insurance arrangement after issue, from its effective date.</summary>
+    public const string CoInsuranceType = "CO_INSURANCE";
+
+    /// <summary>GEN-009: the arrangement a CO_INSURANCE endorsement puts in effect from its effective date, in full.</summary>
+    public CoInsuranceTerms? NewCoInsurance { get; private set; }
+
+    /// <summary>
+    /// GEN-009 (decided): the policy's co-insurance shares change by endorsement, effective-dated. The new arrangement is stated in full and checked
+    /// as at issue. Rating is at 100% (GEN-010), so the cover and the annual premium don't change and it is rated at once; it needs a second
+    /// person's approval like any endorsement (SRS-002).
+    /// </summary>
+    public static Result<GeneralEndorsement> DraftCoInsuranceChange(Guid id, string number, GeneralPolicy policy, EndorsementType type, DateOnly effectiveDate,
+        CoInsuranceTerms terms, Guid requestedBy)
+    {
+        if (type.Code != CoInsuranceType)
+        {
+            return Error.Validation(ErrorCodes.ValidationFailed, $"A co-insurance change is a {CoInsuranceType} endorsement.");
+        }
+
+        if (terms.Check() is { IsFailure: true } shares)
+        {
+            return shares.Error;
+        }
+
+        var open = Rated(id, number, policy, type, effectiveDate, requestedBy);
+        if (open.IsFailure)
+        {
+            return open;
+        }
+
+        open.Value.NewCoInsurance = terms;
+        return open;
+    }
+
     public const string BillingFrequencyType = "BILLING_FREQ";
 
     /// <summary>

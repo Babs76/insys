@@ -196,7 +196,8 @@ public sealed class RenewalReviewSteps(IGeneralRepository general, ISellableProd
         var id = Guid.CreateVersion7();
         var quote = product.IsSuccess
             ? GeneralQuote.CreateQuote(id, References.Of("GQ-", id, 15), null, product.Value, policy.PolicyholderPartyId, policy.IntermediaryCode, policy.Currency, start,
-                GeneralPolicy.NextPeriodEnd(policy.PeriodStart, policy.PeriodEnd, start), risks, policy.PeriodEnd)
+                GeneralPolicy.NextPeriodEnd(policy.PeriodStart, policy.PeriodEnd, start), risks, policy.PeriodEnd,
+                policy.CoInsuranceOn(policy.PeriodEnd)?.Terms) // TODO(spec): the renewal keeps the arrangement in effect on the last day (OQ-228 item 5)
             : product.Error;
         if (quote.IsFailure)
         {

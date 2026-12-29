@@ -185,7 +185,7 @@ public sealed record GeneralPolicyMigrated(Guid PolicyId, string PolicyNumber, s
 [IntegrationEvent("general.GeneralPolicyIssued")]
 public sealed record GeneralPolicyIssued(Guid PolicyId, string PolicyNumber, string ProductCode, int ProductVersion, Guid PolicyholderPartyId, Guid PayerPartyId,
     Guid BillingAccountRef, string BillingFrequency, string CollectionMethod, string Currency, decimal AnnualPremium, DateOnly PeriodStart, DateOnly PeriodEnd,
-    Guid? RenewalOfId, decimal? SumInsured = null, string? OrgNodeCode = null, decimal? InstalmentLoadingPct = null) : IIntegrationEvent;
+    Guid? RenewalOfId, decimal? SumInsured = null, string? OrgNodeCode = null, decimal? InstalmentLoadingPct = null, GeneralCoInsurance? CoInsurance = null) : IIntegrationEvent;
 
 /// <summary>
 /// An endorsement was applied: Billing amends the schedule from the effective date; Documents generates the endorsement
@@ -194,7 +194,8 @@ public sealed record GeneralPolicyIssued(Guid PolicyId, string PolicyNumber, str
 [IntegrationEvent("general.GeneralPolicyEndorsed")]
 public sealed record GeneralPolicyEndorsed(Guid PolicyId, string PolicyNumber, Guid EndorsementId, string EndorsementNumber, DateOnly EffectiveDate,
     decimal NewAnnualPremium, decimal PremiumDelta, string Currency, string ProductCode, int ProductVersion, IReadOnlyList<string> DocumentTypes,
-    decimal? NewSumInsured = null, Guid? PolicyholderPartyId = null, string? NewBillingFrequency = null, decimal? NewLoadingPct = null) : IIntegrationEvent;
+    decimal? NewSumInsured = null, Guid? PolicyholderPartyId = null, string? NewBillingFrequency = null, decimal? NewLoadingPct = null, GeneralCoInsurance? CoInsurance = null)
+    : IIntegrationEvent;
 
 /// <summary>A renewal invitation is due: Documents generates it from <paramref name="TemplateCode"/> (general.cfg_renewal_rules.invitation_template).</summary>
 [IntegrationEvent("general.GeneralRenewalInvited")]
@@ -380,3 +381,48 @@ public sealed record GeneralCoverExtended(Guid PolicyId, string PolicyNumber, Da
 public sealed record GeneralRenewalOffered(Guid RenewalId, Guid PolicyId, string PolicyNumber, decimal CurrentPremium, decimal OfferedPremium, string Currency,
     bool ChangedTerms) : IIntegrationEvent;
 
+/// <summary>A co-insurance participant's role (GEN-009): the one lead insurer, or a follower.</summary>
+public static class CoInsuranceRoles
+{
+    public const string Lead = "LEAD";
+    public const string Follower = "FOLLOWER";
+}
+
+/// <summary>A co-insurer of a General policy (GEN-009): a party holding Party's CO_INSURER role, its role (CoInsuranceRoles) and its share in per cent.</summary>
+public sealed record GeneralCoInsurer(Guid PartyId, string Role, decimal SharePct);
+
+/// <summary>
+/// A version of a General policy's co-insurance arrangement (GEN-009, A-001 design note (c)), read-only for other modules (Billing, Distribution and
+/// Reinsurance in later slices): in effect from <paramref name="EffectiveFrom"/> until the next version's. The tenant's own role (CoInsuranceRoles) and
+/// share, and every other co-insurer. Shares are per cent to four decimals and total exactly 100%. Premium, sum insured and limits are rated and held
+/// at 100%; the tenant's share of an amount is <see cref="ShareOf"/> (GEN-010). A policy with no arrangement is 100% own share (GEN-014).
+/// </summary>
+/// <param name="EndorsementId">The CO_INSURANCE endorsement that made this version; null for the arrangement the policy was issued or renewed with.</param>
+/// <param name="Sequence">The version's order on the policy, from 1: of two versions from the same day, the higher one is in effect.</param>
+public sealed record GeneralCoInsurance(DateOnly EffectiveFrom, string OwnRole, decimal OwnSharePct, IReadOnlyList<GeneralCoInsurer> CoInsurers, Guid? EndorsementId = null,
+    int Sequence = 1)
+{
+    /// <summary>An amount at a share in per cent, to the cent, half away from zero, as General works out the tenant's share (OQ-228 item 3).</summary>
+    public static decimal ShareOf(decimal amount, decimal sharePct) => Math.Round(amount * sharePct / 100m, 2, MidpointRounding.AwayFromZero);
+
+    /// <summary>
+    /// The version in effect on a day: the latest from that day or before (of two from the same day, the higher sequence), or, before the first
+    /// version's date, the first. Null when there are none: 100% own share.
+    /// </summary>
+    public static GeneralCoInsurance? InEffectOn(IReadOnlyList<GeneralCoInsurance> versions, DateOnly day) =>
+        versions.Where(v => v.EffectiveFrom <= day).OrderBy(v => v.EffectiveFrom).ThenBy(v => v.Sequence).LastOrDefault()
+        ?? versions.OrderBy(v => v.EffectiveFrom).ThenBy(v => v.Sequence).FirstOrDefault();
+}
+
+/// <summary>
+/// Public query interface (A-001 design note (c)): a General policy's co-insurance arrangement, read on General's own connection, for the modules
+/// that account for shares (Billing, Distribution, Reinsurance; GEN-010 to GEN-013).
+/// </summary>
+public interface IGeneralCoInsurance
+{
+    /// <summary>Every version of the policy's arrangement, in order; empty for a policy that is 100% own share (GEN-014) or not found.</summary>
+    Task<IReadOnlyList<GeneralCoInsurance>> Versions(Guid tenantId, Guid policyId, CancellationToken cancellationToken);
+
+    /// <summary>The version in effect on the day (<see cref="GeneralCoInsurance.InEffectOn"/>); null for 100% own share (GEN-014).</summary>
+    Task<GeneralCoInsurance?> InEffect(Guid tenantId, Guid policyId, DateOnly day, CancellationToken cancellationToken);
+}

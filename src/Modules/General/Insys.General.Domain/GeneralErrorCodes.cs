@@ -134,4 +134,24 @@ public static class GeneralErrorCodes
 
     [ErrorCode(409, "error.general.assessment_not_accepted")]
     public const string AssessmentNotAccepted = "ASSESSMENT_NOT_ACCEPTED";
+
+    /// <summary>GEN-009: an arrangement without exactly one lead, with a co-insurer twice, or with a share at or below 0, at or above 100%, or past four decimals.</summary>
+    [ErrorCode(422, "error.general.co_insurance_invalid", Means = "A co-insurance arrangement names at least one co-insurer, each once, exactly one lead among you and the co-insurers, and every share above 0 and below 100%, to at most four decimals.",
+        Remedy = "Correct the roles and shares, then save again.")]
+    public const string CoInsuranceInvalid = "GENERAL_COINSURANCE_INVALID";
+
+    /// <summary>GEN-009: the shares of an arrangement don't total exactly 100%.</summary>
+    [ErrorCode(422, "error.general.co_insurance_shares_not_whole", Means = "The shares of the co-insurance arrangement, yours included, don't total exactly 100%.",
+        Remedy = "Change the shares so they total 100%, then save again.")]
+    public const string CoInsuranceSharesNotWhole = "GENERAL_COINSURANCE_NOT_100";
+
+    /// <summary>GEN-009: a follower's share, the tenant's included when it follows, is above the lead's.</summary>
+    [ErrorCode(422, "error.general.co_insurance_follower_above_lead", Means = "A follower's share is larger than the lead insurer's share; no follower's share may exceed the lead's.",
+        Remedy = "Lower that follower's share, or make the insurer with the largest share the lead.")]
+    public const string CoInsuranceFollowerAboveLead = "GENERAL_COINSURANCE_ABOVE_LEAD";
+
+    /// <summary>GEN-009, A-001 note (c): a co-insurer named who doesn't hold Party's CO_INSURER role today.</summary>
+    [ErrorCode(422, "error.general.co_insurer_role_missing", Means = "A party named as a co-insurer doesn't hold the CO_INSURER role today.",
+        Remedy = "Give the party the CO_INSURER role in Parties, or choose another co-insurer.")]
+    public const string CoInsurerRoleMissing = "GENERAL_COINSURER_ROLE_MISSING";
 }

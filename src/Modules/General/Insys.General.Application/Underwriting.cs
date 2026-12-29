@@ -66,9 +66,13 @@ public sealed record GetRiskObject(Guid RiskObjectId) : IQuery<RiskObjectView>;
 /// The billing frequency to price in: when the product allows it (general.cfg_product_billing_frequencies) the quote shows
 /// each instalment beside the annual premium; otherwise it shows the annual premium, labelled ANNUAL.
 /// </param>
+/// <param name="CoInsurance">
+/// The co-insurance arrangement the quote is offered on (GEN-009): the tenant's own role and share, and each other co-insurer (a party holding the
+/// CO_INSURER role) with its role and share. Omitted, the quote is 100% own share (GEN-014). Each version states its own (OQ-228 item 1).
+/// </param>
 public sealed record CreateQuote([property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int? ProductVersion, Guid ProposerPartyId, [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string? IntermediaryCode, string Currency, DateOnly PeriodStart,
     DateOnly PeriodEnd, IReadOnlyList<RiskRequest> Risks, Guid? FromQuoteId, [property: CodeList("tenant.mst_organisation_structure", "node_code")] string? OrgNodeCode = null,
-    [property: CodeList(CodeLists.BillingFrequencies, "code")] string? Frequency = null) : ICommand<QuoteView>;
+    [property: CodeList(CodeLists.BillingFrequencies, "code")] string? Frequency = null, Domain.Policies.CoInsuranceTerms? CoInsurance = null) : ICommand<QuoteView>;
 
 public enum QuoteAction
 {
@@ -320,7 +324,7 @@ public static class QuotePricing
 
 internal sealed class CreateQuoteHandler(IGeneralRepository general, ISellableProducts products, IIntermediaries intermediaries, ITenantContext tenant, IBusinessDate businessDate,
     IAuditTrail audit, IExecutionContext execution, Tenancy.Contracts.IOrganisationStructure organisation, IClock clock, IGeneralCodes codes,
-    Billing.Contracts.IPolicyArrears billing, Party.Contracts.IDueDiligenceStatus dueDiligence)
+    Billing.Contracts.IPolicyArrears billing, Party.Contracts.IDueDiligenceStatus dueDiligence, IPartyDirectory parties)
     : ICommandHandler<CreateQuote, QuoteView>
 {
     public async Task<Result<QuoteView>> Handle(CreateQuote command, CancellationToken cancellationToken)
@@ -368,10 +372,16 @@ internal sealed class CreateQuoteHandler(IGeneralRepository general, ISellablePr
             objects.Add(riskObject);
         }
 
+        // GEN-009: the shares pass their checks, and each co-insurer holds the CO_INSURER role.
+        if (command.CoInsurance is { } coInsurance && await CoInsurers.Check(parties, tenant.RequireTenantId(), coInsurance, businessDate.Today, cancellationToken) is { IsFailure: true } notCoInsured)
+        {
+            return notCoInsured.Error;
+        }
+
         // A draft is valid only once issued, for the product's quote validity period; until then the date is today.
         var id = Guid.CreateVersion7();
         var quote = GeneralQuote.CreateQuote(id, References.Of("GQ-", id, 15), previous, product.Value, command.ProposerPartyId, command.IntermediaryCode,
-            command.Currency, command.PeriodStart, command.PeriodEnd, command.Risks, businessDate.Today);
+            command.Currency, command.PeriodStart, command.PeriodEnd, command.Risks, businessDate.Today, command.CoInsurance);
         if (quote.IsFailure)
         {
             return quote.Error;

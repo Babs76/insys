@@ -33,6 +33,7 @@ using Insys.General.Domain.Underwriting;
 using Insys.General.Infrastructure.StaticData;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Insys.General.Infrastructure.Persistence;
 
@@ -107,6 +108,8 @@ public sealed class GeneralDbContext(DbContextOptions<GeneralDbContext> options,
             quote.Property(q => q.PremiumLoadingPct).HasPrecision(7, 4);
             quote.Ignore(q => q.InstalmentPremium);
             quote.Ignore(q => q.TotalPayable);
+            quote.Ignore(q => q.OwnSharePct);
+            quote.Property(q => q.CoInsurance).HasColumnName("co_insurance").HasColumnType("jsonb").HasConversion(CoInsuranceJson()); // GEN-009
             quote.HasMany(q => q.Risks).WithOne().HasForeignKey(r => new { r.TenantId, r.QuoteId });
             quote.Navigation(q => q.Risks).UsePropertyAccessMode(PropertyAccessMode.Field);
             quote.HasMany(q => q.Referrals).WithOne().HasForeignKey(r => new { r.TenantId, r.QuoteId });
@@ -177,6 +180,30 @@ public sealed class GeneralDbContext(DbContextOptions<GeneralDbContext> options,
             policy.Navigation(p => p.Risks).UsePropertyAccessMode(PropertyAccessMode.Field);
             policy.HasMany(p => p.Cancellations).WithOne().HasForeignKey(c => new { c.TenantId, c.PolicyId });
             policy.Navigation(p => p.Cancellations).UsePropertyAccessMode(PropertyAccessMode.Field);
+            policy.HasMany(p => p.CoInsuranceVersions).WithOne().HasForeignKey(c => new { c.TenantId, c.PolicyId }); // GEN-009
+            policy.Navigation(p => p.CoInsuranceVersions).UsePropertyAccessMode(PropertyAccessMode.Field).HasField("_coInsurance");
+        });
+
+        // GEN-009: versions of the arrangement and their co-insurers are never changed (V0168, insert-only).
+        modelBuilder.Entity<PolicyCoInsurance>(version =>
+        {
+            version.ToTable("policy_co_insurance");
+            version.HasKey(v => new { v.TenantId, v.Id });
+            version.HasAuditColumns(updatable: false);
+            version.Ignore(v => v.Terms);
+            version.Property(v => v.OwnRole).HasConversion(new UpperCaseEnumConverter<CoInsuranceRole>()).HasMaxLength(10);
+            version.Property(v => v.OwnSharePct).HasPrecision(7, 4);
+            version.HasMany(v => v.CoInsurers).WithOne().HasForeignKey(c => new { c.TenantId, c.ArrangementId });
+            version.Navigation(v => v.CoInsurers).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        modelBuilder.Entity<PolicyCoInsurer>(coInsurer =>
+        {
+            coInsurer.ToTable("policy_co_insurer");
+            coInsurer.HasKey(c => new { c.TenantId, c.Id });
+            coInsurer.HasAuditColumns(updatable: false);
+            coInsurer.Property(c => c.Role).HasConversion(new UpperCaseEnumConverter<CoInsuranceRole>()).HasMaxLength(10);
+            coInsurer.Property(c => c.SharePct).HasPrecision(7, 4);
         });
 
         modelBuilder.Entity<Domain.Retention.RetentionCase>(retention =>
@@ -298,6 +325,7 @@ public sealed class GeneralDbContext(DbContextOptions<GeneralDbContext> options,
             endorsement.Property(e => e.Status).HasConversion(new UpperCaseEnumConverter<EndorsementStatus>()).HasMaxLength(30);
             endorsement.Property(e => e.NewIntermediaryCode).HasMaxLength(15); // B-001
             endorsement.Ignore(e => e.ChangesIntermediary);
+            endorsement.Property(e => e.NewCoInsurance).HasColumnName("new_co_insurance").HasColumnType("jsonb").HasConversion(CoInsuranceJson()); // GEN-009
             endorsement.Property(e => e.Changes).HasColumnName("change_set").HasColumnType("jsonb")
                 .HasConversion(
                     changes => JsonSerializer.Serialize(changes, Json),
@@ -410,6 +438,11 @@ public sealed class GeneralDbContext(DbContextOptions<GeneralDbContext> options,
             alert.Property(a => a.AlertAtPct).HasPrecision(5, 2);
         });
     }
+
+    /// <summary>A stated co-insurance arrangement (GEN-009) as jsonb: written once, compared by its JSON.</summary>
+    private static ValueConverter<CoInsuranceTerms?, string?> CoInsuranceJson() => new(
+        terms => terms == null ? null : JsonSerializer.Serialize(terms, Json),
+        json => json == null ? null : JsonSerializer.Deserialize<CoInsuranceTerms>(json, Json));
 
     private static void Root<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T> root) where T : BuildingBlocks.Domain.AggregateRoot<Guid>
     {

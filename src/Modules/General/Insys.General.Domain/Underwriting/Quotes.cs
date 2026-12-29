@@ -340,6 +340,15 @@ public sealed class GeneralQuote : AggregateRoot<Guid>
 
     public IReadOnlyList<QuotedRisk> Risks => _risks;
 
+    /// <summary>
+    /// The co-insurance arrangement the quote is offered on (GEN-009), carried to the policy issued from it; null is 100% own share (GEN-014). The
+    /// premium stays rated at 100% (GEN-010). Each version states its own, as it states its risks (OQ-228 item 1).
+    /// </summary>
+    public Policies.CoInsuranceTerms? CoInsurance { get; private set; }
+
+    /// <summary>The tenant's share in per cent: its share of the arrangement, or 100.</summary>
+    public decimal OwnSharePct => CoInsurance?.OwnSharePct ?? 100m;
+
     public IReadOnlyList<UnderwritingReferral> Referrals => _referrals;
 
     /// <summary>Whether an underwriter approved a referral for the reason (F062: a quote over a zone limit issues once approved).</summary>
@@ -347,8 +356,13 @@ public sealed class GeneralQuote : AggregateRoot<Guid>
 
     /// <summary>Command CreateQuote: version 1 of a new quote number, or the next version of an existing one (<paramref name="previous"/>).</summary>
     public static Result<GeneralQuote> CreateQuote(Guid id, string quoteNumber, GeneralQuote? previous, ProductTerms product, Guid proposer, string? intermediary,
-        string currency, DateOnly periodStart, DateOnly periodEnd, IReadOnlyList<RiskRequest> risks, DateOnly validUntil)
+        string currency, DateOnly periodStart, DateOnly periodEnd, IReadOnlyList<RiskRequest> risks, DateOnly validUntil, Policies.CoInsuranceTerms? coInsurance = null)
     {
+        if (coInsurance?.Check() is { IsFailure: true } shares)
+        {
+            return shares.Error;
+        }
+
         if (risks.Count == 0 || risks.Any(r => r.Coverages.Count == 0 || r.SumInsured <= 0 || r.Coverages.Any(c => c.SumInsured <= 0))
             || risks.Select(r => r.RiskObjectId).Distinct().Count() != risks.Count || risks.Any(r => r.Coverages.Select(c => c.CoverageCode).Distinct().Count() != r.Coverages.Count))
         {
@@ -389,6 +403,7 @@ public sealed class GeneralQuote : AggregateRoot<Guid>
             ValidUntil = validUntil,
             Status = QuoteStatus.Draft,
             PricedOnCreation = previous?.PricedOnCreation ?? false,
+            CoInsurance = coInsurance,
         };
         quote._risks.AddRange(risks.Select(r => QuotedRisk.Create(id, r)));
         quote.MarkChanged();

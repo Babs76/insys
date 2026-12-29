@@ -58,6 +58,12 @@ public sealed record GetPolicy(Guid PolicyId) : IQuery<PolicyView>;
 public sealed record DraftEndorsement(Guid PolicyId, [property: CodeList(CodeLists.EndorsementTypes, "code")] string EndorsementType, DateOnly EffectiveDate,
     IReadOnlyList<EndorsementChange> Changes, string? IntermediaryCode = null, decimal? AdjustmentPct = null, [property: CodeList(CodeLists.BillingFrequencies, "code")] string? BillingFrequency = null) : ICommand<EndorsementView>;
 
+/// <summary>
+/// GEN-009 (decided): a CO_INSURANCE endorsement, the only way a policy's co-insurance shares change after issue: the new arrangement in full, in
+/// effect from a date within the policy period (GEN-003). It changes neither the cover nor the premium (rated at 100%, GEN-010).
+/// </summary>
+public sealed record DraftCoInsuranceEndorsement(Guid PolicyId, DateOnly EffectiveDate, CoInsuranceTerms CoInsurance) : ICommand<EndorsementView>;
+
 /// <summary>B-001, Wave 4 addition 3: the policyholder's broker appointment letter, a document filed against the endorsement, before it is submitted.</summary>
 public sealed record RecordAppointmentLetter(Guid EndorsementId, Guid DocumentId) : ICommand<EndorsementView>;
 
@@ -71,6 +77,15 @@ public sealed class IssuePolicyValidator : AbstractValidator<IssuePolicy>
     {
         RuleFor(c => c.BillingFrequency).NotEmpty().MaximumLength(15);
         RuleFor(c => c.CollectionMethod).NotEmpty().MaximumLength(15);
+    }
+}
+
+public sealed class DraftCoInsuranceEndorsementValidator : AbstractValidator<DraftCoInsuranceEndorsement>
+{
+    public DraftCoInsuranceEndorsementValidator()
+    {
+        RuleFor(c => c.CoInsurance).NotNull();
+        RuleFor(c => c.CoInsurance.CoInsurers).NotNull().When(c => c.CoInsurance is not null);
     }
 }
 
@@ -122,7 +137,7 @@ internal sealed class IssuePolicyHandler(IGeneralRepository general, IGeneralCod
 
         if (await general.PolicyFromQuote(quote.Id, cancellationToken) is { } existing)
         {
-            return PolicyView.From(existing);
+            return PolicyView.From(existing, businessDate.Today);
         }
 
         // §5 (OQ-123): issue is allowed by default for General; a tenant may gate it.
@@ -168,7 +183,7 @@ internal sealed class IssuePolicyHandler(IGeneralRepository general, IGeneralCod
 
         general.Add(policy.Value);
         audit.Record(new AuditEntry("GENERAL", "IssuePolicy", nameof(GeneralPolicy), id.ToString(), new Dictionary<string, string?> { ["quote"] = quote.Id.ToString() }));
-        return PolicyView.From(policy.Value);
+        return PolicyView.From(policy.Value, businessDate.Today);
     }
 }
 
@@ -183,7 +198,7 @@ internal sealed class RenewPolicyHandler(IGeneralRepository general, IGeneralCod
 
         if (await general.RenewalOf(expiring.Id, cancellationToken) is { } renewed)
         {
-            return PolicyView.From(renewed);
+            return PolicyView.From(renewed, businessDate.Today);
         }
 
         // Renewal follows the product's renewal rule (GEN-004): one that re-rates is renewed through a new quote.
@@ -225,7 +240,7 @@ internal sealed class RenewPolicyHandler(IGeneralRepository general, IGeneralCod
 
         general.Add(renewal.Value);
         audit.Record(new AuditEntry("GENERAL", "RenewPolicy", nameof(GeneralPolicy), expiring.Id.ToString(), new Dictionary<string, string?> { ["renewal"] = id.ToString() }));
-        return PolicyView.From(renewal.Value);
+        return PolicyView.From(renewal.Value, businessDate.Today);
     }
 }
 
@@ -252,7 +267,7 @@ internal sealed class CancelPolicyHandler(IGeneralRepository general, IGeneralCo
 
         audit.Record(new AuditEntry("GENERAL", "CancelPolicy", nameof(GeneralPolicy), policy.Id.ToString(), new Dictionary<string, string?> { ["reason"] = rule.ReasonCode }));
         var result = policy.CancelPolicy(rule, command.EffectiveDate, user.Value, clock.UtcNow);
-        return result.IsFailure ? result.Error : PolicyView.From(policy);
+        return result.IsFailure ? result.Error : PolicyView.From(policy, businessDate.Today);
     }
 }
 
@@ -273,11 +288,11 @@ internal sealed class ReinstatePolicyHandler(IGeneralRepository general, IExecut
 
         audit.Record(new AuditEntry("GENERAL", "ReinstatePolicy", nameof(GeneralPolicy), policy.Id.ToString()));
         var result = policy.ReinstatePolicy(user.Value, businessDate.Today, clock.UtcNow);
-        return result.IsFailure ? result.Error : PolicyView.From(policy);
+        return result.IsFailure ? result.Error : PolicyView.From(policy, businessDate.Today);
     }
 }
 
-internal sealed class GetPolicyHandler(IGeneralRepository general, Party.Contracts.IPartyDirectory parties, ITenantContext tenant) : IQueryHandler<GetPolicy, PolicyView>
+internal sealed class GetPolicyHandler(IGeneralRepository general, Party.Contracts.IPartyDirectory parties, ITenantContext tenant, IBusinessDate businessDate) : IQueryHandler<GetPolicy, PolicyView>
 {
     public async Task<Result<PolicyView>> Handle(GetPolicy query, CancellationToken cancellationToken)
     {
@@ -287,7 +302,7 @@ internal sealed class GetPolicyHandler(IGeneralRepository general, Party.Contrac
         }
 
         var label = (await parties.Labels(tenant.RequireTenantId(), [policy.PolicyholderPartyId], cancellationToken)).GetValueOrDefault(policy.PolicyholderPartyId); // BR-139
-        return PolicyView.From(policy) with
+        return PolicyView.From(policy, businessDate.Today) with
         {
             ProposalId = policy.QuoteId is { } quote ? (await general.ProposalForQuote(quote, cancellationToken))?.Id : null, // BR-035
             Effects = PolicyEffectsView.From(policy, await general.Effects(policy.Id, cancellationToken)), // BR-038
@@ -342,6 +357,12 @@ internal sealed class DraftEndorsementHandler(IGeneralRepository general, IGener
         if (await codes.EndorsementType(command.EndorsementType, businessDate.Today, cancellationToken) is not { } type)
         {
             return Error.Validation(GeneralErrorCodes.CodeNotInForce, $"{command.EndorsementType} is not an endorsement type in force.");
+        }
+
+        // GEN-009: a co-insurance change has its own command, with the new arrangement.
+        if (type.Code == GeneralEndorsement.CoInsuranceType)
+        {
+            return Error.Validation(ErrorCodes.ValidationFailed, $"A {GeneralEndorsement.CoInsuranceType} endorsement is drafted with POST /general/policies/{{id}}/co-insurance-endorsements.");
         }
 
         // B-001: a broker of record change names an intermediary that may sell the product, and changes nothing else.
@@ -440,6 +461,74 @@ internal sealed class DraftEndorsementHandler(IGeneralRepository general, IGener
         general.Add(endorsement.Value);
         audit.Record(new AuditEntry("GENERAL", "DraftEndorsement", nameof(GeneralEndorsement), endorsement.Value.Id.ToString()));
         return EndorsementView.From(endorsement.Value);
+    }
+}
+
+internal sealed class DraftCoInsuranceEndorsementHandler(IGeneralRepository general, IGeneralCodes codes, IExecutionContext execution, IBusinessDate businessDate, IAuditTrail audit,
+    Party.Contracts.IPartyDirectory parties, ITenantContext tenant) : ICommandHandler<DraftCoInsuranceEndorsement, EndorsementView>
+{
+    public async Task<Result<EndorsementView>> Handle(DraftCoInsuranceEndorsement command, CancellationToken cancellationToken)
+    {
+        var user = Users.Require(execution);
+        if (user.IsFailure)
+        {
+            return user.Error;
+        }
+
+        if (await general.Policy(command.PolicyId, cancellationToken) is not { } policy)
+        {
+            return Error.NotFound(ErrorCodes.NotFound, "The policy was not found.");
+        }
+
+        if (await codes.EndorsementType(GeneralEndorsement.CoInsuranceType, businessDate.Today, cancellationToken) is not { } type)
+        {
+            return Error.Validation(GeneralErrorCodes.CodeNotInForce, $"{GeneralEndorsement.CoInsuranceType} is not an endorsement type in force.");
+        }
+
+        var checkedTerms = await CoInsurers.Check(parties, tenant.RequireTenantId(), command.CoInsurance, businessDate.Today, cancellationToken);
+        if (checkedTerms.IsFailure)
+        {
+            return checkedTerms.Error;
+        }
+
+        var number = $"{policy.PolicyNumber}-E{await general.EndorsementCount(policy.Id, cancellationToken) + 1:D3}";
+        var drafted = GeneralEndorsement.DraftCoInsuranceChange(Guid.CreateVersion7(), number, policy, type, command.EffectiveDate, command.CoInsurance, user.Value);
+        if (drafted.IsFailure)
+        {
+            return drafted.Error;
+        }
+
+        general.Add(drafted.Value);
+        audit.Record(new AuditEntry("GENERAL", "DraftCoInsuranceEndorsement", nameof(GeneralEndorsement), drafted.Value.Id.ToString(), new Dictionary<string, string?>
+        {
+            ["policy"] = policy.Id.ToString(), ["own_role"] = command.CoInsurance.OwnRole.ToString(),
+            ["own_share_pct"] = command.CoInsurance.OwnSharePct.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        }));
+        return EndorsementView.From(drafted.Value);
+    }
+}
+
+/// <summary>GEN-009: the co-insurers an arrangement names hold Party's CO_INSURER role today, once its shares pass the checks.</summary>
+internal static class CoInsurers
+{
+    public static async Task<Result> Check(Party.Contracts.IPartyDirectory parties, Guid tenantId, CoInsuranceTerms terms, DateOnly today, CancellationToken cancellationToken)
+    {
+        var shares = terms.Check();
+        if (shares.IsFailure)
+        {
+            return shares;
+        }
+
+        foreach (var coInsurer in terms.CoInsurers)
+        {
+            // TODO(spec): the role is checked on the day the arrangement is recorded, not again at issue or when it takes effect (OQ-228 item 4).
+            if (!await parties.HoldsRole(tenantId, coInsurer.PartyId, Party.Contracts.PartyRoleCodes.CoInsurer, today, cancellationToken))
+            {
+                return Error.Validation(GeneralErrorCodes.CoInsurerRoleMissing, $"Party {coInsurer.PartyId} doesn't hold the {Party.Contracts.PartyRoleCodes.CoInsurer} role today.");
+            }
+        }
+
+        return Result.Success();
     }
 }
 

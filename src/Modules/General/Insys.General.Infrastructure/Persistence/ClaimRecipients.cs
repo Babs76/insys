@@ -72,3 +72,44 @@ internal sealed class GeneralSalesRecords([FromKeyedServices(GeneralDbContext.Sc
                 r.IsDBNull(6) ? null : r.GetGuid(6), r.IsDBNull(7) ? null : r.GetString(7)),
             cancellationToken, ("t", tenantId), ("id", policyId));
 }
+
+/// <summary>IGeneralCoInsurance (A-001 note (c), GEN-009): a policy's co-insurance versions with their co-insurers, read in the tenant on General's own connection.</summary>
+internal sealed class GeneralCoInsuranceRecords([FromKeyedServices(GeneralDbContext.SchemaName)] NpgsqlDataSource dataSource) : IGeneralCoInsurance
+{
+    public async Task<IReadOnlyList<GeneralCoInsurance>> Versions(Guid tenantId, Guid policyId, CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await TenantSession.SetTenant(connection, transaction, tenantId, cancellationToken);
+        await using var command = new NpgsqlCommand("""
+            SELECT v.id, v.effective_from, v.own_role, v.own_share_pct, v.endorsement_id, v.sequence, c.party_id, c.role, c.share_pct
+            FROM general.policy_co_insurance v JOIN general.policy_co_insurer c ON c.tenant_id = v.tenant_id AND c.arrangement_id = v.id
+            WHERE v.tenant_id = @t AND v.policy_id = @p
+            ORDER BY v.effective_from, v.sequence, (c.role = 'LEAD') DESC, c.share_pct DESC, c.party_id
+            """, connection, transaction);
+        command.Parameters.AddWithValue("t", tenantId);
+        command.Parameters.AddWithValue("p", policyId);
+        var versions = new List<(Guid Id, GeneralCoInsurance Version, List<GeneralCoInsurer> CoInsurers)>();
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                var id = reader.GetGuid(0);
+                if (versions.Count == 0 || versions[^1].Id != id)
+                {
+                    var coInsurers = new List<GeneralCoInsurer>();
+                    versions.Add((id, new GeneralCoInsurance(reader.GetFieldValue<DateOnly>(1), reader.GetString(2), reader.GetDecimal(3), coInsurers,
+                        reader.IsDBNull(4) ? null : reader.GetGuid(4), reader.GetInt32(5)), coInsurers));
+                }
+
+                versions[^1].CoInsurers.Add(new GeneralCoInsurer(reader.GetGuid(6), reader.GetString(7), reader.GetDecimal(8)));
+            }
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return versions.Select(v => v.Version).ToList();
+    }
+
+    public async Task<GeneralCoInsurance?> InEffect(Guid tenantId, Guid policyId, DateOnly day, CancellationToken cancellationToken) =>
+        GeneralCoInsurance.InEffectOn(await Versions(tenantId, policyId, cancellationToken), day);
+}

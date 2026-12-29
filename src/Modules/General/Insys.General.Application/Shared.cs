@@ -356,6 +356,43 @@ public sealed record CoverageView([property: CodeList(CodeLists.Coverages, "code
 
 public sealed record RiskView(Guid RiskObjectId, decimal SumInsured, DateOnly? AttachedFrom, DateOnly? DetachedOn, IReadOnlyList<CoverageView> Coverages);
 
+/// <summary>A coverage's sum insured (its limit) and premium at the tenant's share (GEN-010); the premium is null on a quote, rated as a whole.</summary>
+public sealed record CoverageShareView(Guid RiskObjectId, [property: CodeList(CodeLists.Coverages, "code")] string CoverageCode, decimal SumInsured, decimal? Premium);
+
+/// <summary>
+/// The figures at the tenant's share (GEN-010): its share in per cent (100 without co-insurance, GEN-014), and the annual premium, the sum insured
+/// and each coverage's sum insured and premium at that share, each to the cent (OQ-228 item 3). The record's own figures stay at 100%, as rated.
+/// </summary>
+/// <param name="AnnualPremium">The annual premium at the share; null on a quote not yet rated.</param>
+/// <param name="SumInsured">The sum insured of the risks insured at the share (on a policy, those not detached).</param>
+public sealed record OwnShareView(decimal SharePct, decimal? AnnualPremium, decimal SumInsured, IReadOnlyList<CoverageShareView> Coverages)
+{
+    public static OwnShareView Of(GeneralQuote q) => new(q.OwnSharePct, q.Premium is { } premium ? CoInsuranceTerms.ShareOf(premium, q.OwnSharePct) : null,
+        CoInsuranceTerms.ShareOf(q.Risks.Sum(r => r.SumInsured), q.OwnSharePct),
+        q.Risks.SelectMany(r => r.Coverages.Select(c => new CoverageShareView(r.RiskObjectId, c.CoverageCode, CoInsuranceTerms.ShareOf(c.SumInsured, q.OwnSharePct), null))).ToList());
+
+    public static OwnShareView Of(GeneralPolicy p, DateOnly on)
+    {
+        var share = p.OwnSharePctOn(on);
+        var risks = p.Risks.Where(r => r.DetachedOn is null).ToList();
+        return new(share, CoInsuranceTerms.ShareOf(p.AnnualPremium, share), CoInsuranceTerms.ShareOf(risks.Sum(r => r.SumInsured), share),
+            risks.SelectMany(r => r.Coverages.Select(c => new CoverageShareView(r.RiskObjectId, c.CoverageCode, CoInsuranceTerms.ShareOf(c.SumInsured, share),
+                CoInsuranceTerms.ShareOf(c.Premium, share)))).ToList());
+    }
+}
+
+/// <summary>
+/// A version of the policy's co-insurance arrangement (GEN-009), in effect from <paramref name="EffectiveFrom"/> until the next version's; of two
+/// from the same day, the higher sequence. The first is the quote's, from the period start; each later one is a CO_INSURANCE endorsement's.
+/// </summary>
+/// <param name="EndorsementId">The CO_INSURANCE endorsement that made it; null for the arrangement the policy was issued or renewed with.</param>
+public sealed record PolicyCoInsuranceView(int Sequence, DateOnly EffectiveFrom, Guid? EndorsementId, CoInsuranceRole OwnRole, decimal OwnSharePct,
+    IReadOnlyList<CoInsurerShare> CoInsurers)
+{
+    public static IReadOnlyList<PolicyCoInsuranceView> Of(GeneralPolicy p) => p.CoInsuranceVersions.OrderBy(v => v.EffectiveFrom).ThenBy(v => v.Sequence)
+        .Select(v => new PolicyCoInsuranceView(v.Sequence, v.EffectiveFrom, v.EndorsementId, v.OwnRole, v.OwnSharePct, v.Terms.CoInsurers)).ToList();
+}
+
 /// <param name="ValuationCurrency">The valuation's currency (BR-033): present whenever there is a valuation.</param>
 /// <param name="OwnerPartyId">The client the item belongs to (BR-092); null when not known.</param>
 public sealed record RiskObjectView(Guid Id, [property: CodeList(CodeLists.RiskObjectTypes, "object_type")] string ObjectType, JsonElement Attributes, int AttributeSchemaVersion,
@@ -388,7 +425,7 @@ public sealed record QuoteView(Guid Id, string QuoteNumber, int QuoteVersion, [p
     QuoteStatus Status, DateOnly ValidUntil, DateOnly PeriodStart, DateOnly PeriodEnd, decimal? Premium, string Currency, Guid? RatingRequestId, int? RatingVersion,
     IReadOnlyList<RiskView> Risks, IReadOnlyList<ReferralView> Referrals, long RowVersion, [property: CodeList("tenant.mst_organisation_structure", "node_code")] string? OrgNodeCode = null, Guid? ProposalId = null,
     bool PricedOnCreation = false, RatingIssueView? RatingIssue = null, string PremiumFrequency = QuotePricing.Annual, decimal? InstalmentPremium = null,
-    decimal? TotalPayable = null)
+    decimal? TotalPayable = null, [property: BuildingBlocks.Contracts.AlwaysPresent] CoInsuranceTerms? CoInsurance = null, OwnShareView? OwnShare = null)
 {
     public static QuoteView From(GeneralQuote q) => new(q.Id, q.QuoteNumber, q.QuoteVersion, q.ProductCode, q.ProductVersion, q.ProposerPartyId, q.IntermediaryCode,
         q.Status, q.ValidUntil, q.PeriodStart, q.PeriodEnd, q.Premium, q.Currency, q.RatingRequestId, q.RatingVersion,
@@ -396,7 +433,7 @@ public sealed record QuoteView(Guid Id, string QuoteNumber, int QuoteVersion, [p
             r.Coverages.Select(c => new CoverageView(c.CoverageCode, c.SumInsured, c.ExcessScheduleCode, null)).ToList())).ToList(),
         q.Referrals.Select(r => new ReferralView(r.Id, r.ReasonCode, r.Status, r.ReferredBy, r.DecidedBy, r.DecisionCode, r.SpecialConditions ?? [], r.DeclineReason)).ToList(),
         q.RowVersion, q.OrgNodeCode, PricedOnCreation: q.PricedOnCreation, RatingIssue: RatingIssueView.Of(q), PremiumFrequency: q.PremiumFrequency ?? QuotePricing.Annual,
-        InstalmentPremium: q.InstalmentPremium ?? q.Premium, TotalPayable: q.TotalPayable);
+        InstalmentPremium: q.InstalmentPremium ?? q.Premium, TotalPayable: q.TotalPayable, CoInsurance: q.CoInsurance, OwnShare: OwnShareView.Of(q));
 }
 
 /// <param name="PolicyId">The policy issued from the proposal's quote (BR-035), on the read; null until it is issued, and on lists.</param>
@@ -435,25 +472,29 @@ public sealed record PolicyView(Guid Id, string PolicyNumber, [property: CodeLis
     IReadOnlyList<CancellationView> Cancellations, long RowVersion,
     Guid? QuoteId = null, Guid? ProposalId = null, PolicyEffectsView? Effects = null, decimal? InstalmentLoadingPct = null, PolicyGraceView? Grace = null,
     [property: OneOf(PolicyExpiryReasons.NotRenewedByInsurer, PolicyExpiryReasons.DeclinedByCustomer, PolicyExpiryReasons.Lapsed)] string? ExpiryReason = null,
-    string? PolicyholderName = null, string? PolicyholderNumber = null)
+    string? PolicyholderName = null, string? PolicyholderNumber = null, IReadOnlyList<PolicyCoInsuranceView>? CoInsurance = null, OwnShareView? OwnShare = null)
 {
-    public static PolicyView From(GeneralPolicy p) => new(p.Id, p.PolicyNumber, p.ProductCode, p.ProductVersion, p.RatingVersion, p.PolicyholderPartyId, p.Status,
+    /// <param name="on">The business date: <c>ownShare</c> is at the share in effect on it (GEN-010).</param>
+    public static PolicyView From(GeneralPolicy p, DateOnly on) => new(p.Id, p.PolicyNumber, p.ProductCode, p.ProductVersion, p.RatingVersion, p.PolicyholderPartyId, p.Status,
         p.PeriodStart, p.PeriodEnd, p.Currency, p.AnnualPremium, p.BillingAccountRef, p.BillingFrequency, p.CollectionMethod, p.RenewalOfId, p.CoverStartsOn, p.FirstPaidOn,
         p.Risks.Select(r => new RiskView(r.RiskObjectId, r.SumInsured, r.AttachedFrom, r.DetachedOn,
             r.Coverages.Select(c => new CoverageView(c.CoverageCode, c.SumInsured, c.ExcessScheduleCode, c.Premium)).ToList())).ToList(),
         p.Cancellations.Select(c => new CancellationView(c.ReasonCode, c.EffectiveDate, c.RefundAmount, c.RefundBasis, c.Fee, c.CancelledAt, c.ReinstatedAt)).ToList(),
         p.RowVersion, p.QuoteId, InstalmentLoadingPct: p.InstalmentLoadingPct,
-        Grace: p.ArrearsSince is { } since ? new PolicyGraceView(since, p.ArrearsCount, p.GraceUntil!.Value, p.CoverDuringGrace ?? false) : null, ExpiryReason: p.ExpiryReason);
+        Grace: p.ArrearsSince is { } since ? new PolicyGraceView(since, p.ArrearsCount, p.GraceUntil!.Value, p.CoverDuringGrace ?? false) : null, ExpiryReason: p.ExpiryReason,
+        CoInsurance: PolicyCoInsuranceView.Of(p), OwnShare: OwnShareView.Of(p, on));
 }
 
 public sealed record EndorsementView(Guid Id, string EndorsementNumber, Guid PolicyId, [property: CodeList(CodeLists.EndorsementTypes, "code")] string EndorsementType,
     DateOnly EffectiveDate, EndorsementStatus Status,
     decimal PremiumDelta, decimal? NewAnnualPremium, string Currency, Guid? RatingRequestId, Guid? DocumentId, IReadOnlyList<EndorsementChange> Changes, long RowVersion,
     Workflow.Contracts.LatestRejection? LatestRejection = null, [property: BuildingBlocks.Contracts.AlwaysPresent] [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string? NewIntermediaryCode = null,
-    [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? AppointmentLetterId = null, decimal? AdjustmentPct = null, [property: CodeList(CodeLists.BillingFrequencies, "code")] string? NewBillingFrequency = null)
+    [property: BuildingBlocks.Contracts.AlwaysPresent] Guid? AppointmentLetterId = null, decimal? AdjustmentPct = null, [property: CodeList(CodeLists.BillingFrequencies, "code")] string? NewBillingFrequency = null,
+    CoInsuranceTerms? NewCoInsurance = null)
 {
     public static EndorsementView From(GeneralEndorsement e) => new(e.Id, e.EndorsementNumber, e.PolicyId, e.EndorsementType, e.EffectiveDate, e.Status,
-        e.PremiumDelta, e.NewAnnualPremium, e.Currency, e.RatingRequestId, e.DocumentId, e.Changes, e.RowVersion, null, e.NewIntermediaryCode, e.AppointmentLetterId, e.AdjustmentPct, e.NewBillingFrequency);
+        e.PremiumDelta, e.NewAnnualPremium, e.Currency, e.RatingRequestId, e.DocumentId, e.Changes, e.RowVersion, null, e.NewIntermediaryCode, e.AppointmentLetterId, e.AdjustmentPct, e.NewBillingFrequency,
+        e.NewCoInsurance);
 }
 
 public sealed record ClaimPartyView(Guid PartyId, [property: CodeList(CodeLists.ClaimPartyRoles, "code")] string Role, string? InsurerRef);

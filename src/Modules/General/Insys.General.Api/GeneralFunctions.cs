@@ -71,6 +71,7 @@ internal static class GeneralFunctions
         .Action("GENERAL_CANCEL_POLICY", "GENERAL_POLICIES", "GeneralCancelPolicy")
         .Action("GENERAL_REINSTATE_POLICY", "GENERAL_POLICIES", "GeneralReinstatePolicy")
         .Action("GENERAL_DRAFT_ENDORSEMENT", "GENERAL_POLICIES", ["GeneralDraftEndorsement", "GeneralRecordAppointmentLetter"])
+        .Action("GENERAL_DRAFT_COINSURANCE_ENDORSEMENT", "GENERAL_POLICIES", "GeneralDraftCoInsuranceEndorsement")
         .Screen("GENERAL_PROPOSALS", "GENERAL_POLICY_ADMIN", "Proposal", "general/proposals", "GeneralListProposals", "GeneralGetProposal")
         .Action("GENERAL_SUBMIT_PROPOSAL", "GENERAL_PROPOSALS", "GeneralSubmitProposal")
         .Action("GENERAL_ACCEPT_PROPOSAL", "GENERAL_PROPOSALS", "GeneralAcceptProposal")

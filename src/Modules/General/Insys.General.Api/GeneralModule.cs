@@ -60,6 +60,10 @@ public sealed record CancelRequest([property: BuildingBlocks.Domain.CodeList(Cod
 public sealed record EndorsementRequest([property: BuildingBlocks.Domain.CodeList(CodeLists.EndorsementTypes, "code")] string EndorsementType, DateOnly EffectiveDate,
     IReadOnlyList<EndorsementChange> Changes, [property: BuildingBlocks.Domain.CodeList("commission.mst_intermediary_register", "intermediary_code")] string? IntermediaryCode = null, decimal? AdjustmentPct = null, [property: BuildingBlocks.Domain.CodeList(CodeLists.BillingFrequencies, "code")] string? BillingFrequency = null);
 
+/// <param name="EffectiveDate">From when the new arrangement is in effect, within the policy period (GEN-003).</param>
+/// <param name="CoInsurance">The new co-insurance arrangement in full (GEN-009): the tenant's own role and share, and each other co-insurer with its role and share.</param>
+public sealed record CoInsuranceEndorsementRequest(DateOnly EffectiveDate, CoInsuranceTerms CoInsurance);
+
 /// <param name="DocumentId">The appointment letter, a document filed against the endorsement.</param>
 public sealed record AppointmentLetterRequest(Guid DocumentId);
 
@@ -164,7 +168,10 @@ public sealed class GeneralModule : IModule
                 + "requested (POST /rating/calculations); read the quote again (BR-038). A new version of a quote priced as it is made (pricedOnCreation, a "
                 + "broker's portal quote) is priced the same way, with no request (BR-095).")
             .WithDescription("Rate it through Rating (POST /api/v1/rating/calculations with subjectType GENERAL_QUOTE and the quote's id); the recorded calculation is attached to the quote (PRD-008). "
-                + "A General product's line is its class code, or its family code when it has no class; panels, perils and approved lines are matched on it.")
+                + "A General product's line is its class code, or its family code when it has no class; panels, perils and approved lines are matched on it. "
+                + "coInsurance records the arrangement the quote is offered on (GEN-009): the shares total exactly 100%, no follower's share exceeds the lead's, "
+                + "and each co-insurer holds the CO_INSURER role (422 GENERAL_COINSURANCE_INVALID, GENERAL_COINSURANCE_NOT_100, "
+                + "GENERAL_COINSURANCE_ABOVE_LEAD, GENERAL_COINSURER_ROLE_MISSING). The premium is rated at 100%; ownShare gives the tenant's share (GEN-010).")
             .RequirePermission(GeneralPermissions.QuoteCreate).RequireIdempotencyKey();
         general.MapGet("/quotes", async (Guid? proposerPartyId, string? quoteNumber, Domain.Underwriting.QuoteStatus? status, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
                 await Page(cursor, limit, (after, size) => d.Query(new ListQuotes(proposerPartyId, quoteNumber, after, size, status), ct), q => q.Id))
@@ -274,6 +281,17 @@ public sealed class GeneralModule : IModule
             .WithEventualEffects("The endorsement reads Rated (with its new annual premium) once General handles Rating's PremiumCalculated for it; read it "
                 + "again (BR-038).")
             .WithDescription("Rate it through Rating (subjectType GENERAL_ENDORSEMENT) with the endorsed policy's inputs; the premium is the new annual premium.")
+            .RequirePermission(GeneralPermissions.EndorsementCreate).RequireIdempotencyKey();
+        general.MapPost("/policies/{id:guid}/co-insurance-endorsements", async (Guid id, CoInsuranceEndorsementRequest r, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new DraftCoInsuranceEndorsement(id, r.EffectiveDate, r.CoInsurance), ct))
+                .ToHttp(v => Results.Created($"/api/v1/general/endorsements/{v.Id}", v)))
+            .Produces<EndorsementView>(StatusCodes.Status201Created)
+            .WithName("GeneralDraftCoInsuranceEndorsement").WithSummary("Draft a change to a policy's co-insurance shares, effective from a date in its period (GEN-009)")
+            .WithDescription("After issue a policy's co-insurance arrangement changes only by this endorsement (A-001 design note (c)). It is a CO_INSURANCE endorsement "
+                + "(general.cfg_endorsement_types; otherwise 422 GENERAL_CODE_NOT_IN_FORCE), rated at once with no premium change, as rating is at 100% (GEN-010); "
+                + "submit it for a second person's approval as any endorsement. Once applied, the policy's coInsurance lists a new version from the effective date. "
+                + "422 GENERAL_COINSURANCE_INVALID, GENERAL_COINSURANCE_NOT_100, GENERAL_COINSURANCE_ABOVE_LEAD or GENERAL_COINSURER_ROLE_MISSING "
+                + "when the arrangement fails its checks.")
             .RequirePermission(GeneralPermissions.EndorsementCreate).RequireIdempotencyKey();
         general.MapGet("/policies/{id:guid}/endorsements", async (Guid id, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
                 await Page(cursor, limit, (after, size) => d.Query(new ListPolicyEndorsements(id, after, size), ct), e => e.Id))
