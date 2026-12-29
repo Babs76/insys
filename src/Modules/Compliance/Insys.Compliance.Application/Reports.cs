@@ -37,6 +37,7 @@ using Insys.BuildingBlocks.Contracts.Reports;
 using Insys.BuildingBlocks.Domain;
 using Insys.Compliance.Domain;
 using Insys.Identity.Contracts;
+using Insys.Tenancy.Contracts;
 using Microsoft.Extensions.Options;
 
 namespace Insys.Compliance.Application;
@@ -86,8 +87,11 @@ public sealed record GetReportResult(Guid RunId, int Offset, int Limit) : IQuery
 /// <summary>The caller's own runs of catalogue reports, newest first; from and to bound when they ran (from inclusive, to exclusive).</summary>
 public sealed record ListMyReportRuns(string? ReportCode, DateTimeOffset? From, DateTimeOffset? To, int Limit) : IQuery<IReadOnlyList<ReportRunInfo>>;
 
-/// <summary>Command ExportReportResult: the CSV of one of the caller's runs, while the catalogue still allows its export; each download is audited.</summary>
-public sealed record ExportReportResult(Guid RunId) : ICommand<ReportExportFile>;
+/// <summary>
+/// Command ExportReportResult: one of the caller's runs as CSV (the default), XLSX or PDF (RPT-003), while the catalogue still allows its export;
+/// each download is audited, with its format.
+/// </summary>
+public sealed record ExportReportResult(Guid RunId, ReportExportFormat Format = ReportExportFormat.Csv) : ICommand<ReportExportFile>;
 
 /// <summary>The reports the modules declare, by code, checked once when first used (ReportDescriptors.Check).</summary>
 public sealed class ReportRegistry
@@ -491,8 +495,8 @@ internal sealed class ListMyReportRunsHandler(IComplianceRepository repository, 
     }
 }
 
-internal sealed class ExportReportResultHandler(ReportRegistry registry, ReportAccess access, IComplianceRepository repository, IExecutionContext execution, IAuditTrail audit)
-    : ICommandHandler<ExportReportResult, ReportExportFile>
+internal sealed class ExportReportResultHandler(ReportRegistry registry, ReportAccess access, IComplianceRepository repository, IExecutionContext execution, IAuditTrail audit,
+    IReportDocumentWriter writer, ITenantProfiles tenants, ITenantContext tenant, RequestLanguage language) : ICommandHandler<ExportReportResult, ReportExportFile>
 {
     public async Task<Result<ReportExportFile>> Handle(ExportReportResult command, CancellationToken cancellationToken)
     {
@@ -507,16 +511,30 @@ internal sealed class ExportReportResultHandler(ReportRegistry registry, ReportA
             return Error.NotFound(ErrorCodes.NotFound, "The report run was not found.");
         }
 
+        var format = command.Format.ToString().ToUpperInvariant();
         var allowed = await access.Check(run.ReportCode, true, cancellationToken);
         if (allowed.IsFailure)
         {
             audit.Record(new AuditEntry("COMPLIANCE", "ExportReport", nameof(ReportRun), run.Id.ToString(),
-                new Dictionary<string, string?> { ["report"] = run.ReportCode, ["refused"] = allowed.Error.Code }) { Outcome = AuditOutcome.Denied });
+                new Dictionary<string, string?> { ["report"] = run.ReportCode, ["format"] = format, ["refused"] = allowed.Error.Code }) { Outcome = AuditOutcome.Denied });
             return allowed.Error;
         }
 
         audit.Record(new AuditEntry("COMPLIANCE", "ExportReport", nameof(ReportRun), run.Id.ToString(),
-            new Dictionary<string, string?> { ["report"] = run.ReportCode, ["rows"] = result.Rows.Count.ToString(CultureInfo.InvariantCulture) }));
-        return new ReportExportFile($"{run.ReportCode}-{run.Id:N}.csv", "text/csv", ReportShaping.Csv(registry.Find(run.ReportCode)?.Descriptor, result));
+            new Dictionary<string, string?> { ["report"] = run.ReportCode, ["format"] = format, ["rows"] = result.Rows.Count.ToString(CultureInfo.InvariantCulture) }));
+        var descriptor = registry.Find(run.ReportCode)?.Descriptor;
+        var name = $"{run.ReportCode}-{run.Id:N}";
+        if (command.Format == ReportExportFormat.Csv)
+        {
+            return new ReportExportFile($"{name}.csv", "text/csv", ReportShaping.Csv(descriptor, result));
+        }
+
+        // The report's name as GET /reports gives it: the catalogue row's in the request's language where it has one (French plan 3b).
+        var title = LanguageChain.Pick(language.Chain, l => allowed.Value.Entry.Names?.GetValueOrDefault(l))?.Text;
+        var profile = await tenants.Get(tenant.RequireTenantId(), cancellationToken);
+        var document = ReportDocument.From(descriptor, result, run.ReportCode, run.Id, title, profile?.LegalName);
+        return command.Format == ReportExportFormat.Xlsx
+            ? new ReportExportFile($"{name}.xlsx", ReportExportFormats.XlsxType, writer.Xlsx(document))
+            : new ReportExportFile($"{name}.pdf", ReportExportFormats.PdfType, writer.Pdf(document));
     }
 }
