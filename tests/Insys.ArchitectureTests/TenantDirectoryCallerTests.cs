@@ -56,6 +56,7 @@ public sealed class TenantDirectoryCallerTests
         ["CaseTimelineJobs"] = "a background job",
         ["WebhookJobs"] = "a background job",
         ["DueDiligenceJobs"] = "a background job",
+        ["SalesCampaignJobs"] = "a background job: each tenant that runs SALES_CAMPAIGN_JOBS, one service scope per tenant (SAL-010, SAL-012)",
         ["SearchLogRetentionJob"] = "a background job",
         ["PrivilegedAccessExpiry"] = "a background job",
         ["ParkingJob"] = "a background job",

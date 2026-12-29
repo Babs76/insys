@@ -85,9 +85,9 @@ public interface ISalesCodes
 
 public sealed record ProspectView(Guid Id, Guid PartyId, [property: CodeList(SalesCodeLists.ProspectSources, "source_code")] string SourceCode,
     [property: CodeList(SalesCodeLists.SalesChannels, "channel_code")] string ChannelCode, Guid OwnerUserId,
-    [property: CodeList(SalesCodeLists.SalesTeams, "team_code")] string? TeamCode, long RowVersion)
+    [property: CodeList(SalesCodeLists.SalesTeams, "team_code")] string? TeamCode, long RowVersion, Guid? CampaignId = null)
 {
-    public static ProspectView From(Prospect p) => new(p.Id, p.PartyId, p.SourceCode, p.ChannelCode, p.OwnerUserId, p.TeamCode, p.RowVersion);
+    public static ProspectView From(Prospect p) => new(p.Id, p.PartyId, p.SourceCode, p.ChannelCode, p.OwnerUserId, p.TeamCode, p.RowVersion, p.CampaignId);
 }
 
 /// <summary>
@@ -105,7 +105,7 @@ public sealed record OpportunityView(Guid Id, Guid PartyId, [property: CodeList(
     [property: CodeList(SalesCodeLists.PipelineStages, "stage_code")] string StageCode, [property: OneOf("OPEN", "QUOTATION", "WON", "LOST")] string StageKind,
     bool Closed, Guid? OwnerUserId, [property: CodeList(SalesCodeLists.SalesTeams, "team_code")] string? TeamCode,
     [property: CodeList(SalesCodeLists.LostReasons, "reason_code")] string? LostReasonCode, int DaysInStage, IReadOnlyList<OpportunityStageView> Stages,
-    IReadOnlyList<OpportunityLinkView> Links, long RowVersion)
+    IReadOnlyList<OpportunityLinkView> Links, long RowVersion, Guid? CampaignId = null)
 {
     public static OpportunityView From(Opportunity o, DateOnly today)
     {
@@ -113,7 +113,7 @@ public sealed record OpportunityView(Guid Id, Guid PartyId, [property: CodeList(
         return new(o.Id, o.PartyId, o.ProductCode, o.ExpectedPremium, o.Currency, o.StageCode, Kind(o.StageKind), o.IsClosed, o.OwnerUserId, o.TeamCode, o.LostReasonCode,
             stages.Count == 0 ? 0 : stages[^1].Days, stages,
             o.Links.OrderBy(l => l.LinkedAt).ThenBy(l => l.Id).Select(l => new OpportunityLinkView(l.Domain, l.RecordType, l.RecordId, l.RecordRef, l.LinkedAt)).ToList(),
-            o.RowVersion);
+            o.RowVersion, o.CampaignId);
     }
 
     internal static string Kind(PipelineStageKind kind) => kind.ToString().ToUpperInvariant();
@@ -123,26 +123,31 @@ public sealed record OpportunityView(Guid Id, Guid PartyId, [property: CodeList(
 public sealed record OpportunitySummary(Guid Id, Guid PartyId, [property: CodeList(SalesCodeLists.Products, "code")] string ProductCode, decimal ExpectedPremium, string Currency,
     [property: CodeList(SalesCodeLists.PipelineStages, "stage_code")] string StageCode, [property: OneOf("OPEN", "QUOTATION", "WON", "LOST")] string StageKind,
     Guid? OwnerUserId, [property: CodeList(SalesCodeLists.SalesTeams, "team_code")] string? TeamCode,
-    [property: CodeList(SalesCodeLists.LostReasons, "reason_code")] string? LostReasonCode, DateOnly StageEnteredOn, int DaysInStage, long RowVersion);
+    [property: CodeList(SalesCodeLists.LostReasons, "reason_code")] string? LostReasonCode, DateOnly StageEnteredOn, int DaysInStage, long RowVersion,
+    Guid? CampaignId = null);
 
-/// <summary>Command CreateProspect (SAL-001): for a party that holds the PROSPECT role in Party. The owner is the caller unless another is given.</summary>
+/// <summary>
+/// Command CreateProspect (SAL-001): for a party that holds the PROSPECT role in Party. The owner is the caller unless another is given. A lead from a campaign is
+/// credited to it (SAL-010).
+/// </summary>
 public sealed record CreateProspect(Guid PartyId, [property: CodeList(SalesCodeLists.ProspectSources, "source_code")] string SourceCode,
     [property: CodeList(SalesCodeLists.SalesChannels, "channel_code")] string ChannelCode, Guid? OwnerUserId,
-    [property: CodeList(SalesCodeLists.SalesTeams, "team_code")] string? TeamCode) : ICommand<ProspectView>;
+    [property: CodeList(SalesCodeLists.SalesTeams, "team_code")] string? TeamCode, Guid? CampaignId = null) : ICommand<ProspectView>;
 
 /// <summary>Command AssignProspect (SAL-003): to a sales officer and, optionally, a team. If-Match is compared by the unit of work.</summary>
 public sealed record AssignProspect(Guid ProspectId, Guid OwnerUserId, [property: CodeList(SalesCodeLists.SalesTeams, "team_code")] string? TeamCode) : ICommand<ProspectView>;
 
 public sealed record GetProspect(Guid ProspectId) : IQuery<ProspectView>;
 
-public sealed record ListProspects(Guid? OwnerUserId, string? TeamCode, Guid? PartyId, Guid? AfterId, int Limit) : IQuery<IReadOnlyList<ProspectView>>;
+public sealed record ListProspects(Guid? OwnerUserId, string? TeamCode, Guid? PartyId, Guid? AfterId, int Limit, Guid? CampaignId = null) : IQuery<IReadOnlyList<ProspectView>>;
 
 /// <summary>
 /// Command CreateOpportunity (SAL-002): for a party (a prospect or a customer), on a product on sale, with the expected premium in its currency.
-/// It starts at the pipeline's first open stage. The owner is the caller unless another is given.
+/// It starts at the pipeline's first open stage. The owner is the caller unless another is given. One from a campaign is credited to it, and so are its quotes and
+/// policies (SAL-010).
 /// </summary>
 public sealed record CreateOpportunity(Guid PartyId, [property: CodeList(SalesCodeLists.Products, "code")] string ProductCode, decimal ExpectedPremium, string Currency,
-    Guid? OwnerUserId, [property: CodeList(SalesCodeLists.SalesTeams, "team_code")] string? TeamCode) : ICommand<OpportunityView>;
+    Guid? OwnerUserId, [property: CodeList(SalesCodeLists.SalesTeams, "team_code")] string? TeamCode, Guid? CampaignId = null) : ICommand<OpportunityView>;
 
 /// <summary>Command MoveToStage (SAL-002): to another stage in force; a lost stage needs a lost reason in force (SAL-004).</summary>
 public sealed record MoveOpportunityStage(Guid OpportunityId, [property: CodeList(SalesCodeLists.PipelineStages, "stage_code")] string StageCode,
@@ -165,8 +170,8 @@ public sealed record LinkOpportunityQuote(Guid OpportunityId, [property: OneOf("
 public sealed record GetOpportunity(Guid OpportunityId) : IQuery<OpportunityView>;
 
 /// <summary>Opportunities, by owner, team, party, stage or whether still open, oldest first, with cursor paging.</summary>
-public sealed record ListOpportunities(Guid? OwnerUserId, string? TeamCode, Guid? PartyId, string? StageCode, bool? Open, Guid? AfterId, int Limit)
-    : IQuery<IReadOnlyList<OpportunitySummary>>;
+public sealed record ListOpportunities(Guid? OwnerUserId, string? TeamCode, Guid? PartyId, string? StageCode, bool? Open, Guid? AfterId, int Limit,
+    Guid? CampaignId = null) : IQuery<IReadOnlyList<OpportunitySummary>>;
 
 public sealed class CreateProspectValidator : AbstractValidator<CreateProspect>
 {
@@ -278,8 +283,8 @@ public sealed class SalesChecks(ISalesCodes codes, IUserRoleQuery roles, IExecut
             : Error.Validation(SalesErrorCodes.CodeNotInForce, $"{field} {code} is not in force in {list}.");
 }
 
-internal sealed class CreateProspectHandler(ISalesRepository sales, SalesChecks checks, IPartyDirectory parties, ITenantContext tenant, IBusinessDate businessDate)
-    : ICommandHandler<CreateProspect, ProspectView>
+internal sealed class CreateProspectHandler(ISalesRepository sales, SalesChecks checks, CampaignChecks campaigns, IPartyDirectory parties, ITenantContext tenant,
+    IBusinessDate businessDate) : ICommandHandler<CreateProspect, ProspectView>
 {
     public async Task<Result<ProspectView>> Handle(CreateProspect command, CancellationToken cancellationToken)
     {
@@ -314,7 +319,13 @@ internal sealed class CreateProspectHandler(ISalesRepository sales, SalesChecks 
             return owner.Error;
         }
 
-        var prospect = Prospect.Create(Guid.CreateVersion7(), command.PartyId, command.SourceCode, command.ChannelCode, owner.Value, command.TeamCode);
+        var campaign = await campaigns.Attributable(command.CampaignId, cancellationToken);
+        if (campaign.IsFailure)
+        {
+            return campaign.Error;
+        }
+
+        var prospect = Prospect.Create(Guid.CreateVersion7(), command.PartyId, command.SourceCode, command.ChannelCode, owner.Value, command.TeamCode, command.CampaignId);
         sales.Add(prospect);
         return ProspectView.From(prospect);
     }
@@ -349,8 +360,8 @@ internal sealed class AssignProspectHandler(ISalesRepository sales, SalesChecks 
     }
 }
 
-internal sealed class CreateOpportunityHandler(ISalesRepository sales, ISalesCodes codes, SalesChecks checks, IPartyDirectory parties, ISellableProducts products,
-    ITenantContext tenant, IExecutionContext execution, IBusinessDate businessDate, IClock clock) : ICommandHandler<CreateOpportunity, OpportunityView>
+internal sealed class CreateOpportunityHandler(ISalesRepository sales, ISalesCodes codes, SalesChecks checks, CampaignChecks campaigns, IPartyDirectory parties,
+    ISellableProducts products, ITenantContext tenant, IExecutionContext execution, IBusinessDate businessDate, IClock clock) : ICommandHandler<CreateOpportunity, OpportunityView>
 {
     public async Task<Result<OpportunityView>> Handle(CreateOpportunity command, CancellationToken cancellationToken)
     {
@@ -384,13 +395,19 @@ internal sealed class CreateOpportunityHandler(ISalesRepository sales, ISalesCod
             return owner.Error;
         }
 
+        var campaign = await campaigns.Attributable(command.CampaignId, cancellationToken);
+        if (campaign.IsFailure)
+        {
+            return campaign.Error;
+        }
+
         if ((await codes.Stages(today, cancellationToken)).FirstOrDefault(s => s.Kind == PipelineStageKind.Open) is not { } first)
         {
             return Error.Validation(SalesErrorCodes.NoOpenStage, "The pipeline has no open stage in force today.");
         }
 
         var created = Opportunity.Create(Guid.CreateVersion7(), command.PartyId, command.ProductCode, Money.Of(command.ExpectedPremium, command.Currency), first, owner.Value,
-            command.TeamCode, clock.UtcNow, today);
+            command.TeamCode, clock.UtcNow, today, command.CampaignId);
         if (created.IsFailure)
         {
             return created.Error;

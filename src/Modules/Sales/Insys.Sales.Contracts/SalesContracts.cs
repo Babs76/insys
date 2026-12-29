@@ -56,12 +56,27 @@ public static class SalesPermissions
 
     /// <summary>Amend a target's amount (SAL-007).</summary>
     public const string TargetUpdate = "sales_target.update";
+
+    /// <summary>Read segments and their members, the cross-sell lists (SAL-009).</summary>
+    public const string SegmentRead = "sales_segment.read";
+    public const string SegmentCreate = "sales_segment.create";
+    public const string SegmentUpdate = "sales_segment.update";
+
+    public const string CampaignRead = "sales_campaign.read";
+    public const string CampaignCreate = "sales_campaign.create";
+
+    /// <summary>Launch a campaign, which then sends consent-checked marketing to its segment (SAL-010, SAL-012), or cancel it.</summary>
+    public const string CampaignLaunch = "sales_campaign.launch";
+    public const string CampaignCancel = "sales_campaign.cancel";
 }
 
-/// <summary>An opportunity was opened at the pipeline's first open stage (SAL-002); ownerUserId is null for a renewal's opportunity until it is assigned (SAL-005).</summary>
+/// <summary>
+/// An opportunity was opened at the pipeline's first open stage (SAL-002); ownerUserId is null for a renewal's opportunity until it is assigned (SAL-005);
+/// campaignId names the campaign it is credited to, if any (SAL-010).
+/// </summary>
 [IntegrationEvent("sales.OpportunityCreated")]
 public sealed record OpportunityCreated(Guid OpportunityId, Guid PartyId, string ProductCode, decimal ExpectedPremium, string Currency, string StageCode, Guid? OwnerUserId,
-    string? TeamCode) : IIntegrationEvent;
+    string? TeamCode, Guid? CampaignId = null) : IIntegrationEvent;
 
 /// <summary>An opportunity moved to another stage of the pipeline (SAL-002); toStageKind is OPEN, QUOTATION, WON or LOST.</summary>
 [IntegrationEvent("sales.OpportunityStageChanged")]
@@ -96,3 +111,31 @@ public sealed record TargetSet(Guid TargetId, string? BranchCode, string? Busine
 /// <summary>A target's amount was amended (SAL-007).</summary>
 [IntegrationEvent("sales.TargetAmended")]
 public sealed record TargetAmended(Guid TargetId, decimal PreviousAmount, decimal Amount, string Currency) : IIntegrationEvent;
+
+/// <summary>A segment of customers was defined (SAL-009). Its criteria are read from the segment; its members are worked out when read or messaged.</summary>
+[IntegrationEvent("sales.SegmentDefined")]
+public sealed record SegmentDefined(Guid SegmentId, string Name) : IIntegrationEvent;
+
+/// <summary>A segment's name or criteria changed (SAL-009).</summary>
+[IntegrationEvent("sales.SegmentChanged")]
+public sealed record SegmentChanged(Guid SegmentId, string Name) : IIntegrationEvent;
+
+/// <summary>
+/// A campaign was created as a draft (SAL-010, SAL-012): kind MESSAGE, SEASONAL_GREETING or BIRTHDAY_GREETING, its segment, the marketing notification type of
+/// Communications it sends and that type's consent purpose, and when it sends.
+/// </summary>
+[IntegrationEvent("sales.CampaignCreated")]
+public sealed record CampaignCreated(Guid CampaignId, string Name, string Kind, Guid SegmentId, string NotificationTypeCode, string ConsentPurpose, DateOnly StartsOn,
+    DateOnly? EndsOn) : IIntegrationEvent;
+
+/// <summary>A campaign was launched: the daily job sends it from its start date (SAL-010).</summary>
+[IntegrationEvent("sales.CampaignLaunched")]
+public sealed record CampaignLaunched(Guid CampaignId, DateOnly LaunchedOn) : IIntegrationEvent;
+
+/// <summary>A campaign was cancelled: it sends nothing more.</summary>
+[IntegrationEvent("sales.CampaignCancelled")]
+public sealed record CampaignCancelled(Guid CampaignId, DateOnly CancelledOn) : IIntegrationEvent;
+
+/// <summary>A campaign was sent to the end (SAL-010): how many members' messages were asked of Communications, and how many were held back for want of consent.</summary>
+[IntegrationEvent("sales.CampaignCompleted")]
+public sealed record CampaignCompleted(Guid CampaignId, DateOnly CompletedOn, int RequestedCount, int NoConsentCount) : IIntegrationEvent;

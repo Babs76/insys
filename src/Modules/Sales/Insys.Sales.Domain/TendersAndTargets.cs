@@ -338,15 +338,18 @@ public sealed class ProductionEntry : Entity<Guid>, ITenantScoped
 
     public string Currency { get; private set; } = "";
 
+    /// <summary>The campaign the policy is credited to (SAL-010): the campaign of the opportunity its quote or proposal is linked to, if any.</summary>
+    public Guid? CampaignId { get; private set; }
+
     /// <summary>A policy issued: its first entry, whose dimensions its later entries keep.</summary>
     public static ProductionEntry Issued(Guid eventId, string businessUnit, Guid policyId, string policyNumber, string productCode, string classCode, string? orgNodeCode,
-        Guid? salesOfficerUserId, DateOnly producedOn, Money amount) =>
+        Guid? salesOfficerUserId, DateOnly producedOn, Money amount, Guid? campaignId = null) =>
         new()
         {
             Id = Guid.CreateVersion7(), EventId = Guard.NotEmpty(eventId), EntryKind = ProductionEntryKinds.Issued, BusinessUnit = businessUnit, PolicyId = Guard.NotEmpty(policyId),
             PolicyNumber = Guard.MaxLength(policyNumber, 30), ProductCode = Guard.MaxLength(productCode, 20), ClassCode = Guard.MaxLength(classCode, 40),
             OrgNodeCode = orgNodeCode is null ? null : Guard.MaxLength(orgNodeCode, 15), SalesOfficerUserId = salesOfficerUserId, ProducedOn = producedOn,
-            Amount = amount.Amount, Currency = amount.Currency.Code,
+            Amount = amount.Amount, Currency = amount.Currency.Code, CampaignId = campaignId,
         };
 
     /// <summary>A later change to the issued policy's premium, with the dimensions of its <paramref name="issued"/> entry.</summary>
@@ -356,5 +359,6 @@ public sealed class ProductionEntry : Entity<Guid>, ITenantScoped
             Id = Guid.CreateVersion7(), EventId = Guard.NotEmpty(eventId), EntryKind = entryKind, BusinessUnit = issued.BusinessUnit, PolicyId = issued.PolicyId,
             PolicyNumber = issued.PolicyNumber, ProductCode = issued.ProductCode, ClassCode = issued.ClassCode, OrgNodeCode = issued.OrgNodeCode,
             SalesOfficerUserId = issued.SalesOfficerUserId, ProducedOn = producedOn, Amount = amount, Currency = issued.Currency,
+            CampaignId = issued.CampaignId,
         };
 }

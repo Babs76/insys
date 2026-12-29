@@ -64,6 +64,28 @@ public static class SalesInfrastructure
         services.AddIntegrationEventHandler<GeneralPolicyEndorsed, SalesProductionEvents, SalesDbContext>(schema, "GeneralPolicyEndorsed");
         services.AddIntegrationEventHandler<GeneralPolicyCancelled, SalesProductionEvents, SalesDbContext>(schema, "GeneralPolicyCancelled");
         services.AddIntegrationEventHandler<LifePolicyIssued, SalesProductionEvents, SalesDbContext>(schema, "LifePolicyIssued");
+        // SAL-009, SAL-010, SAL-012: segments, campaigns and greetings, from the policies customers hold in Sales' own read model (RPT-002).
+        services.AddScoped<ISalesSegments, SalesSegments>();
+        services.AddScoped<ISalesCampaigns, SalesCampaigns>();
+        services.AddScoped<ISalesHoldings, SalesHoldings>();
+        services.AddScoped<SegmentMembers>();
+        services.AddScoped<CampaignChecks>();
+        services.AddIntegrationEventHandler<GeneralPolicyIssued, SalesHoldingEvents, SalesDbContext>(schema, "GeneralPolicyIssued");
+        services.AddIntegrationEventHandler<GeneralPolicyEndorsed, SalesHoldingEvents, SalesDbContext>(schema, "GeneralPolicyEndorsed");
+        services.AddIntegrationEventHandler<GeneralPolicyCancelled, SalesHoldingEvents, SalesDbContext>(schema, "GeneralPolicyCancelled");
+        services.AddIntegrationEventHandler<GeneralPolicyLapsedUnpaid, SalesHoldingEvents, SalesDbContext>(schema, "GeneralPolicyLapsedUnpaid");
+        services.AddIntegrationEventHandler<GeneralPolicyReinstated, SalesHoldingEvents, SalesDbContext>(schema, "GeneralPolicyReinstated");
+        services.AddIntegrationEventHandler<GeneralCoverExtended, SalesHoldingEvents, SalesDbContext>(schema, "GeneralCoverExtended");
+        services.AddIntegrationEventHandler<LifePolicyIssued, SalesHoldingEvents, SalesDbContext>(schema, "LifePolicyIssued");
+        services.AddIntegrationEventHandler<LifePolicyLapsed, SalesHoldingEvents, SalesDbContext>(schema, "LifePolicyLapsed");
+        services.AddIntegrationEventHandler<LifePolicyReinstated, SalesHoldingEvents, SalesDbContext>(schema, "LifePolicyReinstated");
+        services.AddOptions<SalesCampaignJobOptions>().BindConfiguration("Sales:CampaignJobs");
+        services.AddSingleton<SalesCampaignJobs>();
+        if (!InfrastructureRegistration.IsBuildTimeDocumentGeneration)
+        {
+            services.AddHostedService<SalesCampaignJobsService>();
+        }
+
         return services;
     }
 }

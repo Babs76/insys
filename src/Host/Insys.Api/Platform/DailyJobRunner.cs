@@ -44,8 +44,9 @@ public sealed class DailyJobRunnerOptions
 public sealed record DailyJobsRequest(DateOnly AsOf);
 
 /// <param name="DueDiligence">Parties whose due diligence expired or was screened again (PARTY_DUE_DILIGENCE_JOBS, Wave 3 batch 2).</param>
+/// <param name="CampaignMessages">Campaign and greeting notifications asked of Communications (SALES_CAMPAIGN_JOBS; SAL-010, SAL-012).</param>
 public sealed record DailyJobsRun(DateOnly AsOf, int ProductVersions, int Invoiced, int Aged, int General, int Life, int Health, int EventsDelivered, int ExposureRows = 0,
-    int DueDiligence = 0);
+    int DueDiligence = 0, int CampaignMessages = 0);
 
 /// <summary>
 /// Runs the daily jobs for one tenant as if its business date were <c>asOf</c> (ADR-025, front-end request 40), so that
@@ -68,7 +69,11 @@ public sealed class DailyJobRunner(IServiceProvider services, OutboxProcessor re
         var health = await Create<HealthJobs>(tenant).Run(cancellationToken);
         var dueDiligence = await Create<Party.Infrastructure.DueDiligenceJobs>(tenant).RunForTenant(tenantId, cancellationToken);
         events += await Drain(cancellationToken);
-        return new DailyJobsRun(asOf, products, invoiced, aged, general, life, health, events, exposure, (dueDiligence?.Expired ?? 0) + (dueDiligence?.Rescreened ?? 0));
+        // After the policy events are delivered, so the holdings segments read are current.
+        var campaigns = await Create<Sales.Infrastructure.SalesCampaignJobs>(tenant).Run(cancellationToken);
+        events += await Drain(cancellationToken);
+        return new DailyJobsRun(asOf, products, invoiced, aged, general, life, health, events, exposure, (dueDiligence?.Expired ?? 0) + (dueDiligence?.Rescreened ?? 0),
+            campaigns);
     }
 
     private T Create<T>(ITenantDirectory tenant) => ActivatorUtilities.CreateInstance<T>(services, tenant);

@@ -62,11 +62,21 @@ public sealed record SalesTenderOutcomeRequest([property: OneOf("WON", "LOST", "
 /// <summary>A target's new amount, in its own currency (SAL-007).</summary>
 public sealed record SalesTargetAmountRequest(decimal Amount, string Currency);
 
+/// <summary>A segment's new name and criteria, which replace its own (SAL-009).</summary>
+public sealed record SalesSegmentRequest(string Name, [property: OneOf("INDIVIDUAL", "ORGANISATION")] string? PartyKind, IReadOnlyList<string>? CountryCodes,
+    string? ValueCurrency, decimal? ValueFrom, decimal? ValueTo, int? MinProducts, int? MaxProducts, [property: OneOf("LIFE", "GENERAL", "HEALTH")] string? HoldsBusinessUnit,
+    [property: OneOf("LIFE", "GENERAL", "HEALTH")] string? LacksBusinessUnit)
+{
+    public DefineSegment Command() =>
+        new(Name, PartyKind, CountryCodes, ValueCurrency, ValueFrom, ValueTo, MinProducts, MaxProducts, HoldsBusinessUnit, LacksBusinessUnit);
+}
+
 /// <summary>
-/// The Sales module (A-001 design note (b), slices 1 to 3): prospects (SAL-001), opportunities through the tenant's configurable pipeline with days in each
+/// The Sales module (A-001 design note (b), slices 1 to 4): prospects (SAL-001), opportunities through the tenant's configurable pipeline with days in each
 /// stage (SAL-002), assignment to sales officers and teams (SAL-003) and lost reasons (SAL-004); links to quotes and proposals, won from their policies'
 /// events, and renewals due into the pipeline (SAL-005); tenders with their closing dates, reminders and outcome (SAL-006); and targets compared with
-/// actual production (SAL-007).
+/// actual production (SAL-007); customer segments and cross-sell lists (SAL-009), and campaigns and greetings sent through Communications with marketing consent,
+/// credited with the leads, opportunities, quotes and policies they bring (SAL-010, SAL-012).
 /// </summary>
 public sealed class SalesModule : IModule
 {
@@ -87,14 +97,15 @@ public sealed class SalesModule : IModule
             .WithName("SalesCreateProspect")
             .WithSummary("Record a prospect (SAL-001): a party that holds the PROSPECT role in Party, with its source and channel; owned by you unless ownerUserId is given")
             .WithDescription("SALES_PROSPECT_ROLE_MISSING (422) when the party doesn't hold the PROSPECT role today; SALES_PROSPECT_EXISTS (409) when it is a prospect already; "
-                + "SALES_CODE_NOT_IN_FORCE (422) for a source, channel or team not in force; SALES_OWNER_NOT_ACTIVE (422) for an owner who isn't an active user with a role.")
+                + "SALES_CODE_NOT_IN_FORCE (422) for a source, channel or team not in force; SALES_OWNER_NOT_ACTIVE (422) for an owner who isn't an active user with a role; "
+                + "SALES_CAMPAIGN_NOT_LAUNCHED (422) for a campaignId of a draft or cancelled campaign. A lead from a campaign is credited to it (SAL-010).")
             .RequirePermission(SalesPermissions.ProspectCreate).RequireIdempotencyKey();
 
-        sales.MapGet("/prospects", async (Guid? ownerUserId, [System.ComponentModel.Description("A code of sales.cfg_sales_teams (team_code)")] string? teamCode, Guid? partyId, string? cursor, int? limit,
-                IDispatcher d, CancellationToken ct) =>
-                await Page(cursor, limit, (after, size) => d.Query(new ListProspects(ownerUserId, teamCode, partyId, after, size), ct), p => p.Id))
+        sales.MapGet("/prospects", async (Guid? ownerUserId, [System.ComponentModel.Description("A code of sales.cfg_sales_teams (team_code)")] string? teamCode, Guid? partyId,
+                [System.ComponentModel.Description("Leads credited to this campaign (SAL-010)")] Guid? campaignId, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListProspects(ownerUserId, teamCode, partyId, after, size, campaignId), ct), p => p.Id))
             .Produces<CursorPage<ProspectView>>(StatusCodes.Status200OK).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
-            .WithName("SalesListProspects").WithSummary("List prospects, by owner, team or party, with cursor paging (SAL-003)")
+            .WithName("SalesListProspects").WithSummary("List prospects, by owner, team, party or campaign, with cursor paging (SAL-003, SAL-010)")
             .RequirePermission(SalesPermissions.ProspectRead);
 
         sales.MapGet("/prospects/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Query(new GetProspect(id), ct)).ToHttp(Results.Ok))
@@ -115,17 +126,19 @@ public sealed class SalesModule : IModule
             .WithName("SalesCreateOpportunity")
             .WithSummary("Open an opportunity (SAL-002) for a prospect or customer party, on a product on sale, with its expected premium and currency; it starts at the pipeline's first OPEN stage")
             .WithDescription("SALES_PRODUCT_NOT_ON_SALE (422) for a product not on sale today; SALES_NO_OPEN_STAGE (422) when the pipeline has no OPEN stage in force; "
-                + "SALES_CODE_NOT_IN_FORCE (422) for a team not in force; SALES_OWNER_NOT_ACTIVE (422) for an owner who isn't an active user with a role. Owned by you unless ownerUserId is given.")
+                + "SALES_CODE_NOT_IN_FORCE (422) for a team not in force; SALES_OWNER_NOT_ACTIVE (422) for an owner who isn't an active user with a role. Owned by you unless ownerUserId is given. "
+                + "With campaignId (a launched or completed campaign, else SALES_CAMPAIGN_NOT_LAUNCHED, 422), the opportunity, its quotes and the policies issued from them are credited to the campaign (SAL-010).")
             .RequirePermission(SalesPermissions.OpportunityCreate).RequireIdempotencyKey();
 
         sales.MapGet("/opportunities", async (Guid? ownerUserId, [System.ComponentModel.Description("A code of sales.cfg_sales_teams (team_code)")] string? teamCode, Guid? partyId,
                 [System.ComponentModel.Description("A code of sales.cfg_pipeline_stages (stage_code)")] string? stageCode,
-                [System.ComponentModel.Description("true: still open (not WON or LOST); false: won or lost")] bool? open, string? cursor, int? limit, IDispatcher d,
+                [System.ComponentModel.Description("true: still open (not WON or LOST); false: won or lost")] bool? open,
+                [System.ComponentModel.Description("Opportunities credited to this campaign (SAL-010)")] Guid? campaignId, string? cursor, int? limit, IDispatcher d,
                 CancellationToken ct) =>
-                await Page(cursor, limit, (after, size) => d.Query(new ListOpportunities(ownerUserId, teamCode, partyId, stageCode, open, after, size), ct), o => o.Id))
+                await Page(cursor, limit, (after, size) => d.Query(new ListOpportunities(ownerUserId, teamCode, partyId, stageCode, open, after, size, campaignId), ct), o => o.Id))
             .Produces<CursorPage<OpportunitySummary>>(StatusCodes.Status200OK).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .WithName("SalesListOpportunities")
-            .WithSummary("List opportunities, by owner, team, party, stage or whether open, with the days in their current stage by the business date, cursor-paged")
+            .WithSummary("List opportunities, by owner, team, party, stage, campaign or whether open, with the days in their current stage by the business date, cursor-paged")
             .WithDescription("Opportunities on products in your scope (F103).")
             .RequirePermission(SalesPermissions.OpportunityRead);
 
@@ -245,6 +258,100 @@ public sealed class SalesModule : IModule
             .TakesIfMatch()
             .WithName("SalesAmendTarget").WithSummary("Amend a target's amount, in its own currency (SAL-007); audited")
             .RequirePermission(SalesPermissions.TargetUpdate);
+
+        sales.MapPost("/segments", async (SalesSegmentRequest r, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(r.Command(), ct)).ToHttp(v => Results.Created($"/api/v1/sales/segments/{v.Id}", v)))
+            .Produces<SegmentView>(StatusCodes.Status201Created)
+            .WithName("SalesDefineSegment")
+            .WithSummary("Define a segment of customers (SAL-009) by party kind, value band, country and the products and business units they hold; each criterion is optional")
+            .WithDescription("A customer is a party holding a policy in force, from Sales' own read model of General and Life policy events (RPT-002). The value band is the "
+                + "annual premium in force in valueCurrency, valueFrom and valueTo included; country is Party's (the latest address, else nationality); minProducts (default 1) "
+                + "and maxProducts count distinct products in force, so maxProducts 1 is a cross-sell list of customers with one product; lacksBusinessUnit lists customers "
+                + "with no policy in that business unit. VALIDATION_FAILED (422) for criteria that don't fit together (OQ-227).")
+            .RequirePermission(SalesPermissions.SegmentCreate).RequireIdempotencyKey();
+
+        sales.MapGet("/segments", async (string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListSegments(after, size), ct), s => s.Id))
+            .Produces<CursorPage<SegmentView>>(StatusCodes.Status200OK).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithName("SalesListSegments").WithSummary("List segments, cursor-paged (SAL-009)")
+            .RequirePermission(SalesPermissions.SegmentRead);
+
+        sales.MapGet("/segments/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Query(new GetSegment(id), ct)).ToHttp(Results.Ok))
+            .Produces<SegmentView>(StatusCodes.Status200OK)
+            .WithName("SalesGetSegment").WithSummary("A segment's criteria; its rowVersion is the ETag")
+            .RequirePermission(SalesPermissions.SegmentRead);
+
+        sales.MapPost("/segments/{id:guid}/criteria", async (Guid id, SalesSegmentRequest r, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new ChangeSegment(id, r.Command()), ct)).ToHttp(Results.Ok))
+            .Produces<SegmentView>(StatusCodes.Status200OK)
+            .TakesIfMatch()
+            .WithName("SalesChangeSegment")
+            .WithSummary("Replace a segment's name and criteria (SAL-009); a campaign sends to the members it has on the day it sends")
+            .RequirePermission(SalesPermissions.SegmentUpdate);
+
+        sales.MapGet("/segments/{id:guid}/members", async (Guid id, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListSegmentMembers(id, after, size), ct), m => m.PartyId))
+            .Produces<CursorPage<SegmentMemberView>>(StatusCodes.Status200OK).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithName("SalesListSegmentMembers")
+            .WithSummary("A segment's members by the business date, by party id, cursor-paged: the cross-sell list (SAL-009)")
+            .WithDescription("Each member's kind and country, the distinct products and business units it holds in force, and its annual premium in force in each currency. "
+                + "Parties that may not be sent marketing (merged, anonymised or deceased) are left out. Ids and codes only: name the party from Party.")
+            .RequirePermission(SalesPermissions.SegmentRead);
+
+        sales.MapPost("/campaigns", async (CreateCampaign r, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(r, ct)).ToHttp(v => Results.Created($"/api/v1/sales/campaigns/{v.Id}", v)))
+            .Produces<CampaignView>(StatusCodes.Status201Created)
+            .WithName("SalesCreateCampaign")
+            .WithSummary("Create a draft campaign (SAL-010, SAL-012): a MESSAGE or SEASONAL_GREETING sent once on startsOn, or a BIRTHDAY_GREETING sent each day from startsOn to endsOn to members whose birthday it is")
+            .WithDescription("notificationTypeCode is a MARKETING notification type of Communications in force; its templates are the wording, and the campaign keeps its consent "
+                + "purpose. SALES_CAMPAIGN_NOT_MARKETING (422) for a service type or one not in force; SALES_CAMPAIGN_DATES_INVALID (422) for a start before today, a birthday "
+                + "greeting without an end date on or after its start, or an end date on a message; VALIDATION_FAILED (422) for a segment not found.")
+            .RequirePermission(SalesPermissions.CampaignCreate).RequireIdempotencyKey();
+
+        sales.MapGet("/campaigns", async ([System.ComponentModel.Description("DRAFT, LAUNCHED, COMPLETED or CANCELLED")] string? status,
+                [System.ComponentModel.Description("MESSAGE, SEASONAL_GREETING or BIRTHDAY_GREETING")] string? kind, Guid? segmentId, string? cursor, int? limit,
+                IDispatcher d, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListCampaigns(status, kind, segmentId, after, size), ct), c => c.Id))
+            .Produces<CursorPage<CampaignView>>(StatusCodes.Status200OK).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithName("SalesListCampaigns").WithSummary("List campaigns, by status, kind or segment, cursor-paged (SAL-010, SAL-012)")
+            .RequirePermission(SalesPermissions.CampaignRead);
+
+        sales.MapGet("/campaigns/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Query(new GetCampaign(id), ct)).ToHttp(Results.Ok))
+            .Produces<CampaignView>(StatusCodes.Status200OK)
+            .WithName("SalesGetCampaign").WithSummary("A campaign, with how many members it messaged and how many it held back for want of consent; its rowVersion is the ETag")
+            .RequirePermission(SalesPermissions.CampaignRead);
+
+        sales.MapPost("/campaigns/{id:guid}/launch", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new LaunchCampaign(id), ct)).ToHttp(Results.Ok))
+            .Produces<CampaignView>(StatusCodes.Status200OK)
+            .TakesIfMatch()
+            .WithName("SalesLaunchCampaign")
+            .WithSummary("Launch a draft campaign (SAL-010); the daily job sends it from its start date through Communications, only to members whose marketing consent is granted; audited")
+            .WithDescription("Each member is sent to once a day: Sales checks the member's consent for the campaign's purpose, and Communications checks it again when it "
+                + "queues and sends. SALES_CAMPAIGN_NOT_DRAFT (409) once launched, completed or cancelled; SALES_CAMPAIGN_DATES_INVALID (422) for a start date now past; "
+                + "SALES_CAMPAIGN_NOT_MARKETING (422) when the notification type is no longer marketing for the campaign's consent purpose.")
+            .RequirePermission(SalesPermissions.CampaignLaunch);
+
+        sales.MapPost("/campaigns/{id:guid}/cancel", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new CancelCampaign(id), ct)).ToHttp(Results.Ok))
+            .Produces<CampaignView>(StatusCodes.Status200OK)
+            .TakesIfMatch()
+            .WithName("SalesCancelCampaign").WithSummary("Cancel a draft or launched campaign: it sends nothing more; what it sent stays sent; audited")
+            .WithDescription("SALES_CAMPAIGN_CLOSED (409) once completed or cancelled.")
+            .RequirePermission(SalesPermissions.CampaignCancel);
+
+        sales.MapGet("/campaigns/{id:guid}/attribution", async (Guid id, IDispatcher d, CancellationToken ct) =>
+                (await d.Query(new GetCampaignAttribution(id), ct)).ToHttp(Results.Ok))
+            .Produces<CampaignAttributionView>(StatusCodes.Status200OK)
+            .WithName("SalesGetCampaignAttribution")
+            .WithSummary("What a campaign is credited with (SAL-010): members messaged and held back, leads, opportunities (and how many won), their quotes and proposals, and the policies issued from them with their written premium")
+            .WithDescription("Leads and opportunities are those recorded with the campaign's id; their lists are GET /sales/prospects and /sales/opportunities with campaignId.")
+            .RequirePermission(SalesPermissions.CampaignRead);
+
+        sales.MapGet("/campaigns/{id:guid}/policies", async (Guid id, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListCampaignPolicies(id, after, size), ct), p => p.PolicyId))
+            .Produces<CursorPage<CampaignPolicyView>>(StatusCodes.Status200OK).ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithName("SalesListCampaignPolicies")
+            .WithSummary("The policies credited to a campaign (SAL-010): issued from a quote or proposal linked to one of its opportunities, with the annual premium at issue, cursor-paged")
+            .RequirePermission(SalesPermissions.CampaignRead);
     }
 
     private static async Task<IResult> Page<T>(string? cursor, int? limit, Func<Guid?, int, Task<Result<IReadOnlyList<T>>>> query, Func<T, Guid> id)

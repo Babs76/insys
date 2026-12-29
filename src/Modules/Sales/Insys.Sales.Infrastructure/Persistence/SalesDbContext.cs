@@ -49,6 +49,14 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, Mod
 
     public DbSet<ProductionEntry> Production => Set<ProductionEntry>();
 
+    public DbSet<Segment> Segments => Set<Segment>();
+
+    public DbSet<Campaign> Campaigns => Set<Campaign>();
+
+    public DbSet<CampaignRecipient> Recipients => Set<CampaignRecipient>();
+
+    public DbSet<CustomerHolding> Holdings => Set<CustomerHolding>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
         SalesStaticData.Configure(modelBuilder);
@@ -141,6 +149,64 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options, Mod
             entry.Property(e => e.OrgNodeCode).HasMaxLength(15);
             entry.Property(e => e.Amount).HasPrecision(18, 2);
             entry.Property(e => e.Currency).HasColumnType("char(3)");
+        });
+
+        modelBuilder.Entity<Segment>(segment =>
+        {
+            segment.ToTable("segment");
+            segment.HasKey(s => new { s.TenantId, s.Id });
+            segment.HasAuditColumns();
+            segment.Ignore(s => s.DomainEvents);
+            segment.Ignore(s => s.HasChanges);
+            segment.Ignore(s => s.Criteria);
+            segment.Property(s => s.Name).HasMaxLength(100);
+            segment.Property(s => s.PartyKind).HasMaxLength(12);
+            segment.Property(s => s.CountryCodes).HasColumnName("country_codes").HasColumnType("text[]");
+            segment.Property(s => s.ValueCurrency).HasColumnType("char(3)");
+            segment.Property(s => s.ValueFrom).HasPrecision(18, 2);
+            segment.Property(s => s.ValueTo).HasPrecision(18, 2);
+            segment.Property(s => s.HoldsBusinessUnit).HasMaxLength(10);
+            segment.Property(s => s.LacksBusinessUnit).HasMaxLength(10);
+        });
+
+        modelBuilder.Entity<Campaign>(campaign =>
+        {
+            campaign.ToTable("campaign");
+            campaign.HasKey(c => new { c.TenantId, c.Id });
+            campaign.HasAuditColumns();
+            campaign.Ignore(c => c.DomainEvents);
+            campaign.Ignore(c => c.HasChanges);
+            campaign.Ignore(c => c.IsBirthday);
+            campaign.Ignore(c => c.TakesAttribution);
+            campaign.Property(c => c.Name).HasMaxLength(100);
+            campaign.Property(c => c.Kind).HasMaxLength(20);
+            campaign.Property(c => c.NotificationTypeCode).HasMaxLength(30);
+            campaign.Property(c => c.ConsentPurpose).HasMaxLength(20);
+            campaign.Property(c => c.Status).HasMaxLength(10);
+        });
+
+        // Insert-only (module_grants.sql): once per campaign, party and day (SAL-010).
+        modelBuilder.Entity<CampaignRecipient>(recipient =>
+        {
+            recipient.ToTable("campaign_recipient");
+            recipient.HasKey(r => new { r.TenantId, r.Id });
+            recipient.HasAuditColumns(updatable: false);
+            recipient.Property(r => r.Outcome).HasMaxLength(12);
+        });
+
+        modelBuilder.Entity<CustomerHolding>(holding =>
+        {
+            holding.ToTable("customer_holding");
+            holding.HasKey(h => new { h.TenantId, h.Id });
+            holding.HasAuditColumns();
+            holding.Ignore(h => h.DomainEvents);
+            holding.Ignore(h => h.HasChanges);
+            holding.Property(h => h.BusinessUnit).HasMaxLength(10);
+            holding.Property(h => h.PolicyNumber).HasMaxLength(30);
+            holding.Property(h => h.ProductCode).HasMaxLength(20);
+            holding.Property(h => h.AnnualPremium).HasPrecision(18, 2);
+            holding.Property(h => h.Currency).HasColumnType("char(3)");
+            holding.Property(h => h.Status).HasMaxLength(10);
         });
 
         // Insert-only (module_grants.sql): an entry is written once, when the stage is entered.

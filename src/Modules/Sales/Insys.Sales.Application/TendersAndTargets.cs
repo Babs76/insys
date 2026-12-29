@@ -391,7 +391,8 @@ internal sealed class TenderTargetQueries(ISalesTenders tenders, ISalesTargets t
 /// Actual production for targets (SAL-007, A-001 note (b)): each policy event becomes an entry of Sales' own read model, never a read of another module's schema
 /// (RPT-002). Written premium follows Analytics' projection (OQ-065): a General policy's annual premium at issue, plus endorsement changes, less cancellation refunds;
 /// a Life policy's instalment times the instalments its frequency has in a year. The day is the business date of the event.
-/// The sales officer is the owner of the opportunity the policy's quote or proposal is linked to, when it is recorded; the branch is the policy's organisation node;
+/// The sales officer is the owner of the opportunity the policy's quote or proposal is linked to, when it is recorded, and the campaign (SAL-010) that opportunity's;
+/// the branch is the policy's organisation node;
 /// the class is the product's, by the product taxonomy.
 /// TODO(spec): Health isn't counted, as Analytics doesn't count it (no premium on its events), and a renewal has no sales officer (OQ-226 item 5).
 /// </summary>
@@ -409,14 +410,14 @@ public sealed class SalesProductionEvents(ISalesProduction production, ISalesRep
             return;
         }
 
-        Guid? officer = null;
+        Credit credit = new(null, null);
         if (issued.RenewalOfId is null
             && await general.Policy(tenant.RequireTenantId(), issued.PolicyId, cancellationToken) is { QuoteId: { } quoteId, QuoteNumber: { } quoteNumber })
         {
-            officer = await Officer(LinkedDomains.General, LinkedRecordTypes.Quote, quoteId, quoteNumber, cancellationToken);
+            credit = await CreditOf(LinkedDomains.General, LinkedRecordTypes.Quote, quoteId, quoteNumber, cancellationToken);
         }
 
-        await Issue(envelope, BusinessUnits.General, issued.PolicyId, issued.PolicyNumber, issued.ProductCode, issued.ProductVersion, issued.OrgNodeCode, officer,
+        await Issue(envelope, BusinessUnits.General, issued.PolicyId, issued.PolicyNumber, issued.ProductCode, issued.ProductVersion, issued.OrgNodeCode, credit,
             Money.Of(issued.AnnualPremium, issued.Currency), cancellationToken);
     }
 
@@ -429,8 +430,8 @@ public sealed class SalesProductionEvents(ISalesProduction production, ISalesRep
 
         var periods = await billing.PeriodsPerYear(tenant.RequireTenantId(), issued.BillingFrequency, issued.InceptionDate, cancellationToken)
                       ?? throw new PrerequisiteMissingException(PrerequisiteCodes.BillingFrequencyNotInForce, issued.BillingFrequency);
-        var officer = await Officer(LinkedDomains.Life, LinkedRecordTypes.Proposal, issued.ProposalId, null, cancellationToken);
-        await Issue(envelope, BusinessUnits.Life, issued.PolicyId, issued.PolicyNumber, issued.ProductCode, issued.ProductVersion, issued.OrgNodeCode, officer,
+        var credit = await CreditOf(LinkedDomains.Life, LinkedRecordTypes.Proposal, issued.ProposalId, null, cancellationToken);
+        await Issue(envelope, BusinessUnits.Life, issued.PolicyId, issued.PolicyNumber, issued.ProductCode, issued.ProductVersion, issued.OrgNodeCode, credit,
             Money.Of(issued.Premium * periods, issued.Currency), cancellationToken);
     }
 
@@ -441,11 +442,11 @@ public sealed class SalesProductionEvents(ISalesProduction production, ISalesRep
         Change(envelope, ProductionEntryKinds.Cancelled, cancelled.PolicyId, -cancelled.RefundAmount, cancellationToken);
 
     private async Task Issue(EventEnvelope envelope, string businessUnit, Guid policyId, string policyNumber, string productCode, int productVersion, string? orgNodeCode,
-        Guid? officer, Money premium, CancellationToken cancellationToken)
+        Credit credit, Money premium, CancellationToken cancellationToken)
     {
         var classCode = await classes.ClassOf(tenant.RequireTenantId(), productCode, productVersion, cancellationToken) ?? businessUnit;
-        production.Add(ProductionEntry.Issued(envelope.EventId, businessUnit, policyId, policyNumber, productCode, classCode, orgNodeCode, officer,
-            businessDate.DateOf(envelope.OccurredAt), premium));
+        production.Add(ProductionEntry.Issued(envelope.EventId, businessUnit, policyId, policyNumber, productCode, classCode, orgNodeCode, credit.Officer,
+            businessDate.DateOf(envelope.OccurredAt), premium, credit.CampaignId));
     }
 
     private async Task Change(EventEnvelope envelope, string kind, Guid policyId, decimal amount, CancellationToken cancellationToken)
@@ -465,7 +466,12 @@ public sealed class SalesProductionEvents(ISalesProduction production, ISalesRep
         production.Add(ProductionEntry.Change(envelope.EventId, kind, issued, businessDate.DateOf(envelope.OccurredAt), amount));
     }
 
-    /// <summary>The owner of the opportunity the quote or proposal is linked to, if any.</summary>
-    private async Task<Guid?> Officer(string domain, string recordType, Guid recordId, string? recordRef, CancellationToken cancellationToken) =>
-        (await sales.LinkedTo(domain, recordType, recordId, recordRef, cancellationToken)).Select(o => o.OwnerUserId).FirstOrDefault(o => o is not null);
+    /// <summary>The owner and campaign (SAL-010) of the opportunity the quote or proposal is linked to, if any.</summary>
+    private async Task<Credit> CreditOf(string domain, string recordType, Guid recordId, string? recordRef, CancellationToken cancellationToken)
+    {
+        var linked = await sales.LinkedTo(domain, recordType, recordId, recordRef, cancellationToken);
+        return new(linked.Select(o => o.OwnerUserId).FirstOrDefault(o => o is not null), linked.Select(o => o.CampaignId).FirstOrDefault(c => c is not null));
+    }
+
+    private sealed record Credit(Guid? Officer, Guid? CampaignId);
 }

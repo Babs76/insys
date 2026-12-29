@@ -50,6 +50,7 @@ internal sealed class SalesRepository(SalesDbContext db) : ISalesRepository
         if (q.OwnerUserId is { } owner) rows = rows.Where(p => p.OwnerUserId == owner);
         if (q.TeamCode is { } team) rows = rows.Where(p => p.TeamCode == team);
         if (q.PartyId is { } party) rows = rows.Where(p => p.PartyId == party);
+        if (q.CampaignId is { } campaign) rows = rows.Where(p => p.CampaignId == campaign);
         if (q.AfterId is { } after) rows = rows.Where(p => p.Id.CompareTo(after) > 0);
         return await rows.OrderBy(p => p.Id).Take(q.Limit).ToListAsync(cancellationToken);
     }
@@ -77,6 +78,7 @@ internal sealed class SalesRepository(SalesDbContext db) : ISalesRepository
         if (q.TeamCode is { } team) rows = rows.Where(o => o.TeamCode == team);
         if (q.PartyId is { } party) rows = rows.Where(o => o.PartyId == party);
         if (q.StageCode is { } stage) rows = rows.Where(o => o.StageCode == stage);
+        if (q.CampaignId is { } campaign) rows = rows.Where(o => o.CampaignId == campaign);
         if (q.Open is { } open)
         {
             rows = open
@@ -90,7 +92,7 @@ internal sealed class SalesRepository(SalesDbContext db) : ISalesRepository
             .Select(o => new OpportunitySummary(o.Id, o.PartyId, o.ProductCode, o.ExpectedPremium, o.Currency, o.StageCode,
                 o.StageKind == PipelineStageKind.Open ? "OPEN" : o.StageKind == PipelineStageKind.Quotation ? "QUOTATION" : o.StageKind == PipelineStageKind.Won ? "WON" : "LOST",
                 o.OwnerUserId, o.TeamCode, o.LostReasonCode, o.Stages.OrderByDescending(e => e.EnteredAt).ThenByDescending(e => e.Id).Select(e => e.EnteredOn).First(), 0,
-                o.RowVersion))
+                o.RowVersion, o.CampaignId))
             .ToListAsync(cancellationToken);
     }
 
@@ -173,6 +175,100 @@ internal sealed class SalesProduction(SalesDbContext db) : ISalesProduction
     public void Add(ProductionEntry entry) => db.Production.Add(entry);
 }
 
+internal sealed class SalesSegments(SalesDbContext db) : ISalesSegments
+{
+    public Task<Segment?> Segment(Guid id, CancellationToken cancellationToken) => db.Segments.SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<Segment>> Segments(ListSegments q, CancellationToken cancellationToken)
+    {
+        var rows = db.Segments.AsNoTracking();
+        if (q.AfterId is { } after) rows = rows.Where(s => s.Id.CompareTo(after) > 0);
+        return await rows.OrderBy(s => s.Id).Take(q.Limit).ToListAsync(cancellationToken);
+    }
+
+    public void Add(Segment segment) => db.Segments.Add(segment);
+}
+
+internal sealed class SalesHoldings(SalesDbContext db) : ISalesHoldings
+{
+    public async Task<CustomerHolding?> Holding(string businessUnit, Guid policyId, CancellationToken cancellationToken) =>
+        db.ChangeTracker.Entries<CustomerHolding>().Select(e => e.Entity).FirstOrDefault(h => h.BusinessUnit == businessUnit && h.PolicyId == policyId)
+        ?? await db.Holdings.SingleOrDefaultAsync(h => h.BusinessUnit == businessUnit && h.PolicyId == policyId, cancellationToken);
+
+    public async Task<IReadOnlyList<Guid>> Customers(DateOnly day, Guid? afterPartyId, int limit, CancellationToken cancellationToken)
+    {
+        var rows = InForce(day);
+        if (afterPartyId is { } after) rows = rows.Where(h => h.PartyId.CompareTo(after) > 0);
+        return await rows.Select(h => h.PartyId).Distinct().OrderBy(p => p).Take(limit).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<HeldPolicy>> HeldBy(IReadOnlyCollection<Guid> partyIds, DateOnly day, CancellationToken cancellationToken)
+    {
+        var parties = partyIds.ToArray();
+        return await InForce(day).Where(h => parties.Contains(h.PartyId))
+            .Select(h => new HeldPolicy(h.PartyId, h.BusinessUnit, h.ProductCode, h.AnnualPremium, h.Currency)).ToListAsync(cancellationToken);
+    }
+
+    public void Add(CustomerHolding holding) => db.Holdings.Add(holding);
+
+    private IQueryable<CustomerHolding> InForce(DateOnly day) =>
+        db.Holdings.AsNoTracking().Where(h => h.Status == HoldingStatuses.InForce && (h.EndsOn == null || h.EndsOn >= day));
+}
+
+internal sealed class SalesCampaigns(SalesDbContext db) : ISalesCampaigns
+{
+    public Task<Campaign?> Campaign(Guid id, CancellationToken cancellationToken) => db.Campaigns.SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<Campaign>> Campaigns(ListCampaigns q, CancellationToken cancellationToken)
+    {
+        var rows = db.Campaigns.AsNoTracking();
+        if (q.Status is { } status) rows = rows.Where(c => c.Status == status);
+        if (q.Kind is { } kind) rows = rows.Where(c => c.Kind == kind);
+        if (q.SegmentId is { } segment) rows = rows.Where(c => c.SegmentId == segment);
+        if (q.AfterId is { } after) rows = rows.Where(c => c.Id.CompareTo(after) > 0);
+        return await rows.OrderBy(c => c.Id).Take(q.Limit).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Guid>> Launched(CancellationToken cancellationToken) =>
+        await db.Campaigns.AsNoTracking().Where(c => c.Status == CampaignStatuses.Launched).OrderBy(c => c.Id).Select(c => c.Id).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlySet<Guid>> SentTo(Guid campaignId, DateOnly day, IReadOnlyCollection<Guid> partyIds, CancellationToken cancellationToken)
+    {
+        var parties = partyIds.ToArray();
+        return (await db.Recipients.AsNoTracking().Where(r => r.CampaignId == campaignId && r.SentOn == day && parties.Contains(r.PartyId)).Select(r => r.PartyId)
+            .ToListAsync(cancellationToken)).ToHashSet();
+    }
+
+    public async Task<CampaignCredit> Credit(Guid campaignId, CancellationToken cancellationToken)
+    {
+        var leads = await db.Prospects.AsNoTracking().CountAsync(p => p.CampaignId == campaignId, cancellationToken);
+        var opportunities = db.Opportunities.AsNoTracking().Where(o => o.CampaignId == campaignId);
+        var count = await opportunities.CountAsync(cancellationToken);
+        var won = await opportunities.CountAsync(o => o.StageKind == PipelineStageKind.Won, cancellationToken);
+        var quotes = await opportunities.SelectMany(o => o.Links)
+            .CountAsync(l => l.RecordType == LinkedRecordTypes.Quote || l.RecordType == LinkedRecordTypes.Proposal, cancellationToken);
+        var entries = db.Production.AsNoTracking().Where(e => e.CampaignId == campaignId);
+        var policies = await entries.Where(e => e.EntryKind == ProductionEntryKinds.Issued).Select(e => new { e.BusinessUnit, e.PolicyId }).Distinct().CountAsync(cancellationToken);
+        var premium = (await entries.GroupBy(e => e.Currency).Select(g => new { Currency = g.Key, Amount = g.Sum(e => e.Amount) }).ToListAsync(cancellationToken))
+            .OrderBy(p => p.Currency, StringComparer.Ordinal).Select(p => new CampaignAmount(p.Amount, p.Currency)).ToList();
+        return new CampaignCredit(leads, count, won, quotes, policies, premium);
+    }
+
+    public async Task<IReadOnlyList<CampaignPolicyView>> Policies(Guid campaignId, Guid? afterPolicyId, int limit, CancellationToken cancellationToken)
+    {
+        var rows = db.Production.AsNoTracking().Where(e => e.CampaignId == campaignId && e.EntryKind == ProductionEntryKinds.Issued);
+        if (afterPolicyId is { } after) rows = rows.Where(e => e.PolicyId.CompareTo(after) > 0);
+        return await rows.OrderBy(e => e.PolicyId).Take(limit)
+            .Select(e => new CampaignPolicyView(e.PolicyId, e.BusinessUnit, e.PolicyNumber, e.ProductCode, e.ProducedOn, e.Amount, e.Currency)).ToListAsync(cancellationToken);
+    }
+
+    public void Add(Campaign campaign) => db.Campaigns.Add(campaign);
+
+    public void Add(CampaignRecipient recipient) => db.Recipients.Add(recipient);
+
+    public void Request(Communications.Contracts.NotificationRequested notice, DateTimeOffset now) => db.Publish(notice, nameof(Domain.Campaign), notice.SourceId, now);
+}
+
 internal sealed class SalesCodes(SalesDbContext db) : ISalesCodes
 {
     public async Task<PipelineStage?> Stage(string stageCode, DateOnly day, CancellationToken cancellationToken) =>
@@ -201,7 +297,7 @@ internal sealed class SalesEventMapper : IDomainEventMapper
     public IIntegrationEvent? Map(IDomainEvent domainEvent) => domainEvent switch
     {
         Domain.OpportunityCreated e => new Contracts.OpportunityCreated(e.OpportunityId, e.PartyId, e.ProductCode, e.ExpectedPremium, e.Currency, e.StageCode, e.OwnerUserId,
-            e.TeamCode),
+            e.TeamCode, e.CampaignId),
         Domain.OpportunityStageChanged e => new Contracts.OpportunityStageChanged(e.OpportunityId, e.FromStageCode, e.ToStageCode, e.ToStageKind),
         Domain.OpportunityWon e => new Contracts.OpportunityWon(e.OpportunityId, e.PartyId, e.ProductCode, e.ExpectedPremium, e.Currency, e.StageCode),
         Domain.OpportunityLost e => new Contracts.OpportunityLost(e.OpportunityId, e.PartyId, e.ProductCode, e.StageCode, e.LostReasonCode),
@@ -211,6 +307,12 @@ internal sealed class SalesEventMapper : IDomainEventMapper
         Domain.TargetSet e => new Contracts.TargetSet(e.TargetId, e.BranchCode, e.BusinessUnit, e.ClassCode, e.SalesOfficerUserId, e.PeriodStart, e.PeriodEnd, e.Amount,
             e.Currency),
         Domain.TargetAmended e => new Contracts.TargetAmended(e.TargetId, e.PreviousAmount, e.Amount, e.Currency),
+        Domain.SegmentDefined e => new Contracts.SegmentDefined(e.SegmentId, e.Name),
+        Domain.SegmentChanged e => new Contracts.SegmentChanged(e.SegmentId, e.Name),
+        Domain.CampaignCreated e => new Contracts.CampaignCreated(e.CampaignId, e.Name, e.Kind, e.SegmentId, e.NotificationTypeCode, e.ConsentPurpose, e.StartsOn, e.EndsOn),
+        Domain.CampaignLaunched e => new Contracts.CampaignLaunched(e.CampaignId, e.LaunchedOn),
+        Domain.CampaignCancelled e => new Contracts.CampaignCancelled(e.CampaignId, e.CancelledOn),
+        Domain.CampaignCompleted e => new Contracts.CampaignCompleted(e.CampaignId, e.CompletedOn, e.RequestedCount, e.NoConsentCount),
         _ => null,
     };
 }

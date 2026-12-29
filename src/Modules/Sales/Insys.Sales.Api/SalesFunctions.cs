@@ -53,7 +53,16 @@ internal static class SalesFunctions
         .Screen("SALES_TARGETS", "SALES", "Targets", "sales/targets", "SalesListTargets", "SalesGetTarget")
         .Action("SALES_TARGET_CREATE", "SALES_TARGETS", "SalesSetTarget")
         .Action("SALES_TARGET_UPDATE", "SALES_TARGETS", "SalesAmendTarget")
+        .Screen("SALES_SEGMENTS", "SALES", "Segments", "sales/segments", "SalesListSegments", "SalesGetSegment", "SalesListSegmentMembers")
+        .Action("SALES_SEGMENT_CREATE", "SALES_SEGMENTS", "SalesDefineSegment")
+        .Action("SALES_SEGMENT_UPDATE", "SALES_SEGMENTS", "SalesChangeSegment")
+        .Screen("SALES_CAMPAIGNS", "SALES", "Campaigns", "sales/campaigns", "SalesListCampaigns", "SalesGetCampaign", "SalesGetCampaignAttribution",
+            "SalesListCampaignPolicies")
+        .Action("SALES_CAMPAIGN_CREATE", "SALES_CAMPAIGNS", "SalesCreateCampaign")
+        .Action("SALES_CAMPAIGN_LAUNCH", "SALES_CAMPAIGNS", "SalesLaunchCampaign")
+        .Action("SALES_CAMPAIGN_CANCEL", "SALES_CAMPAIGNS", "SalesCancelCampaign")
         .Job("SALES_EVENT_PROCESSING", "SALES", "Background processing")
+        .Job("SALES_CAMPAIGN_JOBS", "SALES", "Background processing")
             .Functions,
     ];
 }

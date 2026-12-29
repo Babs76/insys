@@ -109,6 +109,26 @@ public static class SalesErrorCodes
     [ErrorCode(422, "error.sales.target_dimension_unknown", Means = "The branch isn't a branch of your organisation structure today, or the class isn't in your product taxonomy today.",
         Remedy = "Choose a branch and a class from the current lists.")]
     public const string TargetDimensionUnknown = "SALES_TARGET_DIMENSION_UNKNOWN";
+
+    [ErrorCode(422, "error.sales.campaign_not_marketing", Means = "The notification type isn't a marketing type in force with a consent purpose, so a campaign can't send it.",
+        Remedy = "Choose a marketing notification type in force, or ask whoever maintains the communications configuration to set one up.")]
+    public const string CampaignNotMarketing = "SALES_CAMPAIGN_NOT_MARKETING";
+
+    [ErrorCode(422, "error.sales.campaign_dates_invalid", Means = "A campaign starts today or later. A birthday greeting runs to an end date on or after its start; a message or seasonal greeting is sent on its start date and has no end date.",
+        Remedy = "Correct the campaign's dates, then save it again.")]
+    public const string CampaignDatesInvalid = "SALES_CAMPAIGN_DATES_INVALID";
+
+    [ErrorCode(409, "error.sales.campaign_not_draft", Means = "The campaign is already launched, completed or cancelled, so it can't be launched again.",
+        Remedy = "Create a new campaign to send again.")]
+    public const string CampaignNotDraft = "SALES_CAMPAIGN_NOT_DRAFT";
+
+    [ErrorCode(409, "error.sales.campaign_closed", Means = "The campaign is already completed or cancelled.",
+        Remedy = "Create a new campaign if it should run again.")]
+    public const string CampaignClosed = "SALES_CAMPAIGN_CLOSED";
+
+    [ErrorCode(422, "error.sales.campaign_not_launched", Means = "Only a launched or completed campaign can be credited with a lead or an opportunity.",
+        Remedy = "Choose a campaign that has been launched, or leave the campaign out.")]
+    public const string CampaignNotLaunched = "SALES_CAMPAIGN_NOT_LAUNCHED";
 }
 
 /// <summary>The domains an opportunity links to (A-001 note (b)).</summary>
@@ -128,7 +148,7 @@ public static class LinkedRecordTypes
 }
 
 public sealed record OpportunityCreated(Guid OpportunityId, Guid PartyId, string ProductCode, decimal ExpectedPremium, string Currency, string StageCode, Guid? OwnerUserId,
-    string? TeamCode, DateTimeOffset OccurredAt) : IDomainEvent;
+    string? TeamCode, DateTimeOffset OccurredAt, Guid? CampaignId = null) : IDomainEvent;
 
 public sealed record OpportunityStageChanged(Guid OpportunityId, string FromStageCode, string ToStageCode, string ToStageKind, DateTimeOffset OccurredAt) : IDomainEvent;
 
@@ -233,6 +253,9 @@ public sealed class Opportunity : AggregateRoot<Guid>
 
     public string? LostReasonCode { get; private set; }
 
+    /// <summary>The campaign the opportunity is credited to, when it came from one (SAL-010).</summary>
+    public Guid? CampaignId { get; private set; }
+
     public IReadOnlyList<OpportunityStageEntry> Stages => _stages;
 
     public IReadOnlyList<OpportunityLink> Links => _links;
@@ -243,7 +266,7 @@ public sealed class Opportunity : AggregateRoot<Guid>
 
     /// <summary>Command CreateOpportunity: it starts at the pipeline's first open stage.</summary>
     public static Result<Opportunity> Create(Guid id, Guid partyId, string productCode, Money expectedPremium, PipelineStage firstStage, Guid? ownerUserId, string? teamCode,
-        DateTimeOffset now, DateOnly today)
+        DateTimeOffset now, DateOnly today, Guid? campaignId = null)
     {
         if (expectedPremium.IsNegative)
         {
@@ -259,10 +282,11 @@ public sealed class Opportunity : AggregateRoot<Guid>
         {
             Id = Guard.NotEmpty(id), PartyId = Guard.NotEmpty(partyId), ProductCode = Guard.MaxLength(productCode, 20), ExpectedPremium = expectedPremium.Amount,
             Currency = expectedPremium.Currency.Code, StageCode = firstStage.Code, StageKind = firstStage.Kind, OwnerUserId = ownerUserId is { } owner ? Guard.NotEmpty(owner) : null, TeamCode = teamCode,
+            CampaignId = campaignId is { } campaign ? Guard.NotEmpty(campaign) : null,
         };
         opportunity._stages.Add(OpportunityStageEntry.Enter(opportunity.Id, firstStage, now, today));
         opportunity.Raise(new OpportunityCreated(opportunity.Id, partyId, opportunity.ProductCode, opportunity.ExpectedPremium, opportunity.Currency, firstStage.Code, ownerUserId,
-            teamCode, now));
+            teamCode, now, opportunity.CampaignId));
         return opportunity;
     }
 
@@ -423,13 +447,16 @@ public sealed class Prospect : AggregateRoot<Guid>
 
     public string? TeamCode { get; private set; }
 
-    /// <summary>Command CreateProspect; the caller checks the party holds the PROSPECT role and the codes are in force.</summary>
-    public static Prospect Create(Guid id, Guid partyId, string sourceCode, string channelCode, Guid ownerUserId, string? teamCode)
+    /// <summary>The campaign the lead is credited to, when it came from one (SAL-010).</summary>
+    public Guid? CampaignId { get; private set; }
+
+    /// <summary>Command CreateProspect; the caller checks the party holds the PROSPECT role, the codes are in force and the campaign is launched.</summary>
+    public static Prospect Create(Guid id, Guid partyId, string sourceCode, string channelCode, Guid ownerUserId, string? teamCode, Guid? campaignId = null)
     {
         var prospect = new Prospect
         {
             Id = Guard.NotEmpty(id), PartyId = Guard.NotEmpty(partyId), SourceCode = Guard.MaxLength(sourceCode, 20), ChannelCode = Guard.MaxLength(channelCode, 20),
-            OwnerUserId = Guard.NotEmpty(ownerUserId), TeamCode = teamCode,
+            OwnerUserId = Guard.NotEmpty(ownerUserId), TeamCode = teamCode, CampaignId = campaignId is { } campaign ? Guard.NotEmpty(campaign) : null,
         };
         prospect.MarkChanged();
         return prospect;
