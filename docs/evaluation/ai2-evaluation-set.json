@@ -370,6 +370,38 @@
       "fieldsInError": 0
     },
     {
+      "id": "R-GENERAL_COINSURANCE_ABOVE_LEAD",
+      "code": "GENERAL_COINSURANCE_ABOVE_LEAD",
+      "retryable": false,
+      "means": "A follower\u0027s share is larger than the lead insurer\u0027s share; no follower\u0027s share may exceed the lead\u0027s.",
+      "remedy": "Lower that follower\u0027s share, or make the insurer with the largest share the lead.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-GENERAL_COINSURANCE_INVALID",
+      "code": "GENERAL_COINSURANCE_INVALID",
+      "retryable": false,
+      "means": "A co-insurance arrangement names at least one co-insurer, each once, exactly one lead among you and the co-insurers, and every share above 0 and below 100%, to at most four decimals.",
+      "remedy": "Correct the roles and shares, then save again.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-GENERAL_COINSURANCE_NOT_100",
+      "code": "GENERAL_COINSURANCE_NOT_100",
+      "retryable": false,
+      "means": "The shares of the co-insurance arrangement, yours included, don\u0027t total exactly 100%.",
+      "remedy": "Change the shares so they total 100%, then save again.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-GENERAL_COINSURER_ROLE_MISSING",
+      "code": "GENERAL_COINSURER_ROLE_MISSING",
+      "retryable": false,
+      "means": "A party named as a co-insurer doesn\u0027t hold the CO_INSURER role today.",
+      "remedy": "Give the party the CO_INSURER role in Parties, or choose another co-insurer.",
+      "fieldsInError": 0
+    },
+    {
       "id": "R-GOVERNANCE_CHANGE_PENDING",
       "code": "GOVERNANCE_CHANGE_PENDING",
       "retryable": false,
