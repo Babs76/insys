@@ -1,7 +1,7 @@
 {
   "language": "fr",
   "status": "draft-ai",
-  "about": "French labels for the sample tenant's (OFTZA's) code names: the General code lists the quote, policy and claim screens show, and the report catalogue's 31 report names. AI-drafted on 2 December 2026, for the professional insurance translator's review in January 2027 (Ade, 2 December 2026). Keyed by the seed's static data route and code; en is the row's English label or name as the seed writes it (null where the row has none, and then English requests keep showing what they show today). The seed adds only the fr key to each row's labels, so English is unchanged; on the Preview, step 5 applies them as new versions through maker-checker.",
+  "about": "French labels for the sample tenant's (OFTZA's) code names: the General code lists the quote, policy and claim screens show, and the report catalogue's 41 report names. AI-drafted on 2 December 2026, for the professional insurance translator's review in January 2027 (Ade, 2 December 2026). Keyed by the seed's static data route and code; en is the row's English label or name as the seed writes it (null where the row has none, and then English requests keep showing what they show today). The seed adds only the fr key to each row's labels, so English is unchanged; on the Preview, step 5 applies them as new versions through maker-checker.",
   "entries": {
     "compliance/static/report-catalogue-and-access-rules|ARREARS_AGEING": {
       "en": "Arrears ageing",
@@ -13,6 +13,11 @@
       "fr": "Commissions par courtier",
       "status": "draft-ai"
     },
+    "compliance/static/report-catalogue-and-access-rules|CASH_MOVEMENTS": {
+      "en": "Payments and receipts combined",
+      "fr": "Paiements et encaissements",
+      "status": "draft-ai"
+    },
     "compliance/static/report-catalogue-and-access-rules|CLAIMS_INCURRED": {
       "en": "Claims incurred by month",
       "fr": "Sinistres survenus par mois",
@@ -21,6 +26,11 @@
     "compliance/static/report-catalogue-and-access-rules|CLAIMS_REGISTER": {
       "en": "Claims register",
       "fr": "Registre des sinistres",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|CLAIM_RESERVE_MOVES": {
+      "en": "Reserve movement register",
+      "fr": "Registre des mouvements de provisions",
       "status": "draft-ai"
     },
     "compliance/static/report-catalogue-and-access-rules|COLLECTIONS": {
@@ -43,6 +53,16 @@
       "fr": "Expertises en cours (IARD)",
       "status": "draft-ai"
     },
+    "compliance/static/report-catalogue-and-access-rules|GENERAL_CLAIM_STATUS": {
+      "en": "Claims status register with history",
+      "fr": "Registre des statuts des sinistres avec historique",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|GENERAL_CLAIM_TAT": {
+      "en": "Claims turnaround by status",
+      "fr": "Délais de traitement des sinistres par statut",
+      "status": "draft-ai"
+    },
     "compliance/static/report-catalogue-and-access-rules|GENERAL_CONVERSION": {
       "en": "Quote conversion (General)",
       "fr": "Transformation des devis (IARD)",
@@ -56,6 +76,11 @@
     "compliance/static/report-catalogue-and-access-rules|GENERAL_POLICIES": {
       "en": "General policy register",
       "fr": "Registre des contrats IARD",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|GENERAL_PROV_LOAD": {
+      "en": "Service provider workload",
+      "fr": "Charge de travail des prestataires",
       "status": "draft-ai"
     },
     "compliance/static/report-catalogue-and-access-rules|HEALTH_CARE_MGMT": {
@@ -81,6 +106,11 @@
     "compliance/static/report-catalogue-and-access-rules|HEALTH_PROVIDER_PAY": {
       "en": "Health provider payments",
       "fr": "Paiements aux prestataires de santé",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|INTERMEDIARY_COMM": {
+      "en": "Commission per intermediary",
+      "fr": "Commissions par intermédiaire",
       "status": "draft-ai"
     },
     "compliance/static/report-catalogue-and-access-rules|JOURNALS": {
@@ -143,9 +173,29 @@
       "fr": "Cessions en réassurance",
       "status": "draft-ai"
     },
+    "compliance/static/report-catalogue-and-access-rules|RE_FAC_OUTWARD": {
+      "en": "Facultative outward premium register",
+      "fr": "Registre des primes cédées en facultative",
+      "status": "draft-ai"
+    },
     "compliance/static/report-catalogue-and-access-rules|RE_RECOVERIES": {
       "en": "Reinsurance recoveries on claims",
       "fr": "Recouvrements de réassurance sur sinistres",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|RE_RISK_PROFILE": {
+      "en": "Treaty risk profile",
+      "fr": "Profil de risques des traités",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|SALES_CONVERSION": {
+      "en": "Conversion",
+      "fr": "Taux de transformation",
+      "status": "draft-ai"
+    },
+    "compliance/static/report-catalogue-and-access-rules|SALES_PIPELINE": {
+      "en": "Pipeline",
+      "fr": "Portefeuille d'opportunités",
       "status": "draft-ai"
     },
     "compliance/static/report-catalogue-and-access-rules|TRIAL_BALANCE": {

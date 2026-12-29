@@ -104,6 +104,14 @@ public sealed partial class OftzaSeed(SeedContext context)
             // Finance (27), Reinsurance (19, 29) and Analytics (31): the ledger and the treaties finance's; the loss ratio everyone's who sees claims and premium.
             ("JOURNALS", "Journals and posting exceptions", true, finance), ("RE_RECOVERIES", "Reinsurance recoveries on claims", true, finance),
             ("RE_CESSIONS", "Reinsurance cessions", true, finance), ("LOSS_RATIO", "Loss ratio by product and month", true, all),
+            // Reports batch 1 (Ade, 29 December 2026, decision 11), export allowed: the claims registers the analyst's, money and the treaties finance's.
+            // Sales (decision 9): the sales and operations roles; no role template holds the Sales functions yet (OQ-224 item 5), so the analyst's for now.
+            // TODO(spec): a sales role, once one exists (OQ-230).
+            ("CLAIM_RESERVE_MOVES", "Reserve movement register", true, operations), ("GENERAL_CLAIM_TAT", "Claims turnaround by status", true, operations),
+            ("GENERAL_CLAIM_STATUS", "Claims status register with history", true, operations), ("GENERAL_PROV_LOAD", "Service provider workload", true, operations),
+            ("RE_RISK_PROFILE", "Treaty risk profile", true, finance), ("RE_FAC_OUTWARD", "Facultative outward premium register", true, finance),
+            ("CASH_MOVEMENTS", "Payments and receipts combined", true, finance), ("INTERMEDIARY_COMM", "Commission per intermediary", true, finance),
+            ("SALES_PIPELINE", "Pipeline", true, operations), ("SALES_CONVERSION", "Conversion", true, operations),
         ];
     }
 
