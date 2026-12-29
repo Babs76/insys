@@ -42,7 +42,7 @@ A Partial process area shows a dashed `demo-note`: "Partially available in INSYS
 |---|---|---|---|---|
 | Risk Objects | `car` | Register · Revalue · Deactivate | GeneralRiskObject | Built |
 | Quotation | `calculator` | Quote & rate · Referral & decision · Aggregation-limit referral · Issue, accept, reject | GeneralQuote | Built |
-| Policy Administration | `shield` | Proposal · Policy issue · Endorsements (rated, approved) · Cancellation · Reinstatement | GeneralPolicy, GeneralEndorsement | Built |
+| Policy Administration | `shield` | Proposal · Policy issue · Endorsements (rated, approved) · Cancellation · Reinstatement · Co-insurance arrangement (lead, followers and shares, the tenant's share; changed by endorsement) *(A-001 co-insurance slice 1)* | GeneralPolicy, GeneralEndorsement | Built |
 | Renewals | `refresh-cw` | Policies due · Renewal offer · Renewed policy issue · Renewal billing: **Built**. Eligibility · Risk & claims review · Renewal underwriting · Acceptance · Retention · Reporting: **Planned (Wave 4)** | GeneralPolicy | Partial |
 | General Claims | `clipboard-list` | Notification · Registration · Assessor appointment · Loss assessment & excess · Reserves · Settlement approval · Aggregate limit: **Built**. Reopen · Partial approval: **Partial** | GeneralClaim, LossAssessment | Built |
 | Recoveries | `undo-2` | Subrogation · Third-party recovery · Salvage | RecoveryCase | Built |
