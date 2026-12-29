@@ -213,6 +213,9 @@ public static class PartyRoleCodes
 {
     /// <summary>SAL-001: a prospect, kept apart from customers. Sales records a prospect only for a party that holds it.</summary>
     public const string Prospect = "PROSPECT";
+
+    /// <summary>GEN-009 (A-001 design note (c)): another insurer sharing a General risk. General names only parties holding it as co-insurers.</summary>
+    public const string CoInsurer = "CO_INSURER";
 }
 
 /// <summary>
@@ -224,7 +227,7 @@ public interface IPartyDirectory
 {
     Task<bool> Exists(Guid tenantId, Guid partyId, CancellationToken cancellationToken);
 
-    /// <summary>Whether the party, not merged away, holds the role on the day in any domain and context (a prospect's PROSPECT role, SAL-001).</summary>
+    /// <summary>Whether the party, not merged away, holds the role on the day in any domain and context (a prospect's PROSPECT role, SAL-001; a co-insurer's CO_INSURER role, GEN-009).</summary>
     Task<bool> HoldsRole(Guid tenantId, Guid partyId, string roleCode, DateOnly day, CancellationToken cancellationToken);
 
     /// <summary>The party's country: of its latest open-ended address, else its nationality; null with neither.</summary>
