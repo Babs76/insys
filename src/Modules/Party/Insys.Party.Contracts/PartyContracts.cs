@@ -285,6 +285,25 @@ public interface IPartyContacts
     Task<string?> Primary(Guid tenantId, Guid partyId, string channelType, CancellationToken cancellationToken);
 }
 
+/// <summary>What a customer segment selects by (SAL-009): the party's kind (INDIVIDUAL or ORGANISATION) and country, as <see cref="IPartyDirectory.CountryOf"/> reads it.</summary>
+public sealed record PartySegmentFacts(string Kind, string? CountryCode);
+
+/// <summary>
+/// Public query interface (Sales segments and greetings, SAL-009, SAL-012): only the facts a segment selects by, for the parties that may be sent marketing: not merged
+/// away, anonymised or deceased. A birth date never leaves Party: Sales asks only whose birthday a day is. One read per batch of parties.
+/// </summary>
+public interface IPartySegments
+{
+    /// <summary>The kind and country of each party given that may be sent marketing; any other is absent from the result.</summary>
+    Task<IReadOnlyDictionary<Guid, PartySegmentFacts>> Facts(Guid tenantId, IReadOnlyCollection<Guid> partyIds, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Which of the parties given, individuals that may be sent marketing, have their birthday on the day. One born on 29 February has it on 28 February in a
+    /// common year.
+    /// </summary>
+    Task<IReadOnlySet<Guid>> BirthdaysOn(Guid tenantId, IReadOnlyCollection<Guid> partyIds, DateOnly day, CancellationToken cancellationToken);
+}
+
 /// <summary>
 /// Public query interface: whether a party's current consent for a purpose is granted (PTY-005: the latest record per
 /// purpose is current). Marketing is sent only when it is (communications §4, POPIA s69).

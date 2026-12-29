@@ -71,7 +71,7 @@ public static class NotificationSourceTypes
     public static readonly IReadOnlyList<string> Known =
     [
         "GENERAL_CLAIM", "LIFE_CLAIM", "HEALTH_CLAIM", "HEALTH_PREAUTH", "HEALTH_MEMBERSHIP", "HEALTH_SCHEME", "HEALTH_CHRONIC", "HEALTH_RECOVERY",
-        "GENERAL_POLICY", "BILLING_ACCOUNT", "CASE",
+        "GENERAL_POLICY", "BILLING_ACCOUNT", "CASE", "SALES_CAMPAIGN",
     ];
 }
 
@@ -155,3 +155,13 @@ public sealed record NotificationFailed(Guid NotificationId, string Notification
 /// </summary>
 [IntegrationEvent("communication.MarketingOptedOut")]
 public sealed record MarketingOptedOut(Guid PartyId, string PurposeCode, string CaptureChannel) : IIntegrationEvent;
+
+/// <summary>
+/// Public query interface (Sales campaigns, SAL-010, SAL-012): the consent purpose of a MARKETING notification type in force, the one Communications checks before
+/// it queues and sends a notification of the type (§4). Read on Communications' own connection.
+/// </summary>
+public interface IMarketingNotificationTypes
+{
+    /// <summary>The consent purpose of the type's latest version in force on the day, when that version is MARKETING; null for a service type or one not in force.</summary>
+    Task<string?> ConsentPurpose(Guid tenantId, string typeCode, DateOnly day, CancellationToken cancellationToken);
+}

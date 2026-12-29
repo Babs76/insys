@@ -54,6 +54,7 @@ public static class CommunicationsInfrastructure
         services.AddScoped<ICommunicationCodes, CommunicationCodes>();
         services.AddScoped<ICommunicationCallbackEndpoints, CommunicationCallbackEndpoints>();
         services.AddSingleton<ICommunicationCallbackResolver, CommunicationCallbackResolver>();
+        services.AddSingleton<Contracts.IMarketingNotificationTypes, MarketingNotificationTypes>();
         services.AddScoped<NotificationQueue>();
         services.AddSingleton<IStaticRecordValidator, NotificationTypeValidator>();
         services.AddSingleton<IStaticRecordValidator, NotificationTemplateValidator>();

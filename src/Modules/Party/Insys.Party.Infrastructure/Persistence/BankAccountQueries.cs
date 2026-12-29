@@ -34,7 +34,7 @@ namespace Insys.Party.Infrastructure.Persistence;
 
 /// <summary>Bank accounts, birth dates and preferred languages for other modules, on the Party module's own connection: status, hash and last four digits.</summary>
 internal sealed class BankAccountQueries([FromKeyedServices(PartyDbContext.SchemaName)] NpgsqlDataSource dataSource, IFieldProtector protector)
-    : IBankAccounts, IBankAccountDetails, IPersonFacts, IPartyLanguage, IPartyDirectory, IPartyContacts, IPartyConsent
+    : IBankAccounts, IBankAccountDetails, IPersonFacts, IPartyLanguage, IPartyDirectory, IPartyContacts, IPartyConsent, IPartySegments
 {
     private const string Columns =
         "id, party_id, currency, status, account_number_hash, account_number_last4, account_number_enc, bank_code, branch_code, account_holder_name, account_type";
@@ -113,6 +113,69 @@ internal sealed class BankAccountQueries([FromKeyedServices(PartyDbContext.Schem
 
         await transaction.CommitAsync(cancellationToken);
         return labels;
+    }
+
+    /// <summary>SAL-009, SAL-012: a party may be sent marketing when it isn't merged away, anonymised or deceased.</summary>
+    private const string Marketable = """
+        p.tenant_id = @t AND p.id = ANY(@ids) AND p.merged_into_id IS NULL AND p.status_code NOT IN ('MERGED', 'ANONYMISED', 'DECEASED') AND i.deceased_date IS NULL
+        """;
+
+    public async Task<IReadOnlyDictionary<Guid, PartySegmentFacts>> Facts(Guid tenantId, IReadOnlyCollection<Guid> partyIds, CancellationToken cancellationToken)
+    {
+        var facts = new Dictionary<Guid, PartySegmentFacts>();
+        await ForEach(tenantId, partyIds, $"""
+            SELECT p.id, p.party_kind,
+                   coalesce((SELECT a.country FROM party.address a WHERE a.tenant_id = p.tenant_id AND a.party_id = p.id AND a.valid_to IS NULL
+                             ORDER BY a.valid_from DESC, a.id DESC LIMIT 1), i.nationality)
+            FROM party.party p LEFT JOIN party.individual i ON i.tenant_id = p.tenant_id AND i.party_id = p.id
+            WHERE {Marketable}
+            """, r => facts[r.GetGuid(0)] = new PartySegmentFacts(r.GetString(1), r.IsDBNull(2) ? null : r.GetString(2).Trim() is { Length: > 0 } c ? c : null),
+            cancellationToken);
+        return facts;
+    }
+
+    public async Task<IReadOnlySet<Guid>> BirthdaysOn(Guid tenantId, IReadOnlyCollection<Guid> partyIds, DateOnly day, CancellationToken cancellationToken)
+    {
+        var parties = new HashSet<Guid>();
+        // A birthday on 29 February falls on 28 February in a common year.
+        var leapDayToo = day is { Month: 2, Day: 28 } && !DateTime.IsLeapYear(day.Year);
+        await ForEach(tenantId, partyIds, $"""
+            SELECT p.id FROM party.party p JOIN party.individual i ON i.tenant_id = p.tenant_id AND i.party_id = p.id
+            WHERE {Marketable}
+              AND ((extract(month FROM i.birth_date) = @m AND extract(day FROM i.birth_date) = @d)
+                   OR (@leap AND extract(month FROM i.birth_date) = 2 AND extract(day FROM i.birth_date) = 29))
+            """, r => parties.Add(r.GetGuid(0)), cancellationToken, ("m", day.Month), ("d", day.Day), ("leap", leapDayToo));
+        return parties;
+    }
+
+    private async Task ForEach(Guid tenantId, IReadOnlyCollection<Guid> partyIds, string sql, Action<NpgsqlDataReader> read, CancellationToken cancellationToken,
+        params (string Name, object Value)[] parameters)
+    {
+        if (partyIds.Count == 0)
+        {
+            return;
+        }
+
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await TenantSession.SetTenant(connection, transaction, tenantId, cancellationToken);
+        await using (var command = new NpgsqlCommand(sql, connection, transaction))
+        {
+            command.Parameters.AddWithValue("t", tenantId);
+            command.Parameters.AddWithValue("ids", partyIds.Distinct().ToArray());
+            foreach (var (name, value) in parameters)
+            {
+                command.Parameters.AddWithValue(name, value);
+            }
+
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                read(reader);
+            }
+        }
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task<string?> PreferredLanguage(Guid tenantId, Guid partyId, CancellationToken cancellationToken) =>

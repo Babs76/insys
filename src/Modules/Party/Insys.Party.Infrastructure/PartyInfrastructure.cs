@@ -96,6 +96,7 @@ public static class PartyInfrastructure
         services.AddSingleton<IBankAccountDetails>(sp => sp.GetRequiredService<BankAccountQueries>());
         services.AddSingleton<IPersonFacts>(sp => sp.GetRequiredService<BankAccountQueries>());
         services.AddSingleton<IPartyDirectory>(sp => sp.GetRequiredService<BankAccountQueries>());
+        services.AddSingleton<IPartySegments>(sp => sp.GetRequiredService<BankAccountQueries>());
         services.AddSingleton<IPartyLanguage>(sp => sp.GetRequiredService<BankAccountQueries>());
         services.AddSingleton<IPartyContacts>(sp => sp.GetRequiredService<BankAccountQueries>());
         services.AddSingleton<IPartyConsent>(sp => sp.GetRequiredService<BankAccountQueries>());
