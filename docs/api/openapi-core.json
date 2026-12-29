@@ -50077,6 +50077,777 @@
         ]
       }
     },
+    "/api/v1/sales/tenders": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Record a tender or bid (SAL-006) for an open opportunity, with its closing date and the business dates its reminders fall due on",
+        "description": "SALES_TENDER_DATES_INVALID (422) for a closing date before today, or a reminder before today or after the closing date; SALES_OPPORTUNITY_CLOSED (409) for a won or lost opportunity; VALIDATION_FAILED (422) for an opportunity not found. A reminder is due from its date until the tender closes or has an outcome; it isn\u0027t sent yet (OQ-226).",
+        "operationId": "SalesRecordTender",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique key for this operation. A retry with the same key returns the original response.",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesRecordTender"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesTenderView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "sales_tender.create",
+        "x-function": [
+          "SALES_TENDER_CREATE"
+        ]
+      },
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "List tenders, by opportunity, whether open, or whether a reminder is due by the business date, cursor-paged (SAL-006)",
+        "description": "Tenders on products in your scope (F103).",
+        "operationId": "SalesListTenders",
+        "parameters": [
+          {
+            "name": "opportunityId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "open",
+            "in": "query",
+            "description": "true: no outcome yet; false: with an outcome",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "reminderDue",
+            "in": "query",
+            "description": "true: open, its closing date not past, and a reminder due today or earlier",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfSalesTenderView"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "sales_tender.read",
+        "x-function": [
+          "SALES_TENDERS"
+        ]
+      }
+    },
+    "/api/v1/sales/tenders/{id}": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "A tender, with whether a reminder is due and the next one by the business date; its rowVersion is the ETag",
+        "operationId": "SalesGetTender",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesTenderView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "sales_tender.read",
+        "x-function": [
+          "SALES_TENDERS"
+        ]
+      }
+    },
+    "/api/v1/sales/tenders/{id}/schedule": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Change an open tender\u0027s closing date and reminder dates (SAL-006); the reminders given replace its reminders",
+        "description": "SALES_TENDER_DATES_INVALID (422) for dates out of order; SALES_TENDER_CLOSED (409) once its outcome is recorded.",
+        "operationId": "SalesRescheduleTender",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag from the last GET (row_version, DBA-011). Missing gives 428; stale gives 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesTenderScheduleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesTenderView"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem428"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "sales_tender.update",
+        "x-function": [
+          "SALES_TENDER_SCHEDULE_UPDATE"
+        ]
+      }
+    },
+    "/api/v1/sales/tenders/{id}/outcome": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Record a tender\u0027s outcome, WON, LOST, WITHDRAWN or CANCELLED, on the business date (SAL-006); the tender is then closed",
+        "description": "SALES_TENDER_CLOSED (409) once an outcome is recorded. The outcome doesn\u0027t move the linked opportunity (OQ-226).",
+        "operationId": "SalesRecordTenderOutcome",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag from the last GET (row_version, DBA-011). Missing gives 428; stale gives 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesTenderOutcomeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesTenderView"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem428"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "sales_tender.update",
+        "x-function": [
+          "SALES_TENDER_OUTCOME_UPDATE"
+        ]
+      }
+    },
+    "/api/v1/sales/targets": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Set a target or budget (SAL-007) for a period, by branch, business unit, class and sales officer, each optional (empty covers every value)",
+        "description": "SALES_TARGET_DIMENSION_UNKNOWN (422) for a branch not a BRANCH of the organisation structure today, or a class not in the product taxonomy; SALES_OWNER_NOT_ACTIVE (422) for a sales officer who isn\u0027t an active user with a role; SALES_TARGET_OVERLAPS (409) when a target for the same dimensions covers part of the period. The response compares it with actual production.",
+        "operationId": "SalesSetTarget",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique key for this operation. A retry with the same key returns the original response.",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesSetTarget"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesTargetView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "sales_target.create",
+        "x-function": [
+          "SALES_TARGET_CREATE"
+        ]
+      },
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "List targets, by their dimensions or a day their period covers, each compared with actual production to the business date (SAL-007), cursor-paged",
+        "description": "A dimension filter matches that value exactly. Actual production is in the target\u0027s currency, from Sales\u0027 own read model of policy events (RPT-002).",
+        "operationId": "SalesListTargets",
+        "parameters": [
+          {
+            "name": "branchCode",
+            "in": "query",
+            "description": "A node of tenant.mst_organisation_structure (node_code)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "businessUnit",
+            "in": "query",
+            "description": "LIFE, GENERAL or HEALTH",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "classCode",
+            "in": "query",
+            "description": "A class or family code of product.ref_product_taxonomy",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "salesOfficerUserId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "activeOn",
+            "in": "query",
+            "description": "Targets whose period covers this day",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfSalesTargetView"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "sales_target.read",
+        "x-function": [
+          "SALES_TARGETS"
+        ]
+      }
+    },
+    "/api/v1/sales/targets/{id}": {
+      "get": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "A target compared with actual production to the business date: actual, variance and percentage achieved (SAL-007); its rowVersion is the ETag",
+        "operationId": "SalesGetTarget",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesTargetView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "sales_target.read",
+        "x-function": [
+          "SALES_TARGETS"
+        ]
+      }
+    },
+    "/api/v1/sales/targets/{id}/amount": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Amend a target\u0027s amount, in its own currency (SAL-007); audited",
+        "operationId": "SalesAmendTarget",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag from the last GET (row_version, DBA-011). Missing gives 428; stale gives 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SalesTargetAmountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesTargetView"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem428"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "sales_target.update",
+        "x-function": [
+          "SALES_TARGET_UPDATE"
+        ]
+      }
+    },
     "/api/v1/analytics/written-premium": {
       "get": {
         "tags": [
@@ -52832,10 +53603,12 @@
                 "StarterPack",
                 "StarterPackValue",
                 "StaticDataChange",
+                "Target",
                 "TaxReturn",
                 "Tenant",
                 "TenantAdministratorRequest",
                 "TenantGovernanceSettings",
+                "Tender",
                 "UserAccount",
                 "UtilisationCase",
                 "WebhookDelivery",
@@ -53334,10 +54107,12 @@
                 "StarterPack",
                 "StarterPackValue",
                 "StaticDataChange",
+                "Target",
                 "TaxReturn",
                 "Tenant",
                 "TenantAdministratorRequest",
                 "TenantGovernanceSettings",
+                "Tender",
                 "UserAccount",
                 "UtilisationCase",
                 "WebhookDelivery",
@@ -62722,6 +63497,48 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SalesProspectView"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CursorPageOfSalesTargetView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesTargetView"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CursorPageOfSalesTenderView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesTenderView"
             }
           },
           "nextCursor": {
@@ -87760,6 +88577,110 @@
           }
         }
       },
+      "SalesRecordTender": {
+        "required": [
+          "opportunityId",
+          "tenderReference",
+          "closingOn",
+          "reminderDates"
+        ],
+        "type": "object",
+        "properties": {
+          "opportunityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenderReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "closingOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "reminderDates": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        }
+      },
+      "SalesSetTarget": {
+        "required": [
+          "branchCode",
+          "businessUnit",
+          "classCode",
+          "salesOfficerUserId",
+          "periodStart",
+          "periodEnd",
+          "amount",
+          "currency"
+        ],
+        "type": "object",
+        "properties": {
+          "branchCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "tenant.mst_organisation_structure",
+            "x-code-list-column": "node_code"
+          },
+          "businessUnit": {
+            "enum": [
+              "LIFE",
+              "GENERAL",
+              "HEALTH",
+              null
+            ],
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "classCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "product.ref_product_taxonomy",
+            "x-code-list-column": "class_code"
+          },
+          "salesOfficerUserId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          }
+        }
+      },
       "SalesStageRequest": {
         "required": [
           "stageCode",
@@ -87779,6 +88700,285 @@
             ],
             "x-code-list": "sales.cfg_lost_reasons",
             "x-code-list-column": "reason_code"
+          }
+        }
+      },
+      "SalesTargetAmountRequest": {
+        "required": [
+          "amount",
+          "currency"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          }
+        }
+      },
+      "SalesTargetView": {
+        "required": [
+          "id",
+          "branchCode",
+          "businessUnit",
+          "classCode",
+          "salesOfficerUserId",
+          "periodStart",
+          "periodEnd",
+          "amount",
+          "currency",
+          "actual",
+          "variance",
+          "achievedPercent",
+          "asOf",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "branchCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "tenant.mst_organisation_structure",
+            "x-code-list-column": "node_code"
+          },
+          "businessUnit": {
+            "enum": [
+              "LIFE",
+              "GENERAL",
+              "HEALTH",
+              null
+            ],
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "classCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "product.ref_product_taxonomy",
+            "x-code-list-column": "class_code"
+          },
+          "salesOfficerUserId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "periodStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "actual": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "variance": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "achievedPercent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date"
+          },
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "SalesTenderOutcomeRequest": {
+        "required": [
+          "outcome"
+        ],
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "enum": [
+              "WON",
+              "LOST",
+              "WITHDRAWN",
+              "CANCELLED"
+            ],
+            "type": "string"
+          }
+        }
+      },
+      "SalesTenderScheduleRequest": {
+        "required": [
+          "closingOn",
+          "reminderDates"
+        ],
+        "type": "object",
+        "properties": {
+          "closingOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "reminderDates": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        }
+      },
+      "SalesTenderView": {
+        "required": [
+          "id",
+          "opportunityId",
+          "partyId",
+          "productCode",
+          "tenderReference",
+          "closingOn",
+          "reminderDates",
+          "reminderDue",
+          "nextReminderOn",
+          "open",
+          "outcome",
+          "outcomeOn",
+          "daysToClose",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "opportunityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "partyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productCode": {
+            "type": "string",
+            "x-code-list": "product.cfg_product_definitions_and_versions",
+            "x-code-list-column": "code"
+          },
+          "tenderReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "closingOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "reminderDates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          "reminderDue": {
+            "type": "boolean"
+          },
+          "nextReminderOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "outcome": {
+            "enum": [
+              "WON",
+              "LOST",
+              "WITHDRAWN",
+              "CANCELLED",
+              null
+            ],
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "outcomeOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "daysToClose": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
           }
         }
       },

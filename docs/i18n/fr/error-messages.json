@@ -1348,6 +1348,26 @@
       "fr": "L'opportunité est déjà à cette étape.",
       "status": "draft-ai"
     },
+    "SALES_TARGET_DIMENSION_UNKNOWN": {
+      "en": "The branch isn't a branch of your organisation structure today, or the class isn't in your product taxonomy today.",
+      "fr": "L'agence n'est pas aujourd'hui une agence de votre structure organisationnelle, ou la catégorie n'est pas aujourd'hui dans votre taxonomie des produits.",
+      "status": "draft-ai"
+    },
+    "SALES_TARGET_OVERLAPS": {
+      "en": "A target for the same branch, business unit, class and sales officer already covers part of that period.",
+      "fr": "Un objectif pour la même agence, la même unité d'affaires, la même catégorie et le même commercial couvre déjà une partie de cette période.",
+      "status": "draft-ai"
+    },
+    "SALES_TENDER_CLOSED": {
+      "en": "The tender's outcome is already recorded, so it no longer changes.",
+      "fr": "L'issue de l'appel d'offres est déjà enregistrée ; il ne change donc plus.",
+      "status": "draft-ai"
+    },
+    "SALES_TENDER_DATES_INVALID": {
+      "en": "A tender's closing date is today or later, and each reminder falls due on or before the closing date, not before today.",
+      "fr": "La date de clôture d'un appel d'offres est aujourd'hui ou plus tard, et chaque rappel tombe au plus tard à la date de clôture, et pas avant aujourd'hui.",
+      "status": "draft-ai"
+    },
     "SEGREGATION_BASELINE_PROTECTED": {
       "en": "This segregation-of-duties rule is part of the platform's baseline, which every organisation keeps in force as a block.",
       "fr": "Cette règle de séparation des fonctions fait partie du socle de la plateforme, que chaque organisation maintient en vigueur en tant que blocage.",

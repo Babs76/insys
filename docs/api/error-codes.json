@@ -2154,6 +2154,38 @@
       "remedy": "Choose a different stage."
     },
     {
+      "code": "SALES_TARGET_DIMENSION_UNKNOWN",
+      "httpStatus": 422,
+      "messageKey": "error.sales.target_dimension_unknown",
+      "retryable": false,
+      "means": "The branch isn't a branch of your organisation structure today, or the class isn't in your product taxonomy today.",
+      "remedy": "Choose a branch and a class from the current lists."
+    },
+    {
+      "code": "SALES_TARGET_OVERLAPS",
+      "httpStatus": 409,
+      "messageKey": "error.sales.target_overlaps",
+      "retryable": false,
+      "means": "A target for the same branch, business unit, class and sales officer already covers part of that period.",
+      "remedy": "Change the existing target's amount, or choose a period it doesn't cover."
+    },
+    {
+      "code": "SALES_TENDER_CLOSED",
+      "httpStatus": 409,
+      "messageKey": "error.sales.tender_closed",
+      "retryable": false,
+      "means": "The tender's outcome is already recorded, so it no longer changes.",
+      "remedy": "Record a new tender if the opportunity is tendered again."
+    },
+    {
+      "code": "SALES_TENDER_DATES_INVALID",
+      "httpStatus": 422,
+      "messageKey": "error.sales.tender_dates_invalid",
+      "retryable": false,
+      "means": "A tender's closing date is today or later, and each reminder falls due on or before the closing date, not before today.",
+      "remedy": "Correct the closing date or the reminder dates, then save the tender again."
+    },
+    {
       "code": "SEGREGATION_BASELINE_PROTECTED",
       "httpStatus": 422,
       "messageKey": "error.identity.segregation_baseline_protected",

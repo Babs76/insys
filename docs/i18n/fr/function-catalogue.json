@@ -2753,6 +2753,41 @@
       "fr": "Créer un prospect",
       "status": "draft-ai"
     },
+    "function:SALES_TARGETS": {
+      "en": "Sales targets",
+      "fr": "Objectifs commerciaux",
+      "status": "draft-ai"
+    },
+    "function:SALES_TARGET_CREATE": {
+      "en": "Create sales target",
+      "fr": "Fixer un objectif commercial",
+      "status": "draft-ai"
+    },
+    "function:SALES_TARGET_UPDATE": {
+      "en": "Update sales target",
+      "fr": "Modifier l'objectif commercial",
+      "status": "draft-ai"
+    },
+    "function:SALES_TENDERS": {
+      "en": "Sales tenders",
+      "fr": "Appels d'offres",
+      "status": "draft-ai"
+    },
+    "function:SALES_TENDER_CREATE": {
+      "en": "Create sales tender",
+      "fr": "Enregistrer un appel d'offres",
+      "status": "draft-ai"
+    },
+    "function:SALES_TENDER_OUTCOME_UPDATE": {
+      "en": "Update sales tender outcome",
+      "fr": "Enregistrer l'issue de l'appel d'offres",
+      "status": "draft-ai"
+    },
+    "function:SALES_TENDER_SCHEDULE_UPDATE": {
+      "en": "Update sales tender schedule",
+      "fr": "Modifier les dates de l'appel d'offres",
+      "status": "draft-ai"
+    },
     "function:SD_ANALYTICS_APPROVE": {
       "en": "Approve analytics",
       "fr": "Valider : Analyses",

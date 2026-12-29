@@ -49,7 +49,7 @@ internal static class SalesFunctions
         .Screen("SALES_TENDERS", "SALES", "Tenders", "sales/tenders", "SalesListTenders", "SalesGetTender")
         .Action("SALES_TENDER_CREATE", "SALES_TENDERS", "SalesRecordTender")
         .Action("SALES_TENDER_SCHEDULE_UPDATE", "SALES_TENDERS", "SalesRescheduleTender")
-        .Action("SALES_TENDER_OUTCOME_RECORD", "SALES_TENDERS", "SalesRecordTenderOutcome")
+        .Action("SALES_TENDER_OUTCOME_UPDATE", "SALES_TENDERS", "SalesRecordTenderOutcome")
         .Screen("SALES_TARGETS", "SALES", "Targets", "sales/targets", "SalesListTargets", "SalesGetTarget")
         .Action("SALES_TARGET_CREATE", "SALES_TARGETS", "SalesSetTarget")
         .Action("SALES_TARGET_UPDATE", "SALES_TARGETS", "SalesAmendTarget")
