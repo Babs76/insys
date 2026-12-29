@@ -89062,6 +89062,57 @@
           }
         }
       },
+      "ReinsuranceCessionParticipantView": {
+        "required": [
+          "sequence",
+          "reinsurer",
+          "sharePct",
+          "cededSumInsured",
+          "cededPremium",
+          "currency"
+        ],
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "reinsurer": {
+            "type": "string"
+          },
+          "sharePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "cededSumInsured": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "cededPremium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          }
+        }
+      },
       "ReinsuranceCessionView": {
         "required": [
           "id",
@@ -89082,7 +89133,8 @@
           "ruleCode",
           "ruleVersion",
           "calculatedAt",
-          "supersedesId"
+          "supersedesId",
+          "participants"
         ],
         "type": "object",
         "properties": {
@@ -89202,6 +89254,12 @@
             ],
             "format": "uuid"
           },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReinsuranceCessionParticipantView"
+            }
+          },
           "periodCode": {
             "type": [
               "null",
@@ -89223,6 +89281,48 @@
             "x-code-list-column": "layout_code"
           },
           "periodCode": {
+            "type": "string"
+          }
+        }
+      },
+      "ReinsuranceRecoveryParticipantView": {
+        "required": [
+          "sequence",
+          "reinsurer",
+          "sharePct",
+          "recoverable",
+          "currency"
+        ],
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "reinsurer": {
+            "type": "string"
+          },
+          "sharePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "recoverable": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
             "type": "string"
           }
         }
@@ -89251,7 +89351,8 @@
           "settledAmount",
           "settledOn",
           "difference",
-          "rowVersion"
+          "rowVersion",
+          "participants"
         ],
         "type": "object",
         "properties": {
@@ -89351,6 +89452,12 @@
               "string"
             ],
             "format": "int64"
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReinsuranceRecoveryParticipantView"
+            }
           },
           "billedBy": {
             "type": [

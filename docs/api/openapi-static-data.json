@@ -227384,7 +227384,7 @@
           "Reinsurance static data"
         ],
         "summary": "Create a tenant Treaty definitions draft",
-        "description": "Creates version 1 of a new code, or the next version of an existing one. The caller is the maker.",
+        "description": "Creates version 1 of a new code, or the next version of an existing one. The caller is the maker. Rules (422 with field errors otherwise): participants is a list of {\u0022reinsurer\u0022: code, \u0022share\u0022: per cent}, the lead first: at least one, each reinsurer once (a code of at most 15 characters), each share above 0 and at most 100 to four decimals, and the shares total exactly 100 (REI-004).",
         "operationId": "CreateReinsuranceTreatyDefinitionsDraft",
         "parameters": [
           {
@@ -227669,7 +227669,7 @@
           "Reinsurance static data"
         ],
         "summary": "Edit a tenant Treaty definitions draft",
-        "description": "Only the maker edits a draft; approved versions are immutable (SDM-002).",
+        "description": "Only the maker edits a draft; approved versions are immutable (SDM-002). Rules (422 with field errors otherwise): participants is a list of {\u0022reinsurer\u0022: code, \u0022share\u0022: per cent}, the lead first: at least one, each reinsurer once (a code of at most 15 characters), each share above 0 and at most 100 to four decimals, and the shares total exactly 100 (REI-004).",
         "operationId": "EditReinsuranceTreatyDefinitionsDraft",
         "parameters": [
           {
