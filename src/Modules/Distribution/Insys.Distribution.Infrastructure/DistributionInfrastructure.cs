@@ -77,6 +77,8 @@ public static class DistributionInfrastructure
         services.AddSingleton<BuildingBlocks.Application.Context.IPortalRecordRelations, DistributionPortalRelations>(); // external-user access §2
         // Report 28 (Ade, 28 November 2026), run by the reports framework in Compliance.
         services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.BrokerCommissionReport>();
+        // Reports batch 1 (Ade, 29 December 2026).
+        services.AddScoped<BuildingBlocks.Contracts.Reports.IReport, Persistence.IntermediaryCommissionReport>();
         return services;
     }
 }

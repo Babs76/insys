@@ -86,3 +86,58 @@ internal sealed class BrokerCommissionReport([FromKeyedServices(DistributionDbCo
         command.Parameters.Add(new NpgsqlParameter("status", NpgsqlDbType.Text) { Value = (object?)query.Parameters.GetValueOrDefault("status") ?? DBNull.Value });
     }, cancellationToken);
 }
+
+/// <summary>
+/// Reports batch 1 (Ade, 29 December 2026; RPT-001): commission per intermediary, "commission receivable" read as what is payable to intermediaries and
+/// the recoveries they owe (decision 7), from commission.commission_entitlement, commission.clawback, commission.commission_recovery and
+/// commission.mst_intermediary_register: per intermediary and currency, of the entitlements due in the period, the amounts accrued, payable and paid
+/// (by the entitlement's status), what was clawed back from them, and the recovery still owed on them. Commission is outside branch scope (OQ-174), as
+/// BROKER_COMMISSION is.
+/// </summary>
+internal sealed class IntermediaryCommissionReport([FromKeyedServices(DistributionDbContext.SchemaName)] NpgsqlDataSource dataSource) : IReport
+{
+    public ReportDescriptor Descriptor { get; } = new("INTERMEDIARY_COMM", "Commission per intermediary", "Distribution",
+        "Per intermediary and currency, of the commission due from and to dates: accrued, payable, paid, clawed back and the recovery still owed; optionally of "
+        + "one intermediary.",
+        [
+            new("dueFrom", "Due from", ReportParameterKind.Date, true, "year-start"), new("dueTo", "Due to", ReportParameterKind.Date, true, "today"),
+            new("intermediary", "Intermediary", ReportParameterKind.Text, false),
+        ],
+        [
+            new("intermediary", "Intermediary", ReportColumnKind.Code), new("name", "Name", ReportColumnKind.Text), new("currency", "Currency", ReportColumnKind.Code),
+            new("accrued", "Accrued", ReportColumnKind.Money, "currency"), new("payable", "Payable", ReportColumnKind.Money, "currency"),
+            new("paid", "Paid", ReportColumnKind.Money, "currency"), new("clawedBack", "Clawed back", ReportColumnKind.Money, "currency"),
+            new("recoveryOwed", "Recovery owed", ReportColumnKind.Money, "currency"),
+        ],
+        [
+            new("intermediary", ReportTotalKind.Count), new("accrued", ReportTotalKind.Sum), new("payable", ReportTotalKind.Sum), new("paid", ReportTotalKind.Sum),
+            new("clawedBack", ReportTotalKind.Sum), new("recoveryOwed", ReportTotalKind.Sum),
+        ],
+        "All branches: commission is outside branch scope (OQ-174)");
+
+    public Task<ReportRows> Run(ReportQuery query, CancellationToken cancellationToken) => ReportSql.Rows(dataSource, query, """
+        WITH e AS (
+          SELECT e.intermediary_code, e.currency, e.amount, e.status,
+                 (SELECT coalesce(sum(c.amount), 0) FROM commission.clawback c WHERE c.tenant_id = @t AND c.entitlement_id = e.id) AS clawed,
+                 (SELECT coalesce(sum(r.amount - r.recovered_amount), 0) FROM commission.commission_recovery r WHERE r.tenant_id = @t AND r.entitlement_id = e.id) AS owed
+          FROM commission.commission_entitlement e
+          WHERE e.tenant_id = @t AND e.due_date BETWEEN @from AND @to AND (@intermediary::text IS NULL OR e.intermediary_code = @intermediary))
+        SELECT e.intermediary_code,
+               (SELECT r.legal_name FROM commission.mst_intermediary_register r
+                WHERE r.tenant_id = @t AND r.intermediary_code = e.intermediary_code AND r.record_status = ANY(@reference) AND r.effective_from <= @day
+                  AND (r.effective_to IS NULL OR r.effective_to > @day)
+                ORDER BY r.version DESC LIMIT 1),
+               e.currency, coalesce(sum(e.amount) FILTER (WHERE e.status = 'ACCRUED'), 0), coalesce(sum(e.amount) FILTER (WHERE e.status = 'PAYABLE'), 0),
+               coalesce(sum(e.amount) FILTER (WHERE e.status = 'PAID'), 0), sum(e.clawed), sum(e.owed)
+        FROM e
+        GROUP BY e.intermediary_code, e.currency
+        ORDER BY e.intermediary_code, e.currency LIMIT @max
+        """, command =>
+    {
+        command.Parameters.Add(new NpgsqlParameter("from", NpgsqlDbType.Date) { Value = DateOnly.Parse(query.Parameters["dueFrom"], System.Globalization.CultureInfo.InvariantCulture) });
+        command.Parameters.Add(new NpgsqlParameter("to", NpgsqlDbType.Date) { Value = DateOnly.Parse(query.Parameters["dueTo"], System.Globalization.CultureInfo.InvariantCulture) });
+        command.Parameters.AddWithValue("reference", BuildingBlocks.Infrastructure.StaticData.StaticLifecycle.Reference.InForce);
+        command.Parameters.AddWithValue("day", query.BusinessDate);
+        command.Parameters.Add(new NpgsqlParameter("intermediary", NpgsqlDbType.Text) { Value = (object?)query.Parameters.GetValueOrDefault("intermediary") ?? DBNull.Value });
+    }, cancellationToken);
+}
