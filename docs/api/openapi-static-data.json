@@ -260875,7 +260875,8 @@
             "enum": [
               "INVOICE",
               "DEBIT_NOTE",
-              "CREDIT_NOTE"
+              "CREDIT_NOTE",
+              "RECEIPT"
             ],
             "type": "string"
           },
@@ -261109,6 +261110,7 @@
               "INVOICE",
               "DEBIT_NOTE",
               "CREDIT_NOTE",
+              "RECEIPT",
               null
             ],
             "type": [
@@ -366984,6 +366986,7 @@
               "LIFE_CLAIM",
               "LIFE_UNDERWRITING",
               "PARTY_MATCH_RESOLUTION",
+              "PAYMENT_REVERSAL",
               "PAYOUT_RELEASE",
               "PAYOUT_RETRY",
               "PERIOD_REOPEN",

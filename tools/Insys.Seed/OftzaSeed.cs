@@ -1006,7 +1006,9 @@ public sealed partial class OftzaSeed(SeedContext context)
                      ("CREDIT_NOTE", "FINANCE_MANAGER", 250_000m), ("DEAD_LETTER_DISCARD", "FINANCE_MANAGER", 1m), // DE-008, OQ-062 (Ade, 24 November 2026)
                      // DE-002 (Ade, 24 November 2026): the Health approvals no template could approve, at the credit note's and the settlement's sample limits.
                      ("PROVIDER_CREDIT_NOTE", "FINANCE_MANAGER", 250_000m), ("PROVIDER_RECOVERY_WRITE_OFF", "FINANCE_MANAGER", 250_000m),
-                     ("PROVIDER_RECOVERY_FINDING", "HEALTH_CLAIMS_ASSESSOR", 250_000m) })
+                     ("PROVIDER_RECOVERY_FINDING", "HEALTH_CLAIMS_ASSESSOR", 250_000m),
+                     // PAY-006 (OQ-233): a payment's reversal, the finance manager's, as the template names it, at the payout release's sample limit.
+                     ("PAYMENT_REVERSAL", "FINANCE_MANAGER", 5_000_000m) })
         {
             await Static("workflow/static/delegation-and-approval-authority", $"AUTH-{type}-{role}", new { roleCode = role, transactionType = type, limitValue = limit, delegationAllowed = false, currency = "ZAR" });
         }
@@ -1055,6 +1057,7 @@ public sealed partial class OftzaSeed(SeedContext context)
         ("CLAIM_STATUS", "claim_number"), ("HEALTH_CLAIM_DECISION", "claim_number"), ("PREAUTH_DECISION", "auth_number"), ("CLAIM_DECISION_RIGHTS", "claim_number"),
         ("GRACE_NOTICE", "policy_number"), ("NON_PAYMENT_CANCELLATION", "policy_number"), ("CONTRIBUTION_SUSPENSION", "member_number"), ("SCHEME_RENEWAL_NOTICE", "scheme_number"),
         ("NON_RENEWAL_NOTICE", "policy_number"), ("BROKER_CHANGE_NOTICE", "policy_number"), ("PROVIDER_RECOVERY_NOTICE", "recovery_number"),
+        ("RECEIPT_NOTICE", "receipt_number"), // BIL-005 (OQ-233)
     ];
 
     /// <summary>A static row by the book: a draft, submitted, approved by the checker, then put in force. A row already there is left as it is.</summary>

@@ -42,8 +42,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Insys.Payments.Api;
 
 /// <param name="BankAccountId">For a payout: the payee's verified bank account (party.bank_account); account numbers are never sent here.</param>
+/// <param name="Narration">For a received payment: what it is for, at most 200 characters, shown on its receipt (BIL-005); ignored for a payout.</param>
 public sealed record InitiatePaymentRequest(Direction Direction, string Purpose, [property: BuildingBlocks.Domain.CodeList("payment.ref_payment_methods", "method_code")] string MethodCode, decimal Amount, string Currency, Guid? CounterpartyPartyId,
-    string? BusinessRefType, Guid? BusinessRefId, Guid? BankAccountId);
+    string? BusinessRefType, Guid? BusinessRefId, Guid? BankAccountId, string? Narration = null);
 
 public sealed record ResolveUnknownRequest(bool Succeeded, string Evidence);
 
@@ -85,11 +86,12 @@ public sealed class PaymentsModule : IModule
 
         payments.MapPost("/payments", async (InitiatePaymentRequest r, HttpContext http, IDispatcher dispatcher, CancellationToken ct) =>
                 (await dispatcher.Send(new InitiatePayment($"API:{http.Request.Headers["Idempotency-Key"]}", r.Direction, r.Purpose, r.MethodCode, r.Amount, r.Currency,
-                    r.CounterpartyPartyId, r.BusinessRefType, r.BusinessRefId, r.BankAccountId), ct)).ToHttp(view => Results.Created($"/api/v1/payments/payments/{view.Id}", view)))
+                    r.CounterpartyPartyId, r.BusinessRefType, r.BusinessRefId, r.BankAccountId, r.Narration), ct)).ToHttp(view => Results.Created($"/api/v1/payments/payments/{view.Id}", view)))
             .Produces<PaymentView>(StatusCodes.Status201Created)
             .WithName("PaymentsInitiate")
             .WithSummary("Start a payment; its Idempotency-Key is also the payment's own key, so it never moves money twice (PAY-001)")
-            .WithDescription("An inbound payment is sent to its provider at once; an outbound one waits for a payout batch.")
+            .WithDescription("An inbound payment is sent to its provider at once; an outbound one waits for a payout batch. Once received, Billing issues its "
+                + "numbered receipt (BIL-005), with the narration given here.")
             .RequirePermission(PaymentPermissions.PaymentCreate)
             .RequireIdempotencyKey();
 
@@ -157,10 +159,17 @@ public sealed class PaymentsModule : IModule
             .RequirePermission(PaymentPermissions.PaymentResolve);
 
         payments.MapPost("/payments/{id:guid}/reverse", async (Guid id, ReversePaymentRequest r, IDispatcher dispatcher, CancellationToken ct) =>
-                (await dispatcher.Send(new ReversePayment(id, r.Reason), ct)).ToHttp(Results.Ok))
-            .Produces<PaymentView>(StatusCodes.Status200OK)
+                (await dispatcher.Send(new ReversePayment(id, r.Reason), ct)).ToHttp(view => Results.Json(view, statusCode: StatusCodes.Status202Accepted)))
+            .Produces<PaymentView>(StatusCodes.Status202Accepted)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName("PaymentsReverse")
-            .WithSummary("Reverse a succeeded payment and its allocations")
+            .WithSummary("Ask for a succeeded payment and its allocations to be reversed; a second person approves it (PAY-006, PAYMENT_REVERSAL)")
+            .WithDescription("202 with the payment still Succeeded and `reversalRequest` set. The PAYMENT_REVERSAL approval appears in the Workflow inbox "
+                + "(businessRefType PAYMENT); the requester cannot approve it. 409 INVALID_STATE_TRANSITION when the payment is not Succeeded, or a reversal "
+                + "already waits.")
+            .WithEventualEffects("granted, the payment becomes Reversed with its allocations (payment.PaymentReversed): its invoices reopen, the ledger "
+                + "reverses its posting, and a received payment's receipt is reversed by a reversal receipt (BIL-012). Rejected, expired or withdrawn, the "
+                + "request is cleared and the payment stays Succeeded.")
             .RequirePermission(PaymentPermissions.PaymentResolve);
 
         payments.MapPost("/payments/{id:guid}/allocate", async (Guid id, IDispatcher dispatcher, CancellationToken ct) =>

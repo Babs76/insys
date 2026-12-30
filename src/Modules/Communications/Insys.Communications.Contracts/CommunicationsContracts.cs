@@ -71,7 +71,7 @@ public static class NotificationSourceTypes
     public static readonly IReadOnlyList<string> Known =
     [
         "GENERAL_CLAIM", "LIFE_CLAIM", "HEALTH_CLAIM", "HEALTH_PREAUTH", "HEALTH_MEMBERSHIP", "HEALTH_SCHEME", "HEALTH_CHRONIC", "HEALTH_RECOVERY",
-        "GENERAL_POLICY", "BILLING_ACCOUNT", "CASE", "SALES_CAMPAIGN",
+        "GENERAL_POLICY", "BILLING_ACCOUNT", "CASE", "SALES_CAMPAIGN", "BILLING_RECEIPT",
     ];
 }
 
@@ -122,6 +122,12 @@ public static class NotificationTypes
 
     /// <summary>An overpayment is owed by a provider (Wave 5a §4.7). Business references only.</summary>
     public const string ProviderRecoveryNotice = "PROVIDER_RECOVERY_NOTICE";
+
+    /// <summary>
+    /// BIL-005 (OQ-233): a payment was received and receipted; the payer is told the receipt's number and date, the amount and the payment's reference.
+    /// Billing requests it when it issues the receipt. Business references only: never the narration, which is free text.
+    /// </summary>
+    public const string ReceiptNotice = "RECEIPT_NOTICE";
 }
 
 /// <summary>

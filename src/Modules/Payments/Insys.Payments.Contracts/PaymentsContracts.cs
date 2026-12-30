@@ -66,6 +66,9 @@ public static class PaymentApprovals
     /// <summary>BR-042: resolving an Unknown payment as succeeded without a matched bank statement line needs a second person.</summary>
     public const string UnknownResolutionApprovalType = "UNKNOWN_PAYMENT_RESOLUTION";
 
+    /// <summary>PAY-006 (A-001, OQ-233): reversing a succeeded payment needs a second person's approval; the payment is reversed only once it is granted.</summary>
+    public const string ReversalApprovalType = "PAYMENT_REVERSAL";
+
     /// <summary>
     /// DE-008 (Ade, 24 November 2026): paying again a refund, case redress, commission statement or remittance whose payout failed. The owning
     /// module asks for it with the failed payment's reference typed by the requester, and a second person approves it (PAY-005, SRS-002). Once
@@ -104,9 +107,13 @@ public static class PaymentPurposes
 }
 
 /// <summary>Money was received and confirmed (Succeeded inbound). Never raised for an unknown outcome (PAY-005).</summary>
+/// <param name="MethodCode">How it was paid (payment.ref_payment_methods); null on events raised before V0172.</param>
+/// <param name="ProviderCode">The provider or bank it was collected through (payment.mst_payment_provider_and_bank_register): the receipt's collecting bank (BIL-005).</param>
+/// <param name="Narration">What the payment is for, as given when it was recorded (BIL-005); null when none was given.</param>
 [IntegrationEvent("payment.PaymentReceived")]
 public sealed record PaymentReceived(Guid PaymentId, string PaymentRef, string Purpose, decimal Amount, string Currency, DateOnly ValueDate,
-    Guid? CounterpartyPartyId, string? BusinessRefType, Guid? BusinessRefId) : IIntegrationEvent;
+    Guid? CounterpartyPartyId, string? BusinessRefType, Guid? BusinessRefId, string? MethodCode = null, string? ProviderCode = null, string? Narration = null)
+    : IIntegrationEvent;
 
 /// <summary>
 /// Business reference types a payment carries (GAP-037): an open set, since each module names its own, listed as known

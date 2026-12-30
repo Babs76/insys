@@ -80,6 +80,10 @@ public sealed class PaymentsDbContext(DbContextOptions<PaymentsDbContext> option
             payment.Property(p => p.HeldReason).HasMaxLength(30);
             payment.Ignore(p => p.ResolutionPending);
             payment.Ignore(p => p.ResolutionSubjectHash);
+            payment.Property(p => p.Narration).HasMaxLength(200);
+            payment.Property(p => p.ReversalReason).HasMaxLength(500);
+            payment.Ignore(p => p.ReversalPending);
+            payment.Ignore(p => p.ReversalSubjectHash);
             // So a batch is inserted before the payments assigned to it (fk_payment_payout_batch_id).
             payment.HasOne<PayoutBatch>().WithMany().HasForeignKey(p => new { p.TenantId, p.PayoutBatchId });
             payment.HasMany(p => p.History).WithOne().HasForeignKey(h => new { h.TenantId, h.PaymentId });

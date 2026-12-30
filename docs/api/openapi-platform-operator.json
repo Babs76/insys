@@ -101346,6 +101346,7 @@
               "LIFE_CLAIM",
               "LIFE_UNDERWRITING",
               "PARTY_MATCH_RESOLUTION",
+              "PAYMENT_REVERSAL",
               "PAYOUT_RELEASE",
               "PAYOUT_RETRY",
               "PERIOD_REOPEN",

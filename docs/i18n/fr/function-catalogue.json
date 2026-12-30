@@ -248,6 +248,11 @@
       "fr": "Établir un avoir",
       "status": "draft-ai"
     },
+    "function:BILLING_RECEIPTS": {
+      "en": "Receipts",
+      "fr": "Reçus d'encaissement",
+      "status": "draft-ai"
+    },
     "function:BILLING_REFUNDS": {
       "en": "Refunds",
       "fr": "Remboursements",

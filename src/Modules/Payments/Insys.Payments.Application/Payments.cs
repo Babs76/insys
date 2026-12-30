@@ -161,15 +161,23 @@ public sealed record PaymentView(Guid Id, string PaymentRef, string Direction, [
     IReadOnlyList<StatusChangeView> History, IReadOnlyList<AllocationView> Allocations, ResolutionRequestView? ResolutionRequest, DateTimeOffset InitiatedAt,
     Guid? CounterpartyPartyId, Guid? BankAccountId, string? FailureReason, long RowVersion,
     [property: System.ComponentModel.Description("DUE_DILIGENCE_NOT_CLEARED while the payout waits outside the batches for its payee's due diligence (§5); otherwise null.")]
-    [property: OneOf(Payment.DueDiligenceNotCleared)] string? HeldReason = null)
+    [property: OneOf(Payment.DueDiligenceNotCleared)] string? HeldReason = null,
+    [property: System.ComponentModel.Description("BIL-005: what a received payment is for, as given when it was recorded; shown on its receipt. Null for a payout or when none was given.")]
+    string? Narration = null,
+    [property: System.ComponentModel.Description("PAY-006: the reversal waiting for a second person's PAYMENT_REVERSAL approval; null when none waits.")]
+    ReversalRequestView? ReversalRequest = null)
 {
     public static PaymentView From(Payment p) => new(p.Id, p.PaymentRef, p.Direction.ToString(), p.Purpose, p.MethodCode, p.ProviderCode, p.Amount, p.Currency,
         p.Status, p.ExternalRef, p.IdempotencyKey, p.ValueDate, p.BusinessRefType, p.BusinessRefId, p.PayoutBatchId,
         p.History.OrderBy(h => h.ChangedAt).ThenBy(h => h.Id).Select(h => new StatusChangeView(h.FromStatus, h.ToStatus, h.Source, h.ChangedAt)).ToList(),
         p.Allocations.Select(a => new AllocationView(a.Id, a.InvoiceId, a.Amount, a.Currency, a.AllocatedAt, a.ReversedById, a.AllocationRule)).ToList(),
         p.ResolutionRequestedBy is { } by ? new ResolutionRequestView(by, p.ResolutionRequestedAt!.Value, p.ResolutionEvidence!) : null,
-        p.InitiatedAt, p.CounterpartyPartyId, p.BankAccountId, p.FailureReason, p.RowVersion, p.HeldReason);
+        p.InitiatedAt, p.CounterpartyPartyId, p.BankAccountId, p.FailureReason, p.RowVersion, p.HeldReason, p.Narration,
+        p.ReversalRequestedBy is { } reverser ? new ReversalRequestView(reverser, p.ReversalRequestedAt!.Value, p.ReversalReason!) : null);
 }
+
+/// <summary>PAY-006: a payment's reversal, waiting for a second person's approval (PAYMENT_REVERSAL in the Workflow inbox).</summary>
+public sealed record ReversalRequestView(Guid RequestedBy, DateTimeOffset RequestedAt, string Reason);
 
 /// <summary>
 /// BR-042: an Unknown payment's resolution as succeeded, waiting for a second person's approval (UNKNOWN_PAYMENT_RESOLUTION
@@ -231,8 +239,9 @@ public sealed record StatementResult(int Matched, int Exceptions);
 /// provider is sent at once; an outbound one waits for a payout batch.
 /// </summary>
 /// <param name="BankAccountId">For a payout: the payee's verified bank account (party.bank_account), by id; never its details.</param>
+/// <param name="Narration">For a received payment: what it is for, shown on its receipt (BIL-005); ignored for a payout.</param>
 public sealed record InitiatePayment(string IdempotencyKey, Direction Direction, string Purpose, string MethodCode, decimal Amount, string Currency,
-    Guid? CounterpartyPartyId, string? BusinessRefType, Guid? BusinessRefId, Guid? BankAccountId = null) : ICommand<PaymentView>;
+    Guid? CounterpartyPartyId, string? BusinessRefType, Guid? BusinessRefId, Guid? BankAccountId = null, string? Narration = null) : ICommand<PaymentView>;
 
 public sealed record MarkUnknown(Guid PaymentId) : ICommand<PaymentView>;
 
@@ -306,6 +315,7 @@ public sealed class InitiatePaymentValidator : AbstractValidator<InitiatePayment
         RuleFor(c => c.Amount).GreaterThan(0).PrecisionScale(18, 2, true);
         RuleFor(c => c.Currency).Length(3);
         RuleFor(c => c.BusinessRefType).MaximumLength(30);
+        RuleFor(c => c.Narration).MaximumLength(200);
     }
 }
 
@@ -364,7 +374,8 @@ public sealed class PaymentStarter(BuildingBlocks.Application.Context.ISampleTen
         }
 
         var payment = Payment.InitiatePayment(Guid.CreateVersion7(), command.IdempotencyKey, command.Direction, command.Purpose, command.MethodCode, provider,
-            command.Amount, command.Currency, command.CounterpartyPartyId, command.BusinessRefType, command.BusinessRefId, clock.UtcNow, command.BankAccountId);
+            command.Amount, command.Currency, command.CounterpartyPartyId, command.BusinessRefType, command.BusinessRefId, clock.UtcNow, command.BankAccountId,
+            command.Narration);
         if (payment.IsFailure)
         {
             return payment.Error;
@@ -492,7 +503,7 @@ internal sealed class ResolveUnknownHandler(IPaymentRepository payments, Payment
     }
 }
 
-internal sealed class ReversePaymentHandler(IPaymentRepository payments, PaymentScopes scopes, IExecutionContext execution, IBusinessDate businessDate, IClock clock, IAuditTrail audit)
+internal sealed class ReversePaymentHandler(IPaymentRepository payments, PaymentScopes scopes, IExecutionContext execution, IClock clock, IAuditTrail audit)
     : ICommandHandler<ReversePayment, PaymentView>
 {
     public async Task<Result<PaymentView>> Handle(ReversePayment command, CancellationToken cancellationToken)
@@ -513,8 +524,9 @@ internal sealed class ReversePaymentHandler(IPaymentRepository payments, Payment
             return Error.Forbidden(ErrorCodes.OutOfScope, "The payment is for a record outside your scope.");
         }
 
-        audit.Record(new AuditEntry("PAYMENT", "ReversePayment", nameof(Payment), payment.Id.ToString(), new Dictionary<string, string?> { ["reason"] = command.Reason }));
-        var result = payment.ReversePayment(command.Reason, businessDate.Today, clock.UtcNow);
+        // PAY-006: the reversal waits for a second person's PAYMENT_REVERSAL approval; the payment is reversed only once it is granted.
+        audit.Record(new AuditEntry("PAYMENT", "RequestReversal", nameof(Payment), payment.Id.ToString(), new Dictionary<string, string?> { ["reason"] = command.Reason }));
+        var result = payment.RequestReversal(user.Value, command.Reason, clock.UtcNow);
         return result.IsFailure ? result.Error : PaymentView.From(payment);
     }
 }
@@ -1134,6 +1146,13 @@ public sealed class PaymentPolicies(IPaymentRepository payments, PaymentStarter 
     /// </summary>
     public async Task Handle(ApprovalGranted granted, EventEnvelope envelope, CancellationToken cancellationToken)
     {
+        if (granted.BusinessRefType == PaymentApprovals.PaymentBusinessRefType && granted.ApprovalType == PaymentApprovals.ReversalApprovalType)
+        {
+            await DecideReversal(true, granted.ApprovalId, granted.CheckerId, granted.SubjectHash, $"{granted.ApprovalType}:{granted.ApprovalId}",
+                PrerequisiteCodes.ApprovalNotApplied, granted.BusinessRefId, cancellationToken);
+            return;
+        }
+
         if (granted.BusinessRefType == PaymentApprovals.PaymentBusinessRefType)
         {
             await DecideResolution(true, granted.ApprovalId, granted.CheckerId, granted.SubjectHash, $"{granted.ApprovalType}:{granted.ApprovalId}",
@@ -1160,6 +1179,13 @@ public sealed class PaymentPolicies(IPaymentRepository payments, PaymentStarter 
     /// </summary>
     public async Task Handle(ApprovalRejected rejected, EventEnvelope envelope, CancellationToken cancellationToken)
     {
+        if (rejected.BusinessRefType == PaymentApprovals.PaymentBusinessRefType && rejected.ApprovalType == PaymentApprovals.ReversalApprovalType)
+        {
+            await DecideReversal(false, rejected.ApprovalId, rejected.CheckerId, rejected.SubjectHash, $"{rejected.ApprovalType}:{rejected.ApprovalId}",
+                PrerequisiteCodes.ApprovalEndingNotApplied, rejected.BusinessRefId, cancellationToken);
+            return;
+        }
+
         if (rejected.BusinessRefType == PaymentApprovals.PaymentBusinessRefType)
         {
             await DecideResolution(false, rejected.ApprovalId, rejected.CheckerId, rejected.SubjectHash, $"{rejected.ApprovalType}:{rejected.ApprovalId}",
@@ -1201,6 +1227,26 @@ public sealed class PaymentPolicies(IPaymentRepository payments, PaymentStarter 
         }
 
         if (payment.DecideSucceededResolution(approved, approvalId, checkerId, subjectHash, businessDate.Today, clock.UtcNow).IsFailure)
+        {
+            throw new PrerequisiteMissingException(prerequisite, item);
+        }
+    }
+
+    /// <summary>
+    /// PAY-006: Workflow's decision on a payment's reversal. A decision already applied (this approval reversed it, or an
+    /// ending found no request left) changes nothing; one the payment will not take (another request, the requester as
+    /// checker, a payment no longer succeeded) parks the delivery (ADR-022, D-5), never only logged.
+    /// </summary>
+    private async Task DecideReversal(bool approved, Guid approvalId, Guid checkerId, string? subjectHash, string item, string prerequisite, Guid paymentId,
+        CancellationToken cancellationToken)
+    {
+        if (await payments.Get(paymentId, cancellationToken) is not { } payment || payment.ReversalApplied(approvalId)
+            || (!approved && !payment.ReversalPending))
+        {
+            return;
+        }
+
+        if (payment.DecideReversal(approved, approvalId, checkerId, subjectHash, businessDate.Today, clock.UtcNow).IsFailure)
         {
             throw new PrerequisiteMissingException(prerequisite, item);
         }

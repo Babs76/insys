@@ -95,7 +95,7 @@ public sealed class GeneralProcessTests(PostgresServer server) : IAsyncLifetime
         var from = Today.AddDays(-30);
 
         foreach (var type in new[] { GeneralApprovals.EndorsementApprovalType, GeneralApprovals.SettlementApprovalType, PaymentApprovals.PayoutApprovalType, ClaimsApprovals.InstructionApprovalType,
-                     PartyApprovals.MatchResolutionType, GeneralApprovals.NonRenewalApprovalType })
+                     PartyApprovals.MatchResolutionType, GeneralApprovals.NonRenewalApprovalType, PaymentApprovals.ReversalApprovalType })
         {
             await Seed("workflow.cfg_delegation_and_approval_authority", "EFFECTIVE", $"AUTH-{type}",
                 ("role_code", approverRole), ("transaction_type", type), ("limit_value", 1_000_000m), ("delegation_allowed", false));
@@ -1808,11 +1808,24 @@ public sealed class GeneralProcessTests(PostgresServer server) : IAsyncLifetime
         (await InvoiceStatus(invoice)).ShouldBe("Paid");
         (await Journals("PAYMENT", payment)).Count.ShouldBe(1);
 
-        // Compensation: the payment is reversed; the invoice reopens.
-        (await _maker.PostAsJsonAsync($"/api/v1/payments/payments/{payment}/reverse", new { reason = "Debit order returned" })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        // BIL-005: the payment received has its numbered receipt, dated the business date, allocated to the invoice.
+        var receipt = (await (await _maker.GetAsync($"/api/v1/billing/receipts?paymentId={payment}")).Json()).GetProperty("items").EnumerateArray().Single();
+        (receipt.GetProperty("kind").GetString(), receipt.GetProperty("amount").GetDecimal()).ShouldBe(("Receipt", 254.17m));
+        receipt.GetProperty("allocations").EnumerateArray().Single().GetProperty("invoiceId").GetGuid().ShouldBe(invoice);
+
+        // Compensation: the payment is reversed once a second person approves it (PAY-006); the invoice reopens and the receipt is reversed (BIL-012).
+        (await _maker.PostAsJsonAsync($"/api/v1/payments/payments/{payment}/reverse", new { reason = "Debit order returned" })).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        await _factory.DrainOutbox();
+        (await InvoiceStatus(invoice)).ShouldBe("Paid");
+        var reversal = (await (await _maker.GetAsync($"/api/v1/workflow/approvals?status=Requested&businessRefType=PAYMENT&businessRefId={payment}")).Json())
+            .GetProperty("items").EnumerateArray().Single().GetProperty("id").GetGuid();
+        var approved = await _checker.Send(HttpMethod.Post, $"/api/v1/workflow/approvals/{reversal}/approve", ifMatch: "\"1\"");
+        approved.StatusCode.ShouldBe(HttpStatusCode.NoContent, await approved.Content.ReadAsStringAsync());
         await _factory.DrainOutbox();
         (await InvoiceStatus(invoice)).ShouldBe("Issued");
         (await Journals("PAYMENT", payment)).Count.ShouldBe(2);
+        (await (await _maker.GetAsync($"/api/v1/billing/receipts?paymentId={payment}")).Json()).GetProperty("items").EnumerateArray()
+            .Select(r => r.GetProperty("kind").GetString()).Order().ShouldBe(["Receipt", "Reversal"]);
     }
 
     /// <summary>

@@ -68,6 +68,11 @@ public static class BillingInfrastructure
         services.AddIntegrationEventHandler<PaymentAllocated, BillingPolicies, BillingDbContext>(schema, "PaymentAllocated");
         services.AddIntegrationEventHandler<General.Contracts.GeneralPremiumOffsetFromClaim, PremiumOffsets, BillingDbContext>(schema); // F006
         services.AddIntegrationEventHandler<PaymentReversed, BillingPolicies, BillingDbContext>(schema, "PaymentReversed");
+        // BIL-005, BIL-012 (OQ-233): one consumer for a payment's three events, so they apply in order (ADR-022 decision 3).
+        services.AddScoped<IReceiptRepository, ReceiptRepository>();
+        services.AddIntegrationEventHandler<PaymentReceived, Receipting, BillingDbContext>(schema);
+        services.AddIntegrationEventHandler<PaymentAllocated, Receipting, BillingDbContext>(schema);
+        services.AddIntegrationEventHandler<PaymentReversed, Receipting, BillingDbContext>(schema);
         services.AddIntegrationEventHandler<PaymentSucceeded, BillingPolicies, BillingDbContext>(schema, "PaymentSucceeded");
         services.AddIntegrationEventHandler<PaymentInitiated, BillingPolicies, BillingDbContext>(schema, "PaymentInitiated");
         services.AddIntegrationEventHandler<PaymentFailed, BillingPolicies, BillingDbContext>(schema, "PaymentFailed"); // DE-008

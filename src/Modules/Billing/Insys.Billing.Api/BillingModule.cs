@@ -231,6 +231,28 @@ public sealed class BillingModule : IModule
             .WithSummary("Get a refund request")
             .RequirePermission(BillingPermissions.RefundRead);
 
+        // BIL-005, BIL-012 (OQ-233): receipts are insert-only records with no row version, so no ETag.
+        var receipts = api.MapGroup("/billing/receipts").WithTags(Name);
+        receipts.MapGet("/", async (Guid? paymentId, Guid? payerPartyId, Guid? accountId, DateOnly? from, DateOnly? to, string? cursor, int? limit, IDispatcher dispatcher,
+                CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => dispatcher.Query(new ListReceipts(new ReceiptSearch(paymentId, payerPartyId, accountId, from, to), after, size), ct),
+                    r => r.Id))
+            .Produces<CursorPage<ReceiptView>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithName("BillingListReceipts")
+            .WithSummary("Receipts and their reversals, oldest first, by payment, payer, account and receipt date (BIL-005, BIL-012)")
+            .WithDescription("Every payment received has a numbered receipt, dated the business date it was issued on (receiptDate), with its narration, "
+                + "collecting bank and allocations, cover dates included. A reversed payment's receipt is reversed by a receipt of kind Reversal, which names "
+                + "the receipt it reverses; the original is never changed (reversedByReceiptId names its reversal). from and to are receipt dates, inclusive. "
+                + "Only receipts of records in your scope are listed (F103); one paying no record is listed to callers without a scope limit.")
+            .RequirePermission(BillingPermissions.InvoiceRead);
+
+        receipts.MapGet("/{id:guid}", async (Guid id, IDispatcher dispatcher, CancellationToken ct) => (await dispatcher.Query(new GetReceipt(id), ct)).ToHttp(Results.Ok))
+            .Produces<ReceiptView>(StatusCodes.Status200OK)
+            .WithName("BillingGetReceipt")
+            .WithSummary("Get a receipt or a receipt's reversal, with its allocations and the cover each pays for (BIL-005)")
+            .RequirePermission(BillingPermissions.InvoiceRead);
+
         api.MapGroup("/billing").WithTags(Name).MapGet("/summary", async (IDispatcher dispatcher, CancellationToken ct) =>
                 (await dispatcher.Query(new BillingSummaryQuery(), ct)).ToHttp(Results.Ok))
             .Produces<BuildingBlocks.Application.DashboardSummary>(StatusCodes.Status200OK)

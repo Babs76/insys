@@ -65,6 +65,7 @@ public static class ApprovalTypeNames
         ["LIFE_CLAIM"] = "Life claim",
         ["LIFE_UNDERWRITING"] = "Life underwriting decision",
         ["PARTY_MATCH_RESOLUTION"] = "Duplicate party decision",
+        ["PAYMENT_REVERSAL"] = "Payment reversal",
         ["PAYOUT_RELEASE"] = "Payout release",
         ["PAYOUT_RETRY"] = "Payout retry",
         ["PERIOD_REOPEN"] = "Reopening of an accounting period",

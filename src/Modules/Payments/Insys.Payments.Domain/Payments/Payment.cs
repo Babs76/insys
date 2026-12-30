@@ -68,8 +68,10 @@ public enum ProviderOutcome
     Unknown,
 }
 
+/// <param name="Narration">BIL-005: what a received payment is for, as given when it was recorded; shown on its receipt.</param>
 public sealed record PaymentConfirmed(Guid PaymentId, string PaymentRef, Direction Direction, string Purpose, decimal Amount, string Currency, DateOnly ValueDate,
-    Guid? CounterpartyPartyId, string? BusinessRefType, Guid? BusinessRefId, DateTimeOffset OccurredAt) : IDomainEvent;
+    Guid? CounterpartyPartyId, string? BusinessRefType, Guid? BusinessRefId, DateTimeOffset OccurredAt, string? MethodCode = null, string? ProviderCode = null,
+    string? Narration = null) : IDomainEvent;
 
 public sealed record PaymentFailed(Guid PaymentId, string PaymentRef, Direction Direction, string Purpose, decimal Amount, string Currency, string? BusinessRefType,
     Guid? BusinessRefId, string Reason, DateTimeOffset OccurredAt) : IDomainEvent;
@@ -221,6 +223,26 @@ public sealed class Payment : AggregateRoot<Guid>
 
     public bool ResolutionPending => ResolutionRequestedBy is not null;
 
+    /// <summary>BIL-005: what a received payment is for, as given when it was recorded; shown on its receipt. Null for a payout.</summary>
+    public string? Narration { get; private set; }
+
+    /// <summary>PAY-006: who asked for this payment to be reversed, while a second person's PAYMENT_REVERSAL approval is awaited.</summary>
+    public Guid? ReversalRequestedBy { get; private set; }
+
+    public DateTimeOffset? ReversalRequestedAt { get; private set; }
+
+    /// <summary>PAY-006: why the reversal was asked for; it becomes the reversal's reason once granted.</summary>
+    public string? ReversalReason { get; private set; }
+
+    /// <summary>PAY-006: the PAYMENT_REVERSAL approval that reversed the payment.</summary>
+    public Guid? ReversalApprovalId { get; private set; }
+
+    public bool ReversalPending => ReversalRequestedBy is not null;
+
+    /// <summary>What a reversal approval covers: this payment, its amount and the request.</summary>
+    public string ReversalSubjectHash =>
+        ApprovalSubject.Hash("PAYMENT_REVERSAL", Id, Amount, Currency, ReversalRequestedBy, ReversalReason);
+
     /// <summary>Why the payout waits outside the batches (DUE_DILIGENCE_NOT_CLEARED, addenda/due-diligence.md §5); null when it may be batched.</summary>
     public string? HeldReason { get; private set; }
 
@@ -280,7 +302,8 @@ public sealed class Payment : AggregateRoot<Guid>
 
     /// <summary>Command InitiatePayment. The caller checks the idempotency key first; the database refuses a second payment with it.</summary>
     public static Result<Payment> InitiatePayment(Guid id, string idempotencyKey, Direction direction, string purpose, string methodCode, string providerCode,
-        decimal amount, string currency, Guid? counterparty, string? businessRefType, Guid? businessRefId, DateTimeOffset now, Guid? bankAccountId = null)
+        decimal amount, string currency, Guid? counterparty, string? businessRefType, Guid? businessRefId, DateTimeOffset now, Guid? bankAccountId = null,
+        string? narration = null)
     {
         if (amount <= 0 || decimal.Round(amount, 2) != amount)
         {
@@ -302,6 +325,7 @@ public sealed class Payment : AggregateRoot<Guid>
             BusinessRefType = businessRefType,
             BusinessRefId = businessRefId,
             BankAccountId = bankAccountId,
+            Narration = direction == Direction.In && !string.IsNullOrWhiteSpace(narration) ? Guard.MaxLength(narration.Trim(), 200) : null,
             InitiatedAt = now,
             Status = PaymentStatus.Initiated,
         };
@@ -490,7 +514,84 @@ public sealed class Payment : AggregateRoot<Guid>
         return Result.Success();
     }
 
-    /// <summary>Command ReversePayment: a succeeded payment, and its allocations, are reversed.</summary>
+    /// <summary>
+    /// PAY-006: reversing a succeeded payment asks for a second person's approval (PAYMENT_REVERSAL). The payment stays
+    /// Succeeded, and its allocations stand, until it is granted; one request at a time.
+    /// </summary>
+    public Result RequestReversal(Guid requestedBy, string reason, DateTimeOffset now)
+    {
+        if (Status != PaymentStatus.Succeeded)
+        {
+            return Error.Conflict(ErrorCodes.InvalidStateTransition, $"Payment {PaymentRef} is {Status}; only a succeeded payment is reversed.");
+        }
+
+        if (ReversalPending)
+        {
+            return Error.Conflict(ErrorCodes.InvalidStateTransition, $"Payment {PaymentRef} has a reversal waiting for approval.");
+        }
+
+        ReversalRequestedBy = requestedBy;
+        ReversalRequestedAt = now;
+        ReversalReason = Guard.MaxLength(Guard.NotNullOrWhiteSpace(reason).Trim(), 500);
+        Raise(new PaymentReversalRequested(Id, PaymentRef, Direction, Amount, Currency, requestedBy, ReversalReason, ReversalSubjectHash, now));
+        MarkChanged();
+        return Result.Success();
+    }
+
+    /// <summary>True when this approval already reversed the payment: a redelivered grant changes nothing.</summary>
+    public bool ReversalApplied(Guid approvalId) => ReversalApprovalId == approvalId;
+
+    /// <summary>
+    /// PAY-006: Workflow's decision on a requested reversal. Granted, by someone other than the requester and for this
+    /// request, the payment and its allocations are reversed; rejected, expired or withdrawn, the request is cleared and
+    /// the payment stays Succeeded.
+    /// </summary>
+    public Result DecideReversal(bool approved, Guid approvalId, Guid checkerId, string? subjectHash, DateOnly today, DateTimeOffset now)
+    {
+        if (Status != PaymentStatus.Succeeded || ReversalRequestedBy is not { } requester)
+        {
+            return Error.Conflict(ErrorCodes.InvalidStateTransition, $"Payment {PaymentRef} has no reversal waiting for approval.");
+        }
+
+        if (subjectHash is not null && subjectHash != ReversalSubjectHash)
+        {
+            return Error.Conflict(ErrorCodes.InvalidStateTransition, $"Payment {PaymentRef}'s reversal request changed after its approval was requested.");
+        }
+
+        if (!approved)
+        {
+            ClearReversalRequest();
+            return Result.Success();
+        }
+
+        if (checkerId == requester)
+        {
+            return MakerChecker.EnsureDifferentPeople(requester.ToString(), checkerId.ToString());
+        }
+
+        var reason = ReversalReason!;
+        ClearReversalRequest();
+        var result = ReversePayment(reason, today, now);
+        if (result.IsSuccess)
+        {
+            ReversalApprovalId = approvalId;
+        }
+
+        return result;
+    }
+
+    private void ClearReversalRequest()
+    {
+        ReversalRequestedBy = null;
+        ReversalRequestedAt = null;
+        ReversalReason = null;
+        MarkChanged();
+    }
+
+    /// <summary>
+    /// A succeeded payment, and its allocations, are reversed. Reached through a granted PAYMENT_REVERSAL approval
+    /// (<see cref="DecideReversal"/>, PAY-006), never directly from a request.
+    /// </summary>
     public Result ReversePayment(string reason, DateOnly today, DateTimeOffset now)
     {
         var result = Change(PaymentTrigger.ReversePayment, "OPERATOR", now);
@@ -549,7 +650,8 @@ public sealed class Payment : AggregateRoot<Guid>
         if (succeeded)
         {
             ValueDate ??= today;
-            Raise(new PaymentConfirmed(Id, PaymentRef, Direction, Purpose, Amount, Currency, ValueDate.Value, CounterpartyPartyId, BusinessRefType, BusinessRefId, now));
+            Raise(new PaymentConfirmed(Id, PaymentRef, Direction, Purpose, Amount, Currency, ValueDate.Value, CounterpartyPartyId, BusinessRefType, BusinessRefId, now,
+                MethodCode, ProviderCode, Narration));
         }
         else
         {
@@ -574,6 +676,10 @@ public sealed class Payment : AggregateRoot<Guid>
 
 /// <summary>BR-042: asks Workflow for a second person's approval of an Unknown payment resolved as succeeded without a matched statement line.</summary>
 public sealed record UnknownPaymentResolutionRequested(Guid PaymentId, string PaymentRef, decimal Amount, string Currency, Guid RequestedBy, string Evidence,
+    string SubjectHash, DateTimeOffset OccurredAt) : IDomainEvent;
+
+/// <summary>PAY-006: asks Workflow for a second person's approval of a payment's reversal.</summary>
+public sealed record PaymentReversalRequested(Guid PaymentId, string PaymentRef, Direction Direction, decimal Amount, string Currency, Guid RequestedBy, string Reason,
     string SubjectHash, DateTimeOffset OccurredAt) : IDomainEvent;
 
 public static class PaymentErrorCodes

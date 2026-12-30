@@ -214,7 +214,7 @@ internal sealed class BillingCodes(BillingDbContext db, Rating.Contracts.IProduc
     /// <summary>TODO(spec): numbers use the scheme's prefix and an ID-based suffix; sequential numbering needs a counter (OQ-058).</summary>
     public async Task<string> NumberPrefix(string documentType, DateOnly day, CancellationToken cancellationToken) =>
         (await InForce<DocumentNumberingSchemes>(day).Where(s => s.DocumentType == documentType).Select(s => s.Prefix).FirstOrDefaultAsync(cancellationToken)
-            ?? (documentType == "CREDIT_NOTE" ? "CRN" : "INV")) + "-";
+            ?? documentType switch { "CREDIT_NOTE" => "CRN", "RECEIPT" => "RCT", _ => "INV" }) + "-";
 
     private IQueryable<T> InForce<T>(DateOnly day) where T : StaticRecord =>
         db.Set<T>().AsNoTracking().InForce(BillingStaticData.Descriptors.Single(d => d.EntityType == typeof(T)).Lifecycle, day);
@@ -359,8 +359,80 @@ internal sealed class BillingEventMapper : IDomainEventMapper
         Domain.Billing.ArrearsDetected e => new Contracts.ArrearsDetected(e.AccountId, e.BucketCode, e.DaysOverdue, e.AmountOverdue, e.Currency, e.AccountNumber,
             e.PayerPartyId, e.NextAction, e.ProductCode, e.OrgNodeCode, e.DetectedOn, e.OverdueInvoices),
         Domain.Billing.RefundApproved e => new Contracts.RefundApproved(e.RefundId, e.BillingAccountId, e.PayerPartyId, e.BankAccountId, e.Amount, e.Currency),
+        // BIL-005 (OQ-233): the payer is told of the receipt through Communications; business references only, never the narration.
+        ReceiptNoticeDue e => new Communications.Contracts.NotificationRequested(Communications.Contracts.NotificationTypes.ReceiptNotice, e.PayerPartyId, "BILLING_RECEIPT",
+            e.ReceiptId, new Dictionary<string, string>
+            {
+                ["receipt_number"] = e.ReceiptNumber, ["receipt_date"] = e.ReceiptDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                ["amount"] = e.Amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), ["currency"] = e.Currency, ["payment_ref"] = e.PaymentRef,
+            }, e.ProductCode, e.OrgNodeCode),
         RefundRequested e => new BuildingBlocks.Contracts.Approvals.ApprovalRequested(BillingApprovals.RefundBusinessRefType, e.RefundId, BillingApprovals.RefundApprovalType,
             e.RequestedBy, e.Amount, e.Currency, $"Refund ({e.ReasonCode})", e.SubjectHash),
         _ => null,
     };
+}
+
+/// <summary>Billing's receipts (BIL-005), checked against the caller's scope by the record each pays (F103); consumers and jobs are unrestricted.</summary>
+internal sealed class ReceiptRepository(BillingDbContext db, IExecutionContext execution) : IReceiptRepository
+{
+    public async Task<Receipt?> Receipt(Guid id, CancellationToken cancellationToken)
+    {
+        var receipt = await db.Receipts.Include(r => r.Allocations).SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
+        return execution.InScope(receipt, receipt?.ProductCode, receipt?.OrgNodeCode);
+    }
+
+    public Task<Receipt?> ReceiptOfPayment(Guid paymentId, CancellationToken cancellationToken) =>
+        db.Receipts.Include(r => r.Allocations).SingleOrDefaultAsync(r => r.PaymentId == paymentId && r.Kind == ReceiptKind.Receipt, cancellationToken);
+
+    public Task<Receipt?> ReversalOf(Guid receiptId, CancellationToken cancellationToken) =>
+        db.Receipts.AsNoTracking().SingleOrDefaultAsync(r => r.ReversesReceiptId == receiptId, cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, Guid>> ReversalsOf(IReadOnlyCollection<Guid> receiptIds, CancellationToken cancellationToken) =>
+        receiptIds.Count == 0
+            ? new Dictionary<Guid, Guid>()
+            : await db.Receipts.AsNoTracking().Where(r => r.ReversesReceiptId != null && receiptIds.Contains(r.ReversesReceiptId.Value))
+                .ToDictionaryAsync(r => r.ReversesReceiptId!.Value, r => r.Id, cancellationToken);
+
+    public async Task<IReadOnlyList<Receipt>> Receipts(ReceiptSearch search, Guid? afterId, int limit, CancellationToken cancellationToken)
+    {
+        var receipts = db.Receipts.AsNoTracking().Include(r => r.Allocations).AsQueryable();
+        if (!execution.CurrentScope.IsUnrestricted)
+        {
+            receipts = receipts.InScope(execution.CurrentScope, r => r.ProductCode, r => r.OrgNodeCode);
+        }
+
+        if (search.PaymentId is { } payment)
+        {
+            receipts = receipts.Where(r => r.PaymentId == payment);
+        }
+
+        if (search.PayerPartyId is { } payer)
+        {
+            receipts = receipts.Where(r => r.PayerPartyId == payer);
+        }
+
+        if (search.BillingAccountId is { } account)
+        {
+            receipts = receipts.Where(r => r.BillingAccountId == account);
+        }
+
+        if (search.From is { } from)
+        {
+            receipts = receipts.Where(r => r.ReceiptDate >= from);
+        }
+
+        if (search.To is { } to)
+        {
+            receipts = receipts.Where(r => r.ReceiptDate <= to);
+        }
+
+        if (afterId is { } after)
+        {
+            receipts = receipts.Where(r => r.Id.CompareTo(after) > 0);
+        }
+
+        return await receipts.OrderBy(r => r.Id).Take(limit).ToListAsync(cancellationToken);
+    }
+
+    public void Add(Receipt receipt) => db.Receipts.Add(receipt);
 }

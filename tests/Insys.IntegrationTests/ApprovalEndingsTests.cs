@@ -135,7 +135,7 @@ public abstract class ApprovalEndings(DatabaseFixture fixture) : IClassFixture<D
     public static Family? FamilyOf(string approvalType) => approvalType.Split('/')[0] switch
     {
         "CLAIM_PAYMENT" or "REFUND" or "PAYOUT_RELEASE" or "UNKNOWN_PAYMENT_RESOLUTION" or "PROVIDER_PAYMENT_RUN" or "COMMISSION_STATEMENT" or "PERIOD_REOPEN"
-            or "PAYOUT_RETRY" or "CREDIT_NOTE" => Family.Money,
+            or "PAYOUT_RETRY" or "CREDIT_NOTE" or "PAYMENT_REVERSAL" => Family.Money,
         "CLAIM_SETTLEMENT" or "CLAIM_REOPEN" or "LIFE_CLAIM" or "LIFE_UNDERWRITING" or "ENDORSEMENT" or "PRODUCT_PUBLICATION" => Family.ClaimsAndUnderwriting,
         "PRIVILEGED_ROLE" or "EXTERNAL_SUBJECT_LINK" or "TENANT_ADMINISTRATOR" or "PARTY_MATCH_RESOLUTION" or "BANK_ACCOUNT_VERIFICATION" or "STATIC_DATA_T1"
             or "STATIC_DATA_T2" => Family.AccessPartiesAndStaticData,
@@ -769,6 +769,10 @@ public abstract class ApprovalEndings(DatabaseFixture fixture) : IClassFixture<D
             PayoutBatch, "Built", ["Approved"], "Rejected", Refuse: RefusePayoutBatch, WhenRefused: "Rejected"),
         [PaymentApprovals.UnknownResolutionApprovalType] = new(MoneyPermissionSet, [PaymentApprovals.UnknownResolutionApprovalType, "BANK_ACCOUNT_VERIFICATION"], UnknownPaymentResolution,
             "Unknown|requested", ["Succeeded|none"], "Unknown|none", Refuse: RefuseUnknownPaymentResolution, WhenRefused: "Unknown|requested"),
+        // PAY-006 (OQ-233): a payment's reversal; granted, the payment and its allocations are reversed, the invoice reopens and its receipt is reversed.
+        [PaymentApprovals.ReversalApprovalType] = new(MoneyPermissionSet, [PaymentApprovals.ReversalApprovalType, "BANK_ACCOUNT_VERIFICATION"], PaymentReversal,
+            "Succeeded|requested|receipts 1", ["Reversed|none|receipts 2"], "Succeeded|none|receipts 1", Refuse: RefusePaymentReversal,
+            WhenRefused: "Succeeded|requested|receipts 1"),
         [$"{DocumentApprovals.LegalHoldReleaseType}/{DocumentApprovals.LegalHoldBusinessRefType}"] = new(
             [DocumentPermissions.DocumentCreate, DocumentPermissions.DocumentRead, DocumentPermissions.LegalHoldManage, .. Approving],
             [DocumentApprovals.LegalHoldReleaseType], DocumentLegalHold, "held|release pending", ["released"], "held", Refuse: RefuseLegalHoldRelease,
@@ -1418,6 +1422,43 @@ public abstract class ApprovalEndings(DatabaseFixture fixture) : IClassFixture<D
 
         return new(PaymentApprovals.PaymentBusinessRefType, payment, State);
     }
+
+    /// <summary>A premium collected and confirmed, then asked to be reversed; its PAYMENT_REVERSAL approval waits (PAY-006).</summary>
+    private static async Task<Waiting> PaymentReversal(World w)
+    {
+        await MoneyWorld(w);
+        var (payer, _) = await w.Payee("Returned", "62000555504");
+        var account = (await (await w.Maker.Send(HttpMethod.Post, "/api/v1/billing/accounts/",
+            new { payerPartyId = payer, currency = "ZAR", collectionMethod = "DEBIT_ORDER" }, idempotent: true)).Json()).GetProperty("id").GetGuid();
+        await w.Ok(await w.Maker.Send(HttpMethod.Post, $"/api/v1/billing/accounts/{account}/schedules", new
+        {
+            sourceDomain = "GENERAL", policyRef = Guid.CreateVersion7(), productVersionRef = "MOTOR-v1", frequency = "MONTHLY", startDate = Today,
+            endDate = (DateOnly?)null, instalmentAmount = 120.50m,
+        }, idempotent: true));
+        var invoice = (await (await w.Maker.Send(HttpMethod.Post, $"/api/v1/billing/accounts/{account}/invoices", new { asOf = Today }, idempotent: true)).Json())
+            .EnumerateArray().Single().GetProperty("id").GetGuid();
+        await w.Factory.DrainOutbox();
+        var payment = await w.Db.ScalarAsOwner<Guid>("SELECT id FROM payment.payment WHERE business_ref_type = 'INVOICE' AND business_ref_id = @i", ("i", invoice));
+        (await w.Maker.SimulatorCallback(w.Factory, w.Db, payment, "PAID")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        await w.Factory.DrainOutbox();
+        var url = $"/api/v1/payments/payments/{payment}";
+        var requested = await w.Maker.PostAsJsonAsync($"{url}/reverse", new { reason = "Debit order returned" });
+        requested.StatusCode.ShouldBe(HttpStatusCode.Accepted, await requested.Content.ReadAsStringAsync());
+
+        async Task<string> State()
+        {
+            var view = await w.Get(url);
+            var receipts = (await w.Get($"/api/v1/billing/receipts?paymentId={payment}")).GetProperty("items").GetArrayLength();
+            return $"{view.GetProperty("status").GetString()}|{(view.GetProperty("reversalRequest").ValueKind == JsonValueKind.Null ? "none" : "requested")}|receipts {receipts}";
+        }
+
+        return new(PaymentApprovals.PaymentBusinessRefType, payment, State);
+    }
+
+    /// <summary>D-5: the reversal's reason changes after it was submitted, so the granted approval is for another subject.</summary>
+    private static Task RefusePaymentReversal(World w, Waiting waiting) =>
+        w.Db.ExecuteAsOwner("UPDATE payment.payment SET reversal_reason = 'Changed afterwards' WHERE tenant_id = @t AND id = @id", ("t", w.Tenant),
+            ("id", waiting.BusinessRefId));
 
     /// <summary>D-5: the request's evidence changes after it was submitted, so the granted approval is for another subject.</summary>
     private static Task RefuseUnknownPaymentResolution(World w, Waiting waiting) =>

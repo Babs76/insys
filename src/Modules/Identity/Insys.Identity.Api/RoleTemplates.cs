@@ -238,7 +238,8 @@ public static class RoleTemplates
             PrivilegedGrants: ["TENANT_SWITCH_OFF_MONEY_JOBS", "PAYMENTS_REVERSE"],
             Approves: ["STATIC_DATA_T1", "STATIC_DATA_T2", "REFUND", "CLAIM_PAYMENT", "PAYOUT_RELEASE", "PERIOD_REOPEN", "PROVIDER_PAYMENT_RUN", "COMMISSION_STATEMENT", "BANK_ACCOUNT_VERIFICATION", "CASE_REDRESS",
                 "UNKNOWN_PAYMENT_RESOLUTION", "PAYOUT_RETRY", "COMMISSION_CLAWBACK_INVOICE", "CREDIT_NOTE", "DEAD_LETTER_DISCARD", // DE-008, OQ-062 (Ade, 24 November 2026)
-                "PROVIDER_CREDIT_NOTE", "PROVIDER_RECOVERY_WRITE_OFF"]), // DE-002 (Ade, 24 November 2026)
+                "PROVIDER_CREDIT_NOTE", "PROVIDER_RECOVERY_WRITE_OFF", // DE-002 (Ade, 24 November 2026)
+                "PAYMENT_REVERSAL"]), // PAY-006 (OQ-233)
         new("DISTRIBUTION_ADMINISTRATOR", "Distribution administrator", "STAFF", "Intermediaries, commission and their configuration",
             ["INTERMEDIARIES", "COMMISSION", "CONFIG_DISTRIBUTION"], Extra: Approving, Approves: ["STATIC_DATA_T1", "STATIC_DATA_T2"]), // DE-001
         new("REINSURANCE_OFFICER", "Reinsurance officer", "STAFF", "Treaties, cessions and bordereaux", ["REINSURANCE", "CONFIG_REINSURANCE"],

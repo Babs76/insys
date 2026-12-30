@@ -103,6 +103,11 @@
       "fr": "Décision sur un doublon de tiers",
       "status": "draft-ai"
     },
+    "PAYMENT_REVERSAL": {
+      "en": "Payment reversal",
+      "fr": "Contre-passation d'un paiement",
+      "status": "draft-ai"
+    },
     "PAYOUT_RELEASE": {
       "en": "Payout release",
       "fr": "Libération de paiements",

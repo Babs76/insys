@@ -45,6 +45,8 @@ public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options,
 
     public DbSet<RefundRequest> Refunds => Set<RefundRequest>();
 
+    public DbSet<Receipt> Receipts => Set<Receipt>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
         BillingStaticData.Configure(modelBuilder);
@@ -177,6 +179,43 @@ public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options,
 
             // So the credit note is inserted before the adjustment that names it (fk_adjustment_credit_note_id).
             adjustment.HasOne<Invoice>().WithMany().HasForeignKey(a => new { a.TenantId, a.CreditNoteId });
+        });
+
+        // BIL-005, BIL-012 (V0172): receipts and their allocations, insert-only (no row version, no update columns).
+        modelBuilder.Entity<Receipt>(receipt =>
+        {
+            receipt.ToTable("receipt");
+            receipt.HasKey(r => new { r.TenantId, r.Id });
+            receipt.HasAuditColumns(updatable: false);
+            receipt.Ignore(r => r.DomainEvents);
+            receipt.Ignore(r => r.HasChanges);
+            receipt.Ignore(r => r.RowVersion);
+            receipt.Property(r => r.ReceiptNumber).HasMaxLength(20);
+            receipt.Property(r => r.Kind).HasConversion(new UpperCaseEnumConverter<ReceiptKind>()).HasMaxLength(10);
+            receipt.Property(r => r.PaymentRef).HasMaxLength(25);
+            receipt.Property(r => r.Purpose).HasMaxLength(15);
+            receipt.Property(r => r.MethodCode).HasMaxLength(15);
+            receipt.Property(r => r.CollectingProviderCode).HasMaxLength(15);
+            receipt.Property(r => r.BusinessRefType).HasMaxLength(30);
+            receipt.Property(r => r.Amount).HasPrecision(18, 2);
+            receipt.Property(r => r.Currency).HasColumnType("char(3)");
+            receipt.Property(r => r.Narration).HasMaxLength(200);
+            receipt.Property(r => r.ReversalReason).HasMaxLength(500);
+            receipt.Property(r => r.ProductCode).HasMaxLength(15);
+            receipt.Property(r => r.OrgNodeCode).HasMaxLength(15);
+            receipt.HasMany(r => r.Allocations).WithOne().HasForeignKey(a => new { a.TenantId, a.ReceiptId });
+            receipt.Navigation(r => r.Allocations).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        modelBuilder.Entity<ReceiptAllocation>(allocation =>
+        {
+            allocation.ToTable("receipt_allocation");
+            allocation.HasKey(a => new { a.TenantId, a.Id });
+            allocation.HasAuditColumns(updatable: false);
+            allocation.Property(a => a.InvoiceNumber).HasMaxLength(20);
+            allocation.Property(a => a.SourceDomain).HasMaxLength(10);
+            allocation.Property(a => a.Amount).HasPrecision(18, 2);
+            allocation.Property(a => a.Currency).HasColumnType("char(3)");
         });
 
         modelBuilder.Entity<RefundRequest>(refund =>

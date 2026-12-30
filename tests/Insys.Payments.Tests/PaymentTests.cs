@@ -131,6 +131,64 @@ public sealed class PaymentTests
     }
 
     [Fact]
+    public void ReversingAPayment_NeedsASecondPersonsApproval_PAY006()
+    {
+        var payment = New();
+        payment.Sent(ProviderOutcome.Succeeded, "EXT", null, Today, Now);
+        payment.AllocatePayment([(Guid.CreateVersion7(), 70m)], "OLDEST_FIRST", Now);
+        var maker = Guid.CreateVersion7();
+
+        payment.RequestReversal(maker, "Cheque returned", Now).IsSuccess.ShouldBeTrue();
+
+        // Only asked for: still Succeeded, its allocations standing, and the approval asked for once.
+        payment.Status.ShouldBe(PaymentStatus.Succeeded);
+        payment.Allocated.ShouldBe(70m);
+        var requested = payment.DomainEvents.OfType<PaymentReversalRequested>().Single();
+        requested.SubjectHash.ShouldBe(payment.ReversalSubjectHash);
+        payment.RequestReversal(Guid.CreateVersion7(), "Again", Now).Error!.Code.ShouldBe(ErrorCodes.InvalidStateTransition);
+
+        // The requester never decides it; another person's grant reverses it, once.
+        var approval = Guid.CreateVersion7();
+        payment.DecideReversal(true, approval, maker, requested.SubjectHash, Today, Now).Error!.Code.ShouldBe(ErrorCodes.MakerCheckerSamePerson);
+        payment.Status.ShouldBe(PaymentStatus.Succeeded);
+        payment.DecideReversal(true, approval, Guid.CreateVersion7(), requested.SubjectHash, Today, Now).IsSuccess.ShouldBeTrue();
+        payment.Status.ShouldBe(PaymentStatus.Reversed);
+        payment.Allocated.ShouldBe(0m);
+        payment.ReversalApplied(approval).ShouldBeTrue();
+        payment.ReversalPending.ShouldBeFalse();
+        payment.DomainEvents.OfType<PaymentReversed>().Single().Reason.ShouldBe("Cheque returned");
+    }
+
+    [Fact]
+    public void AReversalNotGranted_LeavesThePaymentSucceeded_AndAnotherRequestedSubjectIsRefused_PAY006()
+    {
+        var payment = New();
+        payment.Sent(ProviderOutcome.Succeeded, "EXT", null, Today, Now);
+        payment.RequestReversal(Guid.CreateVersion7(), "Duplicate", Now);
+
+        payment.DecideReversal(true, Guid.CreateVersion7(), Guid.CreateVersion7(), "another subject", Today, Now).Error!.Code.ShouldBe(ErrorCodes.InvalidStateTransition);
+        payment.DecideReversal(false, Guid.CreateVersion7(), Guid.CreateVersion7(), payment.ReversalSubjectHash, Today, Now).IsSuccess.ShouldBeTrue();
+
+        payment.Status.ShouldBe(PaymentStatus.Succeeded);
+        payment.ReversalPending.ShouldBeFalse();
+        payment.DomainEvents.OfType<PaymentReversed>().ShouldBeEmpty();
+        New().RequestReversal(Guid.CreateVersion7(), "Not received", Now).Error!.Code.ShouldBe(ErrorCodes.InvalidStateTransition);
+    }
+
+    [Fact]
+    public void AReceivedPayment_CarriesItsNarrationMethodAndProvider_ToItsReceipt_BIL005()
+    {
+        var payment = Payment.InitiatePayment(Guid.CreateVersion7(), "KEY-" + Guid.NewGuid(), Direction.In, "PREMIUM", "EFT", "SIMULATOR", 100m, "ZAR", null, "INVOICE",
+            Guid.CreateVersion7(), Now, narration: "  Premium for May  ").Value;
+        payment.Sent(ProviderOutcome.Succeeded, "EXT", null, Today, Now);
+
+        var confirmed = payment.DomainEvents.OfType<PaymentConfirmed>().Single();
+        (confirmed.Narration, confirmed.MethodCode, confirmed.ProviderCode).ShouldBe(("Premium for May", "EFT", "SIMULATOR"));
+        Payment.InitiatePayment(Guid.CreateVersion7(), "KEY-" + Guid.NewGuid(), Direction.Out, "REFUND", "EFT", "SIMULATOR", 100m, "ZAR", null, null, null, Now,
+            narration: "Ignored").Value.Narration.ShouldBeNull();
+    }
+
+    [Fact]
     public void PayoutBatch_IsApprovedByAnotherPerson_BeforeRelease_SRS002()
     {
         var builder = Guid.CreateVersion7();

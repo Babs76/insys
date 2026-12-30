@@ -39,7 +39,7 @@ namespace Insys.Billing.Infrastructure.StaticData;
 /// <summary>Document numbering schemes: billing.cfg_document_numbering_schemes. Scope T, Tier 2, configuration lifecycle.</summary>
 public sealed class DocumentNumberingSchemes : StaticRecord<DocumentNumberingSchemesInput>
 {
-    [Insys.BuildingBlocks.Domain.OneOf("INVOICE", "DEBIT_NOTE", "CREDIT_NOTE")]
+    [Insys.BuildingBlocks.Domain.OneOf("INVOICE", "DEBIT_NOTE", "CREDIT_NOTE", "RECEIPT")]
     public string DocumentType { get; set; } = "";
 
     public string Prefix { get; set; } = "";
@@ -64,7 +64,7 @@ public sealed class DocumentNumberingSchemes : StaticRecord<DocumentNumberingSch
 /// <summary>The fields a client sends for Document numbering schemes.</summary>
 public sealed record DocumentNumberingSchemesInput : StaticRecordInput
 {
-    [Insys.BuildingBlocks.Domain.OneOf("INVOICE", "DEBIT_NOTE", "CREDIT_NOTE")]
+    [Insys.BuildingBlocks.Domain.OneOf("INVOICE", "DEBIT_NOTE", "CREDIT_NOTE", "RECEIPT")]
     [Insys.BuildingBlocks.Domain.RequiredField]
     public string? DocumentType { get; init; }
 
@@ -84,7 +84,7 @@ public sealed record DocumentNumberingSchemesInput : StaticRecordInput
     {
         errors.Required("documentType", DocumentType);
         errors.MaxLength("documentType", DocumentType, 40);
-        errors.OneOf("documentType", DocumentType, ["INVOICE", "DEBIT_NOTE", "CREDIT_NOTE"]);
+        errors.OneOf("documentType", DocumentType, ["INVOICE", "DEBIT_NOTE", "CREDIT_NOTE", "RECEIPT"]);
         errors.Required("prefix", Prefix);
         errors.MaxLength("prefix", Prefix, 6);
         errors.Required("sequenceLength", SequenceLength);

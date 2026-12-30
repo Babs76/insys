@@ -16062,6 +16062,168 @@
         ]
       }
     },
+    "/api/v1/billing/receipts": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Receipts and their reversals, oldest first, by payment, payer, account and receipt date (BIL-005, BIL-012)",
+        "description": "Every payment received has a numbered receipt, dated the business date it was issued on (receiptDate), with its narration, collecting bank and allocations, cover dates included. A reversed payment\u0027s receipt is reversed by a receipt of kind Reversal, which names the receipt it reverses; the original is never changed (reversedByReceiptId names its reversal). from and to are receipt dates, inclusive. Only receipts of records in your scope are listed (F103); one paying no record is listed to callers without a scope limit.",
+        "operationId": "BillingListReceipts",
+        "parameters": [
+          {
+            "name": "paymentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "payerPartyId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfBillingReceiptView"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "invoice.read",
+        "x-function": [
+          "BILLING_RECEIPTS"
+        ]
+      }
+    },
+    "/api/v1/billing/receipts/{id}": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Get a receipt or a receipt\u0027s reversal, with its allocations and the cover each pays for (BIL-005)",
+        "operationId": "BillingGetReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingReceiptView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "invoice.read",
+        "x-function": [
+          "BILLING_RECEIPTS"
+        ]
+      }
+    },
     "/api/v1/billing/summary": {
       "get": {
         "tags": [
@@ -16233,7 +16395,7 @@
           "Payments"
         ],
         "summary": "Start a payment; its Idempotency-Key is also the payment\u0027s own key, so it never moves money twice (PAY-001)",
-        "description": "An inbound payment is sent to its provider at once; an outbound one waits for a payout batch.",
+        "description": "An inbound payment is sent to its provider at once; an outbound one waits for a payout batch. Once received, Billing issues its numbered receipt (BIL-005), with the narration given here.",
         "operationId": "PaymentsInitiate",
         "parameters": [
           {
@@ -16664,7 +16826,8 @@
         "tags": [
           "Payments"
         ],
-        "summary": "Reverse a succeeded payment and its allocations",
+        "summary": "Ask for a succeeded payment and its allocations to be reversed; a second person approves it (PAY-006, PAYMENT_REVERSAL)",
+        "description": "202 with the payment still Succeeded and \u0060reversalRequest\u0060 set. The PAYMENT_REVERSAL approval appears in the Workflow inbox (businessRefType PAYMENT); the requester cannot approve it. 409 INVALID_STATE_TRANSITION when the payment is not Succeeded, or a reversal already waits. Completes asynchronously (GAP-027): granted, the payment becomes Reversed with its allocations (payment.PaymentReversed): its invoices reopen, the ledger reverses its posting, and a received payment\u0027s receipt is reversed by a reversal receipt (BIL-012). Rejected, expired or withdrawn, the request is cleared and the payment stays Succeeded.",
         "operationId": "PaymentsReverse",
         "parameters": [
           {
@@ -16688,8 +16851,8 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
+          "202": {
+            "description": "Accepted",
             "headers": {
               "ETag": {
                 "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
@@ -16705,6 +16868,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
           },
           "401": {
             "$ref": "#/components/responses/Problem401"
@@ -16727,9 +16893,6 @@
           "404": {
             "$ref": "#/components/responses/Problem404"
           },
-          "409": {
-            "$ref": "#/components/responses/Problem409"
-          },
           "422": {
             "$ref": "#/components/responses/Problem422"
           }
@@ -16737,7 +16900,8 @@
         "x-permission": "payment.resolve",
         "x-function": [
           "PAYMENTS_REVERSE"
-        ]
+        ],
+        "x-eventual-effects": "granted, the payment becomes Reversed with its allocations (payment.PaymentReversed): its invoices reopen, the ledger reverses its posting, and a received payment\u0027s receipt is reversed by a reversal receipt (BIL-012). Rejected, expired or withdrawn, the request is cleared and the payment stays Succeeded."
       }
     },
     "/api/v1/payments/payments/{id}/allocate": {
@@ -54639,6 +54803,7 @@
                 "ProviderQualityReview",
                 "ProviderRecovery",
                 "ProviderStatement",
+                "Receipt",
                 "ReconciliationException",
                 "RecordHold",
                 "RecoveryCase",
@@ -55148,6 +55313,7 @@
                 "ProviderQualityReview",
                 "ProviderRecovery",
                 "ProviderStatement",
+                "Receipt",
                 "ReconciliationException",
                 "RecordHold",
                 "RecoveryCase",
@@ -55557,7 +55723,7 @@
           "Communications"
         ],
         "summary": "Notifications, by recipient party, type, status or source record, oldest first (\u00A75)",
-        "description": "Within the caller\u0027s scope (F103): a notification is in scope when the product and organisation node of the record it is about are. from/to filter on requestedAt. sourceType is GENERAL_CLAIM, LIFE_CLAIM, HEALTH_CLAIM, HEALTH_PREAUTH, HEALTH_MEMBERSHIP, HEALTH_SCHEME, HEALTH_CHRONIC, HEALTH_RECOVERY, GENERAL_POLICY, BILLING_ACCOUNT or CASE; sourceReference is that record\u0027s own number. sourceId needs sourceType (BR-090): sourceId alone is refused with 422 VALIDATION_FAILED, since record IDs are unique only within a source type.",
+        "description": "Within the caller\u0027s scope (F103): a notification is in scope when the product and organisation node of the record it is about are. from/to filter on requestedAt. sourceType is GENERAL_CLAIM, LIFE_CLAIM, HEALTH_CLAIM, HEALTH_PREAUTH, HEALTH_MEMBERSHIP, HEALTH_SCHEME, HEALTH_CHRONIC, HEALTH_RECOVERY, GENERAL_POLICY, BILLING_ACCOUNT, BILLING_RECEIPT or CASE; sourceReference is that record\u0027s own number. sourceId needs sourceType (BR-090): sourceId alone is refused with 422 VALIDATION_FAILED, since record IDs are unique only within a source type.",
         "operationId": "CommunicationsListNotifications",
         "parameters": [
           {
@@ -55601,7 +55767,8 @@
               "GENERAL_POLICY",
               "BILLING_ACCOUNT",
               "CASE",
-              "SALES_CAMPAIGN"
+              "SALES_CAMPAIGN",
+              "BILLING_RECEIPT"
             ]
           },
           {
@@ -60031,6 +60198,225 @@
           }
         }
       },
+      "BillingReceiptAllocationView": {
+        "required": [
+          "allocationId",
+          "invoiceId",
+          "invoiceNumber",
+          "sourceDomain",
+          "policyRef",
+          "amount",
+          "currency",
+          "coverFrom",
+          "coverTo"
+        ],
+        "type": "object",
+        "properties": {
+          "allocationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invoiceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invoiceNumber": {
+            "type": "string"
+          },
+          "sourceDomain": {
+            "enum": [
+              "LIFE",
+              "GENERAL",
+              "HEALTH"
+            ],
+            "type": "string"
+          },
+          "policyRef": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "coverFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "coverTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "BillingReceiptView": {
+        "required": [
+          "id",
+          "receiptNumber",
+          "kind",
+          "receiptDate",
+          "paymentId",
+          "paymentRef",
+          "purpose",
+          "methodCode",
+          "collectingBank",
+          "payerPartyId",
+          "billingAccountId",
+          "businessRefType",
+          "businessRefId",
+          "amount",
+          "currency",
+          "valueDate",
+          "narration",
+          "reversedByReceiptId",
+          "reversesReceiptId",
+          "reversalReason",
+          "allocations"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "receiptNumber": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "Receipt",
+              "Reversal"
+            ],
+            "type": "string"
+          },
+          "receiptDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paymentRef": {
+            "type": "string"
+          },
+          "purpose": {
+            "enum": [
+              "PREMIUM",
+              "REFUND",
+              "CLAIM_PAYOUT",
+              "RECOVERY",
+              "COMMISSION",
+              "CASE_REDRESS"
+            ],
+            "type": "string"
+          },
+          "methodCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "payment.ref_payment_methods",
+            "x-code-list-column": "method_code"
+          },
+          "collectingBank": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "payment.mst_payment_provider_and_bank_register",
+            "x-code-list-column": "provider_code"
+          },
+          "payerPartyId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "billingAccountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "businessRefType": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-known-values": [
+              "INVOICE",
+              "BILLING_ACCOUNT"
+            ]
+          },
+          "businessRefId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "valueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "narration": {
+            "type": "string"
+          },
+          "reversedByReceiptId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reversesReceiptId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reversalReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "allocations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillingReceiptAllocationView"
+            }
+          }
+        }
+      },
       "BillingRefundRequestBody": {
         "required": [
           "amount",
@@ -62767,6 +63153,27 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BillingAccountView"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CursorPageOfBillingReceiptView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillingReceiptView"
             }
           },
           "nextCursor": {
@@ -87605,6 +88012,12 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "narration": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -87831,6 +88244,24 @@
               "string"
             ],
             "description": "DUE_DILIGENCE_NOT_CLEARED while the payout waits outside the batches for its payee\u0027s due diligence (\u00A75); otherwise null."
+          },
+          "narration": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "BIL-005: what a received payment is for, as given when it was recorded; shown on its receipt. Null for a payout or when none was given."
+          },
+          "reversalRequest": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "PAY-006: the reversal waiting for a second person\u0027s PAYMENT_REVERSAL approval; null when none waits.",
+                "$ref": "#/components/schemas/PaymentsReversalRequestView"
+              }
+            ]
           }
         }
       },
@@ -87881,6 +88312,27 @@
             "type": "boolean"
           },
           "evidence": {
+            "type": "string"
+          }
+        }
+      },
+      "PaymentsReversalRequestView": {
+        "required": [
+          "requestedBy",
+          "requestedAt",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "requestedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
             "type": "string"
           }
         }
@@ -91603,6 +92055,7 @@
               "LIFE_CLAIM",
               "LIFE_UNDERWRITING",
               "PARTY_MATCH_RESOLUTION",
+              "PAYMENT_REVERSAL",
               "PAYOUT_RELEASE",
               "PAYOUT_RETRY",
               "PERIOD_REOPEN",
@@ -91727,6 +92180,7 @@
               "LIFE_CLAIM",
               "LIFE_UNDERWRITING",
               "PARTY_MATCH_RESOLUTION",
+              "PAYMENT_REVERSAL",
               "PAYOUT_RELEASE",
               "PAYOUT_RETRY",
               "PERIOD_REOPEN",
@@ -91974,6 +92428,7 @@
               "LIFE_CLAIM",
               "LIFE_UNDERWRITING",
               "PARTY_MATCH_RESOLUTION",
+              "PAYMENT_REVERSAL",
               "PAYOUT_RELEASE",
               "PAYOUT_RETRY",
               "PERIOD_REOPEN",
@@ -93306,6 +93761,7 @@
               "LIFE_CLAIM",
               "LIFE_UNDERWRITING",
               "PARTY_MATCH_RESOLUTION",
+              "PAYMENT_REVERSAL",
               "PAYOUT_RELEASE",
               "PAYOUT_RETRY",
               "PERIOD_REOPEN",

@@ -297,7 +297,7 @@ internal sealed class PaymentsEventMapper : IDomainEventMapper
     public IIntegrationEvent? Map(IDomainEvent domainEvent) => domainEvent switch
     {
         PaymentConfirmed { Direction: Direction.In } e => new Contracts.PaymentReceived(e.PaymentId, e.PaymentRef, e.Purpose, e.Amount, e.Currency, e.ValueDate,
-            e.CounterpartyPartyId, e.BusinessRefType, e.BusinessRefId),
+            e.CounterpartyPartyId, e.BusinessRefType, e.BusinessRefId, e.MethodCode, e.ProviderCode, e.Narration),
         PaymentConfirmed e => new Contracts.PaymentSucceeded(e.PaymentId, e.PaymentRef, e.Purpose, e.Amount, e.Currency, e.ValueDate, e.BusinessRefType, e.BusinessRefId),
         Domain.Payments.PaymentFailed e => new Contracts.PaymentFailed(e.PaymentId, e.PaymentRef, Upper(e.Direction), e.Purpose, e.Amount, e.Currency, e.BusinessRefType,
             e.BusinessRefId, e.Reason),
@@ -316,6 +316,10 @@ internal sealed class PaymentsEventMapper : IDomainEventMapper
         Domain.Payments.UnknownPaymentResolutionRequested e => new BuildingBlocks.Contracts.Approvals.ApprovalRequested(Contracts.PaymentApprovals.PaymentBusinessRefType,
             e.PaymentId, Contracts.PaymentApprovals.UnknownResolutionApprovalType, e.RequestedBy, e.Amount, e.Currency,
             $"Resolve unknown payment {e.PaymentRef} as succeeded: {e.Evidence}", e.SubjectHash),
+        // PAY-006: a payment's reversal waits for a second person's PAYMENT_REVERSAL approval.
+        Domain.Payments.PaymentReversalRequested e => new BuildingBlocks.Contracts.Approvals.ApprovalRequested(Contracts.PaymentApprovals.PaymentBusinessRefType,
+            e.PaymentId, Contracts.PaymentApprovals.ReversalApprovalType, e.RequestedBy, e.Amount, e.Currency,
+            $"Reverse payment {e.PaymentRef}: {e.Reason}", e.SubjectHash),
         _ => null,
     };
 
