@@ -2,7 +2,7 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## BIL-005, BIL-012, PAY-006: receipts, and a payment's reversal needs approval, slice 1 of receipting (30 December 2026; branch `billing-receipts`, not merged)
+## BIL-005, BIL-012, PAY-006: receipts, and a payment's reversal needs approval, slice 1 of receipting (30 December 2026; merged `791e530` (CI 52668263863, smoke 52668266890))
 A-001 design notes (e) and (h) step 9; OQ-233 holds the slice plan and the defaults (items 1.1 to 1.15). **One behaviour change** (a payment's reversal); the rest are additions. No new error code.
 - **Behaviour change, `PaymentsReverse`** (`POST /payments/payments/{id}/reverse`, body `{ reason }`, function `PAYMENTS_REVERSE` as before): it no longer reverses the payment. It asks for a second person's approval, a new approval type **`PAYMENT_REVERSAL`** (business reference type `PAYMENT`, the payment's ID, with its amount and currency; it opens with `PaymentsGet`), and returns **202** with the payment **still `Succeeded`** and the new `reversalRequest` (`requestedBy`, `requestedAt`, `reason`). A second request while one waits, or a payment not Succeeded, is 409 `INVALID_STATE_TRANSITION`. The requester can't approve it. Granted, the payment becomes `Reversed` with its allocations, as before; rejected, expired or withdrawn, `reversalRequest` clears and it stays `Succeeded`.
 - **`PaymentView`** (every Payments read and command that returns a payment) gains `narration` (a received payment's, or null) and `reversalRequest` (null when none waits).
