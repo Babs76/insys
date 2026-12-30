@@ -16,6 +16,7 @@ Answers to questions the front end raises that the OpenAPI documents cannot answ
 | Approval type | Record while waiting | After approval | After rejection, expiry or withdrawal | What the requester can do next |
 |---|---|---|---|---|
 | `CLAIM_SETTLEMENT` (General) | Claim `UnderAssessment`, settlement pending | Settlement approved; payment follows | Claim stays `UnderAssessment`, settlement cleared | Request settlement again, or decline |
+| `CLAIM_REOPEN` (General, CLM-011) | Claim stays `Closed` or `Declined`, `reopen.pending` | Claim `Reopened`; assessment resumes | Claim stays `Closed` or `Declined`, request cleared (`reopen.latestRejection`) | Request the reopen again |
 | `LIFE_CLAIM` | Claim `InAssessment`, `approvalPending` | Claim approved | Claim stays `InAssessment`, approval and payees cleared | Propose approval again, reassess, or decline |
 | `LIFE_UNDERWRITING` | Case `InAssessment`, `decisionPending` | Case `Decided` | Case stays `InAssessment`, proposed decision cleared (§4) | Propose again, or refer |
 | `ENDORSEMENT` | `PendingApproval` | `Approved`, then applied | `Rejected` (final) | Draft a new endorsement |
@@ -80,6 +81,7 @@ Answers to questions the front end raises that the OpenAPI documents cannot answ
   | | `CHIEF_UNDERWRITER` | 20 000 000 |
   | `ENDORSEMENT` | `SENIOR_UNDERWRITER` | (no amount) |
   | `PERIOD_REOPEN` | `FINANCE_MANAGER` | (no amount) |
+  | `CLAIM_REOPEN` (General, CLM-011) | `CLAIMS_MANAGER` | (no amount) |
   | `PRIVILEGED_ROLE`, `EXTERNAL_SUBJECT_LINK`, `STATIC_DATA_T1` | `TENANT_ADMIN` | (no amount) |
 
   Underwriting alone (`rules.cfg_authority_matrices`): `UNDERWRITER` up to 1 000 000 sum assured, standard decisions only; `SENIOR_UNDERWRITER` up to 5 000 000, every decision type. Life claims alone (`life.cfg_claims_authority_limits`): `CLAIMS_ASSESSOR` up to 100 000 per claim type; `CLAIMS_MANAGER` up to 500 000.
