@@ -1,4 +1,4 @@
-# A-001 design notes (a) to (h)
+# A-001 design notes (a) to (i)
 
 **Approved by Ade on 28 December 2026, every note and default as written.** They say how the back end builds SRS addendum A-001 ([`srs-addendum-a001.md`](srs-addendum-a001.md); decisions A-1 to A-10 in ADR-028). They were drafted from the addendum alone, because the message that first set out notes (a) to (h) didn't reach the back end. Nothing here is built yet.
 
@@ -130,3 +130,17 @@ An approval type can need several levels by amount band, configured per tenant. 
   - hardening (E13);
   - Portuguese (NFR-022);
   - ESG (E14).
+
+## (i) Documents: templates, signing and clauses (DOC-005 to DOC-007; step 10)
+**Approved by Ade on 30 December 2026, as proposed in OQ-235.** The questions OQ-235 lists against each slice are still open, except where it marks one as needing no decision.
+
+| Item | Decided |
+|---|---|
+| Template format | A layout of our own, held as the template's body: page size and margins, header and footer, the tenant's logo, text blocks with merge fields, tables with repeating rows, a clauses block and a signature block. Drawn with PDFsharp 6.2.4, so no new package. MigraDoc 6.2.x may be used for text flow only once it is checked and recorded in ADR-029. |
+| Where bodies live | In Documents, as a document in a new internal category, referenced by `body_ref`. A change is a new template version, approved under maker-checker as Tier 1 static data (SDM-003). |
+| Merge data | Each owning module sends its data in the event Documents consumes, as today, now with lists for repeating rows. A missing field still parks. Medical and identity data appear only on document types whose category is classified for them (DOC-004). |
+| Output | Every generated document is a PDF, and the plain-text stand-in goes. Documents already generated stay as they are. Reports' font moves to a shared place. |
+| Signing | A document type is marked "signed" in tenant static data. Documents signs the PDF (an invisible PDF signature) with an asymmetric key held in the key service, one per tenant, which never leaves it. The certificate is the tenant's, issued for that key by a certificate authority the tenant chooses, and loaded by the platform operator. While no key or certificate is in force, a signed document type parks instead of issuing unsigned. Whether DEW KMS and OpenBao both sign with a key kept inside them is checked first. |
+| Clause library | In Documents, so Life and Health can use it, with General's table retired; or kept in General if DOC-007 is for General only (OQ-235 slice 3, item 1). A clause has a code, title, wording per language (versioned), the products it applies to, and whether it is mandatory for a product. |
+| Clauses on a policy | Chosen on the quote by the underwriter, or by a referral's decision (which then names library codes, not free text); carried to the policy version; changed only by endorsement, effective-dated. Mandatory clauses are added by themselves. Printed in the clauses block of the policy's documents, in the wording version in force on the policy version's date. |
+| Who configures | The tenant's document administrators, through Documents' static data, as today. |
