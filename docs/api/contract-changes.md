@@ -2,7 +2,7 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## DOC-005 (first half), DOC-002: documents are PDF from layouted templates, slice 1 of step 10 (30 December 2026; branch `documents-pdf-templates`, not merged)
+## DOC-005 (first half), DOC-002: documents are PDF from layouted templates, slice 1 of step 10 (30 December 2026; merged `0b63390` (CI 52807056342, smoke 52807061179))
 A-001 design note (i) (Ade, 30 December 2026); OQ-235 slice 1; OQ-238 holds the defaults (items 1 and 2 decided by Ade). **One behaviour change** (every generated document is a PDF); the rest are additions. Migration V0173.
 - **Behaviour change, generated documents:** every document Documents generates (`DocumentsGenerate`, and those it generates on Life and General issue, General endorsement and renewal invitation, and Health remittance advices) is now **`application/pdf`**, drawn from its template's layout. `DocumentView.mimeType` says so, and `DocumentsReadContent` and `PortalDocumentsReadContent` return the PDF. Documents generated before stay as they were (`text/plain`). A template whose body names no layout is drawn in the platform's default layout (OQ-238 item 3).
 - **`DocumentsGenerate`:** a merge field may be a list (a JSON array of objects) for a layout's table; a missing field, or a list item without a field a column shows, is 422 `DOCUMENT_MERGE_FIELD_MISSING` as before. New refusals: 422 **`DOCUMENT_LAYOUT_INVALID`** (the template's body can't be read as a layout) and 422 **`DOCUMENT_FIELD_NOT_CLASSIFIED`** (DOC-004: the template uses a merge field the dictionary classifies `HIGHLY_SENSITIVE` on a document type whose category isn't).
