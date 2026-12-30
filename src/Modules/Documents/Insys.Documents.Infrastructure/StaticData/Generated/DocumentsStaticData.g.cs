@@ -34,13 +34,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insys.Documents.Infrastructure.StaticData;
 
-/// <summary>The 6 static data tables owned by the Documents module.</summary>
+/// <summary>The 7 static data tables owned by the Documents module.</summary>
 public static class DocumentsStaticData
 {
     public static readonly IReadOnlyList<StaticDataDescriptor> Descriptors =
     [
         new("document", "cfg_delivery_channel_settings", "cfg_delivery_channel_settings", "Delivery channel settings", "documents", "delivery-channel-settings", StaticScope.T, 2, StaticLifecycle.Configuration, typeof(DeliveryChannelSettings), typeof(DeliveryChannelSettingsInput), "Document and Content Management"),
         new("document", "cfg_document_templates", "cfg_document_templates", "Document templates", "documents", "document-templates", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(DocumentTemplates), typeof(DocumentTemplatesInput), "Document and Content Management"),
+        new("document", "cfg_letterhead_settings", "cfg_letterhead_settings", "Letterhead settings", "documents", "letterhead-settings", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(LetterheadSettings), typeof(LetterheadSettingsInput), "Document and Content Management"),
         new("document", "cfg_retention_schedules", "cfg_retention_schedules", "Retention schedules", "documents", "retention-schedules", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(RetentionSchedules), typeof(RetentionSchedulesInput), "Document and Content Management"),
         new("document", "ref_document_categories", "ref_document_categories", "Document categories", "documents", "document-categories", StaticScope.GT, 2, StaticLifecycle.Reference, typeof(DocumentCategories), typeof(DocumentCategoriesInput), "Document and Content Management"),
         new("document", "ref_legal_hold_reason_codes", "ref_legal_hold_reason_codes", "Legal hold reason codes", "documents", "legal-hold-reason-codes", StaticScope.T, 2, StaticLifecycle.Reference, typeof(LegalHoldReasonCodes), typeof(LegalHoldReasonCodesInput), "Document and Content Management"),
@@ -67,6 +68,14 @@ public static class DocumentsStaticData
             entity.Property(x => x.DocumentType).HasColumnName("document_type").HasMaxLength(80);
             entity.Property(x => x.BodyRef).HasColumnName("body_ref").HasMaxLength(300);
             entity.Property(x => x.MergeFields).HasColumnName("merge_fields");
+        });
+        modelBuilder.Entity<LetterheadSettings>(entity =>
+        {
+            entity.ToTable("cfg_letterhead_settings", "document");
+            StaticModel.ConfigureCommon(entity);
+            entity.Property(x => x.SettingCode).HasColumnName("setting_code").HasMaxLength(15);
+            entity.Property(x => x.LogoRef).HasColumnName("logo_ref").HasMaxLength(300);
+            entity.Property(x => x.LetterheadLines).HasColumnName("letterhead_lines");
         });
         modelBuilder.Entity<RetentionSchedules>(entity =>
         {
