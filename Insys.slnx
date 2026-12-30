@@ -33,6 +33,7 @@
     <Project Path="src/BuildingBlocks/Insys.BuildingBlocks.Contracts/Insys.BuildingBlocks.Contracts.csproj" />
     <Project Path="src/BuildingBlocks/Insys.BuildingBlocks.Domain/Insys.BuildingBlocks.Domain.csproj" />
     <Project Path="src/BuildingBlocks/Insys.BuildingBlocks.Infrastructure/Insys.BuildingBlocks.Infrastructure.csproj" />
+    <Project Path="src/BuildingBlocks/Insys.BuildingBlocks.Pdf/Insys.BuildingBlocks.Pdf.csproj" />
   </Folder>
   <Folder Name="/src/Host/">
     <Project Path="src/Host/Insys.Api/Insys.Api.csproj" />

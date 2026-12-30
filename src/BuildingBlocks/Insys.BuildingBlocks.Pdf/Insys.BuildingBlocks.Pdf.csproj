@@ -1,0 +1,42 @@
+<!--
+  ============================================================================
+  OPENFACTOR TECHNOLOGY GROUP
+  CONFIDENTIAL AND PROPRIETARY SOFTWARE
+  ============================================================================
+  Copyright (c) 2026 OpenFactor Technology Group.
+  All rights reserved.
+  PRODUCT       : OFTSure UIP
+  COMPONENT     : BuildingBlocks.Pdf
+  CONFIDENTIALITY AND INTELLECTUAL PROPERTY NOTICE
+  This source code and its associated documentation contain confidential and
+  proprietary information belonging to OpenFactor Technology Group or its
+  applicable intellectual property rights holder.
+  This material is provided solely for authorised development, maintenance,
+  operation or evaluation purposes, as applicable. No person may reproduce,
+  modify, distribute, disclose, publish or otherwise use this material except
+  as expressly permitted by an applicable written agreement or licence.
+  No ownership rights or licence to any intellectual property are granted
+  by the inclusion of this notice, except as expressly provided in an
+  applicable written agreement or licence.
+  Third-party software, open-source components and customer-owned materials
+  remain subject to their respective ownership rights and applicable licences
+  or agreements.
+  UNAUTHORISED ACCESS, USE, COPYING OR DISCLOSURE IS PROHIBITED.
+  ============================================================================
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Insys.BuildingBlocks.Pdf</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- PDF drawing shared by report exports (Compliance, RPT-003) and generated documents (Documents, DOC-005), ADR-029: PDFsharp is frozen at 6.2.4
+         (MIT); System.Security.Cryptography.Pkcs at the central version, above the 8.0.1 PDFsharp asks for (Directory.Packages.props). No MigraDoc. -->
+    <PackageReference Include="PDFsharp" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Liberation Sans 2.1.5 (SIL OFL 1.1), for PDFsharp's font resolver: Linux has no fonts PDFsharp can find. Its licence is beside it. -->
+    <EmbeddedResource Include="Fonts\LiberationSans-Regular.ttf" LogicalName="Insys.BuildingBlocks.Pdf.LiberationSans-Regular.ttf" />
+    <EmbeddedResource Include="Fonts\LiberationSans-Bold.ttf" LogicalName="Insys.BuildingBlocks.Pdf.LiberationSans-Bold.ttf" />
+  </ItemGroup>
+</Project>
