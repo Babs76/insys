@@ -61,7 +61,7 @@ public sealed partial class OftzaSeed
         await Static("finance/static/posting-rules", "PR-TAX", new { ruleCode = "PR-TAX", transactionType = "PREMIUM_TAX", debitAccount = "1100", creditAccount = "2200" });
         await Static("finance/static/posting-rules", "PR-TAX-CR", new { ruleCode = "PR-TAX-CR", transactionType = "PREMIUM_TAX_CREDITED", debitAccount = "2200", creditAccount = "1100" });
         await Static("documents/static/document-categories", "REMITTANCE_ADVICE", new { categoryCode = "REMITTANCE_ADVICE", label = "Remittance advice", classification = "CONFIDENTIAL", domain = "HEALTH", allowedRoles = Array.Empty<string>() });
-        await Static("documents/static/document-templates", "OFT-TPL-RA", new { templateCode = "OFT-TPL-RA", language = "en", documentType = "REMITTANCE_ADVICE", bodyRef = "sample", mergeFields = new[] { "run_code", "provider_id", "amount" } });
+        await LayoutTemplate("OFT-TPL-RA", "REMITTANCE_ADVICE", RemittanceLayout, RemittanceFields);
         await Static("health/static/remittance-advice-formats", "RA-STD", new { formatCode = "RA-STD", channel = "PORTAL", template = "OFT-TPL-RA v1" });
         foreach (var (type, family, links, audiences, steps) in new[]
                  {
