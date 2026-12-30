@@ -2,7 +2,7 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
-## DOC-008: a General policy's cancellation notice (30 December 2026; branch `general-cancellation-notice`, not merged)
+## DOC-008: a General policy's cancellation notice (30 December 2026; merged `81259ce` (CI 52684232293, smoke 52684235599))
 OQ-235 slice 5 item 1; OQ-237 holds the defaults. Additions only: no new endpoint, function, screen, error code or migration.
 - **Notification type `CANCELLATION_NOTICE`** (merge fields `policy_number`, `product_code`, `effective_date`, `refund_amount`, `currency`): General asks for it to the policyholder when a person cancels a General policy (`GeneralCancelPolicy`), whatever the reason. A cancellation for non-payment by the grace job keeps its own `NON_PAYMENT_CANCELLATION` and never gets this one too. `refund_amount` is always present (`0.00` when nothing is refunded). A tenant configures the type and its template as the other notices; until it does, the request parks (`NOTIFICATION_TYPE_NOT_CONFIGURED`), as for every notice. The sample tenant's seed configures it by email.
 - **Integration events:** General raises `communication.NotificationRequested` (`CANCELLATION_NOTICE`, source `GENERAL_POLICY`, the policy's ID). `general.GeneralPolicyCancelled` is unchanged. No new event type.
