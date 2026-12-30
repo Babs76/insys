@@ -132,7 +132,7 @@ public sealed partial class OftzaSeed
         await Static("general/static/cancellation-reasons-and-refund-rules", "INS_REQUEST", new { reasonCode = "INS_REQUEST", initiator = "INSURED", refundBasis = "PRO_RATA", fee = 0m });
         await Static("billing/static/adjustment-and-reversal-reason-codes", "INS_REQUEST", new { label = "Cancelled at the insured's request", requiresApproval = false, accountingImpact = "CREDIT" });
         await Static("general/static/endorsement-types", "CHANGE_SI", new { premiumMethod = "PRO_RATA", documents = new[] { "ENDORSEMENT" }, requiresUnderwriting = false });
-        await Static("documents/static/document-templates", "OFT-TPL-RENEWAL", new { templateCode = "OFT-TPL-RENEWAL", language = "en", documentType = "RENEWAL_NOTICE", bodyRef = "sample", mergeFields = Array.Empty<string>() });
+        await LayoutTemplate("OFT-TPL-RENEWAL", "RENEWAL_NOTICE", RenewalLayout, RenewalFields);
         // A General policy in arrears needs a grace rule for its product and frequency, now that a missing one parks (ADR-022): non-payment cancels after
         // 30 days, and declines claims for losses after the cancellation.
         await Static("general/static/cancellation-reasons-and-refund-rules", "NON_PAYMENT", new { reasonCode = "NON_PAYMENT", initiator = "INSURER", refundBasis = "PRO_RATA", fee = 0m });

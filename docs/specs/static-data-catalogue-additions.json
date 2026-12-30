@@ -2049,6 +2049,39 @@
      "sample": "Cash in lieu"
     }
    ]
+  },
+  {
+   "layer": "Shared Insurance Services",
+   "module": "Document and Content Management",
+   "subModule": "Template management and versioning",
+   "entity": "Letterhead settings",
+   "table": "document.cfg_letterhead_settings",
+   "class": "CFG",
+   "scope": "T",
+   "tier": 1,
+   "proposedOwner": "Tenant Administrator",
+   "provenance": "A-001 design note (i) (Ade, 30 December 2026); OQ-235 slice 1 item 2 (Ade, 30 December 2026: a Documents setting); OQ-238",
+   "basis": "DOC-005",
+   "fields": [
+    {
+     "name": "setting_code",
+     "logicalType": "String(15)",
+     "mandatory": true,
+     "sample": "DEFAULT"
+    },
+    {
+     "name": "logo_ref",
+     "logicalType": "DocumentRef",
+     "mandatory": false,
+     "sample": "document:01940000-0000-7000-8000-000000000000"
+    },
+    {
+     "name": "letterhead_lines",
+     "logicalType": "List<String>",
+     "mandatory": false,
+     "sample": "Sample Insurer Ltd, 1 Sample Street"
+    }
+   ]
   }
  ]
 }

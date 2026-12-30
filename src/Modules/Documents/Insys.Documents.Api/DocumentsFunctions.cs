@@ -49,6 +49,12 @@ internal static class DocumentsFunctions
         // DE-019 (Ade, 25 November 2026): reading the holds on records, read only (legal_hold.read); placing and releasing stay privileged.
         .Screen("DOCUMENTS_RECORD_HOLDS", "DOCUMENTS", "Legal holds", "documents/legal-holds", "DocumentsListRecordHolds", "DocumentsGetRecordHold")
             .Functions,
+        // DOC-005 (A-001 design note (i)): saving a template layout and previewing one are actions on the Documents static data screen, where templates are
+        // maintained; a saved body is used only once a template version naming it is approved (SD_DOCUMENT_AND_CONTENT_MANAGEMENT_APPROVE).
+        new FunctionDeclaration("DOCUMENTS_SAVE_TEMPLATE_BODY", FunctionKind.Action, "CONFIG_DOCUMENTS", "Document and Content Management",
+            "SD_DOCUMENT_AND_CONTENT_MANAGEMENT_VIEW", [Audiences.Staff], null, null, Privileged: false, ["DocumentsSaveTemplateBody"], []),
+        new FunctionDeclaration("DOCUMENTS_PREVIEW_TEMPLATE", FunctionKind.Action, "CONFIG_DOCUMENTS", "Document and Content Management",
+            "SD_DOCUMENT_AND_CONTENT_MANAGEMENT_VIEW", [Audiences.Staff], null, null, Privileged: false, ["DocumentsPreviewTemplate", "DocumentsGetTemplateBody"], []),
         .. new FunctionMap([Audiences.Customer], Features.CustomerPortal)
         .Screen("CUSTOMER_PORTAL_DOCUMENTS_LIST", "CUSTOMER_PORTAL", "Documents", "portal/documents", "PortalDocumentsList")
         .Screen("CUSTOMER_PORTAL_DOCUMENTS_CONTENT", "CUSTOMER_PORTAL", "Documents", "portal/documents/content", "PortalDocumentsReadContent")

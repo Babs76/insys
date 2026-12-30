@@ -25,7 +25,6 @@
  * ============================================================================
  */
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using Insys.BuildingBlocks.Application.Messaging;
 using Insys.BuildingBlocks.Contracts;
@@ -169,6 +168,16 @@ internal sealed class DocumentCatalogue(DocumentsDbContext db) : IDocumentCatalo
     public Task<bool> DeliveryChannelExists(string channel, DateOnly day, CancellationToken cancellationToken) =>
         InForce<DeliveryChannelSettings>(day).AnyAsync(c => c.Channel == channel, cancellationToken);
 
+    public async Task<IReadOnlyList<string>> HighlySensitiveFields(IReadOnlyCollection<string> fields, DateOnly day, CancellationToken cancellationToken) =>
+        await InForce<MergeFieldDictionary>(day).Where(f => fields.Contains(f.FieldKey) && f.Sensitivity == "HIGHLY_SENSITIVE").Select(f => f.FieldKey).Distinct()
+            .OrderBy(f => f).ToListAsync(cancellationToken);
+
+    public async Task<(string? LogoRef, IReadOnlyList<string> Lines)?> Letterhead(DateOnly day, CancellationToken cancellationToken)
+    {
+        var setting = await InForce<LetterheadSettings>(day).OrderBy(s => s.Code).FirstOrDefaultAsync(cancellationToken);
+        return setting is null ? null : (setting.LogoRef, setting.LetterheadLines ?? []);
+    }
+
     private IQueryable<T> InForce<T>(DateOnly day) where T : StaticRecord =>
         db.Set<T>().AsNoTracking().InForce(DocumentsStaticData.Descriptors.Single(d => d.EntityType == typeof(T)).Lifecycle, day);
 }
@@ -218,32 +227,6 @@ internal sealed class FileSystemDocumentStorage(IOptions<DocumentStorageOptions>
         }
 
         return Path.Combine(options.Value.Root, storageUri.Replace('/', Path.DirectorySeparatorChar));
-    }
-}
-
-/// <summary>
-/// Stand-in renderer: a plain-text document listing the template's merge fields with their values. Every merge field
-/// must be supplied. TODO(spec): rendering the template body (body_ref) needs the production template engine (OQ-056).
-/// </summary>
-internal sealed class PlainTextDocumentRenderer : IDocumentRenderer
-{
-    public Result<(byte[] Content, string MimeType)> Render(TemplateDefinition template, IReadOnlyDictionary<string, JsonElement> data)
-    {
-        var missing = template.MergeFields.Where(f => !data.ContainsKey(f)).ToList();
-        if (missing.Count > 0)
-        {
-            return Error.Validation(DocumentErrorCodes.MergeFieldMissing, $"Template {template.TemplateCode} needs {string.Join(", ", missing)}.");
-        }
-
-        var text = new StringBuilder();
-        text.Append(template.DocumentType).Append(" (").Append(template.TemplateCode).Append(" v").Append(template.Version).Append(", ").Append(template.Language).AppendLine(")");
-        foreach (var field in template.MergeFields)
-        {
-            var value = data[field];
-            text.Append(field).Append(": ").AppendLine(value.ValueKind == JsonValueKind.String ? value.GetString() : value.GetRawText());
-        }
-
-        return (Encoding.UTF8.GetBytes(text.ToString()), "text/plain");
     }
 }
 

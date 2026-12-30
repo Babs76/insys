@@ -67,7 +67,13 @@ public static class DocumentsInfrastructure
             services.AddSingleton<IDocumentStorage, FileSystemDocumentStorage>();
         }
         services.AddSingleton<Workflow.Contracts.IApprovalScopeSource, DocumentApprovalScopes>();
-        services.AddSingleton<IDocumentRenderer, PlainTextDocumentRenderer>();
+        // DOC-005 (A-001 design note (i)): every generated document is a PDF from its template's layout; the plain-text stand-in is gone.
+        services.AddSingleton<IDocumentRenderer, Templates.PdfDocumentRenderer>();
+        services.AddScoped<TemplateContent>();
+        services.AddSingleton<IStaticSubmissionGuard, Templates.DocumentTemplateGuard>();
+        services.AddSingleton<IStaticSubmissionGuard, Templates.LetterheadGuard>();
+        services.AddSingleton<IStaticRecordValidator, Templates.DocumentTemplateValidator>();
+        services.AddSingleton<IStaticRecordValidator, Templates.LetterheadValidator>();
         services.AddSingleton<IDocumentDelivery, StubDocumentDelivery>();
         services.AddScoped<DocumentGenerator>();
         // AIA-010, D-14: the malware scanner port (ClamAV, a separate service), and the job that clears uploads out of quarantine.

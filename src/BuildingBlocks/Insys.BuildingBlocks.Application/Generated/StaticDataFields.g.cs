@@ -71,6 +71,7 @@ public static class StaticDataFields
         ["communication.ref_channels"] = ["channelCode"],
         ["document.cfg_delivery_channel_settings"] = ["channel", "provider", "senderIdentity", "fallbackChannel"],
         ["document.cfg_document_templates"] = ["templateCode", "language", "documentType", "bodyRef", "mergeFields"],
+        ["document.cfg_letterhead_settings"] = ["settingCode", "logoRef", "letterheadLines"],
         ["document.cfg_retention_schedules"] = ["category", "jurisdiction", "period", "triggerEvent", "disposalMethod"],
         ["document.ref_document_categories"] = ["categoryCode", "label", "classification", "domain", "allowedRoles"],
         ["document.ref_legal_hold_reason_codes"] = ["label", "authorityRole"],

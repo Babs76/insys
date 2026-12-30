@@ -298,6 +298,22 @@
       "fieldsInError": 0
     },
     {
+      "id": "R-DOCUMENT_FIELD_NOT_CLASSIFIED",
+      "code": "DOCUMENT_FIELD_NOT_CLASSIFIED",
+      "retryable": false,
+      "means": "The template uses medical or identity data (a merge field classified HIGHLY_SENSITIVE), but its document type\u0027s category isn\u0027t classified for it (DOC-004).",
+      "remedy": "Take the field out of the template, or use a document type whose category is classified HIGHLY_SENSITIVE.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-DOCUMENT_LAYOUT_INVALID",
+      "code": "DOCUMENT_LAYOUT_INVALID",
+      "retryable": false,
+      "means": "A template\u0027s layout is not one the platform can draw, or the body it names can\u0027t be read.",
+      "remedy": "Correct the layout as the message says (each problem names its place, such as blocks[2].source), save it again and name the new body in the template.",
+      "fieldsInError": 0
+    },
+    {
       "id": "R-DOCUMENT_QUARANTINED",
       "code": "DOCUMENT_QUARANTINED",
       "retryable": false,

@@ -75,7 +75,10 @@ public sealed record LifePolicyMigrated(Guid PolicyId, string PolicyNumber, stri
 
 public sealed record LifePolicyIssued(Guid PolicyId, string PolicyNumber, Guid ProposalId, string ProductCode, int ProductVersion, int RatingVersion,
     Guid PolicyholderPartyId, LifeBillingArrangement Billing, string Currency, decimal Premium, DateOnly InceptionDate, DateOnly? TermEndDate, decimal SumAssured,
-    DateTimeOffset OccurredAt, string? OrgNodeCode = null) : IDomainEvent;
+    DateTimeOffset OccurredAt, string? OrgNodeCode = null, IReadOnlyList<LifeBenefitLine>? Benefits = null) : IDomainEvent;
+
+/// <summary>A benefit of the policy, as its documents print it (DOC-005: a schedule's repeating rows). No underwriting terms (loadings, exclusions).</summary>
+public sealed record LifeBenefitLine(string BenefitCode, decimal SumAssured, decimal Premium, DateOnly StartDate, DateOnly? EndDate);
 
 public sealed record LifePolicyChanged(Guid PolicyId, string PolicyNumber, string ChangeType, DateOnly EffectiveDate, DateTimeOffset OccurredAt) : IDomainEvent;
 
@@ -485,7 +488,8 @@ public sealed class LifePolicy : AggregateRoot<Guid>
         policy.TermEndDate = policy._benefits.Max(b => b.EndDate);
         policy._schedules.Add(LifePremiumSchedule.Create(id, proposal.Frequency, proposal.QuotedPremium!.Value, inception));
         policy.Raise(new LifePolicyIssued(id, policy.PolicyNumber, proposal.Id, policy.ProductCode, policy.ProductVersion, policy.RatingVersion, policy.PolicyholderPartyId,
-            policy.Billing, policy.Currency, proposal.QuotedPremium!.Value, inception, policy.TermEndDate, policy._benefits.Sum(b => b.SumAssured), now, policy.OrgNodeCode));
+            policy.Billing, policy.Currency, proposal.QuotedPremium!.Value, inception, policy.TermEndDate, policy._benefits.Sum(b => b.SumAssured), now, policy.OrgNodeCode,
+            [.. policy._benefits.Select(b => new LifeBenefitLine(b.BenefitCode, b.SumAssured, b.Premium, b.StartDate, b.EndDate))]));
         if (inception <= today)
         {
             policy.Fire(LifePolicyTrigger.InceptionDateReached);

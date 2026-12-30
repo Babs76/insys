@@ -44,9 +44,10 @@ public static class DocumentsStaticDataEndpoints
     {
         api.MapStaticEntity<DocumentsDbContext, DeliveryChannelSettings, DeliveryChannelSettingsInput>(DocumentsStaticData.Descriptors[0], Tag);
         api.MapStaticEntity<DocumentsDbContext, DocumentTemplates, DocumentTemplatesInput>(DocumentsStaticData.Descriptors[1], Tag);
-        api.MapStaticEntity<DocumentsDbContext, RetentionSchedules, RetentionSchedulesInput>(DocumentsStaticData.Descriptors[2], Tag);
-        api.MapStaticEntity<DocumentsDbContext, DocumentCategories, DocumentCategoriesInput>(DocumentsStaticData.Descriptors[3], Tag);
-        api.MapStaticEntity<DocumentsDbContext, LegalHoldReasonCodes, LegalHoldReasonCodesInput>(DocumentsStaticData.Descriptors[4], Tag);
-        api.MapStaticEntity<DocumentsDbContext, MergeFieldDictionary, MergeFieldDictionaryInput>(DocumentsStaticData.Descriptors[5], Tag);
+        api.MapStaticEntity<DocumentsDbContext, LetterheadSettings, LetterheadSettingsInput>(DocumentsStaticData.Descriptors[2], Tag);
+        api.MapStaticEntity<DocumentsDbContext, RetentionSchedules, RetentionSchedulesInput>(DocumentsStaticData.Descriptors[3], Tag);
+        api.MapStaticEntity<DocumentsDbContext, DocumentCategories, DocumentCategoriesInput>(DocumentsStaticData.Descriptors[4], Tag);
+        api.MapStaticEntity<DocumentsDbContext, LegalHoldReasonCodes, LegalHoldReasonCodesInput>(DocumentsStaticData.Descriptors[5], Tag);
+        api.MapStaticEntity<DocumentsDbContext, MergeFieldDictionary, MergeFieldDictionaryInput>(DocumentsStaticData.Descriptors[6], Tag);
     }
 }

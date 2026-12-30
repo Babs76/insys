@@ -6,7 +6,7 @@
  * Copyright (c) 2026 OpenFactor Technology Group.
  * All rights reserved.
  * PRODUCT       : OFTSure UIP
- * COMPONENT     : Compliance
+ * COMPONENT     : BuildingBlocks.Pdf
  * CONFIDENTIALITY AND INTELLECTUAL PROPERTY NOTICE
  * This source code and its associated documentation contain confidential and
  * proprietary information belonging to OpenFactor Technology Group or its
@@ -26,24 +26,25 @@
  */
 using PdfSharp.Fonts;
 
-namespace Insys.Compliance.Infrastructure.Reports;
+namespace Insys.BuildingBlocks.Pdf;
 
 /// <summary>
-/// PDFsharp's font resolver for report exports (ADR-029): PDFsharp 6 finds no fonts of its own on Linux, so every face resolves to Liberation Sans
-/// 2.1.5 (SIL OFL 1.1, Reports/Fonts/OFL.txt), embedded in this assembly. PDFsharp takes one resolver for the process, set once, before its first use.
+/// PDFsharp's font resolver for every PDF the platform draws (ADR-029): report exports (Compliance, RPT-003) and generated documents (Documents, DOC-005).
+/// PDFsharp 6 finds no fonts of its own on Linux, so every face resolves to Liberation Sans 2.1.5 (SIL OFL 1.1, Fonts/OFL.txt), embedded in this
+/// assembly. PDFsharp takes one resolver for the process, set once, before its first use, so the modules share this one building block.
 /// </summary>
-public sealed class ReportFonts : IFontResolver
+public sealed class PdfFonts : IFontResolver
 {
     public const string Family = "Liberation Sans";
     private const string Regular = "LiberationSans-Regular";
     private const string Bold = "LiberationSans-Bold";
 
-    private static readonly ReportFonts Instance = new();
+    private static readonly PdfFonts Instance = new();
     private static readonly Lock Gate = new();
     private static readonly Dictionary<string, byte[]> Faces = new(StringComparer.Ordinal);
     private static bool _registered;
 
-    private ReportFonts()
+    private PdfFonts()
     {
     }
 
@@ -59,7 +60,7 @@ public sealed class ReportFonts : IFontResolver
 
             if (GlobalFontSettings.FontResolver is { } other && !ReferenceEquals(other, Instance))
             {
-                throw new InvalidOperationException("PDFsharp already has another font resolver; report exports need theirs (ReportFonts).");
+                throw new InvalidOperationException("PDFsharp already has another font resolver; the platform's PDFs need theirs (PdfFonts).");
             }
 
             GlobalFontSettings.FontResolver = Instance;
@@ -75,8 +76,8 @@ public sealed class ReportFonts : IFontResolver
         {
             if (!Faces.TryGetValue(faceName, out var bytes))
             {
-                var resource = $"Insys.Compliance.Reports.{(faceName == Bold ? Bold : Regular)}.ttf";
-                using var stream = typeof(ReportFonts).Assembly.GetManifestResourceStream(resource)
+                var resource = $"Insys.BuildingBlocks.Pdf.{(faceName == Bold ? Bold : Regular)}.ttf";
+                using var stream = typeof(PdfFonts).Assembly.GetManifestResourceStream(resource)
                     ?? throw new InvalidOperationException($"The embedded font {resource} is missing.");
                 using var copy = new MemoryStream();
                 stream.CopyTo(copy);

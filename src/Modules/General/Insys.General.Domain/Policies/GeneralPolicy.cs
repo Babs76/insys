@@ -97,11 +97,15 @@ public sealed record GeneralPolicyMigrated(Guid PolicyId, string PolicyNumber, s
 /// <param name="CoInsurance">The co-insurance arrangement the policy starts with (GEN-009); null is 100% own share (GEN-014).</param>
 public sealed record GeneralPolicyIssued(Guid PolicyId, string PolicyNumber, string ProductCode, int ProductVersion, Guid PolicyholderPartyId, BillingArrangement Billing,
     string Currency, decimal AnnualPremium, DateOnly PeriodStart, DateOnly PeriodEnd, Guid? RenewalOfId, decimal SumInsured, DateTimeOffset OccurredAt, string? OrgNodeCode = null,
-    decimal? InstalmentLoadingPct = null, PolicyCoInsurance? CoInsurance = null) : IDomainEvent;
+    decimal? InstalmentLoadingPct = null, PolicyCoInsurance? CoInsurance = null, IReadOnlyList<PolicyCoverageLine>? Coverages = null) : IDomainEvent;
+
+/// <summary>A coverage of a risk the policy insures on a day, as its documents print it (DOC-005: a schedule's repeating rows).</summary>
+public sealed record PolicyCoverageLine(string CoverageCode, decimal SumInsured, decimal Premium);
 
 public sealed record GeneralPolicyEndorsed(Guid PolicyId, string PolicyNumber, Guid EndorsementId, string EndorsementNumber, DateOnly EffectiveDate,
     decimal NewAnnualPremium, decimal PremiumDelta, string Currency, string ProductCode, int ProductVersion, IReadOnlyList<string> DocumentTypes, decimal NewSumInsured,
-    DateTimeOffset OccurredAt, Guid? PolicyholderPartyId = null, string? NewBillingFrequency = null, decimal? NewLoadingPct = null, PolicyCoInsurance? CoInsurance = null) : IDomainEvent;
+    DateTimeOffset OccurredAt, Guid? PolicyholderPartyId = null, string? NewBillingFrequency = null, decimal? NewLoadingPct = null, PolicyCoInsurance? CoInsurance = null,
+    IReadOnlyList<PolicyCoverageLine>? Coverages = null) : IDomainEvent;
 
 public sealed record GeneralRenewalReminderDue(Guid PolicyId, string PolicyNumber, string ProductCode, DateOnly PeriodEnd, int DaysBefore, Guid PolicyholderPartyId,
     string? OrgNodeCode, DateTimeOffset OccurredAt) : IDomainEvent;
@@ -388,6 +392,10 @@ public sealed class GeneralPolicy : AggregateRoot<Guid>
 
     /// <summary>The sum insured of the risks attached on the day (reinsurance cessions, OQ-063).</summary>
     public decimal SumInsuredOn(DateOnly day) => _risks.Where(r => r.AttachedOn(day)).Sum(r => r.SumInsured);
+
+    /// <summary>The coverages of the risks attached on the day, in the order they were added: a schedule's repeating rows (DOC-005).</summary>
+    public IReadOnlyList<PolicyCoverageLine> CoveragesOn(DateOnly day) =>
+        [.. _risks.Where(r => r.AttachedOn(day)).OrderBy(r => r.Id).SelectMany(r => r.Coverages.OrderBy(c => c.Id)).Select(c => new PolicyCoverageLine(c.CoverageCode, c.SumInsured, c.Premium))];
 
     public IReadOnlyList<Cancellation> Cancellations => _cancellations;
 
@@ -925,7 +933,7 @@ public sealed class GeneralPolicy : AggregateRoot<Guid>
         SetPremium(endorsement.NewCoInsurance is null ? endorsement.NewAnnualPremium!.Value : AnnualPremium);
         Raise(new GeneralPolicyEndorsed(Id, PolicyNumber, endorsement.Id, endorsement.EndorsementNumber, endorsement.EffectiveDate, AnnualPremium,
             endorsement.PremiumDelta, Currency, ProductCode, ProductVersion, documentTypes, SumInsuredOn(endorsement.EffectiveDate), now, PolicyholderPartyId, endorsement.NewBillingFrequency, endorsement.NewLoadingPct,
-            CoInsuranceOn(endorsement.EffectiveDate)));
+            CoInsuranceOn(endorsement.EffectiveDate), CoveragesOn(endorsement.EffectiveDate)));
         MarkChanged();
         return Result.Success();
     }
@@ -1022,7 +1030,7 @@ public sealed class GeneralPolicy : AggregateRoot<Guid>
     private Result<GeneralPolicy> Issued(DateOnly today, DateTimeOffset now)
     {
         Raise(new GeneralPolicyIssued(Id, PolicyNumber, ProductCode, ProductVersion, PolicyholderPartyId, Billing, Currency, AnnualPremium, PeriodStart, PeriodEnd,
-            RenewalOfId, SumInsuredOn(PeriodStart), now, OrgNodeCode, InstalmentLoadingPct, CoInsuranceOn(PeriodStart)));
+            RenewalOfId, SumInsuredOn(PeriodStart), now, OrgNodeCode, InstalmentLoadingPct, CoInsuranceOn(PeriodStart), CoveragesOn(PeriodStart)));
         if (PeriodStart <= today && CoverMayStart)
         {
             Fire(PolicyTrigger.PeriodStarts);

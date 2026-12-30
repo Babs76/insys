@@ -903,6 +903,11 @@
       "fr": "Placer sous gel juridique",
       "status": "draft-ai"
     },
+    "function:DOCUMENTS_PREVIEW_TEMPLATE": {
+      "en": "Preview template",
+      "fr": "Prévisualiser le modèle",
+      "status": "draft-ai"
+    },
     "function:DOCUMENTS_RECORD_HOLDS": {
       "en": "Record holds",
       "fr": "Gels juridiques",
@@ -911,6 +916,11 @@
     "function:DOCUMENTS_RELEASE_LEGAL_HOLD": {
       "en": "Release legal hold",
       "fr": "Lever le gel juridique",
+      "status": "draft-ai"
+    },
+    "function:DOCUMENTS_SAVE_TEMPLATE_BODY": {
+      "en": "Save template body",
+      "fr": "Enregistrer le corps du modèle",
       "status": "draft-ai"
     },
     "function:DOCUMENTS_STORE": {

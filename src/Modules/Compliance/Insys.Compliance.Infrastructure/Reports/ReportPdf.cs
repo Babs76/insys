@@ -27,6 +27,7 @@
 using System.Globalization;
 using Insys.BuildingBlocks.Contracts.Reports;
 using Insys.Compliance.Application;
+using Insys.BuildingBlocks.Pdf;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;
 
@@ -57,7 +58,7 @@ public static class ReportPdf
 
     public static byte[] Write(ReportDocument d)
     {
-        ReportFonts.Register();
+        PdfFonts.Register();
         var cells = d.Rows.Select(r => d.Columns.Select((c, i) => i < r.Count ? ReportCells.Text(c, ReportCells.Typed(c, r[i])) : "").ToArray()).ToList();
         var layout = Plan(d, cells);
         using var document = new PdfDocument();
@@ -66,13 +67,13 @@ public static class ReportPdf
         document.Info.CreationDate = d.RanAt.UtcDateTime;
         var pages = new Pages(document, layout.Landscape);
         var width = pages.Width - 2 * Margin;
-        var body = new XFont(ReportFonts.Family, layout.FontSize, XFontStyleEx.Regular);
-        var bold = new XFont(ReportFonts.Family, layout.FontSize, XFontStyleEx.Bold);
+        var body = new XFont(PdfFonts.Family, layout.FontSize, XFontStyleEx.Regular);
+        var bold = new XFont(PdfFonts.Family, layout.FontSize, XFontStyleEx.Bold);
 
         // The heading, on the first page.
-        var titleFont = new XFont(ReportFonts.Family, 14, XFontStyleEx.Bold);
-        var meta = new XFont(ReportFonts.Family, 9, XFontStyleEx.Regular);
-        var metaBold = new XFont(ReportFonts.Family, 9, XFontStyleEx.Bold);
+        var titleFont = new XFont(PdfFonts.Family, 14, XFontStyleEx.Bold);
+        var meta = new XFont(PdfFonts.Family, 9, XFontStyleEx.Regular);
+        var metaBold = new XFont(PdfFonts.Family, 9, XFontStyleEx.Bold);
         pages.Text(Wrap(pages.Graphics, d.Title, titleFont, width), titleFont, Margin, width);
         pages.Y += 4;
         if (d.Tenant is not null)
@@ -160,11 +161,11 @@ public static class ReportPdf
     /// </summary>
     public static Layout Plan(ReportDocument d, IReadOnlyList<string[]> cells)
     {
-        ReportFonts.Register();
+        PdfFonts.Register();
         using var measure = new PdfDocument();
         using var graphics = XGraphics.FromPdfPage(measure.AddPage());
-        var body = new XFont(ReportFonts.Family, BodySize, XFontStyleEx.Regular);
-        var bold = new XFont(ReportFonts.Family, BodySize, XFontStyleEx.Bold);
+        var body = new XFont(PdfFonts.Family, BodySize, XFontStyleEx.Regular);
+        var bold = new XFont(PdfFonts.Family, BodySize, XFontStyleEx.Bold);
         var natural = d.Columns.Select((c, i) =>
         {
             // The longest texts by length stand for the column: measuring all 10,000 rows' cells adds nothing.
@@ -186,51 +187,8 @@ public static class ReportPdf
         return new Layout(true, size, sum <= landscape ? scaled : [.. scaled.Select(w => w * landscape / sum)]);
     }
 
-    /// <summary>A text's lines in a width: broken at spaces, and inside a word only when the word alone is wider.</summary>
-    public static IReadOnlyList<string> Wrap(XGraphics graphics, string text, XFont font, double width)
-    {
-        if (!text.Contains('\n', StringComparison.Ordinal) && graphics.MeasureString(text, font).Width <= width)
-        {
-            return [text];
-        }
-
-        var lines = new List<string>();
-        foreach (var paragraph in text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
-        {
-            var line = "";
-            foreach (var word in paragraph.Split(' '))
-            {
-                var candidate = line.Length == 0 ? word : $"{line} {word}";
-                if (graphics.MeasureString(candidate, font).Width <= width)
-                {
-                    line = candidate;
-                    continue;
-                }
-
-                if (line.Length > 0)
-                {
-                    lines.Add(line);
-                }
-
-                line = word;
-                while (line.Length > 1 && graphics.MeasureString(line, font).Width > width)
-                {
-                    var fits = 1;
-                    while (fits < line.Length && graphics.MeasureString(line[..(fits + 1)], font).Width <= width)
-                    {
-                        fits++;
-                    }
-
-                    lines.Add(line[..fits]);
-                    line = line[fits..];
-                }
-            }
-
-            lines.Add(line);
-        }
-
-        return lines;
-    }
+    /// <summary>A text's lines in a width: broken at spaces, and inside a word only when the word alone is wider (the shared PdfText).</summary>
+    public static IReadOnlyList<string> Wrap(XGraphics graphics, string text, XFont font, double width) => PdfText.Wrap(graphics, text, font, width);
 
     /// <summary>The pages as they are drawn: where the next line goes, a new page when it wouldn't fit, and the page numbers at the end.</summary>
     private sealed class Pages(PdfDocument document, bool landscape)
@@ -333,7 +291,7 @@ public static class ReportPdf
             _ = Graphics;
             _graphics?.Dispose();
             _graphics = null;
-            var font = new XFont(ReportFonts.Family, 7, XFontStyleEx.Regular);
+            var font = new XFont(PdfFonts.Family, 7, XFontStyleEx.Regular);
             for (var i = 0; i < _pages.Count; i++)
             {
                 using var graphics = XGraphics.FromPdfPage(_pages[i], XGraphicsPdfPageOptions.Append);

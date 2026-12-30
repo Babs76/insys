@@ -54,6 +54,17 @@ public sealed record DeliverDocumentRequest(
     [property: BuildingBlocks.Domain.OneOf(DeliveryChannels.Email, DeliveryChannels.Sms, DeliveryChannels.Post, DeliveryChannels.Portal),
                BuildingBlocks.Domain.CodeList(DeliveryChannels.Settings, "channel")] string Channel, string Recipient);
 
+/// <param name="Layout">The layout, in the platform's format (layout/1): page, header, footer and blocks (HEADING, TEXT, FIELDS, TABLE, CLAUSES, SIGNATURE), with merge fields written {field}.</param>
+public sealed record SaveTemplateBodyRequest(JsonElement Layout);
+
+/// <param name="BodyRef">A saved template body (document:{id}); or give layout instead.</param>
+/// <param name="Layout">A layout not yet saved; or give bodyRef instead.</param>
+/// <param name="DocumentType">The document type the template is for; POLICY_SCHEDULE when not given.</param>
+/// <param name="MergeFields">The template version's merge fields, given sample values too.</param>
+/// <param name="Data">Values to show instead of the samples, by field; a list as a JSON array of objects.</param>
+public sealed record PreviewTemplateRequest(string? BodyRef, JsonElement? Layout,
+    [property: BuildingBlocks.Domain.CodeList("document.ref_document_categories", "category_code")] string? DocumentType, IReadOnlyList<string>? MergeFields, JsonElement? Data);
+
 public sealed record LegalHoldRequest([property: BuildingBlocks.Domain.CodeList(DeliveryChannels.LegalHoldReasons, "code")] string ReasonCode);
 
 /// <param name="Reason">Why the hold may be released (at most 200 characters); the checker sees it.</param>
@@ -87,7 +98,9 @@ public sealed class DocumentsModule : IModule
             .Produces<DocumentView>(StatusCodes.Status201Created)
             .WithName("DocumentsGenerate")
             .WithSummary("Generate a document from the template version in force")
-            .WithDescription("Records the template version and product version it was generated from (DOC-002). Every merge field of the template must be supplied.")
+            .WithDescription("A PDF (application/pdf) drawn from the template's layout (DOC-005); it records the template version and product version it was generated "
+                + "from (DOC-002). Every merge field of the template, and every field its layout needs, must be supplied; a list is a JSON array of objects "
+                + "(DOCUMENT_MERGE_FIELD_MISSING). Medical or identity data only on a document type classified for it (DOCUMENT_FIELD_NOT_CLASSIFIED, DOC-004).")
             .RequirePermission(DocumentPermissions.DocumentCreate)
             .RequireIdempotencyKey();
 
@@ -288,6 +301,41 @@ public sealed class DocumentsModule : IModule
                 + "approved. A rejected, expired or withdrawn approval clears the request (latestRejection says how it ended). 409 INVALID_STATE_TRANSITION when "
                 + "a release already waits or the hold is released.")
             .RequirePermission(DocumentPermissions.LegalHoldManage);
+
+        // DOC-005 (A-001 design note (i)): template bodies (layouts) and their preview, for the tenant's document administrators. A body is used once a
+        // template version names it in body_ref and that version is approved under maker-checker (Tier 1, SDM-003).
+        var bodies = api.MapGroup("/documents/template-bodies").WithTags(Name);
+        bodies.MapPost("/", async (SaveTemplateBodyRequest r, IDispatcher dispatcher, CancellationToken ct) =>
+                (await dispatcher.Send(new SaveTemplateBody(r.Layout), ct)).ToHttp(view => Results.Created($"/api/v1/documents/template-bodies/{view.DocumentId}", view)))
+            .Produces<TemplateBodyView>(StatusCodes.Status201Created)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithName("DocumentsSaveTemplateBody")
+            .WithSummary("Save a template layout as a template body (DOC-005)")
+            .WithDescription("Checks the layout (DOCUMENT_LAYOUT_INVALID names each problem with its place) and stores it as a TEMPLATE_CONTENT document. "
+                + "The bodyRef returned is put in a new version of the template (documents/static/document-templates), with every field in requiredFields among its "
+                + "mergeFields; that version is approved by a second person before it is used (Tier 1, SDM-003). A saved body is never changed: a change is a new body "
+                + "and a new template version.")
+            .RequirePermission(BuildingBlocks.Api.StaticData.StaticDataPermissions.Create)
+            .RequireIdempotencyKey();
+
+        bodies.MapGet("/{id:guid}", async (Guid id, IDispatcher dispatcher, CancellationToken ct) =>
+                (await dispatcher.Query(new GetTemplateBody(id), ct)).ToHttp(Results.Ok))
+            .Produces<TemplateBodyContent>(StatusCodes.Status200OK)
+            .WithName("DocumentsGetTemplateBody")
+            .WithSummary("Read a saved template body: its layout and the fields it uses")
+            .RequirePermission(BuildingBlocks.Api.StaticData.StaticDataPermissions.Read);
+
+        api.MapPost("/documents/template-previews", async (PreviewTemplateRequest r, IDispatcher dispatcher, CancellationToken ct) =>
+                (await dispatcher.Query(new PreviewTemplate(r.BodyRef, r.Layout, r.DocumentType, r.MergeFields, r.Data), ct))
+                .ToHttp(content => Results.File(content.Content, content.MimeType)))
+            .WithTags(Name)
+            .Produces(StatusCodes.Status200OK, typeof(Stream), "application/pdf")
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithName("DocumentsPreviewTemplate")
+            .WithSummary("Preview a template layout as a PDF, with sample data and the tenant's letterhead (DOC-005)")
+            .WithDescription("Each field the layout uses shows as [field] and each list as two sample items, unless data gives a value. Nothing is stored, and no "
+                + "record's data is read.")
+            .RequirePermission(BuildingBlocks.Api.StaticData.StaticDataPermissions.Read);
 
         var portal = api.MapGroup("/portal/documents").WithTags(Name);
         portal.MapGet("/", async (string businessRefType, Guid businessRefId, IDispatcher dispatcher, CancellationToken ct) =>

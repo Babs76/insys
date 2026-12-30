@@ -191,6 +191,7 @@ public sealed partial class OftzaSeed(SeedContext context)
         }
 
         await Products();
+        await RewriteTemplates();
         Stage("products");
         await Parties();
         await LineConfiguration();
@@ -438,8 +439,9 @@ public sealed partial class OftzaSeed(SeedContext context)
 
         await Static("workflow/static/delegation-and-approval-authority", "AUTH-PRODUCT_PUBLICATION", new { roleCode = "TENANT_ADMIN", transactionType = "PRODUCT_PUBLICATION", limitValue = 0m, delegationAllowed = false });
         await Static("rating/static/rounding-and-currency-precision-rules", "ZAR-2DP", new { ruleCode = "ZAR-2DP", currency = "ZAR", step = 0.01m, method = "HALF_UP", stage = "FINAL_PREMIUM" });
-        await Static("documents/static/document-templates", "OFT-TPL-1", new { templateCode = "OFT-TPL-1", language = "en", documentType = "POLICY_SCHEDULE", bodyRef = "sample", mergeFields = Array.Empty<string>() });
-        await Static("documents/static/document-templates", "OFT-TPL-CERT", new { templateCode = "OFT-TPL-CERT", language = "en", documentType = "CERTIFICATE", bodyRef = "sample", mergeFields = Array.Empty<string>() });
+        // DOC-005: the templates in the layout format (OQ-235 slice 1 item 3, decided by Ade on 30 December 2026: the seed rewrites them).
+        await LayoutTemplate("OFT-TPL-1", "POLICY_SCHEDULE", ScheduleLayout, ScheduleFields);
+        await LayoutTemplate("OFT-TPL-CERT", "CERTIFICATE", CertificateLayout, CertificateFields);
 
         await Static("product-factory/static/coverage-and-benefit-library", "OWN_DAMAGE", new { type = "COVERAGE", name = "Own damage (sample)", basis = "INDEMNITY", measure = "SUM_INSURED", domain = "GENERAL" });
         await RatedProduct("OFT-MOTOR", "General", "GENERAL", "MOTOR", "Motor insurance (sample)", "Motor comprehensive (invented sample)", ["OWN_DAMAGE"], "VEHICLE_GROUP", "vehicle_group", [("G3", 0.03m)], "OFT-MOT", 100_000, "G3", 3050m, "GENERAL_UNDERWRITER");

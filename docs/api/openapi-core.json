@@ -13430,7 +13430,7 @@
           "Documents"
         ],
         "summary": "Generate a document from the template version in force",
-        "description": "Records the template version and product version it was generated from (DOC-002). Every merge field of the template must be supplied.",
+        "description": "A PDF (application/pdf) drawn from the template\u0027s layout (DOC-005); it records the template version and product version it was generated from (DOC-002). Every merge field of the template, and every field its layout needs, must be supplied; a list is a JSON array of objects (DOCUMENT_MERGE_FIELD_MISSING). Medical or identity data only on a document type classified for it (DOCUMENT_FIELD_NOT_CLASSIFIED, DOC-004).",
         "operationId": "DocumentsGenerate",
         "parameters": [
           {
@@ -14185,6 +14185,66 @@
         ]
       }
     },
+    "/api/v1/documents/template-previews": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Preview a template layout as a PDF, with sample data and the tenant\u0027s letterhead (DOC-005)",
+        "description": "Each field the layout uses shows as [field] and each list as two sample items, unless data gives a value. Nothing is stored, and no record\u0027s data is read.",
+        "operationId": "DocumentsPreviewTemplate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentsPreviewTemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          }
+        },
+        "x-permission": "static_data.read",
+        "x-function": [
+          "DOCUMENTS_PREVIEW_TEMPLATE"
+        ]
+      }
+    },
     "/api/v1/documents/legal-holds": {
       "post": {
         "tags": [
@@ -14485,6 +14545,135 @@
         "x-permission": "legal_hold.manage",
         "x-function": [
           "DOCUMENTS_RELEASE_LEGAL_HOLD"
+        ]
+      }
+    },
+    "/api/v1/documents/template-bodies": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Save a template layout as a template body (DOC-005)",
+        "description": "Checks the layout (DOCUMENT_LAYOUT_INVALID names each problem with its place) and stores it as a TEMPLATE_CONTENT document. The bodyRef returned is put in a new version of the template (documents/static/document-templates), with every field in requiredFields among its mergeFields; that version is approved by a second person before it is used (Tier 1, SDM-003). A saved body is never changed: a change is a new body and a new template version.",
+        "operationId": "DocumentsSaveTemplateBody",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique key for this operation. A retry with the same key returns the original response.",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentsSaveTemplateBodyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentsTemplateBodyView"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          }
+        },
+        "x-permission": "static_data.create",
+        "x-function": [
+          "DOCUMENTS_SAVE_TEMPLATE_BODY"
+        ]
+      }
+    },
+    "/api/v1/documents/template-bodies/{id}": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Read a saved template body: its layout and the fields it uses",
+        "operationId": "DocumentsGetTemplateBody",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentsTemplateBodyContent"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "static_data.read",
+        "x-function": [
+          "DOCUMENTS_PREVIEW_TEMPLATE"
         ]
       }
     },
@@ -54931,6 +55120,7 @@
                 "cfg_intermediary_product_permi",
                 "cfg_isolation_profile_assignme",
                 "cfg_lapse_and_reinstatement_ru",
+                "cfg_letterhead_settings",
                 "cfg_limit_and_deductible_sched",
                 "cfg_limit_definitions",
                 "cfg_loan_eligibility_limits",
@@ -55441,6 +55631,7 @@
                 "cfg_intermediary_product_permi",
                 "cfg_isolation_profile_assignme",
                 "cfg_lapse_and_reinstatement_ru",
+                "cfg_letterhead_settings",
                 "cfg_limit_and_deductible_sched",
                 "cfg_limit_definitions",
                 "cfg_loan_eligibility_limits",
@@ -66550,6 +66741,61 @@
           }
         }
       },
+      "DocumentsPreviewTemplateRequest": {
+        "required": [
+          "bodyRef",
+          "layout",
+          "documentType",
+          "mergeFields",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "bodyRef": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "layout": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "documentType": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "document.ref_document_categories",
+            "x-code-list-column": "category_code"
+          },
+          "mergeFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          }
+        }
+      },
       "DocumentsRecordHoldRequest": {
         "required": [
           "scopeType",
@@ -66688,6 +66934,17 @@
           }
         }
       },
+      "DocumentsSaveTemplateBodyRequest": {
+        "required": [
+          "layout"
+        ],
+        "type": "object",
+        "properties": {
+          "layout": {
+            "$ref": "#/components/schemas/JsonElement"
+          }
+        }
+      },
       "DocumentsStoreDocumentRequest": {
         "required": [
           "categoryCode",
@@ -66735,6 +66992,90 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "DocumentsTemplateBodyContent": {
+        "required": [
+          "documentId",
+          "bodyRef",
+          "layout",
+          "requiredFields",
+          "optionalFields",
+          "listFields"
+        ],
+        "type": "object",
+        "properties": {
+          "documentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bodyRef": {
+            "type": "string"
+          },
+          "layout": {
+            "$ref": "#/components/schemas/JsonElement"
+          },
+          "requiredFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "optionalFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "listFields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "DocumentsTemplateBodyView": {
+        "required": [
+          "documentId",
+          "bodyRef",
+          "requiredFields",
+          "optionalFields",
+          "listFields"
+        ],
+        "type": "object",
+        "properties": {
+          "documentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bodyRef": {
+            "type": "string"
+          },
+          "requiredFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "optionalFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "listFields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         }
       },

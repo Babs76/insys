@@ -48,12 +48,23 @@ public sealed class LifeDocumentPolicies(DocumentGenerator generator, ISellableP
         var chain = await languages.Chain(issued.PolicyholderPartyId, cancellationToken);
         var template = DocumentLanguages.Pick(await products.Templates(tenant.RequireTenantId(), issued.ProductCode, businessDate.Today, cancellationToken), PolicySchedule, chain)
             ?? throw new PrerequisiteMissingException(PrerequisiteCodes.DocumentTemplateNotInForce, $"{issued.ProductCode}:{PolicySchedule}");
-        var data = JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+        var fields = new Dictionary<string, object?>
         {
             ["policy_number"] = issued.PolicyNumber, ["product_code"] = issued.ProductCode, ["product_version"] = issued.ProductVersion,
             ["inception_date"] = issued.InceptionDate.ToString("yyyy-MM-dd"), ["term_end_date"] = issued.TermEndDate?.ToString("yyyy-MM-dd"),
             ["premium"] = issued.Premium, ["frequency"] = issued.BillingFrequency, ["sum_assured"] = issued.SumAssured, ["currency"] = issued.Currency,
-        }, JsonSerializerOptions.Web);
+        };
+        // The benefits, a schedule's repeating rows (DOC-005); an event from before they were sent has none, so a template that needs them parks (ADR-022).
+        if (issued.Benefits is { } benefits)
+        {
+            fields["benefits"] = benefits.Select(b => new Dictionary<string, object?>
+            {
+                ["benefit_code"] = b.BenefitCode, ["sum_assured"] = b.SumAssured, ["premium"] = b.Premium, ["start_date"] = b.StartDate.ToString("yyyy-MM-dd"),
+                ["end_date"] = b.EndDate?.ToString("yyyy-MM-dd"),
+            }).ToList();
+        }
+
+        var data = JsonSerializer.SerializeToElement(fields, JsonSerializerOptions.Web);
         await generator.GenerateForDelivery(new GenerateDocument(template.TemplateCode, template.Language, template.DocumentType, LifeDocuments.PolicyRefType,
             issued.PolicyId, $"{issued.ProductCode} v{issued.ProductVersion}", null, data), $"{PolicySchedule} for Life policy {issued.PolicyNumber}", cancellationToken);
     }

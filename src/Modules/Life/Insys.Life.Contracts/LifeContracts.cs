@@ -128,7 +128,10 @@ public sealed record LifePolicyMigrated(Guid PolicyId, string PolicyNumber, stri
 [IntegrationEvent("life.LifePolicyIssued")]
 public sealed record LifePolicyIssued(Guid PolicyId, string PolicyNumber, Guid ProposalId, string ProductCode, int ProductVersion, Guid PolicyholderPartyId,
     Guid PayerPartyId, Guid BillingAccountRef, string BillingFrequency, string CollectionMethod, string Currency, decimal Premium, DateOnly InceptionDate,
-    DateOnly? TermEndDate, decimal SumAssured, string? OrgNodeCode = null) : IIntegrationEvent;
+    DateOnly? TermEndDate, decimal SumAssured, string? OrgNodeCode = null, IReadOnlyList<LifeBenefitLine>? Benefits = null) : IIntegrationEvent;
+
+/// <summary>A benefit of the policy, for its documents' repeating rows (DOC-005): the benefit, its sum assured and premium, and when it starts and ends.</summary>
+public sealed record LifeBenefitLine(string BenefitCode, decimal SumAssured, decimal Premium, DateOnly StartDate, DateOnly? EndDate);
 
 [IntegrationEvent("life.LifePolicyChanged")]
 public sealed record LifePolicyChanged(Guid PolicyId, string PolicyNumber, string ChangeType, DateOnly EffectiveDate) : IIntegrationEvent;

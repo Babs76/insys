@@ -61,13 +61,20 @@ public sealed class GeneralDocumentPolicies(DocumentGenerator generator, ISellab
     /// <summary>The document types generated at issue. TODO(spec): the issuance document set is named in the process, not configured (OQ-059).</summary>
     public static readonly string[] IssueDocuments = ["POLICY_SCHEDULE", "CERTIFICATE"];
 
+    private static readonly string[] ListFields = ["coverages"];
+
     public Task Handle(GeneralPolicyIssued issued, EventEnvelope envelope, CancellationToken cancellationToken) =>
         Generate(issued.ProductCode, issued.ProductVersion, IssueDocuments, issued.PolicyholderPartyId, GeneralDocuments.PolicyRefType, issued.PolicyId, new Dictionary<string, object?>
         {
             ["policy_number"] = issued.PolicyNumber, ["product_code"] = issued.ProductCode, ["product_version"] = issued.ProductVersion,
             ["period_start"] = issued.PeriodStart.ToString("yyyy-MM-dd"), ["period_end"] = issued.PeriodEnd.ToString("yyyy-MM-dd"),
-            ["annual_premium"] = issued.AnnualPremium, ["currency"] = issued.Currency,
+            ["annual_premium"] = issued.AnnualPremium, ["currency"] = issued.Currency, ["sum_insured"] = issued.SumInsured,
+            ["coverages"] = Lines(issued.Coverages),
         }, cancellationToken);
+
+    /// <summary>The policy's coverages, a schedule's repeating rows (DOC-005); an event from before they were sent has none, so a template that needs them parks.</summary>
+    private static List<Dictionary<string, object?>>? Lines(IReadOnlyList<GeneralCoverageLine>? coverages) =>
+        coverages?.Select(c => new Dictionary<string, object?> { ["coverage_code"] = c.CoverageCode, ["sum_insured"] = c.SumInsured, ["premium"] = c.Premium }).ToList();
 
     public Task Handle(GeneralPolicyEndorsed endorsed, EventEnvelope envelope, CancellationToken cancellationToken) =>
         Generate(endorsed.ProductCode, endorsed.ProductVersion, [.. endorsed.DocumentTypes], endorsed.PolicyholderPartyId, GeneralDocuments.EndorsementRefType, endorsed.EndorsementId,
@@ -75,6 +82,7 @@ public sealed class GeneralDocumentPolicies(DocumentGenerator generator, ISellab
             {
                 ["policy_number"] = endorsed.PolicyNumber, ["endorsement_number"] = endorsed.EndorsementNumber, ["effective_date"] = endorsed.EffectiveDate.ToString("yyyy-MM-dd"),
                 ["annual_premium"] = endorsed.NewAnnualPremium, ["premium_delta"] = endorsed.PremiumDelta, ["currency"] = endorsed.Currency,
+                ["sum_insured"] = endorsed.NewSumInsured, ["coverages"] = Lines(endorsed.Coverages),
             }, cancellationToken);
 
     private async Task Generate(string productCode, int productVersion, string[] documentTypes, Guid? recipientPartyId, string businessRefType, Guid businessRefId,
@@ -90,7 +98,8 @@ public sealed class GeneralDocumentPolicies(DocumentGenerator generator, ISellab
             throw new PrerequisiteMissingException(PrerequisiteCodes.DocumentTemplateNotInForce, $"{productCode}:{string.Join(",", missing)}");
         }
 
-        var data = JsonSerializer.SerializeToElement(fields, JsonSerializerOptions.Web);
+        // A field the event didn't carry (a list from an event raised before lists were sent) is left out, so a template that needs it parks (ADR-022).
+        var data = JsonSerializer.SerializeToElement(fields.Where(f => f.Value is not null || !ListFields.Contains(f.Key)).ToDictionary(), JsonSerializerOptions.Web);
         foreach (var template in templates)
         {
             await generator.GenerateForDelivery(new GenerateDocument(template.TemplateCode, template.Language, template.DocumentType, businessRefType, businessRefId,

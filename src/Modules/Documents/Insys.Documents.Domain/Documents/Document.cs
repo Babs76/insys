@@ -586,4 +586,12 @@ public static class DocumentErrorCodes
 
     [ErrorCode(409, "error.document.content_mismatch")]
     public const string ContentMismatch = "DOCUMENT_CONTENT_MISMATCH";
+
+    [ErrorCode(422, "error.document.layout_invalid", Means = "A template's layout is not one the platform can draw, or the body it names can't be read.",
+        Remedy = "Correct the layout as the message says (each problem names its place, such as blocks[2].source), save it again and name the new body in the template.")]
+    public const string TemplateLayoutInvalid = "DOCUMENT_LAYOUT_INVALID";
+
+    [ErrorCode(422, "error.document.field_not_classified", Means = "The template uses medical or identity data (a merge field classified HIGHLY_SENSITIVE), but its document type's category isn't classified for it (DOC-004).",
+        Remedy = "Take the field out of the template, or use a document type whose category is classified HIGHLY_SENSITIVE.")]
+    public const string FieldNotClassified = "DOCUMENT_FIELD_NOT_CLASSIFIED";
 }
