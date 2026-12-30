@@ -123,6 +123,8 @@ INSERT INTO release_error_translations (code, label_key, language, text) VALUES
   ('error.distribution.statement_not_draft:fr', 'error.distribution.statement_not_draft', 'fr', 'La demande est en conflit avec l''état actuel.'),
   ('error.document.code_not_in_force:fr', 'error.document.code_not_in_force', 'fr', 'La demande n''est pas valide.'),
   ('error.document.content_mismatch:fr', 'error.document.content_mismatch', 'fr', 'La demande est en conflit avec l''état actuel.'),
+  ('error.document.field_not_classified:fr', 'error.document.field_not_classified', 'fr', 'Le modèle utilise des données médicales ou d''identité (un champ de fusion classé HIGHLY_SENSITIVE), mais la catégorie de son type de document n''est pas classée pour elles (DOC-004).'),
+  ('error.document.layout_invalid:fr', 'error.document.layout_invalid', 'fr', 'La mise en page du modèle ne peut pas être produite par la plateforme, ou le corps qu''il désigne est illisible.'),
   ('error.document.merge_field_missing:fr', 'error.document.merge_field_missing', 'fr', 'La demande n''est pas valide.'),
   ('error.document.on_legal_hold:fr', 'error.document.on_legal_hold', 'fr', 'La demande est en conflit avec l''état actuel.'),
   ('error.document.purpose_required:fr', 'error.document.purpose_required', 'fr', 'La demande n''est pas valide.'),

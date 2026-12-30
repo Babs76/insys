@@ -418,6 +418,16 @@
       "fr": "La demande est en conflit avec l'état actuel.",
       "status": "draft-ai"
     },
+    "DOCUMENT_FIELD_NOT_CLASSIFIED": {
+      "en": "The template uses medical or identity data (a merge field classified HIGHLY_SENSITIVE), but its document type's category isn't classified for it (DOC-004).",
+      "fr": "Le modèle utilise des données médicales ou d'identité (un champ de fusion classé HIGHLY_SENSITIVE), mais la catégorie de son type de document n'est pas classée pour elles (DOC-004).",
+      "status": "draft-ai"
+    },
+    "DOCUMENT_LAYOUT_INVALID": {
+      "en": "A template's layout is not one the platform can draw, or the body it names can't be read.",
+      "fr": "La mise en page du modèle ne peut pas être produite par la plateforme, ou le corps qu'il désigne est illisible.",
+      "status": "draft-ai"
+    },
     "DOCUMENT_MERGE_FIELD_MISSING": {
       "en": null,
       "fr": "La demande n'est pas valide.",

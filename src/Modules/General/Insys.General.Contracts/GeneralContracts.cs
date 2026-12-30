@@ -189,7 +189,11 @@ public sealed record GeneralPolicyMigrated(Guid PolicyId, string PolicyNumber, s
 [IntegrationEvent("general.GeneralPolicyIssued")]
 public sealed record GeneralPolicyIssued(Guid PolicyId, string PolicyNumber, string ProductCode, int ProductVersion, Guid PolicyholderPartyId, Guid PayerPartyId,
     Guid BillingAccountRef, string BillingFrequency, string CollectionMethod, string Currency, decimal AnnualPremium, DateOnly PeriodStart, DateOnly PeriodEnd,
-    Guid? RenewalOfId, decimal? SumInsured = null, string? OrgNodeCode = null, decimal? InstalmentLoadingPct = null, GeneralCoInsurance? CoInsurance = null) : IIntegrationEvent;
+    Guid? RenewalOfId, decimal? SumInsured = null, string? OrgNodeCode = null, decimal? InstalmentLoadingPct = null, GeneralCoInsurance? CoInsurance = null,
+    IReadOnlyList<GeneralCoverageLine>? Coverages = null) : IIntegrationEvent;
+
+/// <summary>A coverage of a risk the policy insures, for its documents' repeating rows (DOC-005): the coverage, its sum insured and its annual premium.</summary>
+public sealed record GeneralCoverageLine(string CoverageCode, decimal SumInsured, decimal Premium);
 
 /// <summary>
 /// An endorsement was applied: Billing amends the schedule from the effective date; Documents generates the endorsement
@@ -198,7 +202,8 @@ public sealed record GeneralPolicyIssued(Guid PolicyId, string PolicyNumber, str
 [IntegrationEvent("general.GeneralPolicyEndorsed")]
 public sealed record GeneralPolicyEndorsed(Guid PolicyId, string PolicyNumber, Guid EndorsementId, string EndorsementNumber, DateOnly EffectiveDate,
     decimal NewAnnualPremium, decimal PremiumDelta, string Currency, string ProductCode, int ProductVersion, IReadOnlyList<string> DocumentTypes,
-    decimal? NewSumInsured = null, Guid? PolicyholderPartyId = null, string? NewBillingFrequency = null, decimal? NewLoadingPct = null, GeneralCoInsurance? CoInsurance = null)
+    decimal? NewSumInsured = null, Guid? PolicyholderPartyId = null, string? NewBillingFrequency = null, decimal? NewLoadingPct = null, GeneralCoInsurance? CoInsurance = null,
+    IReadOnlyList<GeneralCoverageLine>? Coverages = null)
     : IIntegrationEvent;
 
 /// <summary>A renewal invitation is due: Documents generates it from <paramref name="TemplateCode"/> (general.cfg_renewal_rules.invitation_template).</summary>

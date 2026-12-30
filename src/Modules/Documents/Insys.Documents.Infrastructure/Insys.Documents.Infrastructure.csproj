@@ -27,6 +27,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\Insys.BuildingBlocks.Infrastructure\Insys.BuildingBlocks.Infrastructure.csproj" />
+    <!-- DOC-005: generated documents are PDF, drawn with PDFsharp 6.2.4 and the shared font (ADR-029). -->
+    <ProjectReference Include="..\..\..\BuildingBlocks\Insys.BuildingBlocks.Pdf\Insys.BuildingBlocks.Pdf.csproj" />
     <ProjectReference Include="..\Insys.Documents.Application\Insys.Documents.Application.csproj" />
   </ItemGroup>
 </Project>

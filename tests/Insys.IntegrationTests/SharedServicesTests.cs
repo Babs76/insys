@@ -238,7 +238,12 @@ public sealed class SharedServicesTests(DatabaseFixture fixture) : IClassFixture
         (await client.GetAsync($"{url}/content")).StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity);
         var content = await client.GetAsync($"{url}/content?purpose=Customer%20query");
         content.StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await content.Content.ReadAsStringAsync()).ShouldContain("policy.number: P-1");
+        // DOC-005: a PDF; this template's body names no layout (made before layouts), so it is drawn in the default layout (OQ-238).
+        content.Content.Headers.ContentType!.MediaType.ShouldBe("application/pdf");
+        using (var pdf = UglyToad.PdfPig.PdfDocument.Open(await content.Content.ReadAsByteArrayAsync()))
+        {
+            string.Join(" ", pdf.GetPages().SelectMany(p => p.GetWords()).Select(w => w.Text)).ShouldContain("Policy number P-1");
+        }
 
         (await (await client.Send(HttpMethod.Post, $"{url}/deliveries", new { channel = "EMAIL", recipient = "t@example.com" }, idempotent: true)).Json())
             .GetProperty("status").GetString().ShouldBe("SENT");

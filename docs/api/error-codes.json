@@ -666,6 +666,22 @@
       "remedy": null
     },
     {
+      "code": "DOCUMENT_FIELD_NOT_CLASSIFIED",
+      "httpStatus": 422,
+      "messageKey": "error.document.field_not_classified",
+      "retryable": false,
+      "means": "The template uses medical or identity data (a merge field classified HIGHLY_SENSITIVE), but its document type's category isn't classified for it (DOC-004).",
+      "remedy": "Take the field out of the template, or use a document type whose category is classified HIGHLY_SENSITIVE."
+    },
+    {
+      "code": "DOCUMENT_LAYOUT_INVALID",
+      "httpStatus": 422,
+      "messageKey": "error.document.layout_invalid",
+      "retryable": false,
+      "means": "A template's layout is not one the platform can draw, or the body it names can't be read.",
+      "remedy": "Correct the layout as the message says (each problem names its place, such as blocks[2].source), save it again and name the new body in the template."
+    },
+    {
       "code": "DOCUMENT_MERGE_FIELD_MISSING",
       "httpStatus": 422,
       "messageKey": "error.document.merge_field_missing",

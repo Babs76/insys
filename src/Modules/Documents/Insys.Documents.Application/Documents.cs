@@ -49,9 +49,10 @@ public interface IDocumentStorage
 /// <summary>A template version in force (document.cfg_document_templates).</summary>
 public sealed record TemplateDefinition(string TemplateCode, int Version, string Language, string DocumentType, string BodyRef, IReadOnlyList<string> MergeFields);
 
+/// <summary>Draws a planned document (DOC-005): every generated document is a PDF (application/pdf), drawn with PDFsharp 6.2.4 (ADR-029).</summary>
 public interface IDocumentRenderer
 {
-    Result<(byte[] Content, string MimeType)> Render(TemplateDefinition template, IReadOnlyDictionary<string, JsonElement> data);
+    (byte[] Content, string MimeType) Render(DocumentPlan plan);
 }
 
 public sealed record DeliveryReceipt(bool Sent, string? ProviderRef);
@@ -74,6 +75,12 @@ public interface IDocumentCatalogue
     Task<bool> LegalHoldReasonExists(string reasonCode, DateOnly day, CancellationToken cancellationToken);
 
     Task<bool> DeliveryChannelExists(string channel, DateOnly day, CancellationToken cancellationToken);
+
+    /// <summary>DOC-004: of these merge fields, those the merge field dictionary in force classifies HIGHLY_SENSITIVE (medical and identity data).</summary>
+    Task<IReadOnlyList<string>> HighlySensitiveFields(IReadOnlyCollection<string> fields, DateOnly day, CancellationToken cancellationToken);
+
+    /// <summary>The tenant's letterhead setting in force (document.cfg_letterhead_settings): its logo's body reference and its lines; null when it has none.</summary>
+    Task<(string? LogoRef, IReadOnlyList<string> Lines)?> Letterhead(DateOnly day, CancellationToken cancellationToken);
 }
 
 public interface IDocumentRepository
@@ -361,9 +368,12 @@ internal sealed class GenerateDocumentHandler(DocumentGenerator generator) : ICo
     }
 }
 
-/// <summary>Renders the template version in force with the data, stores it, and records the template and product versions (DOC-002).</summary>
+/// <summary>
+/// Renders the template version in force with the data, as a PDF from its layout (DOC-005), stores it, and records the template and product versions
+/// (DOC-002). A template whose body names no layout is drawn in the platform's default layout (OQ-238).
+/// </summary>
 public sealed class DocumentGenerator(RecordHoldTargets scoping, IDocumentRepository documents, IDocumentCatalogue catalogue, IDocumentRenderer renderer, IDocumentStorage storage,
-    ITenantContext tenant, IBusinessDate businessDate, IClock clock)
+    TemplateContent content, ITenantContext tenant, IBusinessDate businessDate, IClock clock)
 {
     public async Task<Result<Document>> Generate(GenerateDocument command, CancellationToken cancellationToken)
     {
@@ -377,21 +387,36 @@ public sealed class DocumentGenerator(RecordHoldTargets scoping, IDocumentReposi
         }
 
         var data = command.Data.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone(), StringComparer.Ordinal);
-        var rendered = renderer.Render(template, data);
-        if (rendered.IsFailure)
+        var layout = await content.Layout(template, data, cancellationToken);
+        if (layout.IsFailure)
         {
-            return rendered.Error;
+            return layout.Error;
         }
 
+        // DOC-004: medical and identity data only on a document type whose category is classified for it.
+        var classified = await content.CheckClassification(template.MergeFields.Concat(TemplateLayouts.FieldsOf(layout.Value).All).ToList(), category.Value.Classification,
+            template.DocumentType, today, cancellationToken);
+        if (classified.IsFailure)
+        {
+            return classified.Error;
+        }
+
+        var plan = TemplateMerge.Plan(template, layout.Value, await content.Letterhead(today, cancellationToken), data);
+        if (plan.IsFailure)
+        {
+            return plan.Error;
+        }
+
+        var rendered = renderer.Render(plan.Value);
         var id = Guid.CreateVersion7();
-        var stored = await storage.Put(tenant.RequireTenantId(), id, rendered.Value.Content, rendered.Value.MimeType, cancellationToken);
+        var stored = await storage.Put(tenant.RequireTenantId(), id, rendered.Content, rendered.MimeType, cancellationToken);
         var retention = await catalogue.RetentionUntil(command.CategoryCode, command.Jurisdiction, today, cancellationToken);
         var document = Document.Create(id, command.CategoryCode, category.Value.Classification, stored, new TemplateVersionRef(template.TemplateCode, template.Version),
             command.ProductVersionRef, command.BusinessRefType, command.BusinessRefId, retention, clock.UtcNow);
         await scoping.ScopeDocument(document, cancellationToken);
         documents.Add(document);
         documents.Add(GenerationRequest.Generated(new TemplateVersionRef(template.TemplateCode, template.Version), command.Language,
-            JsonSerializer.Serialize(new { businessRefType = command.BusinessRefType, businessRefId = command.BusinessRefId, fields = data.Keys.Order(StringComparer.Ordinal) },
+            JsonSerializer.Serialize(new { businessRefType = command.BusinessRefType, businessRefId = command.BusinessRefId, bodyRef = template.BodyRef, fields = data.Keys.Order(StringComparer.Ordinal) },
                 JsonSerializerOptions.Web), id));
         return document;
     }
@@ -399,7 +424,8 @@ public sealed class DocumentGenerator(RecordHoldTargets scoping, IDocumentReposi
     /// <summary>
     /// For an event consumer (ADR-022): a category or template version not in force is missing configuration, so the delivery parks
     /// (DOCUMENT_CATEGORY_NOT_IN_FORCE, DOCUMENT_TEMPLATE_NOT_IN_FORCE) and is retried when it is published, rather than failing and being dead-lettered.
-    /// Any other refusal is a failure.
+    /// So does a template whose layout can't be read (DOCUMENT_TEMPLATE_NOT_IN_FORCE, its body) and a merge field the data lacks
+    /// (DOCUMENT_TEMPLATE_FIELD_UNAVAILABLE). Any other refusal is a failure.
     /// </summary>
     public async Task<Document> GenerateForDelivery(GenerateDocument command, string what, CancellationToken cancellationToken)
     {
@@ -418,6 +444,11 @@ public sealed class DocumentGenerator(RecordHoldTargets scoping, IDocumentReposi
         if (document.IsFailure && document.Error.Code == DocumentErrorCodes.MergeFieldMissing)
         {
             throw new PrerequisiteMissingException(PrerequisiteCodes.DocumentTemplateFieldUnavailable, $"{command.TemplateCode}:{command.Language}");
+        }
+
+        if (document.IsFailure && document.Error.Code == DocumentErrorCodes.TemplateLayoutInvalid)
+        {
+            throw new PrerequisiteMissingException(PrerequisiteCodes.DocumentTemplateNotInForce, $"{command.TemplateCode}:{command.Language}:body");
         }
 
         return document.IsSuccess ? document.Value : throw new InvalidOperationException($"{what} was not generated: {document.Error.Message}");
