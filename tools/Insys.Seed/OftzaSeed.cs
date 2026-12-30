@@ -1058,6 +1058,7 @@ public sealed partial class OftzaSeed(SeedContext context)
         ("GRACE_NOTICE", "policy_number"), ("NON_PAYMENT_CANCELLATION", "policy_number"), ("CONTRIBUTION_SUSPENSION", "member_number"), ("SCHEME_RENEWAL_NOTICE", "scheme_number"),
         ("NON_RENEWAL_NOTICE", "policy_number"), ("BROKER_CHANGE_NOTICE", "policy_number"), ("PROVIDER_RECOVERY_NOTICE", "recovery_number"),
         ("RECEIPT_NOTICE", "receipt_number"), // BIL-005 (OQ-233)
+        ("CANCELLATION_NOTICE", "policy_number"), // DOC-008 (OQ-237)
     ];
 
     /// <summary>A static row by the book: a draft, submitted, approved by the checker, then put in force. A row already there is left as it is.</summary>

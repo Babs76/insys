@@ -990,4 +990,38 @@ public sealed class GeneralTests
         Policy(36_500m).CancelPolicy(new CancellationRule("INS_SHORT", "INSURED", "SHORT_PERIOD", 0m), Start.AddDays(10), Guid.CreateVersion7(), Now)
             .Error!.Code.ShouldBe(GeneralErrorCodes.RuleNotSpecified);
     }
+
+    /// <summary>
+    /// DOC-008 (OQ-235 slice 5 item 1): a policy cancelled for any reason but non-payment tells its policyholder the policy
+    /// number, the effective date and the refund, with its currency; a refused cancellation tells nobody.
+    /// </summary>
+    [Fact]
+    public void ACancellationForAnyReasonButNonPayment_TellsThePolicyholder_TheEffectiveDateAndRefund_DOC008()
+    {
+        var policy = Policy(36_500m);
+        var rule = new CancellationRule("INS_REQUEST", "INSURED", "PRO_RATA", 100m);
+        policy.CancelPolicy(rule, Start.AddDays(-1), Guid.CreateVersion7(), Now).IsFailure.ShouldBeTrue();
+        policy.DomainEvents.OfType<GeneralPolicyCancellationNoticeDue>().ShouldBeEmpty("nothing was cancelled");
+
+        var cancelled = new DateOnly(2027, 4, 1);
+        policy.CancelPolicy(rule, cancelled, Guid.CreateVersion7(), Now).IsSuccess.ShouldBeTrue();
+        var notice = policy.DomainEvents.OfType<GeneralPolicyCancellationNoticeDue>().Single();
+        (notice.PolicyNumber, notice.PolicyholderPartyId, notice.EffectiveDate, notice.RefundAmount, notice.Currency)
+            .ShouldBe((policy.PolicyNumber, policy.PolicyholderPartyId, cancelled, policy.DomainEvents.OfType<GeneralPolicyCancelled>().Single().RefundAmount, policy.Currency));
+    }
+
+    /// <summary>DOC-008: a cancellation for non-payment is told by its own notice (F006), never also by the cancellation notice.</summary>
+    [Fact]
+    public void ACancellationForNonPayment_IsToldOnlyByItsOwnNotice_DOC008()
+    {
+        var policy = Policy();
+        var due = new DateOnly(2026, 11, 1);
+        var grace = new GraceTerms(15, false, "NON_PAYMENT", "UNPAID");
+        policy.RecordArrears(1, due, grace, Now);
+
+        policy.CancelForNonPayment(new CancellationRule("NON_PAYMENT", "INSURER", "NONE", 0m), grace, due.AddDays(16), Now).IsSuccess.ShouldBeTrue();
+        policy.DomainEvents.OfType<GeneralPolicyCancelled>().ShouldHaveSingleItem();
+        policy.DomainEvents.OfType<GeneralPolicyCancelledForNonPayment>().ShouldHaveSingleItem();
+        policy.DomainEvents.OfType<GeneralPolicyCancellationNoticeDue>().ShouldBeEmpty();
+    }
 }

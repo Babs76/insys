@@ -83,6 +83,13 @@ public sealed record GeneralPolicyEnteredGrace(Guid PolicyId, string PolicyNumbe
 public sealed record GeneralPolicyCancelledForNonPayment(Guid PolicyId, string PolicyNumber, string ProductCode, Guid PolicyholderPartyId, DateOnly EffectiveDate,
     decimal RefundAmount, string Currency, string? OrgNodeCode, DateTimeOffset OccurredAt) : IDomainEvent;
 
+/// <summary>
+/// DOC-008 (A-001; OQ-235 slice 5 item 1): a policy was cancelled for a reason other than non-payment, which has its own notice
+/// (<see cref="GeneralPolicyCancelledForNonPayment"/>): the policyholder is told the effective date and the refund. Business references only.
+/// </summary>
+public sealed record GeneralPolicyCancellationNoticeDue(Guid PolicyId, string PolicyNumber, string ProductCode, Guid PolicyholderPartyId, DateOnly EffectiveDate,
+    decimal RefundAmount, string Currency, string? OrgNodeCode, DateTimeOffset OccurredAt) : IDomainEvent;
+
 /// <summary>A policy brought from a source system (OQ-158): Billing schedules what remains; nothing is issued, rated, ceded or commissioned afresh.</summary>
 public sealed record GeneralPolicyMigrated(Guid PolicyId, string PolicyNumber, string ProductCode, int ProductVersion, BillingArrangement Billing, string Currency, decimal AnnualPremium,
     DateOnly PeriodStart, DateOnly PeriodEnd, DateTimeOffset OccurredAt) : IDomainEvent;
@@ -622,7 +629,14 @@ public sealed class GeneralPolicy : AggregateRoot<Guid>
     /// the effective date to the end of the period, both included. TODO(spec): the short-period scale is not specified
     /// (OQ-059).
     /// </summary>
-    public Result CancelPolicy(CancellationRule rule, DateOnly effectiveDate, Guid? cancelledBy, DateTimeOffset now)
+    /// <remarks>
+    /// DOC-008: the policyholder is told of the cancellation; a cancellation for non-payment by the grace job is told by its own notice
+    /// instead. TODO(spec): OQ-237: a person's cancellation is told by this notice whatever its reason code, a non-payment one included.
+    /// </remarks>
+    public Result CancelPolicy(CancellationRule rule, DateOnly effectiveDate, Guid? cancelledBy, DateTimeOffset now) =>
+        Cancel(rule, effectiveDate, cancelledBy, now, noticeDue: true);
+
+    private Result Cancel(CancellationRule rule, DateOnly effectiveDate, Guid? cancelledBy, DateTimeOffset now, bool noticeDue)
     {
         if (effectiveDate < PeriodStart || effectiveDate > PeriodEnd)
         {
@@ -664,6 +678,11 @@ public sealed class GeneralPolicy : AggregateRoot<Guid>
         {
             _cancellations.Add(Cancellation.Create(Id, rule, effectiveDate, refund, cancelledBy, now));
             Raise(new GeneralPolicyCancelled(Id, PolicyNumber, rule.ReasonCode, effectiveDate, refund, Currency, ProductCode, ProductVersion, now));
+            if (noticeDue)
+            {
+                Raise(new GeneralPolicyCancellationNoticeDue(Id, PolicyNumber, ProductCode, PolicyholderPartyId, effectiveDate, refund, Currency, OrgNodeCode, now));
+            }
+
             ClearArrears();
         }
 
@@ -732,7 +751,7 @@ public sealed class GeneralPolicy : AggregateRoot<Guid>
 
         var from = CoverDuringGrace == true ? graceUntil.AddDays(1) : since;
         var effective = from < PeriodStart ? PeriodStart : from > PeriodEnd ? PeriodEnd : from;
-        var cancelled = CancelPolicy(rule, effective, null, now); // by the daily job, not a person
+        var cancelled = Cancel(rule, effective, null, now, noticeDue: false); // by the daily job, not a person; its own notice below
         if (cancelled.IsSuccess)
         {
             var refund = CancellationInEffect!.RefundAmount;

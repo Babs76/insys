@@ -130,6 +130,7 @@ public static partial class MergeFields
         [NotificationTypes.ProviderRecoveryNotice] = ["recovery_number", "claim_number", "amount", "currency"],
         [NotificationTypes.BrokerChangeNotice] = ["policy_number", "product_code", "effective_date", "incoming_intermediary", "outgoing_intermediary", "broker_role"],
         [NotificationTypes.ReceiptNotice] = ["receipt_number", "receipt_date", "amount", "currency", "payment_ref"],
+        [NotificationTypes.CancellationNotice] = ["policy_number", "product_code", "effective_date", "refund_amount", "currency"],
     };
 
     /// <summary>Whether the type is one the platform triggers (a service notice); any other is a tenant's marketing type.</summary>

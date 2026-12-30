@@ -644,7 +644,51 @@ public sealed class GeneralProcessTests(PostgresServer server) : IAsyncLifetime
             """, ("h", lapsing.Holder))).ShouldBe(string.Join('|',
             $"GRACE_NOTICE:SENT:{lapsing.Number}: cover ends on {Today.AddDays(-21):yyyy-MM-dd} unless paid.",
             $"NON_PAYMENT_CANCELLATION:SENT:{lapsing.Number} was cancelled from {Today.AddDays(-20):yyyy-MM-dd}."));
+        (await CancellationNoticeRequests(lapsing.Policy)).ShouldBe(0L, "DOC-008: a cancellation for non-payment is told only by its own notice");
     }
+
+    /// <summary>
+    /// DOC-008 (OQ-235 slice 5 item 1): a General policy cancelled for any reason but non-payment tells its policyholder,
+    /// through the tenant's CANCELLATION_NOTICE template, the policy number, the effective date and the refund with its
+    /// currency. A redelivered request queues nothing more.
+    /// </summary>
+    [Fact]
+    public async Task APolicyCancelledForAnyReasonButNonPayment_TellsThePolicyholder_Once_EvenWhenRedelivered_DOC008()
+    {
+        await _db.SeedEmailNotices(Tenant, Today.AddDays(-30), "CXL", (Insys.Communications.Contracts.NotificationTypes.CancellationNotice, "Cancelled {policy_number}",
+            "{policy_number} is cancelled from {effective_date}; refund {refund_amount} {currency}."));
+        var holder = await _maker.RegisterPerson("Cancelled");
+        await _db.AddContact(Tenant, holder, "EMAIL", "cancelled@example.com");
+        var (policy, _) = await IssuedPolicy(proposer: holder);
+        await _factory.DrainOutbox();
+        var number = (await Policy(policy)).GetProperty("policyNumber").GetString()!;
+
+        var cancelled = await (await _maker.PostAsJsonAsync($"/api/v1/general/policies/{policy}/cancel", new { reasonCode = "INS_REQUEST", effectiveDate = Today })).Json();
+        cancelled.GetProperty("status").GetString().ShouldBe("Cancelled");
+        await _factory.DrainOutbox();
+        var refund = cancelled.GetProperty("cancellations")[0].GetProperty("refundAmount").GetDecimal();
+        refund.ShouldBeGreaterThan(0m, "a pro rata refund");
+        (await CancellationNoticeRequests(policy)).ShouldBe(1L);
+
+        // A redelivery of the same request (the inbox, INT-005): still one notice.
+        var request = await _db.ScalarAsOwner<Guid>("""
+            SELECT id FROM general.outbox_event WHERE event_type = 'communication.NotificationRequested' AND aggregate_id = @p AND payload ->> 'notificationType' = 'CANCELLATION_NOTICE'
+            """, ("p", policy));
+        var payload = (await _db.ScalarAsOwner<string>("SELECT payload::text FROM general.outbox_event WHERE id = @i", ("i", request)))!;
+        var correlation = await _db.ScalarAsOwner<Guid>("SELECT correlation_id FROM general.outbox_event WHERE id = @i", ("i", request));
+        await _factory.Services.GetRequiredService<IEventBus>().Publish(new Insys.BuildingBlocks.Contracts.EventEnvelope(request, Tenant, "communication.NotificationRequested", 1,
+            _factory.Clock.GetUtcNow(), "GeneralPolicy", policy, correlation, null, JsonDocument.Parse(payload).RootElement.Clone()), CancellationToken.None);
+
+        await _factory.Services.GetRequiredService<Insys.Communications.Infrastructure.NotificationSender>().RunForTenant(Tenant, CancellationToken.None);
+        (await _db.ScalarAsOwner<string>("""
+            SELECT string_agg(status || ':' || source_type || ':' || body, '|') FROM communication.notification WHERE recipient_party_id = @h AND type_code = 'CANCELLATION_NOTICE'
+            """, ("h", holder))).ShouldBe($"SENT:GENERAL_POLICY:{number} is cancelled from {Today:yyyy-MM-dd}; refund {refund:0.00} ZAR.");
+    }
+
+    /// <summary>The policy's DOC-008 cancellation notice requests in General's outbox.</summary>
+    private Task<long> CancellationNoticeRequests(Guid policy) => _db.ScalarAsOwner<long>("""
+        SELECT count(*) FROM general.outbox_event WHERE event_type = 'communication.NotificationRequested' AND aggregate_id = @p AND payload ->> 'notificationType' = 'CANCELLATION_NOTICE'
+        """, ("p", policy));
 
     /// <summary>
     /// Wave 4 §4.2 (F015 to F019; OQ-131; addition 2): before the invitation, a reviewed product's renewal is reviewed. It reads

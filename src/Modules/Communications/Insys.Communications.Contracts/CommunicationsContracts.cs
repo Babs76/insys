@@ -128,6 +128,12 @@ public static class NotificationTypes
     /// Billing requests it when it issues the receipt. Business references only: never the narration, which is free text.
     /// </summary>
     public const string ReceiptNotice = "RECEIPT_NOTICE";
+
+    /// <summary>
+    /// DOC-008 (A-001; OQ-235 slice 5 item 1, OQ-237): a General policy was cancelled for any reason but non-payment (which is
+    /// <see cref="NonPaymentCancellation"/>); the policyholder is told the effective date and the refund. General requests it when it cancels.
+    /// </summary>
+    public const string CancellationNotice = "CANCELLATION_NOTICE";
 }
 
 /// <summary>

@@ -628,6 +628,15 @@ internal sealed class GeneralEventMapper : IDomainEventMapper
                 ["cancelled_from"] = e.EffectiveDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
                 ["refund_amount"] = e.RefundAmount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), ["currency"] = e.Currency,
             }, e.ProductCode, e.OrgNodeCode),
+        // DOC-008 (OQ-235 slice 5 item 1): a cancellation for any other reason, to the policyholder.
+        // TODO(spec): OQ-237: the reason isn't merged (no customer wording exists for it), and a refund of nothing is sent as 0.00.
+        GeneralPolicyCancellationNoticeDue e => new Communications.Contracts.NotificationRequested(Communications.Contracts.NotificationTypes.CancellationNotice,
+            e.PolicyholderPartyId, "GENERAL_POLICY", e.PolicyId, new Dictionary<string, string>
+            {
+                ["policy_number"] = e.PolicyNumber, ["product_code"] = e.ProductCode,
+                ["effective_date"] = e.EffectiveDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                ["refund_amount"] = e.RefundAmount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), ["currency"] = e.Currency,
+            }, e.ProductCode, e.OrgNodeCode),
         GeneralEndorsementApproved e => new Contracts.GeneralEndorsementApproved(e.EndorsementId, e.PolicyId, e.ApprovalId),
         EndorsementSubmitted e => new BuildingBlocks.Contracts.Approvals.ApprovalRequested(Contracts.GeneralApprovals.EndorsementBusinessRefType, e.EndorsementId,
             Contracts.GeneralApprovals.EndorsementApprovalType, e.RequestedBy, Math.Abs(e.PremiumDelta), e.Currency,
