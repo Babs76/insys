@@ -5,7 +5,7 @@ Persistent instructions for Claude Code in this repository. The full build brief
 ## What this is
 OFTSure UIP (Unified Insurance Platform; formerly INSYS Core) is a multi-tenant insurance administration platform for Life, General and Health insurance. This repository is the C# back end: a .NET 10 modular monolith on PostgreSQL 18.
 - The product's name in user-visible text is OFTSure UIP (SRS-004). Code namespaces, project names and the repository name stay `Insys.*` and `insys`.
-- **This repository is public:** never name a customer, tender or country project in code, commits or docs. Write requirements and decisions as product capabilities.
+- **This repository is public:** no customer or prospect name appears anywhere in it: code, tests, seed data, commit messages, branch names, open questions, ADRs, handover notes and progress (Ade, 2 January 2027). Refer to requirements by their IDs (A-001, GEN-009 and so on). Where a country matters, describe the rule generically ("a jurisdiction that requires fiscalisation", "a jurisdiction with VAT on provider invoices"), and never name a country in connection with a bid. If material you are given names a customer, reword it before committing and say so.
 
 ## Sources of truth, in order of precedence
 1. `docs/srs/Unified_Insurance_Platform_-_INSYS.pdf`, signed-off SRS addenda (`docs/specs/addenda/srs-addendum-*.md`; A-001, ADR-028) and `docs/specs/requirements.json`
