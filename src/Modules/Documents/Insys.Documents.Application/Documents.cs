@@ -373,24 +373,26 @@ internal sealed class GenerateDocumentHandler(DocumentGenerator generator) : ICo
 /// (DOC-002). A template whose body names no layout is drawn in the platform's default layout (OQ-238).
 /// </summary>
 public sealed class DocumentGenerator(RecordHoldTargets scoping, IDocumentRepository documents, IDocumentCatalogue catalogue, IDocumentRenderer renderer, IDocumentStorage storage,
-    TemplateContent content, ITenantContext tenant, IBusinessDate businessDate, IClock clock)
+    TemplateContent content, ITenantContext tenant, IBusinessDate businessDate, IClock clock, Contracts.IClauseLibrary clauseLibrary)
 {
-    public async Task<Result<Document>> Generate(GenerateDocument command, CancellationToken cancellationToken)
+    public async Task<Result<Document>> Generate(GenerateDocument command, CancellationToken cancellationToken) => (await Make(command, cancellationToken)).Document;
+
+    private async Task<(Result<Document> Document, string? MissingClause)> Make(GenerateDocument command, CancellationToken cancellationToken)
     {
         var today = businessDate.Today;
         var category = await catalogue.Category(command.CategoryCode, today, cancellationToken);
         var template = await catalogue.Template(command.TemplateCode, command.Language, today, cancellationToken);
         if (category is null || template is null)
         {
-            return Error.Validation(DocumentErrorCodes.CodeNotInForce,
-                category is null ? $"{command.CategoryCode} is not a document category in force." : $"No {command.Language} version of template {command.TemplateCode} is in force.");
+            return (Error.Validation(DocumentErrorCodes.CodeNotInForce,
+                category is null ? $"{command.CategoryCode} is not a document category in force." : $"No {command.Language} version of template {command.TemplateCode} is in force."), null);
         }
 
         var data = command.Data.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone(), StringComparer.Ordinal);
         var layout = await content.Layout(template, data, cancellationToken);
         if (layout.IsFailure)
         {
-            return layout.Error;
+            return (layout.Error, null);
         }
 
         // DOC-004: medical and identity data only on a document type whose category is classified for it.
@@ -398,13 +400,21 @@ public sealed class DocumentGenerator(RecordHoldTargets scoping, IDocumentReposi
             template.DocumentType, today, cancellationToken);
         if (classified.IsFailure)
         {
-            return classified.Error;
+            return (classified.Error, null);
         }
 
-        var plan = TemplateMerge.Plan(template, layout.Value, await content.Letterhead(today, cancellationToken), data);
+        // DOC-007: a layout that prints clauses prints those the data names, in the wording in force on their date, in the template's language.
+        var clauses = await ClauseData.Resolve(clauseLibrary, template, layout.Value, data, today, cancellationToken);
+        if (clauses.Missing is { } missing)
+        {
+            return (Error.Validation(DocumentErrorCodes.CodeNotInForce,
+                $"Clause {missing.Split(':')[0]} has no {(missing.Contains(':', StringComparison.Ordinal) ? $"{template.Language} wording" : "version")} in the clause library in force on its date."), missing);
+        }
+
+        var plan = TemplateMerge.Plan(template, layout.Value, await content.Letterhead(today, cancellationToken), data, clauses.Clauses);
         if (plan.IsFailure)
         {
-            return plan.Error;
+            return (plan.Error, null);
         }
 
         var rendered = renderer.Render(plan.Value);
@@ -418,7 +428,7 @@ public sealed class DocumentGenerator(RecordHoldTargets scoping, IDocumentReposi
         documents.Add(GenerationRequest.Generated(new TemplateVersionRef(template.TemplateCode, template.Version), command.Language,
             JsonSerializer.Serialize(new { businessRefType = command.BusinessRefType, businessRefId = command.BusinessRefId, bodyRef = template.BodyRef, fields = data.Keys.Order(StringComparer.Ordinal) },
                 JsonSerializerOptions.Web), id));
-        return document;
+        return (document, null);
     }
 
     /// <summary>
@@ -440,7 +450,13 @@ public sealed class DocumentGenerator(RecordHoldTargets scoping, IDocumentReposi
             throw new PrerequisiteMissingException(PrerequisiteCodes.DocumentTemplateNotInForce, $"{command.TemplateCode}:{command.Language}");
         }
 
-        var document = await Generate(command, cancellationToken);
+        var (document, missingClause) = await Make(command, cancellationToken);
+        if (missingClause is not null)
+        {
+            // DOC-007: a clause with no wording in the document's language, or none in force on its date, is missing configuration (ADR-022).
+            throw new PrerequisiteMissingException(PrerequisiteCodes.ClauseWordingNotInForce, missingClause);
+        }
+
         if (document.IsFailure && document.Error.Code == DocumentErrorCodes.MergeFieldMissing)
         {
             throw new PrerequisiteMissingException(PrerequisiteCodes.DocumentTemplateFieldUnavailable, $"{command.TemplateCode}:{command.Language}");

@@ -190,7 +190,13 @@ public sealed record GeneralPolicyMigrated(Guid PolicyId, string PolicyNumber, s
 public sealed record GeneralPolicyIssued(Guid PolicyId, string PolicyNumber, string ProductCode, int ProductVersion, Guid PolicyholderPartyId, Guid PayerPartyId,
     Guid BillingAccountRef, string BillingFrequency, string CollectionMethod, string Currency, decimal AnnualPremium, DateOnly PeriodStart, DateOnly PeriodEnd,
     Guid? RenewalOfId, decimal? SumInsured = null, string? OrgNodeCode = null, decimal? InstalmentLoadingPct = null, GeneralCoInsurance? CoInsurance = null,
-    IReadOnlyList<GeneralCoverageLine>? Coverages = null) : IIntegrationEvent;
+    IReadOnlyList<GeneralCoverageLine>? Coverages = null, IReadOnlyList<GeneralClause>? Clauses = null) : IIntegrationEvent;
+
+/// <summary>
+/// A clause on the policy on the version's date (DOC-007): its clause library code, where it came from (UNDERWRITER, MANDATORY, REFERRAL or
+/// ENDORSEMENT), and a manuscript clause's wording, as the referral's decider wrote it. Documents prints it in the library version in force on that date.
+/// </summary>
+public sealed record GeneralClause(string ClauseCode, string Source, string? Wording = null);
 
 /// <summary>A coverage of a risk the policy insures, for its documents' repeating rows (DOC-005): the coverage, its sum insured and its annual premium.</summary>
 public sealed record GeneralCoverageLine(string CoverageCode, decimal SumInsured, decimal Premium);
@@ -203,7 +209,7 @@ public sealed record GeneralCoverageLine(string CoverageCode, decimal SumInsured
 public sealed record GeneralPolicyEndorsed(Guid PolicyId, string PolicyNumber, Guid EndorsementId, string EndorsementNumber, DateOnly EffectiveDate,
     decimal NewAnnualPremium, decimal PremiumDelta, string Currency, string ProductCode, int ProductVersion, IReadOnlyList<string> DocumentTypes,
     decimal? NewSumInsured = null, Guid? PolicyholderPartyId = null, string? NewBillingFrequency = null, decimal? NewLoadingPct = null, GeneralCoInsurance? CoInsurance = null,
-    IReadOnlyList<GeneralCoverageLine>? Coverages = null)
+    IReadOnlyList<GeneralCoverageLine>? Coverages = null, IReadOnlyList<GeneralClause>? Clauses = null)
     : IIntegrationEvent;
 
 /// <summary>A renewal invitation is due: Documents generates it from <paramref name="TemplateCode"/> (general.cfg_renewal_rules.invitation_template).</summary>

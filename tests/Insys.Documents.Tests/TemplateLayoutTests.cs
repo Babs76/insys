@@ -97,9 +97,9 @@ public sealed class TemplateLayoutTests
         plan.Title.ShouldBe("Policy schedule");
         plan.Header.Logo.ShouldBe(letterhead.Logo);
         plan.Header.Letterhead.ShouldBe(["Sample Insurer Ltd"]);
-        plan.Blocks.Select(b => b.Type).ShouldBe(["HEADING", "TABLE", "SIGNATURE"], "the optional block without its field and the clauses placeholder draw nothing");
+        plan.Blocks.Select(b => b.Type).ShouldBe(["HEADING", "TABLE", "SIGNATURE"], "the optional block without its field, and the clauses block when the data names no clauses, draw nothing");
         plan.Blocks[0].Text.ShouldBe("Schedule GP-1");
-        plan.Blocks[1].Cells!.Select(r => string.Join("|", r)).ShouldBe(["OWN_DAMAGE|250000.00", "THEFT|5000"]);
+        plan.Blocks[1].Cells!.Select(r => string.Join("|", r)).ShouldBe(["OWN_DAMAGE|250,000.00", "THEFT|5,000"]);
         plan.Blocks[1].Right.ShouldBe([false, true]);
     }
 
@@ -146,7 +146,7 @@ public sealed class TemplateLayoutTests
         var sample = TemplateMerge.Sample(layout, [], Data("""{"period_end":"2027-12-31"}"""));
         var plan = TemplateMerge.Plan(Template with { MergeFields = [] }, layout, Letterhead.None, sample).Value;
 
-        plan.Blocks[0].Text.ShouldBe("Schedule [policy_number] 2027-12-31");
+        plan.Blocks[0].Text.ShouldBe("Schedule [policy_number] 31 Dec 2027");
         plan.Blocks[1].Cells!.Select(r => r[0]).ShouldBe(["[coverages.coverage_code 1]", "[coverages.coverage_code 2]"]);
     }
 

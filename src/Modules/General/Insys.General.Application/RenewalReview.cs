@@ -160,7 +160,7 @@ internal sealed class ReviewRenewalHandler(IGeneralRepository general, IGeneralC
 /// renewal to an underwriter.
 /// </summary>
 public sealed class RenewalReviewSteps(IGeneralRepository general, ISellableProducts products, ITenantContext tenant, IBusinessDate businessDate, IClock clock,
-    ILogger<RenewalReviewSteps> logger) :
+    ILogger<RenewalReviewSteps> logger, Documents.Contracts.IClauseLibrary clauseLibrary) :
     IIntegrationEventHandler<Rules.Contracts.RuleDecisionRecorded>,
     IIntegrationEventHandler<GeneralRenewalRatingRequested>
 {
@@ -193,11 +193,16 @@ public sealed class RenewalReviewSteps(IGeneralRepository general, ISellableProd
         var risks = policy.Risks.Where(r => r.DetachedOn is null)
             .Select(r => new RiskRequest(r.RiskObjectId, r.SumInsured, r.Coverages.Select(c => new CoverageRequest(c.CoverageCode, c.SumInsured, c.ExcessScheduleCode)).ToList()))
             .ToList();
+        // DOC-007: the renewal quote keeps the clauses in effect on the last day, with the product's mandatory clauses in force now added by themselves.
+        // TODO(spec): a clause no longer in the library is carried as it is (OQ-244 item 5).
+        var library = await ClauseFacts.Library(clauseLibrary, policy.ProductCode, businessDate.Today, cancellationToken);
+        var clauses = Domain.Policies.ClauseRules.With(policy.ClausesOn(policy.PeriodEnd),
+            library.Where(c => c.Mandatory).Select(c => new Domain.Policies.CoverClause(c.Code, Domain.Policies.ClauseSources.Mandatory)));
         var id = Guid.CreateVersion7();
         var quote = product.IsSuccess
             ? GeneralQuote.CreateQuote(id, References.Of("GQ-", id, 15), null, product.Value, policy.PolicyholderPartyId, policy.IntermediaryCode, policy.Currency, start,
                 GeneralPolicy.NextPeriodEnd(policy.PeriodStart, policy.PeriodEnd, start), risks, policy.PeriodEnd,
-                policy.CoInsuranceOn(policy.PeriodEnd)?.Terms) // TODO(spec): the renewal keeps the arrangement in effect on the last day (OQ-228 item 5)
+                policy.CoInsuranceOn(policy.PeriodEnd)?.Terms, clauses) // TODO(spec): the renewal keeps the arrangement in effect on the last day (OQ-228 item 5)
             : product.Error;
         if (quote.IsFailure)
         {
@@ -217,7 +222,7 @@ public sealed class RenewalReviewSteps(IGeneralRepository general, ISellableProd
             }
         }
 
-        var values = QuotePricing.Values(objects, risks.Sum(r => r.SumInsured));
+        var values = QuotePricing.Values(objects, risks.Sum(r => r.SumInsured), ClauseFacts.Of(library, clauses));
         if (values.IsSuccess)
         {
             quote.Value.RequestPricing(values.Value, businessDate.Today, clock.UtcNow);

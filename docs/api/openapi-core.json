@@ -55413,6 +55413,7 @@
                 "cfg_claim_requirement_checklis",
                 "cfg_claims_authority_limits",
                 "cfg_claims_experience_factors",
+                "cfg_clause_library",
                 "cfg_clinical_review_criteria_r",
                 "cfg_co_payment_and_deductible_",
                 "cfg_commission_plans",
@@ -55544,7 +55545,6 @@
                 "cfg_settlement_authority_limit",
                 "cfg_short_period_scales",
                 "cfg_sla_definitions",
-                "cfg_special_conditions_and_cla",
                 "cfg_statement_templates",
                 "cfg_static_data_entity_registe",
                 "cfg_surrender_value_scales",
@@ -55928,6 +55928,7 @@
                 "cfg_claim_requirement_checklis",
                 "cfg_claims_authority_limits",
                 "cfg_claims_experience_factors",
+                "cfg_clause_library",
                 "cfg_clinical_review_criteria_r",
                 "cfg_co_payment_and_deductible_",
                 "cfg_commission_plans",
@@ -56059,7 +56060,6 @@
                 "cfg_settlement_authority_limit",
                 "cfg_short_period_scales",
                 "cfg_sla_definitions",
-                "cfg_special_conditions_and_cla",
                 "cfg_statement_templates",
                 "cfg_static_data_entity_registe",
                 "cfg_surrender_value_scales",
@@ -67319,6 +67319,12 @@
                 "$ref": "#/components/schemas/JsonElement"
               }
             ]
+          },
+          "language": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -69245,6 +69251,83 @@
           }
         }
       },
+      "GeneralClauseChanges": {
+        "required": [
+          "add",
+          "remove"
+        ],
+        "type": "object",
+        "properties": {
+          "add": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/GeneralClauseRequest"
+            }
+          },
+          "remove": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "isEmpty": {
+            "type": "boolean"
+          }
+        }
+      },
+      "GeneralClauseRequest": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "wording": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "GeneralClauseView": {
+        "required": [
+          "code",
+          "source",
+          "wording"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "x-code-list": "document.cfg_clause_library",
+            "x-code-list-column": "clause_code"
+          },
+          "source": {
+            "enum": [
+              "UNDERWRITER",
+              "MANDATORY",
+              "REFERRAL",
+              "ENDORSEMENT"
+            ],
+            "type": "string"
+          },
+          "wording": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "GeneralCoInsuranceEndorsementRequest": {
         "required": [
           "effectiveDate",
@@ -69538,6 +69621,17 @@
                 "$ref": "#/components/schemas/GeneralCoInsuranceTerms"
               }
             ]
+          },
+          "clauses": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "x-code-list": "document.cfg_clause_library",
+            "x-code-list-column": "clause_code"
           }
         }
       },
@@ -69693,6 +69787,16 @@
             ],
             "x-code-list": "billing.ref_billing_frequencies",
             "x-code-list-column": "code"
+          },
+          "clauses": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GeneralClauseChanges"
+              }
+            ]
           }
         }
       },
@@ -69847,6 +69951,16 @@
               },
               {
                 "$ref": "#/components/schemas/GeneralCoInsuranceTerms"
+              }
+            ]
+          },
+          "clauseChanges": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GeneralClauseChanges"
               }
             ]
           }
@@ -70476,6 +70590,42 @@
           }
         }
       },
+      "GeneralPolicyClauseVersionView": {
+        "required": [
+          "sequence",
+          "effectiveFrom",
+          "endorsementId",
+          "clauses"
+        ],
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "endorsementId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "clauses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeneralClauseView"
+            }
+          }
+        }
+      },
       "GeneralPolicyCoInsuranceView": {
         "required": [
           "sequence",
@@ -70952,6 +71102,24 @@
                 "$ref": "#/components/schemas/GeneralOwnShareView"
               }
             ]
+          },
+          "clauses": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/GeneralClauseView"
+            }
+          },
+          "clauseVersions": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/GeneralPolicyClauseVersionView"
+            }
           }
         }
       },
@@ -71989,6 +72157,15 @@
                 "$ref": "#/components/schemas/GeneralOwnShareView"
               }
             ]
+          },
+          "clauses": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/GeneralClauseView"
+            }
           }
         }
       },
@@ -72181,13 +72358,24 @@
             ],
             "items": {
               "type": "string"
-            }
+            },
+            "x-code-list": "document.cfg_clause_library",
+            "x-code-list-column": "clause_code"
           },
           "declineReason": {
             "type": [
               "null",
               "string"
             ]
+          },
+          "manuscriptWordings": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },
@@ -72254,6 +72442,15 @@
               "null",
               "string"
             ]
+          },
+          "manuscriptWordings": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "string"
+            }
           }
         }
       },

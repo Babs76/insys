@@ -55,8 +55,13 @@ public sealed record GetPolicy(Guid PolicyId) : IQuery<PolicyView>;
 
 /// <summary>Command DraftEndorsement: changes effective from a date within the policy period (GEN-003).</summary>
 /// <param name="IntermediaryCode">B-001: for an INTERMEDIARY endorsement (a broker of record change), the intermediary the policy moves to; it has no changes.</param>
+/// <param name="Clauses">
+/// DOC-007: the clauses it adds (clause library codes for the product in force on the effective date, a manuscript clause with its wording) and removes
+/// (never a mandatory one), from the effective date. An endorsement may change only its clauses; it is rated like any cover change.
+/// </param>
 public sealed record DraftEndorsement(Guid PolicyId, [property: CodeList(CodeLists.EndorsementTypes, "code")] string EndorsementType, DateOnly EffectiveDate,
-    IReadOnlyList<EndorsementChange> Changes, string? IntermediaryCode = null, decimal? AdjustmentPct = null, [property: CodeList(CodeLists.BillingFrequencies, "code")] string? BillingFrequency = null) : ICommand<EndorsementView>;
+    IReadOnlyList<EndorsementChange> Changes, string? IntermediaryCode = null, decimal? AdjustmentPct = null, [property: CodeList(CodeLists.BillingFrequencies, "code")] string? BillingFrequency = null,
+    ClauseChanges? Clauses = null) : ICommand<EndorsementView>;
 
 /// <summary>
 /// GEN-009 (decided): a CO_INSURANCE endorsement, the only way a policy's co-insurance shares change after issue: the new arrangement in full, in
@@ -101,7 +106,8 @@ public sealed class DraftEndorsementValidator : AbstractValidator<DraftEndorseme
         RuleFor(c => c.EndorsementType).NotEmpty().MaximumLength(15);
         RuleFor(c => c.Changes).NotNull();
         // B-001: a broker of record change changes nothing in the cover; its handler refuses any change.
-        RuleFor(c => c.Changes).NotEmpty().When(c => c.EndorsementType is not (GeneralEndorsement.IntermediaryType or GeneralEndorsement.PremiumAdjustmentType or GeneralEndorsement.BillingFrequencyType));
+        RuleFor(c => c.Changes).NotEmpty().When(c => c.EndorsementType is not (GeneralEndorsement.IntermediaryType or GeneralEndorsement.PremiumAdjustmentType or GeneralEndorsement.BillingFrequencyType)
+            && c.Clauses is null or { IsEmpty: true });
         RuleForEach(c => c.Changes).ChildRules(change =>
         {
             change.RuleFor(x => x.RiskObjectId).NotEmpty();
@@ -313,7 +319,7 @@ internal sealed class GetPolicyHandler(IGeneralRepository general, Party.Contrac
 }
 
 internal sealed class DraftEndorsementHandler(IGeneralRepository general, IGeneralCodes codes, IExecutionContext execution, IBusinessDate businessDate, IAuditTrail audit,
-    Distribution.Contracts.IIntermediaries intermediaries, Documents.Contracts.IDocumentOwnership documents, ITenantContext tenant)
+    Distribution.Contracts.IIntermediaries intermediaries, Documents.Contracts.IDocumentOwnership documents, ITenantContext tenant, Documents.Contracts.IClauseLibrary clauseLibrary)
     : ICommandHandler<DraftEndorsement, EndorsementView>, ICommandHandler<RecordAppointmentLetter, EndorsementView>
 {
     /// <summary>B-001: the appointment letter is a document filed against the endorsement.</summary>
@@ -357,6 +363,14 @@ internal sealed class DraftEndorsementHandler(IGeneralRepository general, IGener
         if (await codes.EndorsementType(command.EndorsementType, businessDate.Today, cancellationToken) is not { } type)
         {
             return Error.Validation(GeneralErrorCodes.CodeNotInForce, $"{command.EndorsementType} is not an endorsement type in force.");
+        }
+
+        // DOC-007: clauses change with a change of the cover, or on their own, through a rated endorsement.
+        var clauseChanges = command.Clauses is { IsEmpty: false } ? command.Clauses : null;
+        if (clauseChanges is not null && type.Code is GeneralEndorsement.CoInsuranceType or GeneralEndorsement.IntermediaryType or GeneralEndorsement.PremiumAdjustmentType
+                or GeneralEndorsement.BillingFrequencyType)
+        {
+            return Error.Validation(ErrorCodes.ValidationFailed, $"A {type.Code} endorsement changes no clauses; clauses change through an endorsement that is rated.");
         }
 
         // GEN-009: a co-insurance change has its own command, with the new arrangement.
@@ -450,16 +464,38 @@ internal sealed class DraftEndorsementHandler(IGeneralRepository general, IGener
             }
         }
 
+        Dictionary<string, string?>? details = null;
+        if (clauseChanges is not null)
+        {
+            // DOC-007: an added clause is a library code for the product on the effective date; a manuscript clause is given its wording (audited).
+            var added = ClauseRules.Named(clauseChanges.Add ?? [], await ClauseFacts.Library(clauseLibrary, policy.ProductCode, command.EffectiveDate, cancellationToken),
+                ClauseSources.Endorsement);
+            if (added.IsFailure)
+            {
+                return added.Error;
+            }
+
+            clauseChanges = new ClauseChanges([.. added.Value.Select(c => new ClauseRequest(c.Code, c.Wording))], clauseChanges.Remove?.Distinct(StringComparer.Ordinal).ToList());
+            details = new Dictionary<string, string?>
+            {
+                ["clauses_added"] = string.Join(",", added.Value.Select(c => c.Code)), ["clauses_removed"] = string.Join(",", clauseChanges.Remove ?? []),
+            };
+            foreach (var manuscript in added.Value.Where(c => c.Wording is not null))
+            {
+                details[$"manuscript_wording:{manuscript.Code}"] = manuscript.Wording;
+            }
+        }
+
         var sequence = await general.EndorsementCount(policy.Id, cancellationToken) + 1;
         var endorsement = GeneralEndorsement.DraftEndorsement(Guid.CreateVersion7(), $"{policy.PolicyNumber}-E{sequence:D3}", policy, type, command.EffectiveDate,
-            command.Changes, user.Value);
+            command.Changes, user.Value, clauseChanges);
         if (endorsement.IsFailure)
         {
             return endorsement.Error;
         }
 
         general.Add(endorsement.Value);
-        audit.Record(new AuditEntry("GENERAL", "DraftEndorsement", nameof(GeneralEndorsement), endorsement.Value.Id.ToString()));
+        audit.Record(new AuditEntry("GENERAL", "DraftEndorsement", nameof(GeneralEndorsement), endorsement.Value.Id.ToString(), details));
         return EndorsementView.From(endorsement.Value);
     }
 }

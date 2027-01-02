@@ -55,6 +55,7 @@ public static class DocumentsInfrastructure
         services.AddScoped<IDocumentCatalogue, DocumentCatalogue>();
         services.AddScoped<Contracts.IRecordHolds, RecordHolds>(); // D-34: the party anonymisation check
         services.AddScoped<Contracts.IDocumentOwnership, DocumentOwnership>(); // F001: a manual identity check's document
+        services.AddScoped<Contracts.IClauseLibrary, ClauseLibraries>(); // DOC-007: the clause library, for every line
         services.AddScoped<IRecordHoldRepository, RecordHoldRepository>();
         services.AddScoped<RecordHoldTargets>();
         services.AddOptions<DocumentStorageOptions>().BindConfiguration("Documents:Storage");
@@ -74,6 +75,7 @@ public static class DocumentsInfrastructure
         services.AddSingleton<IStaticSubmissionGuard, Templates.LetterheadGuard>();
         services.AddSingleton<IStaticRecordValidator, Templates.DocumentTemplateValidator>();
         services.AddSingleton<IStaticRecordValidator, Templates.LetterheadValidator>();
+        services.AddSingleton<IStaticRecordValidator, Templates.ClauseLibraryValidator>(); // DOC-007
         services.AddSingleton<IDocumentDelivery, StubDocumentDelivery>();
         services.AddScoped<DocumentGenerator>();
         // AIA-010, D-14: the malware scanner port (ClamAV, a separate service), and the job that clears uploads out of quarantine.

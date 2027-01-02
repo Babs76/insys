@@ -199,7 +199,11 @@ public sealed class UnderwritingReferral : Entity<Guid>, ITenantScoped
 
     public string? DecisionCode { get; private set; }
 
+    /// <summary>The clause library codes the decision names (DOC-007; Ade, 2 January 2027: library codes only). Decisions from before V0180 may hold free text.</summary>
     public string[]? SpecialConditions { get; private set; }
+
+    /// <summary>The wording the decider wrote for each manuscript clause the decision names (DOC-007), by code.</summary>
+    public IReadOnlyDictionary<string, string>? ManuscriptWordings { get; private set; }
 
     /// <summary>Why a declined referral was declined.</summary>
     public string? DeclineReason { get; private set; }
@@ -209,12 +213,13 @@ public sealed class UnderwritingReferral : Entity<Guid>, ITenantScoped
     internal static UnderwritingReferral Open(Guid quoteId, string reasonCode, Guid? referredBy) =>
         new() { Id = Guid.CreateVersion7(), QuoteId = quoteId, ReasonCode = Guard.MaxLength(reasonCode, 15), ReferredBy = referredBy };
 
-    internal void Decide(bool approved, string decisionCode, IReadOnlyList<string> conditions, string? declineReason, Guid decidedBy, DateTimeOffset now)
+    internal void Decide(bool approved, string decisionCode, IReadOnlyList<Policies.CoverClause> conditions, string? declineReason, Guid decidedBy, DateTimeOffset now)
     {
         Status = approved ? "APPROVED" : "DECLINED";
         DeclineReason = approved ? null : declineReason;
         DecisionCode = Guard.MaxLength(decisionCode, 15);
-        SpecialConditions = conditions.Count == 0 ? null : conditions.ToArray();
+        SpecialConditions = conditions.Count == 0 ? null : [.. conditions.Select(c => c.Code)];
+        ManuscriptWordings = conditions.Any(c => c.Wording is not null) ? conditions.Where(c => c.Wording is not null).ToDictionary(c => c.Code, c => c.Wording!, StringComparer.Ordinal) : null;
         DecidedBy = decidedBy;
         DecidedAt = now;
     }
@@ -351,12 +356,19 @@ public sealed class GeneralQuote : AggregateRoot<Guid>
 
     public IReadOnlyList<UnderwritingReferral> Referrals => _referrals;
 
+    /// <summary>
+    /// The clauses the version carries (DOC-007; A-001 design note (i)): chosen by the underwriter, the product's mandatory clauses (added by themselves),
+    /// and those an approved referral's decision names; carried to the policy issued from it. Each version states its own, as it states its risks.
+    /// </summary>
+    public IReadOnlyList<Policies.CoverClause> Clauses { get; private set; } = [];
+
     /// <summary>Whether an underwriter approved a referral for the reason (F062: a quote over a zone limit issues once approved).</summary>
     public bool ReferralApproved(string reasonCode) => _referrals.Any(r => r.ReasonCode == reasonCode && r.Status == "APPROVED");
 
     /// <summary>Command CreateQuote: version 1 of a new quote number, or the next version of an existing one (<paramref name="previous"/>).</summary>
     public static Result<GeneralQuote> CreateQuote(Guid id, string quoteNumber, GeneralQuote? previous, ProductTerms product, Guid proposer, string? intermediary,
-        string currency, DateOnly periodStart, DateOnly periodEnd, IReadOnlyList<RiskRequest> risks, DateOnly validUntil, Policies.CoInsuranceTerms? coInsurance = null)
+        string currency, DateOnly periodStart, DateOnly periodEnd, IReadOnlyList<RiskRequest> risks, DateOnly validUntil, Policies.CoInsuranceTerms? coInsurance = null,
+        IReadOnlyList<Policies.CoverClause>? clauses = null)
     {
         if (coInsurance?.Check() is { IsFailure: true } shares)
         {
@@ -404,6 +416,7 @@ public sealed class GeneralQuote : AggregateRoot<Guid>
             Status = QuoteStatus.Draft,
             PricedOnCreation = previous?.PricedOnCreation ?? false,
             CoInsurance = coInsurance,
+            Clauses = clauses ?? [],
         };
         quote._risks.AddRange(risks.Select(r => QuotedRisk.Create(id, r)));
         quote.MarkChanged();
@@ -515,7 +528,8 @@ public sealed class GeneralQuote : AggregateRoot<Guid>
     /// The underwriter's decision on the open referral. Approved returns the quote to Rated (transition "Referral
     /// approved"); declined, with a reason, the quote is Declined for good (transition "Referral declined").
     /// </summary>
-    public Result DecideReferral(bool approved, string decisionCode, IReadOnlyList<string> specialConditions, string? declineReason, Guid decidedBy, DateTimeOffset now)
+    /// <param name="specialConditions">The clauses the decision names (DOC-007), library codes checked against the library: on an approval they join the quote's clauses.</param>
+    public Result DecideReferral(bool approved, string decisionCode, IReadOnlyList<Policies.CoverClause> specialConditions, string? declineReason, Guid decidedBy, DateTimeOffset now)
     {
         if (Status != QuoteStatus.Referred || _referrals.SingleOrDefault(r => r.Status == "OPEN") is not { } referral)
         {
@@ -533,8 +547,18 @@ public sealed class GeneralQuote : AggregateRoot<Guid>
             return Error.Forbidden(ErrorCodes.MakerCheckerSamePerson, "You referred this quote, so another underwriter decides its referral.");
         }
 
+        if (!approved && specialConditions.Count > 0)
+        {
+            return Error.Validation(ErrorCodes.ValidationFailed, "A declined referral names no clauses.");
+        }
+
         referral.Decide(approved, decisionCode, specialConditions, declineReason, decidedBy, now);
         var result = Fire(approved ? QuoteTrigger.ReferralApproved : QuoteTrigger.ReferralDeclined);
+        if (result.IsSuccess && approved)
+        {
+            Clauses = Policies.ClauseRules.With(Clauses, specialConditions);
+        }
+
         if (result.IsSuccess)
         {
             Raise(new GeneralQuoteReferralDecided(Id, QuoteNumber, QuoteVersion, approved, decisionCode, now));
