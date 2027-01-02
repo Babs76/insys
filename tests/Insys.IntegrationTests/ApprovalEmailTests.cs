@@ -209,7 +209,10 @@ public sealed class ApprovalEmailTests(DatabaseFixture fixture) : IClassFixture<
         _w.Logs.ShouldNotContain(m => m.Contains("@insurer.test", StringComparison.OrdinalIgnoreCase), "no address is ever logged");
     }
 
-    /// <summary>OQ-246 item 2.8: beside the inbox the emails are optional; a tenant that hasn't configured the type queues none, and parks nothing.</summary>
+    /// <summary>
+    /// OQ-246 item 2.8: beside the inbox the emails are optional; a tenant that hasn't configured one to be sent queues none, and parks nothing. Another type,
+    /// unconfigured, still parks as before.
+    /// </summary>
     [Fact]
     public async Task AnApprovalEmailWhoseTypeTheTenantHasntConfigured_IsNotQueued_AndParksNothing_WFL007()
     {
@@ -224,6 +227,12 @@ public sealed class ApprovalEmailTests(DatabaseFixture fixture) : IClassFixture<
         outcomes.ShouldAllBe(o => o.Status == DeliveryStatus.Processed);
         (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM communication.notification WHERE tenant_id = @t AND source_id = @s", ("t", other), ("s", source)))
             .ShouldBe(0L);
+
+        var staffNotice = NotificationRequested.ToUser("STAFF_UNCONFIGURED", user, "GENERAL_CLAIM", source, new Dictionary<string, string>());
+        var parked = await _factory.Services.GetRequiredService<IEventBus>().Deliver(new EventEnvelope(Guid.CreateVersion7(), other, "communication.NotificationRequested",
+            1, DateTimeOffset.UtcNow, "Test", Guid.CreateVersion7(), Guid.CreateVersion7(), null, JsonSerializer.SerializeToElement(staffNotice, ModuleDbContext.EventJson)),
+            CancellationToken.None);
+        parked.ShouldContain(o => o.Status == DeliveryStatus.Parked, "a notice that isn't an approval email parks without its type, as before");
     }
 
     // ---- The world -----------------------------------------------------------------------------------------------------------------

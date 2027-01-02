@@ -53,8 +53,8 @@ public sealed record NotificationRequest(string TypeCode, Guid RecipientPartyId,
 /// A notice to a staff user (X2) is sent by email only, in the language of the user account (from Identity), the tenant default, then English; it has
 /// no party preferences and is never marketing. Its address is not needed to queue it: the sending job asks Identity for it, and waits while it has none.
 /// A user who turned a type's emails off (OQ-232 slice 2) gets none of it: nothing is queued. A notice to a role's queue address is sent by email in the
-/// queue's language, the tenant default, then English; nobody turns it off. An approval email whose type the tenant hasn't configured is not queued, and
-/// doesn't park: the inbox shows the approval. The sending job sends it; nothing is sent here.
+/// queue's language, the tenant default, then English; nobody turns it off. An approval email the tenant hasn't configured to send (its type, an email
+/// provider or a template) is not queued, and doesn't park: the inbox shows the approval. The sending job sends it; nothing is sent here.
 /// </summary>
 public sealed class NotificationQueue(INotificationRepository notifications, ICommunicationCodes codes, IPartyLanguage languages, ILanguageSettings settings,
     IPartyConsent consent, Identity.Contracts.IUserEmailAddresses users, ITenantContext tenant, IBusinessDate businessDate, IClock clock)
@@ -86,18 +86,26 @@ public sealed class NotificationQueue(INotificationRepository notifications, ICo
             return null;
         }
 
+        // OQ-232 slice 2 (TODO(spec), OQ-246 item 2.8): the approval emails are optional beside the inbox. One the tenant hasn't configured to send (its type,
+        // an email provider or a template in force) is not queued, rather than parking a delivery for every approval while a tenant sets up.
+        var optional = (request.RecipientUserId is not null || request.RecipientQueueRole is not null) && StaffEmailChoices.UserMayTurnOff.Contains(request.TypeCode);
+        try
+        {
+            return await Queue(request, requestKey, cancellationToken);
+        }
+        catch (PrerequisiteMissingException) when (optional)
+        {
+            return null;
+        }
+    }
+
+    private async Task<Notification?> Queue(NotificationRequest request, string requestKey, CancellationToken cancellationToken)
+    {
         var tenantId = tenant.RequireTenantId();
         var day = businessDate.Today;
         var now = clock.UtcNow;
-        var configured = await codes.Type(request.TypeCode, day, cancellationToken);
-        if (configured is null && (request.RecipientUserId is not null || request.RecipientQueueRole is not null) && StaffEmailChoices.UserMayTurnOff.Contains(request.TypeCode))
-        {
-            // OQ-232 slice 2 (TODO(spec), OQ-246): the approval emails are optional beside the inbox; a tenant that hasn't configured their type sends none,
-            // rather than parking a delivery for every approval.
-            return null;
-        }
-
-        var type = configured ?? throw new PrerequisiteMissingException(PrerequisiteCodes.NotificationTypeNotConfigured, request.TypeCode);
+        var type = await codes.Type(request.TypeCode, day, cancellationToken)
+                   ?? throw new PrerequisiteMissingException(PrerequisiteCodes.NotificationTypeNotConfigured, request.TypeCode);
         if ((request.RecipientUserId is not null || request.RecipientQueueRole is not null) && type.IsMarketing)
         {
             throw new ArgumentException("Marketing is never sent to staff.", nameof(request));
