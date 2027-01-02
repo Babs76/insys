@@ -40,7 +40,8 @@ using Insys.Workflow.Contracts;
 
 namespace Insys.Billing.Application;
 
-public interface IBillingRepository
+/// <summary>Billing's records, and the numbers of the fiscal documents it issues (X5), taken in the same transaction.</summary>
+public interface IBillingRepository : IDocumentNumbers
 {
     Task<BillingAccount?> Account(Guid id, CancellationToken cancellationToken);
 
@@ -103,9 +104,6 @@ public interface IBillingCodes
     Task<IReadOnlyList<AgeingBucket>> AgeingBuckets(DateOnly day, CancellationToken cancellationToken);
 
     Task<AdjustmentReason?> AdjustmentReason(string code, DateOnly day, CancellationToken cancellationToken);
-
-    /// <summary>The numbering prefix for a document type (billing.cfg_document_numbering_schemes), or a default.</summary>
-    Task<string> NumberPrefix(string documentType, DateOnly day, CancellationToken cancellationToken);
 }
 
 public sealed record InstalmentView(Guid Id, DateOnly DueDate, decimal Amount, InstalmentStatus Status, Guid? InvoiceId);
@@ -473,15 +471,14 @@ public static class DueInvoices
     public static async Task<Result<IReadOnlyList<Invoice>>> Issue(BillingAccount account, DateOnly asOf, IBillingRepository billing, IBillingCodes codes, IClock clock,
         IBusinessDate businessDate, CancellationToken cancellationToken, bool firstBilling = false)
     {
-        var prefix = await codes.NumberPrefix("INVOICE", businessDate.Today, cancellationToken);
         var paymentMethod = await codes.PaymentMethodOf(account.CollectionMethod, businessDate.Today, cancellationToken) ?? account.CollectionMethod;
         var issued = new List<Invoice>();
         foreach (var group in account.DueInstalments(asOf).GroupBy(d => d.Schedule).ToList())
         {
             var instalments = group.Select(g => g.Instalment).ToList();
             var rate = group.Key.ProductCode is { } product ? await codes.InvoiceTax(product, businessDate.Today, cancellationToken) : null;
-            var invoice = Invoice.IssueInvoice(Guid.CreateVersion7(), prefix, account, group.Key, instalments, paymentMethod, businessDate.Today, clock.UtcNow,
-                firstBilling ? businessDate.Today : null, rate);
+            var invoice = await Invoice.IssueInvoice(Guid.CreateVersion7(), billing, account, group.Key, instalments, paymentMethod, businessDate.Today, clock.UtcNow,
+                cancellationToken, firstBilling ? businessDate.Today : null, rate);
             if (invoice.IsFailure)
             {
                 return invoice.Error;
@@ -540,8 +537,7 @@ internal sealed class RaiseCreditNoteHandler(IBillingRepository billing, IBillin
 
         audit.Record(new AuditEntry("BILLING", "RaiseCreditNote", nameof(Invoice), invoice.Id.ToString(),
             new Dictionary<string, string?> { ["reason"] = reason.Code, ["amount"] = command.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture) }));
-        var credit = invoice.RaiseCreditNote(Guid.CreateVersion7(), await codes.NumberPrefix("CREDIT_NOTE", businessDate.Today, cancellationToken), command.Amount, reason,
-            user.Value, businessDate.Today, clock.UtcNow);
+        var credit = await invoice.RaiseCreditNote(Guid.CreateVersion7(), billing, command.Amount, reason, user.Value, businessDate.Today, clock.UtcNow, cancellationToken);
         if (credit.IsFailure)
         {
             return credit.Error;
@@ -838,7 +834,7 @@ public sealed class PremiumOffsets(IBillingRepository billing, IClock clock, Mic
 /// decision on a refund, a refund's payout retry (DE-008) and a credit note request (DE-010); a succeeded refund payment
 /// marks the refund paid, a failed one marks its payout failed (DE-008).
 /// </summary>
-public sealed class BillingPolicies(IBillingRepository billing, IBillingCodes codes, IBusinessDate businessDate, IClock clock) :
+public sealed class BillingPolicies(IBillingRepository billing, IBusinessDate businessDate, IClock clock) :
     IIntegrationEventHandler<PaymentAllocated>,
     IIntegrationEventHandler<PaymentReversed>,
     IIntegrationEventHandler<PaymentSucceeded>,
@@ -967,8 +963,8 @@ public sealed class BillingPolicies(IBillingRepository billing, IBillingCodes co
             return Result.Success();
         }
 
-        var decided = invoice.DecideCreditNote(requestId, approved, checkerId, subjectHash, approvalId, ending, Guid.CreateVersion7(),
-            await codes.NumberPrefix("CREDIT_NOTE", businessDate.Today, cancellationToken), businessDate.Today, clock.UtcNow);
+        var decided = await invoice.DecideCreditNote(requestId, approved, checkerId, subjectHash, approvalId, ending, Guid.CreateVersion7(), billing, businessDate.Today,
+            clock.UtcNow, cancellationToken);
         if (decided.IsFailure)
         {
             return decided.Error!;

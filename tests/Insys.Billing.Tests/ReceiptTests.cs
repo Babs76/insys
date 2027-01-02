@@ -43,10 +43,9 @@ public sealed class ReceiptTests
     public void APaymentReceived_BecomesANumberedReceipt_WithNarrationCollectingBankAndPayer_AndThePayerIsNotified_BIL005()
     {
         var payer = Guid.CreateVersion7();
-        var receipt = Receipt.Issue(Guid.CreateVersion7(), "RCT-", Payment(payer), Today, Today, Now).Value;
+        var receipt = Receipt.Issue(Guid.CreateVersion7(), TestNumbers.Instance, Payment(payer), Today, Today, Now).Done().Value;
 
         receipt.ReceiptNumber.ShouldStartWith("RCT-");
-        receipt.ReceiptNumber.Length.ShouldBe(16);
         (receipt.Kind, receipt.ReceiptDate, receipt.ValueDate).ShouldBe((ReceiptKind.Receipt, Today, Today.AddDays(-2)));
         (receipt.Narration, receipt.CollectingProviderCode, receipt.PayerPartyId, receipt.Amount, receipt.Currency).ShouldBe(("Premium for January", "SIMULATOR", payer, 254.17m, "ZAR"));
         var notice = receipt.DomainEvents.OfType<ReceiptNoticeDue>().Single();
@@ -56,7 +55,7 @@ public sealed class ReceiptTests
     [Fact]
     public void AReceiptWithoutANarration_GetsOneFromItsPurposeAndPayment_AndWithoutAPayerNotifiesNoOne_BIL005()
     {
-        var receipt = Receipt.Issue(Guid.CreateVersion7(), "RCT-", Payment(narration: " "), Today, Today, Now).Value;
+        var receipt = Receipt.Issue(Guid.CreateVersion7(), TestNumbers.Instance, Payment(narration: " "), Today, Today, Now).Done().Value;
 
         receipt.Narration.ShouldBe("Premium payment PAY-0000000000000123");
         receipt.DomainEvents.ShouldBeEmpty();
@@ -67,16 +66,33 @@ public sealed class ReceiptTests
     [InlineData(1)]
     public void AReceiptDatedOtherThanTheBusinessDate_IsRefused_BIL012(int days)
     {
-        var refused = Receipt.Issue(Guid.CreateVersion7(), "RCT-", Payment(), Today.AddDays(days), Today, Now);
+        var refused = Receipt.Issue(Guid.CreateVersion7(), TestNumbers.Instance, Payment(), Today.AddDays(days), Today, Now).Done();
 
         refused.Error!.Code.ShouldBe(ErrorCodes.ValidationFailed);
         refused.Error.Message.ShouldContain("reversed and receipted again");
     }
 
     [Fact]
+    public void ARefusedReceiptOrReversal_TakesNoNumber_SoTheSequenceHasNoGap_X5_BIL005()
+    {
+        var numbers = new TestNumbers();
+        Receipt.Issue(Guid.CreateVersion7(), numbers, Payment(), Today.AddDays(-1), Today, Now).Done().IsFailure.ShouldBeTrue();
+        Receipt.Issue(Guid.CreateVersion7(), numbers, Payment(amount: 0.001m), Today, Today, Now).Done().IsFailure.ShouldBeTrue();
+        numbers.Taken.ShouldBe(0);
+
+        var receipt = Receipt.Issue(Guid.CreateVersion7(), numbers, Payment(), Today, Today, Now).Done().Value;
+        var reversal = receipt.Reverse(Guid.CreateVersion7(), numbers, "Cheque returned", Today).Done().Value;
+        reversal.Reverse(Guid.CreateVersion7(), numbers, "Again", Today).Done().IsFailure.ShouldBeTrue();
+
+        // A reversal is a receipt: the next number of the receipts' sequence.
+        (receipt.ReceiptNumber, reversal.ReceiptNumber).ShouldBe(($"RCT-{Today.Year}-000001", $"RCT-{Today.Year}-000002"));
+        numbers.Taken.ShouldBe(2);
+    }
+
+    [Fact]
     public void AReceiptsAllocations_AreAddedOnce_InItsCurrency_BIL005()
     {
-        var receipt = Receipt.Issue(Guid.CreateVersion7(), "RCT-", Payment(), Today, Today, Now).Value;
+        var receipt = Receipt.Issue(Guid.CreateVersion7(), TestNumbers.Instance, Payment(), Today, Today, Now).Done().Value;
         var allocation = Guid.CreateVersion7();
 
         receipt.AddAllocation(allocation, Guid.CreateVersion7(), "INV-1", "GENERAL", Guid.CreateVersion7(), 254.17m, "ZAR", Today, Today.AddMonths(1).AddDays(-1)).ShouldBeTrue();
@@ -89,10 +105,10 @@ public sealed class ReceiptTests
     [Fact]
     public void AWrongReceipt_IsCorrectedByAReversalOfItsOwn_TheOriginalUnchanged_BIL012_FIN002()
     {
-        var receipt = Receipt.Issue(Guid.CreateVersion7(), "RCT-", Payment(Guid.CreateVersion7()), Today.AddDays(-5), Today.AddDays(-5), Now).Value;
+        var receipt = Receipt.Issue(Guid.CreateVersion7(), TestNumbers.Instance, Payment(Guid.CreateVersion7()), Today.AddDays(-5), Today.AddDays(-5), Now).Done().Value;
         receipt.AddAllocation(Guid.CreateVersion7(), Guid.CreateVersion7(), "INV-1", "GENERAL", Guid.CreateVersion7(), 254.17m, "ZAR", null, null);
 
-        var reversal = receipt.Reverse(Guid.CreateVersion7(), "RCT-", "Cheque returned", Today).Value;
+        var reversal = receipt.Reverse(Guid.CreateVersion7(), TestNumbers.Instance, "Cheque returned", Today).Done().Value;
 
         (reversal.Kind, reversal.ReversesReceiptId, reversal.ReversalReason, reversal.ReceiptDate).ShouldBe((ReceiptKind.Reversal, receipt.Id, "Cheque returned", Today));
         reversal.ReceiptNumber.ShouldNotBe(receipt.ReceiptNumber);
@@ -101,7 +117,7 @@ public sealed class ReceiptTests
         reversal.Allocations.Single().Amount.ShouldBe(254.17m);
         reversal.DomainEvents.ShouldBeEmpty();
         receipt.ReceiptDate.ShouldBe(Today.AddDays(-5));
-        reversal.Reverse(Guid.CreateVersion7(), "RCT-", "Again", Today).Error!.Code.ShouldBe(ErrorCodes.InvalidStateTransition);
+        reversal.Reverse(Guid.CreateVersion7(), TestNumbers.Instance, "Again", Today).Done().Error!.Code.ShouldBe(ErrorCodes.InvalidStateTransition);
         reversal.AddAllocation(Guid.CreateVersion7(), Guid.CreateVersion7(), "INV-2", "GENERAL", Guid.CreateVersion7(), 1m, "ZAR", null, null).ShouldBeFalse();
     }
 

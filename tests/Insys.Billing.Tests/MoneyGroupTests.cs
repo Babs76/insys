@@ -44,8 +44,8 @@ public sealed class MoneyGroupTests
     {
         var account = BillingAccount.OpenAccount(Guid.CreateVersion7(), Guid.CreateVersion7(), "ZAR", "DEBIT_ORDER", null, Now);
         var schedule = account.CreateSchedule("GENERAL", Guid.CreateVersion7(), "MOTOR-v1", new BillingFrequency("MONTHLY", 12), Start, null, instalment).Value;
-        var invoice = Invoice.IssueInvoice(Guid.CreateVersion7(), "INV-", account, schedule, account.DueInstalments(Start).Select(d => d.Instalment).ToList(), "DEBIT_ORDER",
-            Start, Now).Value;
+        var invoice = Invoice.IssueInvoice(Guid.CreateVersion7(), TestNumbers.Instance, account, schedule, account.DueInstalments(Start).Select(d => d.Instalment).ToList(), "DEBIT_ORDER",
+            Start, Now).Done().Value;
         return (account, invoice);
     }
 
@@ -171,9 +171,9 @@ public sealed class MoneyGroupTests
         invoice.ApplyAllocation(100m, Now);
         var reason = new AdjustmentReason("GOODWILL", false);
 
-        var part = invoice.RaiseCreditNote(Guid.CreateVersion7(), "CN-", 50m, reason, Guid.CreateVersion7(), Start, Now).Value;
+        var part = invoice.RaiseCreditNote(Guid.CreateVersion7(), TestNumbers.Instance, 50m, reason, Guid.CreateVersion7(), Start, Now).Done().Value;
         part.DomainEvents.OfType<CreditNoteIssued>().Single().InvoiceOutstanding.ShouldBe(150m);
-        var rest = invoice.RaiseCreditNote(Guid.CreateVersion7(), "CN-", 150m, reason, Guid.CreateVersion7(), Start, Now).Value;
+        var rest = invoice.RaiseCreditNote(Guid.CreateVersion7(), TestNumbers.Instance, 150m, reason, Guid.CreateVersion7(), Start, Now).Done().Value;
         rest.DomainEvents.OfType<CreditNoteIssued>().Single().InvoiceOutstanding.ShouldBe(0m);
     }
 
@@ -195,12 +195,12 @@ public sealed class MoneyGroupTests
         invoice.ApplyAllocation(150m, Now).ShouldBe(150m);
 
         var approval = Guid.CreateVersion7();
-        invoice.DecideCreditNote(request.Id, true, maker, request.SubjectHash, approval, "GRANTED", Guid.CreateVersion7(), "CN-", Start, Now).Error!.Code
+        invoice.DecideCreditNote(request.Id, true, maker, request.SubjectHash, approval, "GRANTED", Guid.CreateVersion7(), TestNumbers.Instance, Start, Now).Done().Error!.Code
             .ShouldBe(ErrorCodes.MakerCheckerSamePerson);
-        invoice.DecideCreditNote(request.Id, true, Guid.CreateVersion7(), "another subject", approval, "GRANTED", Guid.CreateVersion7(), "CN-", Start, Now).Error!.Code
+        invoice.DecideCreditNote(request.Id, true, Guid.CreateVersion7(), "another subject", approval, "GRANTED", Guid.CreateVersion7(), TestNumbers.Instance, Start, Now).Done().Error!.Code
             .ShouldBe(BillingErrorCodes.ApprovalSubjectChanged);
         var checker = Guid.CreateVersion7();
-        var credit = invoice.DecideCreditNote(request.Id, true, checker, request.SubjectHash, approval, "GRANTED", Guid.CreateVersion7(), "CN-", Start, Now).Value!;
+        var credit = invoice.DecideCreditNote(request.Id, true, checker, request.SubjectHash, approval, "GRANTED", Guid.CreateVersion7(), TestNumbers.Instance, Start, Now).Done().Value!;
 
         credit.TotalAmount.ShouldBe(150m, "only what was still outstanding, never the 200 asked");
         (request.Status, request.CreditNoteId, request.CreditedAmount, request.DecidedBy).ShouldBe((CreditNoteRequestStatus.Issued, (Guid?)credit.Id, (decimal?)150m, (Guid?)checker));
@@ -209,7 +209,7 @@ public sealed class MoneyGroupTests
         credit.DomainEvents.OfType<CreditNoteIssued>().Single().InvoiceOutstanding.ShouldBe(0m);
 
         // A redelivered grant changes nothing.
-        invoice.DecideCreditNote(request.Id, true, checker, request.SubjectHash, approval, "GRANTED", Guid.CreateVersion7(), "CN-", Start, Now).Value.ShouldBeNull();
+        invoice.DecideCreditNote(request.Id, true, checker, request.SubjectHash, approval, "GRANTED", Guid.CreateVersion7(), TestNumbers.Instance, Start, Now).Done().Value.ShouldBeNull();
         invoice.Adjustments.Count.ShouldBe(1);
     }
 
@@ -220,7 +220,7 @@ public sealed class MoneyGroupTests
         var request = invoice.RequestCreditNote(Guid.CreateVersion7(), 100m, new AdjustmentReason("WRITE_OFF", true), Guid.CreateVersion7(), Now).Value;
         invoice.ApplyAllocation(300m, Now);
 
-        invoice.DecideCreditNote(request.Id, true, Guid.CreateVersion7(), request.SubjectHash, Guid.CreateVersion7(), "GRANTED", Guid.CreateVersion7(), "CN-", Start, Now)
+        invoice.DecideCreditNote(request.Id, true, Guid.CreateVersion7(), request.SubjectHash, Guid.CreateVersion7(), "GRANTED", Guid.CreateVersion7(), TestNumbers.Instance, Start, Now).Done()
             .Value.ShouldBeNull();
 
         (request.Status, request.CreditedAmount, request.CreditNoteId).ShouldBe((CreditNoteRequestStatus.Lapsed, (decimal?)0m, (Guid?)null));
@@ -237,11 +237,11 @@ public sealed class MoneyGroupTests
         var request = invoice.RequestCreditNote(Guid.CreateVersion7(), 100m, new AdjustmentReason("WRITE_OFF", true), Guid.CreateVersion7(), Now).Value;
         var checker = byAChecker ? Guid.CreateVersion7() : Guid.Empty;
 
-        invoice.DecideCreditNote(request.Id, false, checker, request.SubjectHash, Guid.CreateVersion7(), ending, Guid.CreateVersion7(), "CN-", Start, Now).Value.ShouldBeNull();
+        invoice.DecideCreditNote(request.Id, false, checker, request.SubjectHash, Guid.CreateVersion7(), ending, Guid.CreateVersion7(), TestNumbers.Instance, Start, Now).Done().Value.ShouldBeNull();
 
         (request.Status, request.Ending, request.DecidedBy).ShouldBe((CreditNoteRequestStatus.Rejected, ending, byAChecker ? checker : null));
         (invoice.Credited, invoice.Outstanding).ShouldBe((0m, 300m));
-        invoice.DecideCreditNote(request.Id, true, Guid.CreateVersion7(), request.SubjectHash, Guid.CreateVersion7(), "GRANTED", Guid.CreateVersion7(), "CN-", Start, Now)
+        invoice.DecideCreditNote(request.Id, true, Guid.CreateVersion7(), request.SubjectHash, Guid.CreateVersion7(), "GRANTED", Guid.CreateVersion7(), TestNumbers.Instance, Start, Now).Done()
             .IsFailure.ShouldBeTrue("a cleared request takes no later grant");
     }
 }

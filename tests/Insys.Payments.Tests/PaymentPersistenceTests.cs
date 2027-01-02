@@ -138,7 +138,7 @@ public sealed class PaymentPersistenceTests(PostgresServer server) : IAsyncLifet
         var receipt = await Receipt(payment.Payment);
 
         (receipt.GetProperty("kind").GetString(), receipt.GetProperty("receiptDate").GetString()).ShouldBe(("Receipt", Today.ToString("yyyy-MM-dd")));
-        receipt.GetProperty("receiptNumber").GetString()!.ShouldStartWith("RCT-");
+        receipt.GetProperty("receiptNumber").GetString().ShouldBe($"RCT-{Today.Year}-000001", "the first of the tenant's unbroken sequence for the year (X5)");
         (receipt.GetProperty("amount").GetDecimal(), receipt.GetProperty("currency").GetString(), receipt.GetProperty("collectingBank").GetString()).ShouldBe((250m, "ZAR", "SIMULATOR"));
         var paymentRef = await _db.ScalarAsOwner<string>("SELECT payment_ref FROM payment.payment WHERE id = @p", ("p", payment.Payment));
         receipt.GetProperty("narration").GetString().ShouldBe($"Premium payment {paymentRef}");
@@ -174,7 +174,8 @@ public sealed class PaymentPersistenceTests(PostgresServer server) : IAsyncLifet
         var stood = receipts.Single(r => r.GetProperty("kind").GetString() == "Receipt");
         var reversal = receipts.Single(r => r.GetProperty("kind").GetString() == "Reversal");
         (reversal.GetProperty("reversesReceiptId").GetGuid(), reversal.GetProperty("reversalReason").GetString()).ShouldBe((original.GetProperty("id").GetGuid(), "Cheque returned"));
-        reversal.GetProperty("receiptNumber").GetString().ShouldNotBe(original.GetProperty("receiptNumber").GetString());
+        // X5: a reversal is a receipt, the next number of the receipts' sequence.
+        (original.GetProperty("receiptNumber").GetString(), reversal.GetProperty("receiptNumber").GetString()).ShouldBe(($"RCT-{Today.Year}-000001", $"RCT-{Today.Year}-000002"));
         reversal.GetProperty("allocations").EnumerateArray().Single().GetProperty("amount").GetDecimal().ShouldBe(250m);
         stood.GetProperty("reversedByReceiptId").GetGuid().ShouldBe(reversal.GetProperty("id").GetGuid());
         (stood.GetProperty("receiptNumber").GetString(), stood.GetProperty("receiptDate").GetString()).ShouldBe(

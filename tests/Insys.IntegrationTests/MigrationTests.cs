@@ -77,7 +77,8 @@ public sealed class MigrationTests(DatabaseFixture fixture) : IClassFixture<Data
         // V0170: workflow.cfg_approval_levels, workflow.approval_level and claims.ref_claim_approval_categories (WFL-006, CLM-007).
         // V0172: billing.receipt and billing.receipt_allocation (BIL-005, BIL-012).
         // V0173: document.cfg_letterhead_settings (DOC-005).
-        tables.ShouldBe(154 + 252 + 23 + 3 + 2 + 1 + 3 + 1 + 1 + 1 + 1 + 1 + 2 + 1 + 2 + 1 + 1 + 12 + 5 + 1 + 1 - 1 + 12 + 1 + 7 + 1 + 1 + 1 + 1 + 1 + 1 + 8 + 1 + 3 + 5 + 1 + 4 + 5 + 6 + 4 + 1 + 1 + 2 + 3 + 1 + 3 + 2 + 2 + 1 + 3 + 2 + 2 + 2 + 3 + 2 + 3 + 3 + 1 + 1 + 1 + 10 + 1 + 3 + 4 + 2 + 2 + 3 + 2 + 1);
+        // V0177: billing.document_number_counter (X5).
+        tables.ShouldBe(154 + 252 + 23 + 3 + 2 + 1 + 3 + 1 + 1 + 1 + 1 + 1 + 2 + 1 + 2 + 1 + 1 + 12 + 5 + 1 + 1 - 1 + 12 + 1 + 7 + 1 + 1 + 1 + 1 + 1 + 1 + 8 + 1 + 3 + 5 + 1 + 4 + 5 + 6 + 4 + 1 + 1 + 2 + 3 + 1 + 3 + 2 + 2 + 1 + 3 + 2 + 2 + 2 + 3 + 2 + 3 + 3 + 1 + 1 + 1 + 10 + 1 + 3 + 4 + 2 + 2 + 3 + 2 + 1 + 1);
     }
 
     [Fact]

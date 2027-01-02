@@ -54,7 +54,7 @@ public sealed class MigrateOutstandingPremiumsValidator : AbstractValidator<Migr
     }
 }
 
-internal sealed class MigrateOutstandingPremiumsHandler(IBillingRepository billing, IBillingCodes codes, IBusinessDate businessDate, IAuditTrail audit) : ICommandHandler<MigrateOutstandingPremiums, PremiumMigrationResult>
+internal sealed class MigrateOutstandingPremiumsHandler(IBillingRepository billing, IBusinessDate businessDate, IAuditTrail audit) : ICommandHandler<MigrateOutstandingPremiums, PremiumMigrationResult>
 {
     public async Task<Result<PremiumMigrationResult>> Handle(MigrateOutstandingPremiums command, CancellationToken cancellationToken)
     {
@@ -119,10 +119,10 @@ internal sealed class MigrateOutstandingPremiumsHandler(IBillingRepository billi
             return new PremiumMigrationResult(0, 0, rejected, command.Currency);
         }
 
-        var prefix = await codes.NumberPrefix("INVOICE", businessDate.Today, cancellationToken);
         foreach (var (row, account, schedule) in ready)
         {
-            billing.Add(Invoice.Migrated(Guid.CreateVersion7(), prefix, account, schedule, row.Amount, row.DueDate, businessDate.Today, command.BatchCode, row.SourceReference));
+            var number = await billing.Take(NumberedDocumentTypes.Invoice, businessDate.Today, cancellationToken);
+            billing.Add(Invoice.Migrated(Guid.CreateVersion7(), number, account, schedule, row.Amount, row.DueDate, businessDate.Today, command.BatchCode, row.SourceReference));
         }
 
         return new PremiumMigrationResult(command.Rows.Count, total, [], command.Currency.ToUpperInvariant());
