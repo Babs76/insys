@@ -62267,7 +62267,10 @@
             "x-code-list-column": "type_code"
           },
           "recipientPartyId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "sourceType": {
@@ -62316,6 +62319,13 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "recipientUserId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -62378,7 +62388,10 @@
             "format": "uuid"
           },
           "recipientPartyId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "sourceType": {
@@ -62493,6 +62506,7 @@
             "enum": [
               "CHANNEL_PROVIDER_NOT_CONFIGURED",
               "NOTIFICATION_TEMPLATE_NOT_IN_FORCE",
+              "USER_EMAIL_NOT_AVAILABLE",
               null
             ],
             "type": [
@@ -62505,6 +62519,13 @@
               "null",
               "string"
             ]
+          },
+          "recipientUserId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },

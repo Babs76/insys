@@ -129,6 +129,13 @@ public static class PrerequisiteCodes
     public const string ChannelProviderNotConfigured = "CHANNEL_PROVIDER_NOT_CONFIGURED";
 
     /// <summary>
+    /// Item: type and channel ("APPROVAL_REQUESTED:EMAIL"). X2: a queued notice to a staff user waits while Identity resolves no email address for the
+    /// account (unknown in the tenant, not active, or no address). A notification's wait, not a parked delivery, so the record's other notices are not
+    /// held behind it (OQ-240). Never the user's address.
+    /// </summary>
+    public const string UserEmailNotAvailable = "USER_EMAIL_NOT_AVAILABLE";
+
+    /// <summary>
     /// Item: the approval type and ID ("PAYOUT_RELEASE:…"): the record would not take an approval's ending (rejected,
     /// expired, withdrawn). Parked and escalated rather than logged, so nothing waits for good (Wave 2 batch 1, D-5).
     /// </summary>

@@ -34,9 +34,12 @@ using Insys.Party.Contracts;
 
 namespace Insys.Communications.Application;
 
-/// <summary>A notification to queue: what a trigger asks for (communications §1, §6).</summary>
+/// <summary>
+/// A notification to queue: what a trigger asks for (communications §1, §6). <paramref name="RecipientUserId"/> names a staff user instead of a party
+/// (X2); <paramref name="RecipientPartyId"/> is then <see cref="Guid.Empty"/>.
+/// </summary>
 public sealed record NotificationRequest(string TypeCode, Guid RecipientPartyId, string SourceType, Guid SourceId, IReadOnlyDictionary<string, string> MergeValues,
-    string? ProductCode = null, string? OrgNodeCode = null);
+    string? ProductCode = null, string? OrgNodeCode = null, Guid? RecipientUserId = null);
 
 /// <summary>
 /// Queues one notification for one trigger (addenda/communications.md §2–§5, §9). In order:
@@ -46,14 +49,21 @@ public sealed record NotificationRequest(string TypeCode, Guid RecipientPartyId,
 /// - the channels are the party's order within the type's, kept to those with an enabled provider (or it parks:
 ///   CHANNEL_PROVIDER_NOT_CONFIGURED) and a template in a language of the chain (or it parks:
 ///   NOTIFICATION_TEMPLATE_NOT_IN_FORCE): the party's preferred language, the tenant default, then English.
+/// A notice to a staff user (X2) is sent by email only, in the language of the user account (from Identity), the tenant default, then English; it has
+/// no party preferences and is never marketing. Its address is not needed to queue it: the sending job asks Identity for it, and waits while it has none.
 /// The sending job sends it; nothing is sent here.
 /// </summary>
 public sealed class NotificationQueue(INotificationRepository notifications, ICommunicationCodes codes, IPartyLanguage languages, ILanguageSettings settings,
-    IPartyConsent consent, ITenantContext tenant, IBusinessDate businessDate, IClock clock)
+    IPartyConsent consent, Identity.Contracts.IUserEmailAddresses users, ITenantContext tenant, IBusinessDate businessDate, IClock clock)
 {
     public async Task<Notification?> Queue(NotificationRequest request, Guid eventId, CancellationToken cancellationToken)
     {
-        var requestKey = $"{eventId:N}:{request.TypeCode}:{request.RecipientPartyId:N}";
+        if (request.RecipientUserId is { } user && (user == Guid.Empty || request.RecipientPartyId != Guid.Empty))
+        {
+            throw new ArgumentException("A notification request names a party or a staff user, never both.", nameof(request));
+        }
+
+        var requestKey = request.RecipientUserId is { } userId ? $"{eventId:N}:{request.TypeCode}:U{userId:N}" : $"{eventId:N}:{request.TypeCode}:{request.RecipientPartyId:N}";
         if (await notifications.Exists(requestKey, cancellationToken))
         {
             return null;
@@ -64,6 +74,17 @@ public sealed class NotificationQueue(INotificationRepository notifications, ICo
         var now = clock.UtcNow;
         var type = await codes.Type(request.TypeCode, day, cancellationToken)
                    ?? throw new PrerequisiteMissingException(PrerequisiteCodes.NotificationTypeNotConfigured, request.TypeCode);
+        if (request.RecipientUserId is { } staff)
+        {
+            if (type.IsMarketing)
+            {
+                throw new ArgumentException("Marketing is never sent to a staff user.", nameof(request));
+            }
+
+            var staffChain = LanguageChain.Chain((await users.Resolve(tenantId, staff, cancellationToken))?.PreferredLanguage, await settings.For(tenantId, cancellationToken));
+            return await Channelled(requestKey, type, request, type.Channels.Where(c => c == Contracts.Channels.Email).ToList(), staffChain, day, now, cancellationToken);
+        }
+
         var order = NotificationPreference.Order(await notifications.Preference(request.RecipientPartyId, type.TypeCode, cancellationToken), type.Channels);
         var chain = LanguageChain.Chain(await languages.PreferredLanguage(tenantId, request.RecipientPartyId, cancellationToken),
             await settings.For(tenantId, cancellationToken));
@@ -75,6 +96,13 @@ public sealed class NotificationQueue(INotificationRepository notifications, ICo
             return suppressed;
         }
 
+        return await Channelled(requestKey, type, request, order, chain, day, now, cancellationToken);
+    }
+
+    /// <summary>The channels of the order with an enabled provider and a template in a language of the chain, or it parks; queued in the first such language.</summary>
+    private async Task<Notification> Channelled(string requestKey, NotificationTypeDefinition type, NotificationRequest request, IReadOnlyList<string> order,
+        IReadOnlyList<string> chain, DateOnly day, DateTimeOffset now, CancellationToken cancellationToken)
+    {
         var enabled = (await codes.Providers(day, cancellationToken)).Select(p => p.Channel).ToHashSet(StringComparer.Ordinal);
         var withProvider = order.Where(enabled.Contains).ToList();
         if (withProvider.Count == 0)
@@ -109,7 +137,8 @@ public sealed class NotificationQueue(INotificationRepository notifications, ICo
         DateTimeOffset now)
     {
         var notification = Notification.Queue(Guid.CreateVersion7(), requestKey, type.TypeCode, type.Category, type.IsMarketing ? type.ConsentPurpose : null,
-            request.RecipientPartyId, request.SourceType, request.SourceId, request.ProductCode, request.OrgNodeCode, request.MergeValues, channels, language, now);
+            request.RecipientUserId is null ? request.RecipientPartyId : null, request.SourceType, request.SourceId, request.ProductCode, request.OrgNodeCode,
+            request.MergeValues, channels, language, now, request.RecipientUserId);
         notifications.Add(notification);
         return notification;
     }
@@ -122,7 +151,8 @@ public sealed class QueueRequestedNotification(NotificationQueue queue, Workflow
 {
     public async Task Handle(NotificationRequested requested, EventEnvelope envelope, CancellationToken cancellationToken) =>
         await queue.Queue(new NotificationRequest(requested.NotificationType, requested.RecipientPartyId, requested.SourceType, requested.SourceId,
-            await WithAppealRoute(requested, cancellationToken), requested.ProductCode, requested.OrgNodeCode), envelope.EventId, cancellationToken);
+            await WithAppealRoute(requested, cancellationToken), requested.ProductCode, requested.OrgNodeCode, requested.RecipientUserId), envelope.EventId,
+            cancellationToken);
 
     /// <summary>
     /// OQ-101, OQ-102: a claim decision's rights notice says where to take it, by the tenant's type: its dispute case type for

@@ -137,29 +137,46 @@ public static class NotificationTypes
 }
 
 /// <summary>
-/// A module asks for a notification to a party (§1). Merge values are business references only (a claim number, a due
-/// date, an amount), never contact details, ID numbers or clinical data (INT-007). One notification per event ID, type
-/// and recipient: a redelivered request creates nothing.
+/// A module asks for a notification to a party (§1), or to a staff user (X2, Ade, 2 January 2027). Merge values are business references only (a claim
+/// number, a due date, an amount), never contact details, ID numbers or clinical data (INT-007). One notification per event ID, type and recipient: a
+/// redelivered request creates nothing.
 /// </summary>
+/// <param name="RecipientPartyId">The party it is to; <see cref="Guid.Empty"/> when it is to a staff user (<paramref name="RecipientUserId"/>).</param>
 /// <param name="SourceType">What the notification is about (GENERAL_CLAIM, BILLING_ACCOUNT …), with <paramref name="SourceId"/>.</param>
 /// <param name="ProductCode">The source record's product, for F103 scope on staff reads.</param>
 /// <param name="OrgNodeCode">The source record's organisation node, for F103 scope on staff reads.</param>
+/// <param name="RecipientUserId">
+/// X2: the staff user (iam.user_account) it is to, by ID only; Communications asks Identity for the account's email address when it queues and
+/// again when it sends, and never keeps or logs it. Email only; a service notice. Null (the default) for a party's notice, as before.
+/// </param>
 [IntegrationEvent("communication.NotificationRequested")]
 public sealed record NotificationRequested(string NotificationType, Guid RecipientPartyId, string SourceType, Guid SourceId, IReadOnlyDictionary<string, string> MergeValues,
-    string? ProductCode = null, string? OrgNodeCode = null) : IIntegrationEvent;
+    string? ProductCode = null, string? OrgNodeCode = null, Guid? RecipientUserId = null) : IIntegrationEvent
+{
+    /// <summary>X2: a notice to a staff user, by user ID (its party ID is <see cref="Guid.Empty"/>).</summary>
+    public static NotificationRequested ToUser(string notificationType, Guid userId, string sourceType, Guid sourceId, IReadOnlyDictionary<string, string> mergeValues,
+        string? productCode = null, string? orgNodeCode = null) =>
+        new(notificationType, Guid.Empty, sourceType, sourceId, mergeValues, productCode, orgNodeCode, userId);
+}
 
-/// <summary>A channel accepted a notification (§5). Claims Framework logs a claim's notices as outbound communications.</summary>
+/// <summary>
+/// A channel accepted a notification (§5). Claims Framework logs a claim's notices to parties as outbound communications. For a notice to a staff user
+/// (X2), <paramref name="RecipientPartyId"/> is <see cref="Guid.Empty"/> and <paramref name="RecipientUserId"/> names the user.
+/// </summary>
 [IntegrationEvent("communication.NotificationSent")]
-public sealed record NotificationSent(Guid NotificationId, string NotificationType, Guid RecipientPartyId, string SourceType, Guid SourceId, string Channel)
-    : IIntegrationEvent;
+public sealed record NotificationSent(Guid NotificationId, string NotificationType, Guid RecipientPartyId, string SourceType, Guid SourceId, string Channel,
+    Guid? RecipientUserId = null) : IIntegrationEvent;
 
 /// <summary>The provider confirmed delivery (§5.1).</summary>
 [IntegrationEvent("communication.NotificationDelivered")]
 public sealed record NotificationDelivered(Guid NotificationId, string Channel) : IIntegrationEvent;
 
-/// <summary>A notification ended without being sent: FAILED, UNDELIVERABLE or SUPPRESSED_NO_CONSENT (§5).</summary>
+/// <summary>
+/// A notification ended without being sent: FAILED, UNDELIVERABLE or SUPPRESSED_NO_CONSENT (§5). For a staff user's notice (X2), as
+/// <see cref="NotificationSent"/>.
+/// </summary>
 [IntegrationEvent("communication.NotificationFailed")]
-public sealed record NotificationFailed(Guid NotificationId, string NotificationType, Guid RecipientPartyId, string Status) : IIntegrationEvent;
+public sealed record NotificationFailed(Guid NotificationId, string NotificationType, Guid RecipientPartyId, string Status, Guid? RecipientUserId = null) : IIntegrationEvent;
 
 /// <summary>
 /// A party opted out of a marketing type (§4): Party records it as the withdrawal of the type's consent purpose, so the

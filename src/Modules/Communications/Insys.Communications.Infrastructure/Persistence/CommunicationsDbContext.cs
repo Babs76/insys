@@ -63,6 +63,7 @@ public sealed class CommunicationsDbContext(DbContextOptions<CommunicationsDbCon
             notification.Ignore(n => n.DomainEvents);
             notification.Ignore(n => n.HasChanges);
             notification.Ignore(n => n.IsMarketing);
+            notification.Ignore(n => n.IsToUser);
             notification.Property(n => n.RequestKey).HasMaxLength(200);
             notification.Property(n => n.TypeCode).HasMaxLength(30);
             notification.Property(n => n.Category).HasMaxLength(10);
