@@ -32,6 +32,12 @@ namespace Insys.Billing.Domain.Billing;
 public enum InvoiceStatus
 {
     Draft,
+
+    /// <summary>
+    /// INT-009 (decision A-8): issued and numbered, but not final until the tax authority validates it: it is not collected, posted, allocated, credited or
+    /// overdue meanwhile (OQ-252).
+    /// </summary>
+    PendingFiscalisation,
     Issued,
     PartPaid,
     Paid,
@@ -49,12 +55,19 @@ public enum DocumentType
 public sealed record AdjustmentReason(string Code, bool RequiresApproval);
 
 public sealed record InvoiceIssued(Guid InvoiceId, string InvoiceNumber, Guid BillingAccountId, Guid PayerPartyId, string PaymentMethod, string SourceDomain, Guid PolicyRef, string ProductVersionRef,
-    DateOnly IssueDate, DateOnly DueDate, string Currency, decimal NetAmount, decimal TaxAmount, decimal TotalAmount, DateTimeOffset OccurredAt, string? TaxCode = null) : IDomainEvent;
+    DateOnly IssueDate, DateOnly DueDate, string Currency, decimal NetAmount, decimal TaxAmount, decimal TotalAmount, DateTimeOffset OccurredAt, string? TaxCode = null,
+    string? FiscalReference = null, decimal? AmountToCollect = null) : IDomainEvent;
+
+/// <summary>
+/// BIL-006, OQ-247 item 4 (Ade, 2 January 2027, option B): the payer's credits in the invoice's currency, across their accounts, that the tenant's
+/// automatic allocation applies to an invoice inside the transaction that issues it; with the accounts they may pay (the payer's).
+/// </summary>
+public sealed record CreditAtIssue(IReadOnlyList<PayerCredit> Credits, IReadOnlyDictionary<Guid, BillingAccount> Accounts, DateOnly Today);
 
 /// <param name="InvoiceOutstanding">What the invoice still asks for after this credit (DE-009).</param>
 public sealed record CreditNoteIssued(Guid CreditNoteId, string CreditNoteNumber, Guid InvoiceId, Guid BillingAccountId, string SourceDomain, Guid PolicyRef,
     DateOnly IssueDate, string Currency, decimal TotalAmount, string ReasonCode, DateTimeOffset OccurredAt, decimal TaxAmount = 0, string? TaxCode = null,
-    decimal? InvoiceOutstanding = null) : IDomainEvent;
+    decimal? InvoiceOutstanding = null, string? FiscalReference = null) : IDomainEvent;
 
 /// <summary>DE-010 (OQ-058, Ade, 24 November 2026): asks Workflow for a CREDIT_NOTE approval of a credit whose reason requires one.</summary>
 public sealed record CreditNoteApprovalRequested(Guid RequestId, Guid InvoiceId, string InvoiceNumber, Guid RequestedBy, decimal Amount, string Currency, string ReasonCode,
@@ -262,6 +275,14 @@ public sealed class Invoice : AggregateRoot<Guid>
     /// <summary>For a credit note: the invoice it corrects.</summary>
     public Guid? ReversesInvoiceId { get; private set; }
 
+    /// <summary>INT-009: the connector the document was sent to for fiscalisation; null when its type isn't fiscalised in the tenant's jurisdiction.</summary>
+    public string? FiscalConnectorCode { get; private set; }
+
+    /// <summary>INT-009: the tax authority's reference, once it validated the document; printed on it and its documents.</summary>
+    public string? FiscalReference { get; private set; }
+
+    public DateTimeOffset? FiscalisedAt { get; private set; }
+
     public IReadOnlyList<InvoiceLine> Lines => _lines;
 
     public IReadOnlyList<Adjustment> Adjustments => _adjustments;
@@ -301,8 +322,13 @@ public sealed class Invoice : AggregateRoot<Guid>
         return invoice;
     }
 
+    /// <param name="credit">
+    /// BIL-006 (OQ-247 item 4, option B): when the tenant allocates credit automatically, the payer's credits in the currency, applied to the invoice before it
+    /// is announced, so <see cref="InvoiceIssued.AmountToCollect"/> is what is left. Null when the setting is off: nothing is applied, as before.
+    /// </param>
     public static async Task<Result<Invoice>> IssueInvoice(Guid id, IDocumentNumbers numbers, BillingAccount account, PremiumSchedule schedule, IReadOnlyList<Instalment> instalments,
-        string paymentMethod, DateOnly issueDate, DateTimeOffset now, CancellationToken cancellationToken = default, DateOnly? dueNoEarlierThan = null, InvoiceTax? tax = null)
+        string paymentMethod, DateOnly issueDate, DateTimeOffset now, CancellationToken cancellationToken = default, DateOnly? dueNoEarlierThan = null, InvoiceTax? tax = null,
+        CreditAtIssue? credit = null)
     {
         if (instalments.Count == 0 || account.Status == AccountStatus.Closed)
         {
@@ -324,8 +350,30 @@ public sealed class Invoice : AggregateRoot<Guid>
         invoice.TaxAmount = invoice._lines.Sum(l => l.TaxAmount);
         invoice.NetAmount = invoice.TotalAmount - invoice.TaxAmount;
         invoice.Status = InvoiceStatus.Issued;
+        // BIL-006 (OQ-247 item 4, option B): the payer's credit pays the invoice in the same transaction, oldest credit first, in its currency only; the
+        // invoice is announced, and settled if paid in full, once that is done, so what is collected is what is left.
+        if (credit is { Credits.Count: > 0 })
+        {
+            invoice._issuing = true;
+            OldestDueFirst.Allocate(credit.Credits, [invoice], credit.Accounts, credit.Today, now);
+            invoice._issuing = false;
+        }
+
+        // INT-009: where the tenant's jurisdiction fiscalises invoices, it waits for the tax authority; nothing downstream sees it until then. It takes no
+        // allocation while pending, so what it collects once final is what was left at issue.
+        if (await numbers.Fiscalisation(NumberedDocumentTypes.Invoice, issueDate, cancellationToken) is { } fiscal)
+        {
+            invoice.AwaitFiscalisation(fiscal, NumberedDocumentTypes.Invoice, tax?.TaxCode, now);
+            return invoice;
+        }
+
         invoice.Raise(new InvoiceIssued(id, invoice.InvoiceNumber, account.Id, account.PayerPartyId, paymentMethod, invoice.SourceDomain, invoice.PolicyRef, invoice.ProductVersionRef, issueDate,
-            invoice.DueDate, invoice.Currency, invoice.NetAmount, invoice.TaxAmount, invoice.TotalAmount, now, tax?.TaxCode));
+            invoice.DueDate, invoice.Currency, invoice.NetAmount, invoice.TaxAmount, invoice.TotalAmount, now, tax?.TaxCode, null, invoice.Outstanding));
+        if (invoice.Status == InvoiceStatus.Paid)
+        {
+            invoice.Raise(new InvoiceSettled(id, account.Id, invoice.SourceDomain, invoice.PolicyRef, now));
+        }
+
         return invoice;
     }
 
@@ -336,9 +384,9 @@ public sealed class Invoice : AggregateRoot<Guid>
     public async Task<Result<Invoice>> RaiseCreditNote(Guid creditNoteId, IDocumentNumbers numbers, decimal amount, AdjustmentReason reason, Guid approvedBy, DateOnly issueDate,
         DateTimeOffset now, CancellationToken cancellationToken = default)
     {
-        if (DocumentType != DocumentType.Invoice || Status is InvoiceStatus.Draft or InvoiceStatus.Credited)
+        if (DocumentType != DocumentType.Invoice || Status is InvoiceStatus.Draft or InvoiceStatus.Credited or InvoiceStatus.PendingFiscalisation)
         {
-            return Error.Conflict(ErrorCodes.InvalidStateTransition, "Only an issued invoice is credited.");
+            return Error.Conflict(ErrorCodes.InvalidStateTransition, NotCreditable);
         }
 
         if (amount <= 0 || amount > TotalAmount - Credited)
@@ -367,10 +415,18 @@ public sealed class Invoice : AggregateRoot<Guid>
             Status = InvoiceStatus.Credited;
         }
 
+        MarkChanged();
+        // INT-009: where the tenant's jurisdiction fiscalises credit notes, it waits for the tax authority. The invoice already records the credit, so no
+        // more is collected, but the credit note is not final, posted or told to anyone until it is validated (OQ-252).
+        if (await numbers.Fiscalisation(NumberedDocumentTypes.CreditNote, issueDate, cancellationToken) is { } fiscal)
+        {
+            credit.AwaitFiscalisation(fiscal, NumberedDocumentTypes.CreditNote, taxCode, now);
+            return credit;
+        }
+
         // DE-009: the event says what the invoice still asks for after this credit, so a consumer knows whether it was fully credited.
         credit.Raise(new CreditNoteIssued(creditNoteId, credit.InvoiceNumber, Id, BillingAccountId, SourceDomain, PolicyRef, issueDate, Currency, amount, reason.Code, now, creditTax,
             taxCode, Outstanding));
-        MarkChanged();
         return credit;
     }
 
@@ -381,9 +437,9 @@ public sealed class Invoice : AggregateRoot<Guid>
     /// </summary>
     public Result<CreditNoteRequest> RequestCreditNote(Guid requestId, decimal amount, AdjustmentReason reason, Guid requestedBy, DateTimeOffset now)
     {
-        if (DocumentType != DocumentType.Invoice || Status is InvoiceStatus.Draft or InvoiceStatus.Credited)
+        if (DocumentType != DocumentType.Invoice || Status is InvoiceStatus.Draft or InvoiceStatus.Credited or InvoiceStatus.PendingFiscalisation)
         {
-            return Error.Conflict(ErrorCodes.InvalidStateTransition, "Only an issued invoice is credited.");
+            return Error.Conflict(ErrorCodes.InvalidStateTransition, NotCreditable);
         }
 
         if (amount <= 0 || decimal.Round(amount, 2) != amount || amount > Outstanding)
@@ -457,11 +513,14 @@ public sealed class Invoice : AggregateRoot<Guid>
         return issued.Value;
     }
 
-    /// <summary>Command MarkSettled: an allocation from Payments (BIL-003). Returns the amount applied; anything above what is outstanding is not applied.</summary>
+    /// <summary>
+    /// Command MarkSettled: an allocation from Payments (BIL-003). Returns the amount applied; anything above what is outstanding is not applied. An invoice
+    /// pending fiscalisation takes none: it is not final (INT-009).
+    /// </summary>
     public decimal ApplyAllocation(decimal amount, DateTimeOffset now)
     {
         var applied = Math.Min(amount, Math.Max(0, TotalAmount - AllocatedAmount - Credited));
-        if (applied <= 0 || DocumentType != DocumentType.Invoice)
+        if (applied <= 0 || DocumentType != DocumentType.Invoice || Status == InvoiceStatus.PendingFiscalisation)
         {
             return 0;
         }
@@ -469,7 +528,8 @@ public sealed class Invoice : AggregateRoot<Guid>
         AllocatedAmount += applied;
         var settled = AllocatedAmount + Credited >= TotalAmount;
         Status = settled ? InvoiceStatus.Paid : Status == InvoiceStatus.Overdue ? InvoiceStatus.Overdue : InvoiceStatus.PartPaid;
-        if (settled)
+        // A credit applied while the invoice is issued: it is settled after it is announced (IssueInvoice).
+        if (settled && !_issuing)
         {
             Raise(new InvoiceSettled(Id, BillingAccountId, SourceDomain, PolicyRef, now));
         }
@@ -503,6 +563,75 @@ public sealed class Invoice : AggregateRoot<Guid>
         MarkChanged();
         Raise(new InvoiceOverdue(Id, BillingAccountId, SourceDomain, PolicyRef, DueDate, Outstanding, Currency, now));
         return true;
+    }
+
+    /// <summary>True while a credit is applied inside <see cref="IssueInvoice"/>, so the invoice is settled only after it is announced.</summary>
+    private bool _issuing;
+
+    private const string NotCreditable = "Only an issued invoice is credited; one pending fiscalisation is credited once the tax authority validates it.";
+
+    /// <summary>The tax code the document's lines carry, if any.</summary>
+    public string? TaxCode => _lines.Select(l => l.TaxCode).FirstOrDefault(c => c is not null);
+
+    /// <summary>INT-009: the document waits for the tax authority; the connector is asked to send it (through Integration).</summary>
+    private void AwaitFiscalisation(FiscalisationRule fiscal, string documentType, string? taxCode, DateTimeOffset now)
+    {
+        Status = InvoiceStatus.PendingFiscalisation;
+        FiscalConnectorCode = Guard.MaxLength(Guard.NotNullOrWhiteSpace(fiscal.ConnectorCode), 15);
+        Raise(new FiscalisationRequested(Id, documentType, InvoiceNumber, fiscal.Jurisdiction, FiscalConnectorCode, IssueDate, Currency, NetAmount, TaxAmount, TotalAmount, taxCode,
+            ReversesInvoiceId, now));
+    }
+
+    /// <summary>
+    /// INT-009 (decision A-8): the tax authority validated the document, with its fiscal reference. It is final from now: an invoice is issued to the rest of
+    /// the platform (collected, posted, commission accrued) and, when a credit paid it in full at issue, settled; a credit note is issued (posted, and its
+    /// effects on the policy applied). A redelivered validation with the same reference changes nothing; one with another is refused.
+    /// </summary>
+    /// <param name="payerPartyId">The account's payer, whom the invoice is collected from.</param>
+    /// <param name="paymentMethod">The account's collection method's payment method, as when it was issued.</param>
+    /// <param name="corrected">For a credit note: the reason on the invoice it corrects, and what that invoice still asks for now.</param>
+    public Result Fiscalised(string connectorCode, string fiscalReference, DateTimeOffset fiscalisedAt, Guid payerPartyId, string paymentMethod,
+        (string ReasonCode, decimal Outstanding)? corrected, DateTimeOffset now)
+    {
+        if (Status != InvoiceStatus.PendingFiscalisation)
+        {
+            return FiscalReference is not null && FiscalReference == fiscalReference
+                ? Result.Success()
+                : Error.Conflict(ErrorCodes.InvalidStateTransition, $"{InvoiceNumber} is not waiting for fiscalisation.");
+        }
+
+        if (connectorCode != FiscalConnectorCode)
+        {
+            return Error.Conflict(ErrorCodes.InvalidStateTransition, $"{InvoiceNumber} was sent to connector {FiscalConnectorCode}, not {connectorCode}.");
+        }
+
+        if (DocumentType == DocumentType.CreditNote && corrected is null)
+        {
+            return Error.Validation(ErrorCodes.ValidationFailed, "A credit note is made final with the invoice it corrects.");
+        }
+
+        FiscalReference = Guard.MaxLength(Guard.NotNullOrWhiteSpace(fiscalReference), 60);
+        FiscalisedAt = fiscalisedAt;
+        MarkChanged();
+        if (DocumentType == DocumentType.CreditNote)
+        {
+            Status = InvoiceStatus.Issued;
+            Raise(new CreditNoteIssued(Id, InvoiceNumber, ReversesInvoiceId!.Value, BillingAccountId, SourceDomain, PolicyRef, IssueDate, Currency, TotalAmount, corrected!.Value.ReasonCode,
+                now, TaxAmount, TaxCode, corrected.Value.Outstanding, FiscalReference));
+            return Result.Success();
+        }
+
+        var settled = AllocatedAmount + Credited >= TotalAmount;
+        Status = settled ? InvoiceStatus.Paid : AllocatedAmount > 0 ? InvoiceStatus.PartPaid : InvoiceStatus.Issued;
+        // BIL-006 (OQ-247 item 4): what is collected is what the credit applied at issue left; nothing was allocated to it while pending.
+        Raise(new InvoiceIssued(Id, InvoiceNumber, BillingAccountId, payerPartyId, paymentMethod, SourceDomain, PolicyRef, ProductVersionRef, IssueDate, DueDate, Currency, NetAmount,
+            TaxAmount, TotalAmount, now, TaxCode, FiscalReference, Outstanding));
+        if (settled)
+        {
+            Raise(new InvoiceSettled(Id, BillingAccountId, SourceDomain, PolicyRef, now));
+        }
+
+        return Result.Success();
     }
 
     private static Invoice New(Guid id, string number, DocumentType type, Guid accountId, string sourceDomain, Guid policyRef, string productVersionRef, DateOnly issueDate,

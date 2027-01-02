@@ -30,9 +30,13 @@ using Insys.Billing.Domain.Billing;
 namespace Insys.Billing.Tests;
 
 /// <summary>An in-memory counter per document type and year for domain tests (X5); the database's counter is tested in DocumentNumberingTests.</summary>
-internal sealed class TestNumbers : IDocumentNumbers
+/// <param name="fiscalised">INT-009: the document types the test's jurisdiction fiscalises, through the STUB connector; none by default.</param>
+internal sealed class TestNumbers(params string[] fiscalised) : IDocumentNumbers
 {
     public static readonly TestNumbers Instance = new();
+
+    public Task<FiscalisationRule?> Fiscalisation(string documentType, DateOnly issueDate, CancellationToken cancellationToken) =>
+        Task.FromResult(fiscalised.Contains(documentType) ? new FiscalisationRule("XX", "STUB") : null);
 
     private readonly ConcurrentDictionary<(string Type, int Year), long> _last = new();
 

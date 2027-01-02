@@ -128,7 +128,7 @@ internal static class ParkedRows
 
     /// <summary>Writes an Integration event to the module's outbox in the caller's transaction (DBA-006).</summary>
     public static async Task Publish<TEvent>(NpgsqlConnection connection, NpgsqlTransaction transaction, Guid tenantId, Guid aggregateId, TEvent integrationEvent,
-        DateTimeOffset now, string actor, Guid correlationId, CancellationToken cancellationToken)
+        DateTimeOffset now, string actor, Guid correlationId, CancellationToken cancellationToken, string aggregateType = "ParkedDelivery")
         where TEvent : IIntegrationEvent
     {
         var type = IntegrationEventTypes.Describe(typeof(TEvent));
@@ -136,10 +136,10 @@ internal static class ParkedRows
             INSERT INTO integration.outbox_event
               (tenant_id, id, row_version, created_at, created_by, updated_at, updated_by, aggregate_type, aggregate_id, event_type, event_version,
                payload, occurred_at, correlation_id, causation_id, published_at, publish_attempts)
-            VALUES (@tenant_id, @id, 1, @now, @actor, @now, @actor, 'ParkedDelivery', @aggregate_id, @event_type, @event_version,
+            VALUES (@tenant_id, @id, 1, @now, @actor, @now, @actor, @aggregate_type, @aggregate_id, @event_type, @event_version,
                @payload::jsonb, @now, @correlation_id, NULL, NULL, 0)
             """, connection, transaction,
-            ("tenant_id", tenantId), ("id", Guid.CreateVersion7()), ("now", now), ("actor", actor), ("aggregate_id", aggregateId),
+            ("tenant_id", tenantId), ("id", Guid.CreateVersion7()), ("now", now), ("actor", actor), ("aggregate_type", aggregateType), ("aggregate_id", aggregateId),
             ("event_type", type.Type), ("event_version", type.Version), ("payload", JsonSerializer.Serialize(integrationEvent, ModuleDbContext.EventJson)),
             ("correlation_id", correlationId));
         await insert.ExecuteNonQueryAsync(cancellationToken);

@@ -106,6 +106,7 @@ public static class IntegrationInfrastructure
         foreach (var (area, description) in new[]
                  {
                      ("SCREENING", "A stub: sanctions and PEP screening finds no match unless a test list says so."), ("IDENTITY_VERIFICATION", "A stub: identity checks are accepted with a reference."),
+                     ("FISCALISATION", "A stub: documents are validated with a made-up fiscal reference; nothing is sent to a tax authority."),
                      ("REINSURER", "A stub: nothing is sent to a reinsurer."), ("REGULATOR", "A stub: nothing is sent to a regulator."), ("GENERAL_LEDGER", "A stub: no journal reaches an external ledger."),
                  })
         {
@@ -118,6 +119,10 @@ public static class IntegrationInfrastructure
         services.AddSingleton<IIdentityVerificationAdapter>(sp => sp.GetRequiredService<Partners.StubPartnerAdapters>());
         services.AddSingleton<IScreeningAdapter>(sp => sp.GetRequiredService<Partners.StubPartnerAdapters>());
         services.AddSingleton<IPartnerDirectory, Partners.PartnerDirectory>();
+
+        // INT-009 (OQ-252): documents sent for fiscalisation go to the connector their rule names; only the stub exists until a tenant names its tax authority.
+        services.AddSingleton<Application.Fiscalisation.IFiscalisationConnector, Fiscalisation.StubFiscalisationConnector>();
+        services.AddIntegrationEventHandler<FiscalisationRequested, Fiscalisation.FiscalisationRequests, IntegrationDbContext>(IntegrationDbContext.SchemaName, "Fiscalisation");
 
         // Partner webhooks (INT-006): deliveries for every subscribed event, sent and retried by the webhook job.
         services.AddOptions<WebhookOptions>().BindConfiguration("Integration:Webhooks");

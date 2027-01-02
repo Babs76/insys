@@ -45,7 +45,7 @@ public sealed record ReceivedPayment(Guid PaymentId, string PaymentRef, string P
 
 /// <summary>A receipt was issued: the payer is told its number, date and amount through Communications (BIL-005). Raised only when the payer is known.</summary>
 public sealed record ReceiptNoticeDue(Guid ReceiptId, string ReceiptNumber, Guid PayerPartyId, DateOnly ReceiptDate, decimal Amount, string Currency, string PaymentRef,
-    string? ProductCode, string? OrgNodeCode, DateTimeOffset OccurredAt) : IDomainEvent;
+    string? ProductCode, string? OrgNodeCode, DateTimeOffset OccurredAt, string? FiscalReference = null) : IDomainEvent;
 
 /// <summary>Entity ReceiptAllocation (billing.receipt_allocation): part of a receipt applied to an invoice, with the cover it pays for. Insert-only.</summary>
 public sealed class ReceiptAllocation : Entity<Guid>, ITenantScoped
@@ -146,6 +146,9 @@ public sealed class Receipt : AggregateRoot<Guid>
 
     public string? OrgNodeCode { get; private set; }
 
+    /// <summary>INT-009: the connector the receipt was sent to for fiscalisation, set when it is issued; null when receipts aren't fiscalised.</summary>
+    public string? FiscalConnectorCode { get; private set; }
+
     public IReadOnlyList<ReceiptAllocation> Allocations => _allocations;
 
     /// <summary>
@@ -173,6 +176,13 @@ public sealed class Receipt : AggregateRoot<Guid>
         receipt.Narration = string.IsNullOrWhiteSpace(payment.Narration)
             ? Guard.MaxLength($"{PurposeName(payment.Purpose)} payment {payment.PaymentRef}", 200)
             : Guard.MaxLength(payment.Narration.Trim(), 200);
+        // INT-009 (Ade, 2 January 2027: receipts only where the jurisdiction requires it): the payer is told once the tax authority validated it.
+        if (await numbers.Fiscalisation(NumberedDocumentTypes.Receipt, receiptDate, cancellationToken) is { } fiscal)
+        {
+            receipt.AwaitFiscalisation(fiscal, null, now);
+            return receipt;
+        }
+
         if (receipt.PayerPartyId is { } payer)
         {
             receipt.Raise(new ReceiptNoticeDue(receipt.Id, receipt.ReceiptNumber, payer, receiptDate, receipt.Amount, receipt.Currency, receipt.PaymentRef,
@@ -202,7 +212,8 @@ public sealed class Receipt : AggregateRoot<Guid>
     /// BIL-012: the payment was reversed, so its receipt is reversed by a reversal receipt of its own, numbered and dated the business date,
     /// repeating the allocations it reverses. The receipt itself is never changed (FIN-002); a corrected receipt is a new payment's.
     /// </summary>
-    public async Task<Result<Receipt>> Reverse(Guid id, IDocumentNumbers numbers, string reason, DateOnly businessDate, CancellationToken cancellationToken = default)
+    public async Task<Result<Receipt>> Reverse(Guid id, IDocumentNumbers numbers, string reason, DateOnly businessDate, CancellationToken cancellationToken = default,
+        DateTimeOffset? now = null)
     {
         if (Kind != ReceiptKind.Receipt)
         {
@@ -222,7 +233,21 @@ public sealed class Receipt : AggregateRoot<Guid>
                 allocation.PolicyRef, allocation.Amount, allocation.Currency, allocation.CoverFrom, allocation.CoverTo));
         }
 
+        // INT-009: a reversal is a receipt, fiscalised as receipts are, naming the receipt it reverses.
+        if (await numbers.Fiscalisation(NumberedDocumentTypes.Receipt, businessDate, cancellationToken) is { } fiscal)
+        {
+            reversal.AwaitFiscalisation(fiscal, Id, now ?? throw new ArgumentNullException(nameof(now), "A receipt's reversal that is fiscalised needs the time it is issued."));
+        }
+
         return reversal;
+    }
+
+    /// <summary>INT-009: the receipt waits for the tax authority; the connector is asked to send it (through Integration).</summary>
+    private void AwaitFiscalisation(FiscalisationRule fiscal, Guid? reverses, DateTimeOffset now)
+    {
+        FiscalConnectorCode = Guard.MaxLength(Guard.NotNullOrWhiteSpace(fiscal.ConnectorCode), 15);
+        Raise(new FiscalisationRequested(Id, NumberedDocumentTypes.Receipt, ReceiptNumber, fiscal.Jurisdiction, FiscalConnectorCode, ReceiptDate, Currency, Amount, 0m, Amount, null,
+            reverses, now));
     }
 
     private static Receipt New(Guid id, string number, ReceiptKind kind, ReceivedPayment payment, DateOnly receiptDate) => new()
@@ -253,6 +278,53 @@ public sealed class Receipt : AggregateRoot<Guid>
         "RECOVERY" => "Recovery",
         _ => purpose.Length == 0 ? "Payment" : char.ToUpperInvariant(purpose[0]) + purpose[1..].ToLowerInvariant().Replace('_', ' '),
     };
+}
+
+/// <summary>
+/// The tax authority's validation of a receipt that needed fiscalisation (INT-009; billing.receipt_fiscalisation). A receipt is never changed, so its
+/// validation is a record of its own, insert-only. Once it exists the receipt is final and its payer is told of it, with the fiscal reference.
+/// </summary>
+public sealed class ReceiptFiscalisation : AggregateRoot<Guid>
+{
+    private ReceiptFiscalisation()
+    {
+    }
+
+    public Guid ReceiptId { get; private set; }
+
+    public string ReceiptNumber { get; private set; } = "";
+
+    public string ConnectorCode { get; private set; } = "";
+
+    public string FiscalReference { get; private set; } = "";
+
+    public DateTimeOffset FiscalisedAt { get; private set; }
+
+    /// <summary>The validation of a receipt sent to the connector; refused for a receipt that wasn't, or was sent to another.</summary>
+    public static Result<ReceiptFiscalisation> Record(Receipt receipt, string connectorCode, string fiscalReference, DateTimeOffset fiscalisedAt, DateTimeOffset now)
+    {
+        if (receipt.FiscalConnectorCode is null || receipt.FiscalConnectorCode != connectorCode)
+        {
+            return Error.Conflict(ErrorCodes.InvalidStateTransition, $"{receipt.ReceiptNumber} was not sent to connector {connectorCode} for fiscalisation.");
+        }
+
+        var validation = new ReceiptFiscalisation
+        {
+            Id = Guid.CreateVersion7(), ReceiptId = receipt.Id, ReceiptNumber = receipt.ReceiptNumber, ConnectorCode = connectorCode,
+            FiscalReference = Guard.MaxLength(Guard.NotNullOrWhiteSpace(fiscalReference), 60), FiscalisedAt = fiscalisedAt,
+        };
+        if (receipt.Kind == ReceiptKind.Receipt && receipt.PayerPartyId is { } payer)
+        {
+            validation.Raise(new ReceiptNoticeDue(receipt.Id, receipt.ReceiptNumber, payer, receipt.ReceiptDate, receipt.Amount, receipt.Currency, receipt.PaymentRef,
+                receipt.ProductCode, receipt.OrgNodeCode, now, validation.FiscalReference));
+        }
+        else
+        {
+            validation.MarkChanged();
+        }
+
+        return validation;
+    }
 }
 
 /// <summary>The cover an invoice's instalments pay for, shown on a receipt's allocation (BIL-005).</summary>

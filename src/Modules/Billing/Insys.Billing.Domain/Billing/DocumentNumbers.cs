@@ -24,6 +24,8 @@
  * UNAUTHORISED ACCESS, USE, COPYING OR DISCLOSURE IS PROHIBITED.
  * ============================================================================
  */
+using Insys.BuildingBlocks.Domain;
+
 namespace Insys.Billing.Domain.Billing;
 
 /// <summary>The fiscal document types numbered in an unbroken sequence (X5, Ade's decisions of 2 January 2027; OQ-241).</summary>
@@ -46,4 +48,25 @@ public interface IDocumentNumbers
 {
     /// <summary>The next number of the document type in the year of <paramref name="issueDate"/>, the date the document is issued on.</summary>
     Task<string> Take(string documentType, DateOnly issueDate, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// INT-009 (decision A-8): whether the tax authority must validate documents of the type issued on <paramref name="issueDate"/> before they are
+    /// final, and the connector that sends them (billing.cfg_fiscalisation_rules, for the tenant's jurisdiction); null when they are final when issued.
+    /// Asked in the transaction that issues the document, with its number.
+    /// </summary>
+    Task<FiscalisationRule?> Fiscalisation(string documentType, DateOnly issueDate, CancellationToken cancellationToken) => Task.FromResult<FiscalisationRule?>(null);
 }
+
+/// <summary>
+/// INT-009 (decision A-8; OQ-233 slice 11; OQ-252): a document of the type waits as pending fiscalisation until the tax authority of
+/// <paramref name="Jurisdiction"/> validates it, sent there by the connector <paramref name="ConnectorCode"/>.
+/// </summary>
+public sealed record FiscalisationRule(string Jurisdiction, string ConnectorCode);
+
+/// <summary>
+/// INT-009: a document of a type that needs fiscalisation was issued, numbered and pending; the connector sends it to the tax authority through
+/// Integration. Names the document and its amounts only, never a party.
+/// </summary>
+/// <param name="CorrectsDocumentId">For a credit note, the invoice it corrects; for a receipt's reversal, the receipt it reverses.</param>
+public sealed record FiscalisationRequested(Guid DocumentId, string DocumentType, string DocumentNumber, string Jurisdiction, string ConnectorCode, DateOnly IssueDate,
+    string Currency, decimal NetAmount, decimal TaxAmount, decimal TotalAmount, string? TaxCode, Guid? CorrectsDocumentId, DateTimeOffset OccurredAt) : IDomainEvent;

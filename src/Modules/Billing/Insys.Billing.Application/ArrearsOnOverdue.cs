@@ -51,7 +51,7 @@ public sealed class ArrearsOnOverdue(IBillingRepository billing, IBillingCodes c
 
         var today = businessDate.Today;
         var invoices = await billing.Invoices(account.Id, cancellationToken);
-        var days = Ageing.DaysOverdue(invoices.Where(i => i.Outstanding > 0 && i.DueDate < today).ToList(), today);
+        var days = Ageing.DaysOverdue(invoices.Where(i => i.Outstanding > 0 && i.DueDate < today && i.Status != Domain.Billing.InvoiceStatus.PendingFiscalisation).ToList(), today);
         if (days > 0 && !(await codes.AgeingBuckets(today, cancellationToken)).Any(b => days >= b.DaysFrom && days <= b.DaysTo))
         {
             throw new PrerequisiteMissingException(PrerequisiteCodes.ArrearsAgeingBucketNotInForce, days.ToString(CultureInfo.InvariantCulture));
@@ -76,7 +76,7 @@ public sealed class ArrearsOnOverdue(IBillingRepository billing, IBillingCodes c
         var result = await Ageing.Detect(account, invoices, today, codes, clock.UtcNow, cancellationToken);
         if (result is { IsFailure: true, Error.Code: Domain.Billing.BillingErrorCodes.NoAgeingBucket })
         {
-            var days = Ageing.DaysOverdue(invoices.Where(i => i.Outstanding > 0 && i.DueDate < today).ToList(), today);
+            var days = Ageing.DaysOverdue(invoices.Where(i => i.Outstanding > 0 && i.DueDate < today && i.Status != Domain.Billing.InvoiceStatus.PendingFiscalisation).ToList(), today);
             throw new PrerequisiteMissingException(PrerequisiteCodes.ArrearsAgeingBucketNotInForce, days.ToString(CultureInfo.InvariantCulture));
         }
 

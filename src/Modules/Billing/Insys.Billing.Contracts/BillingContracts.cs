@@ -69,11 +69,19 @@ public sealed record BillingAccountOpened(Guid AccountId, string AccountNumber, 
 
 /// <summary>
 /// An invoice was issued (BIL-002): the source policy, product version, currency and dates. <paramref name="PaymentMethod"/>
-/// is the account's collection method's payment method: Payments collects it when a provider supports that method.
+/// is the account's collection method's payment method: Payments collects it when a provider supports that method. Where the tenant's jurisdiction
+/// fiscalises invoices (INT-009), it is raised only once the tax authority validated the invoice, with its <paramref name="FiscalReference"/>, for the
+/// invoice's documents to print; null for an invoice that isn't fiscalised.
 /// </summary>
+/// <param name="AmountToCollect">
+/// BIL-006 (OQ-247 item 4, Ade, 2 January 2027, option B): what is still to collect once the payer's credit, when the tenant allocates it automatically, was
+/// applied in the transaction that issued the invoice: the total when no credit applied, 0 when credit paid it all (nothing is then collected). Null from
+/// producers before it was added: collect the total.
+/// </param>
 [IntegrationEvent("billing.InvoiceIssued")]
 public sealed record InvoiceIssued(Guid InvoiceId, string InvoiceNumber, Guid BillingAccountId, Guid PayerPartyId, string PaymentMethod, string SourceDomain, Guid PolicyRef,
-    string ProductVersionRef, DateOnly IssueDate, DateOnly DueDate, string Currency, decimal NetAmount, decimal TaxAmount, decimal TotalAmount, string? TaxCode = null) : IIntegrationEvent;
+    string ProductVersionRef, DateOnly IssueDate, DateOnly DueDate, string Currency, decimal NetAmount, decimal TaxAmount, decimal TotalAmount, string? TaxCode = null,
+    string? FiscalReference = null, decimal? AmountToCollect = null) : IIntegrationEvent;
 
 /// <summary>The kinds of entry of a co-insurer's payable (GEN-010; <see cref="CoInsurerPayableRecorded"/>).</summary>
 public static class CoInsurerPayableEntryTypes
@@ -99,11 +107,13 @@ public sealed record CoInsurerPayableRecorded(Guid EntryId, Guid CoInsurerPartyI
 
 /// <summary>
 /// A credit note corrects an issued invoice (BIL-004); the invoice itself never changes. <paramref name="InvoiceOutstanding"/> is what the invoice
-/// still asks for after the credit, so a consumer knows whether it was fully credited (DE-009); null from producers before it was added.
+/// still asks for after the credit, so a consumer knows whether it was fully credited (DE-009); null from producers before it was added. Where the tenant's
+/// jurisdiction fiscalises credit notes (INT-009), it is raised once the tax authority validated it, with its <paramref name="FiscalReference"/>.
 /// </summary>
 [IntegrationEvent("billing.CreditNoteIssued")]
 public sealed record CreditNoteIssued(Guid CreditNoteId, string CreditNoteNumber, Guid InvoiceId, Guid BillingAccountId, string SourceDomain, Guid PolicyRef,
-    DateOnly IssueDate, string Currency, decimal TotalAmount, string ReasonCode, decimal TaxAmount = 0, string? TaxCode = null, decimal? InvoiceOutstanding = null)
+    DateOnly IssueDate, string Currency, decimal TotalAmount, string ReasonCode, decimal TaxAmount = 0, string? TaxCode = null, decimal? InvoiceOutstanding = null,
+    string? FiscalReference = null)
     : IIntegrationEvent;
 
 [IntegrationEvent("billing.InvoiceSettled")]

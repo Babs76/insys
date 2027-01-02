@@ -133,7 +133,11 @@ public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options,
             invoice.Property(i => i.CreditedTax).HasPrecision(18, 2);
             invoice.Property(i => i.TotalAmount).HasPrecision(18, 2);
             invoice.Property(i => i.AllocatedAmount).HasPrecision(18, 2);
-            invoice.Property(i => i.Status).HasConversion(new UpperCaseEnumConverter<InvoiceStatus>()).HasMaxLength(12);
+            invoice.Property(i => i.Status).HasConversion(new UpperCaseEnumConverter<InvoiceStatus>()).HasMaxLength(25);
+            // INT-009 (V0188): the connector a document was sent to for fiscalisation, and the tax authority's validation.
+            invoice.Property(i => i.FiscalConnectorCode).HasMaxLength(15);
+            invoice.Property(i => i.FiscalReference).HasMaxLength(60);
+            invoice.Ignore(i => i.TaxCode);
             invoice.HasMany(i => i.Lines).WithOne().HasForeignKey(l => new { l.TenantId, l.InvoiceId });
             invoice.Navigation(i => i.Lines).UsePropertyAccessMode(PropertyAccessMode.Field);
             invoice.HasMany(i => i.Adjustments).WithOne().HasForeignKey(a => new { a.TenantId, a.InvoiceId });
@@ -207,8 +211,24 @@ public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options,
             receipt.Property(r => r.ReversalReason).HasMaxLength(500);
             receipt.Property(r => r.ProductCode).HasMaxLength(15);
             receipt.Property(r => r.OrgNodeCode).HasMaxLength(15);
+            receipt.Property(r => r.FiscalConnectorCode).HasMaxLength(15);
             receipt.HasMany(r => r.Allocations).WithOne().HasForeignKey(a => new { a.TenantId, a.ReceiptId });
             receipt.Navigation(r => r.Allocations).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        // INT-009 (V0188): a receipt's validation by the tax authority, insert-only.
+        modelBuilder.Entity<ReceiptFiscalisation>(validation =>
+        {
+            validation.ToTable("receipt_fiscalisation");
+            validation.HasKey(f => new { f.TenantId, f.Id });
+            validation.HasAuditColumns(updatable: false);
+            validation.Ignore(f => f.DomainEvents);
+            validation.Ignore(f => f.HasChanges);
+            validation.Ignore(f => f.RowVersion);
+            validation.Property(f => f.ReceiptNumber).HasMaxLength(20);
+            validation.Property(f => f.ConnectorCode).HasMaxLength(15);
+            validation.Property(f => f.FiscalReference).HasMaxLength(60);
+            validation.HasOne<Receipt>().WithMany().HasForeignKey(f => new { f.TenantId, f.ReceiptId });
         });
 
         modelBuilder.Entity<ReceiptAllocation>(allocation =>

@@ -95,6 +95,7 @@ public sealed partial class StateEnumTests
     {
         [("Document", "Requested", "missing")] = "The Requested state is document.generation_request, before a document exists.",
         [("StaticDataChange", "Draft", "missing")] = "The Draft state is the draft row in the owning module's table; a change request starts at submission.",
+        [("Invoice", "PendingFiscalisation", "extra")] = "INT-009, decision A-8 (A-001 design note (e); OQ-252): where the jurisdiction requires it, an invoice or credit note waits as pending fiscalisation until the tax authority validates it.",
         [("PrivilegedAccessGrant", "Revoked", "extra")] = "OQ-041: V0007's CHECK allows REVOKED; domain-model.json has no transition to it.",
         [("Approval", "NotApplied", "extra")] = "D-5, extended (25 October 2026, Ade): a granted approval its record will not take is NotApplied; domain-model.json has no such state.",
         [("PayoutBatch", "Rejected", "extra")] = "D-1 (Wave 2 batch 1, signed off): an approval that is not granted ends the batch as Rejected; domain-model.json has no reject transition.",

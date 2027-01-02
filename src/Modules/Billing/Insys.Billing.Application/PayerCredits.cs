@@ -251,14 +251,13 @@ public static class BillingPrerequisites
 /// <summary>
 /// Payers' credits (BIL-006; A-001 design note (e), decision A-2; OQ-233 slice 2). What a received payment left over once allocated becomes a credit on the
 /// payer of the account it paid (payment.PaymentOverpaid); when the tenant turns it on (billing.cfg_credit_settings), a payer's credit pays their oldest
-/// amounts due in its currency, when it is taken and when an invoice is issued to them. A reversed payment takes its credit back, and the allocations
+/// amounts due in its currency when it is taken, and an invoice issued to them in the transaction that issues it (DueInvoices; OQ-247 item 4). A reversed payment takes its credit back, and the allocations
 /// the credit made, unless part of it is refunded or waiting to be, which parks for a person. Each event is applied once (the inbox, and the credit's
 /// own key on the payment).
 /// </summary>
 public sealed class PayerCredits(IPayerCreditRepository credits, IBillingRepository billing, IBillingCodes codes, IBusinessDate businessDate, IClock clock) :
     IIntegrationEventHandler<PaymentOverpaid>,
-    IIntegrationEventHandler<PaymentReversed>,
-    IIntegrationEventHandler<Contracts.InvoiceIssued>
+    IIntegrationEventHandler<PaymentReversed>
 {
     public async Task Handle(PaymentOverpaid overpaid, EventEnvelope envelope, CancellationToken cancellationToken)
     {
@@ -318,12 +317,9 @@ public sealed class PayerCredits(IPayerCreditRepository credits, IBillingReposit
         }
     }
 
-    /// <summary>BIL-006: an invoice was issued to a payer; when the tenant turns it on, the payer's credit in its currency pays their oldest amounts due.</summary>
-    public Task Handle(Contracts.InvoiceIssued issued, EventEnvelope envelope, CancellationToken cancellationToken) =>
-        AllocateToOldestDue(issued.PayerPartyId, issued.Currency, null, cancellationToken);
-
-    // TODO(spec): BIL-006 and note (e) say "to the oldest amount due" without saying when; it runs when a credit is taken and when an invoice is issued to
-    // the payer, over their open invoices due or not, oldest due date first (OQ-247 item 4).
+    // TODO(spec): BIL-006 and note (e) say "to the oldest amount due" without saying when; it runs when a credit is taken, over the payer's open invoices due or
+    // not, oldest due date first. Credit held when an invoice is issued is applied in the issuing transaction instead (DueInvoices; OQ-247 item 4, Ade,
+    // 2 January 2027, option B), so the invoice is collected only for what is left.
     private async Task AllocateToOldestDue(Guid payerPartyId, string currency, PayerCredit? taken, CancellationToken cancellationToken)
     {
         var today = businessDate.Today;

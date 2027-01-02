@@ -1071,6 +1071,14 @@ public sealed class PaymentPolicies(IPaymentRepository payments, PaymentStarter 
 {
     public async Task Handle(InvoiceIssued issued, EventEnvelope envelope, CancellationToken cancellationToken)
     {
+        // BIL-006 (OQ-247 item 4, Ade, 2 January 2027, option B): what the payer's credit left at issue is collected; nothing when it paid it all. An event from
+        // before AmountToCollect asks for the total.
+        var amount = issued.AmountToCollect ?? issued.TotalAmount;
+        if (amount <= 0)
+        {
+            return;
+        }
+
         // Only methods a provider collects (a debit order, say); otherwise the payer pays and the bank statement shows it.
         if (await codes.ProviderFor(issued.PaymentMethod, businessDate.Today, cancellationToken) is null)
         {
@@ -1078,7 +1086,8 @@ public sealed class PaymentPolicies(IPaymentRepository payments, PaymentStarter 
         }
 
         // The method has a provider, so INSYS collects it: a refusal is never dropped. A method not in force for the currency parks (ADR-022); any other fails.
-        var started = await starter.Start(new InitiatePayment($"INVOICE:{issued.InvoiceId:N}", Direction.In, PaymentPurposes.Premium, issued.PaymentMethod, issued.TotalAmount,
+        // TODO(spec): whether the collection rules allow a debit order below the amount pre-notified to the payer is unverified (OQ-247 item 4).
+        var started = await starter.Start(new InitiatePayment($"INVOICE:{issued.InvoiceId:N}", Direction.In, PaymentPurposes.Premium, issued.PaymentMethod, amount,
             issued.Currency, issued.PayerPartyId, "INVOICE", issued.InvoiceId), cancellationToken);
         if (started.IsFailure)
         {

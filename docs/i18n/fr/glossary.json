@@ -758,6 +758,34 @@
       "note": null,
       "from": "back end, reinsurance slice 3 (REI-007, REI-008, REI-009; OQ-248)",
       "status": "draft-ai"
+    },
+    {
+      "en": "Pending fiscalisation",
+      "fr": "En attente de validation fiscale",
+      "note": null,
+      "from": "back end, fiscalisation, the shared part (INT-009; OQ-252)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Fiscal reference",
+      "fr": "Référence fiscale",
+      "note": null,
+      "from": "back end, fiscalisation, the shared part (INT-009; OQ-252)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Fiscalisation rules",
+      "fr": "Règles de validation fiscale",
+      "note": null,
+      "from": "back end, fiscalisation, the shared part (INT-009; OQ-252)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Fiscalisation connector",
+      "fr": "Connecteur de validation fiscale",
+      "note": null,
+      "from": "back end, fiscalisation, the shared part (INT-009; OQ-252)",
+      "status": "draft-ai"
     }
   ],
   "backEndTerms": [

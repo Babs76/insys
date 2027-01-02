@@ -80,6 +80,12 @@ public interface IBillingRepository : IDocumentNumbers
 
     void Add(BillingAccount account);
 
+    /// <summary>
+    /// BIL-006 (OQ-247 item 4, option B): the account payer's open credits in its currency, oldest first, across their accounts, with their accounts, for the credit an
+    /// invoice takes when it is issued; null when they hold none. Tracked, so the movements are written with the invoice.
+    /// </summary>
+    Task<CreditAtIssue?> CreditAtIssue(BillingAccount account, DateOnly today, CancellationToken cancellationToken);
+
     void Add(Invoice invoice);
 
     /// <summary>Which of these source references an outstanding premium already has.</summary>
@@ -198,15 +204,20 @@ internal static class AccountScopes
 public sealed record InvoiceLineView(int LineNo, [property: OneOf("PREMIUM", "CREDIT")] string ChargeType, string Description, decimal Amount);
 
 /// <param name="CreditNoteRequests">DE-010: credit notes asked for with a reason that requires approval, pending or decided, oldest first.</param>
+/// <param name="Status">PendingFiscalisation (INT-009): issued and numbered, not final until the tax authority validates it, and not collected or posted before.</param>
+/// <param name="FiscalConnectorCode">INT-009: the connector the document was sent to for fiscalisation; null when its type isn't fiscalised.</param>
+/// <param name="FiscalReference">INT-009: the tax authority's reference, printed on the document, once it validated it.</param>
+/// <param name="FiscalisedAt">INT-009: when the tax authority validated it.</param>
 public sealed record InvoiceView(Guid Id, string InvoiceNumber, [property: OneOf("Invoice", "CreditNote")] string DocumentType, Guid BillingAccountId,
     [property: OneOf("LIFE", "GENERAL", "HEALTH")] string SourceDomain, Guid PolicyRef, string ProductVersionRef,
     DateOnly IssueDate, DateOnly DueDate, string Currency, decimal NetAmount, decimal TaxAmount, decimal TotalAmount, decimal AllocatedAmount, decimal Credited,
-    decimal Outstanding, InvoiceStatus Status, Guid? ReversesInvoiceId, IReadOnlyList<InvoiceLineView> Lines, IReadOnlyList<CreditNoteRequestView>? CreditNoteRequests = null)
+    decimal Outstanding, InvoiceStatus Status, Guid? ReversesInvoiceId, IReadOnlyList<InvoiceLineView> Lines, IReadOnlyList<CreditNoteRequestView>? CreditNoteRequests = null,
+    [property: KnownValues(Integration.Contracts.FiscalConnectors.Stub)] string? FiscalConnectorCode = null, string? FiscalReference = null, DateTimeOffset? FiscalisedAt = null)
 {
     public static InvoiceView From(Invoice i) => new(i.Id, i.InvoiceNumber, i.DocumentType.ToString(), i.BillingAccountId, i.SourceDomain, i.PolicyRef,
         i.ProductVersionRef, i.IssueDate, i.DueDate, i.Currency, i.NetAmount, i.TaxAmount, i.TotalAmount, i.AllocatedAmount, i.Credited, i.Outstanding,
         i.Status, i.ReversesInvoiceId, i.Lines.OrderBy(l => l.LineNo).Select(l => new InvoiceLineView(l.LineNo, l.ChargeType, l.Description, l.Amount)).ToList(),
-        i.CreditNoteRequests.OrderBy(r => r.RequestedAt).ThenBy(r => r.Id).Select(CreditNoteRequestView.From).ToList());
+        i.CreditNoteRequests.OrderBy(r => r.RequestedAt).ThenBy(r => r.Id).Select(CreditNoteRequestView.From).ToList(), i.FiscalConnectorCode, i.FiscalReference, i.FiscalisedAt);
 }
 
 /// <summary>
@@ -363,7 +374,7 @@ internal static class Ageing
     public static async Task<Result> Detect(BillingAccount account, IReadOnlyList<Invoice> invoices, DateOnly today, IBillingCodes codes, DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        var overdue = invoices.Where(i => i.Outstanding > 0 && i.DueDate < today).ToList();
+        var overdue = invoices.Where(i => i.Outstanding > 0 && i.DueDate < today && i.Status != InvoiceStatus.PendingFiscalisation).ToList();
         var days = DaysOverdue(overdue, today);
         return account.DetectArrears(days, overdue.Sum(i => i.Outstanding), await codes.AgeingBuckets(today, cancellationToken), now, today, overdue.Count);
     }
@@ -479,13 +490,18 @@ public static class DueInvoices
         IBusinessDate businessDate, CancellationToken cancellationToken, bool firstBilling = false)
     {
         var paymentMethod = await codes.PaymentMethodOf(account.CollectionMethod, businessDate.Today, cancellationToken) ?? account.CollectionMethod;
+        // BIL-006 (OQ-247 item 4, Ade, 2 January 2027, option B): with the tenant's automatic allocation on, the payer's credit in the account's currency pays
+        // each invoice as it is issued, in this transaction, and the invoice is collected only for what is left. The credits are shared by the invoices issued.
+        var credit = await codes.AutoAllocateCredit(businessDate.Today, cancellationToken)
+            ? await billing.CreditAtIssue(account, businessDate.Today, cancellationToken)
+            : null;
         var issued = new List<Invoice>();
         foreach (var group in account.DueInstalments(asOf).GroupBy(d => d.Schedule).ToList())
         {
             var instalments = group.Select(g => g.Instalment).ToList();
             var rate = group.Key.ProductCode is { } product ? await codes.InvoiceTax(product, businessDate.Today, cancellationToken) : null;
             var invoice = await Invoice.IssueInvoice(Guid.CreateVersion7(), billing, account, group.Key, instalments, paymentMethod, businessDate.Today, clock.UtcNow,
-                cancellationToken, firstBilling ? businessDate.Today : null, rate);
+                cancellationToken, firstBilling ? businessDate.Today : null, rate, credit);
             if (invoice.IsFailure)
             {
                 return invoice.Error;
@@ -821,7 +837,7 @@ public sealed class PremiumOffsets(IBillingRepository billing, IClock clock, Mic
     {
         var left = offset.Amount;
         foreach (var invoice in (await billing.PolicyInvoices(General.Contracts.GeneralRatingSubjects.SourceDomain, offset.PolicyId, cancellationToken))
-                 .Where(i => i.Currency == offset.Currency && i.Outstanding > 0))
+                 .Where(i => i.Currency == offset.Currency && i.Outstanding > 0 && i.Status != InvoiceStatus.PendingFiscalisation))
         {
             if (left <= 0)
             {
