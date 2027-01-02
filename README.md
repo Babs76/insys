@@ -1,6 +1,6 @@
-# INSYS Core back end
+# OFTSure Core back end
 
-INSYS Core is a multi-tenant insurance administration platform for Life, General and Health insurance. This repository is its back end: a .NET 10 modular monolith on PostgreSQL 18, built phase by phase from the SRS and its companion specifications (`PROMPT.md`, `CLAUDE.md`).
+OFTSure Core is a multi-tenant insurance administration platform for Life, General and Health insurance. This repository is its back end: a .NET 10 modular monolith on PostgreSQL 18, built phase by phase from the SRS and its companion specifications (`PROMPT.md`, `CLAUDE.md`).
 
 ## Architecture in brief
 
