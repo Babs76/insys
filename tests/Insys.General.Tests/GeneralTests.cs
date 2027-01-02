@@ -563,23 +563,28 @@ public sealed class GeneralTests
     /// waits, a second request is refused, the requester never decides it, and only a grant reopens it. A redelivered grant changes nothing.
     /// </summary>
     [Fact]
-    public void ReopeningAClosedClaim_NeedsASecondPersonsApproval_AndTheClaimStaysClosedWhileItWaits_CLM011()
+    public void ReopeningAClosedClaim_NeedsASecondPersonsApprovalAndAReason_AndTheClaimStaysClosedWhileItWaits_CLM011()
     {
         var policy = Policy();
         var claim = GeneralClaim.NotifyLoss(Guid.CreateVersion7(), policy.Id, Vehicle, "OWN_DAMAGE", Today, "COLLISION", "ACC", null, null, Today, Now).Value;
         claim.RegisterClaim(policy, "GEN-RO1", Now);
         claim.AppointAssessor(Guid.CreateVersion7(), Now);
         var maker = Guid.CreateVersion7();
-        claim.RequestReopen(maker, Now).Error!.Code.ShouldBe(ErrorCodes.InvalidStateTransition, "a claim under assessment is open");
+        claim.RequestReopen(maker, "Fresh evidence", Now).Error!.Code.ShouldBe(ErrorCodes.InvalidStateTransition, "a claim under assessment is open");
 
         claim.DeclineClaim("EXCLUDED", "Excluded peril", Guid.CreateVersion7(), Now).IsSuccess.ShouldBeTrue();
         claim.CloseClaim(Now).IsSuccess.ShouldBeTrue();
         ((IAggregateRoot)claim).DequeueDomainEvents();
-        claim.RequestReopen(maker, Now).IsSuccess.ShouldBeTrue();
+        // OQ-232 item 4.5 (Ade, 2 January 2027): a reason of at most 500 characters is required.
+        claim.RequestReopen(maker, " ", Now).Error!.Code.ShouldBe(ErrorCodes.ValidationFailed, "a reopen gives its reason");
+        claim.RequestReopen(maker, new string('r', 501), Now).Error!.Code.ShouldBe(ErrorCodes.ValidationFailed, "at most 500 characters");
+        claim.ReopenPending.ShouldBeFalse();
+        claim.RequestReopen(maker, "Fresh evidence", Now).IsSuccess.ShouldBeTrue();
         claim.Status.ShouldBe(ClaimStatus.Closed);
         claim.ReopenPending.ShouldBeTrue();
-        claim.DomainEvents.OfType<ClaimReopenRequested>().Single().ShouldSatisfyAllConditions(e => e.RequestedBy.ShouldBe(maker), e => e.ClaimNumber.ShouldBe("GEN-RO1"));
-        claim.RequestReopen(Guid.CreateVersion7(), Now).Error!.Code.ShouldBe(ErrorCodes.InvalidStateTransition, "one reopen waits at a time");
+        claim.DomainEvents.OfType<ClaimReopenRequested>().Single().ShouldSatisfyAllConditions(e => e.RequestedBy.ShouldBe(maker), e => e.ClaimNumber.ShouldBe("GEN-RO1"),
+            e => e.Reason.ShouldBe("Fresh evidence"));
+        claim.RequestReopen(Guid.CreateVersion7(), "Fresh evidence", Now).Error!.Code.ShouldBe(ErrorCodes.InvalidStateTransition, "one reopen waits at a time");
 
         claim.DecideReopen(true, Guid.CreateVersion7(), maker).Error!.Code.ShouldBe(ErrorCodes.MakerCheckerSamePerson);
         claim.DecideReopen(false, Guid.CreateVersion7(), Guid.CreateVersion7()).IsSuccess.ShouldBeTrue();
@@ -587,7 +592,7 @@ public sealed class GeneralTests
         claim.ReopenPending.ShouldBeFalse();
         claim.DecideReopen(true, Guid.CreateVersion7(), Guid.CreateVersion7()).IsFailure.ShouldBeTrue("a grant with no reopen waiting is not applied");
 
-        claim.RequestReopen(maker, Now).IsSuccess.ShouldBeTrue();
+        claim.RequestReopen(maker, "Fresh evidence", Now).IsSuccess.ShouldBeTrue();
         var approval = Guid.CreateVersion7();
         claim.DecideReopen(true, approval, Guid.CreateVersion7()).IsSuccess.ShouldBeTrue();
         claim.Status.ShouldBe(ClaimStatus.Reopened);
@@ -605,7 +610,7 @@ public sealed class GeneralTests
         claim.RegisterClaim(policy, "GEN-RO2", Now);
         claim.AppointAssessor(Guid.CreateVersion7(), Now);
         claim.DeclineClaim("EXCLUDED", "Excluded peril", Guid.CreateVersion7(), Now);
-        claim.RequestReopen(Guid.CreateVersion7(), Now).IsSuccess.ShouldBeTrue();
+        claim.RequestReopen(Guid.CreateVersion7(), "Fresh evidence", Now).IsSuccess.ShouldBeTrue();
         claim.Status.ShouldBe(ClaimStatus.Declined);
 
         claim.ReopenForCase("CASE-9", Now).ShouldBeTrue();
@@ -679,7 +684,7 @@ public sealed class GeneralTests
 
         claim.SettleClaim(Today, Now).IsSuccess.ShouldBeTrue();
         claim.CloseClaim(Now).IsSuccess.ShouldBeTrue();
-        claim.RequestReopen(maker, Now).IsSuccess.ShouldBeTrue();
+        claim.RequestReopen(maker, "Fresh evidence", Now).IsSuccess.ShouldBeTrue();
         claim.DecideReopen(true, Guid.CreateVersion7(), Guid.CreateVersion7()).IsSuccess.ShouldBeTrue();
         claim.AppointAssessor(Guid.CreateVersion7(), Now).IsSuccess.ShouldBeTrue();
         claim.Status.ShouldBe(ClaimStatus.UnderAssessment);
@@ -739,7 +744,7 @@ public sealed class GeneralTests
 
         void ReopenAndResume(GeneralClaim c)
         {
-            c.RequestReopen(Guid.CreateVersion7(), Now).IsSuccess.ShouldBeTrue();
+            c.RequestReopen(Guid.CreateVersion7(), "Fresh evidence", Now).IsSuccess.ShouldBeTrue();
             c.DecideReopen(true, Guid.CreateVersion7(), Guid.CreateVersion7()).IsSuccess.ShouldBeTrue();
             c.AppointAssessor(Guid.CreateVersion7(), Now).IsSuccess.ShouldBeTrue();
         }

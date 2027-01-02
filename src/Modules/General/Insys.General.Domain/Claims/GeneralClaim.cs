@@ -101,8 +101,11 @@ public sealed record GeneralClaimClosed(Guid ClaimId, string ClaimNumber, DateTi
 
 public sealed record GeneralClaimDeclined(Guid ClaimId, string ClaimNumber, string DecisionCode, DateTimeOffset OccurredAt) : IDomainEvent;
 
-/// <summary>CLM-011: asks Workflow for a second person's approval to reopen the closed or declined claim (CLAIM_REOPEN); the claim stays as it is until granted.</summary>
-public sealed record ClaimReopenRequested(Guid ClaimId, string ClaimNumber, Guid RequestedBy, DateTimeOffset OccurredAt) : IDomainEvent;
+/// <summary>
+/// CLM-011: asks Workflow for a second person's approval to reopen the closed or declined claim (CLAIM_REOPEN); the claim stays as it is until granted.
+/// <paramref name="Reason"/> is the requester's reason (OQ-232 item 4.5), shown to the checker on the approval.
+/// </summary>
+public sealed record ClaimReopenRequested(Guid ClaimId, string ClaimNumber, Guid RequestedBy, DateTimeOffset OccurredAt, string Reason = "") : IDomainEvent;
 
 /// <summary>CLM-011: the claim was reopened by a dispute or appeal upheld (OQ-103) while its reopen waited for approval, so that approval is no longer needed.</summary>
 public sealed record ClaimReopenWithdrawn(Guid ClaimId, string ClaimNumber, string Reason, DateTimeOffset OccurredAt) : IDomainEvent;
@@ -681,12 +684,21 @@ public sealed class GeneralClaim : AggregateRoot<Guid>
         return result;
     }
 
+    /// <summary>The longest reason a reopen request may give (Ade, 2 January 2027; OQ-232 item 4.5).</summary>
+    public const int ReopenReasonMaxLength = 500;
+
     /// <summary>
     /// Command ReopenClaim (CLM-011): reopening a closed or declined claim needs a second person's approval, so this only asks for it
-    /// (CLAIM_REOPEN). The claim stays closed or declined while it waits (OQ-232 slice 4); a second request while one waits is refused.
+    /// (CLAIM_REOPEN), with the requester's reason of at most 500 characters for the checker (OQ-232 item 4.5). The claim stays closed or declined
+    /// while it waits (OQ-232 slice 4); a second request while one waits is refused.
     /// </summary>
-    public Result RequestReopen(Guid requestedBy, DateTimeOffset now)
+    public Result RequestReopen(Guid requestedBy, string reason, DateTimeOffset now)
     {
+        if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length > ReopenReasonMaxLength)
+        {
+            return Error.Validation(ErrorCodes.ValidationFailed, $"A reopen request gives its reason, of at most {ReopenReasonMaxLength} characters (CLM-011).");
+        }
+
         if (ReopenPending)
         {
             return Error.Conflict(ErrorCodes.InvalidStateTransition, "Reopening the claim is already waiting for approval.");
@@ -699,7 +711,7 @@ public sealed class GeneralClaim : AggregateRoot<Guid>
 
         ReopenRequestedBy = Guard.NotEmpty(requestedBy);
         ReopenRequestedAt = now;
-        Raise(new ClaimReopenRequested(Id, ClaimNumber ?? "", requestedBy, now));
+        Raise(new ClaimReopenRequested(Id, ClaimNumber ?? "", requestedBy, now, reason.Trim()));
         MarkChanged();
         return Result.Success();
     }

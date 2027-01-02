@@ -655,9 +655,10 @@ internal sealed class GeneralEventMapper : IDomainEventMapper
         SettlementRequested e => new BuildingBlocks.Contracts.Approvals.ApprovalRequested(Contracts.GeneralApprovals.SettlementBusinessRefType, e.ClaimId,
             Contracts.GeneralApprovals.SettlementApprovalType, e.RequestedBy, e.Amount, e.Currency, $"Settlement of claim {e.ClaimNumber}", e.SubjectHash,
             Category: e.ApprovalCategory),
-        // CLM-011: the reopen's approval, and its withdrawal when an upheld dispute or appeal reopened the claim meanwhile.
+        // CLM-011: the reopen's approval, with the requester's reason for the checker (OQ-232 item 4.5), and its withdrawal when an upheld dispute or
+        // appeal reopened the claim meanwhile.
         ClaimReopenRequested e => new BuildingBlocks.Contracts.Approvals.ApprovalRequested(Contracts.GeneralApprovals.ReopenBusinessRefType, e.ClaimId,
-            Contracts.GeneralApprovals.ReopenApprovalType, e.RequestedBy, null, null, $"Reopen claim {e.ClaimNumber}"),
+            Contracts.GeneralApprovals.ReopenApprovalType, e.RequestedBy, null, null, string.IsNullOrEmpty(e.Reason) ? $"Reopen claim {e.ClaimNumber}" : $"Reopen claim {e.ClaimNumber}: {e.Reason}"),
         ClaimReopenWithdrawn e => new BuildingBlocks.Contracts.Approvals.ApprovalWithdrawn(Contracts.GeneralApprovals.ReopenBusinessRefType, e.ClaimId, e.Reason),
         GeneralClaimApproved e => new Contracts.GeneralClaimApproved(e.ClaimId, e.ClaimNumber, e.PayeePartyId, e.BankAccountId, e.PayeeBankHash, e.Amount, e.Currency,
             e.ReserveType, e.ApprovalId, e.CheckerId, e.PolicyId, e.HoldReason, e.PremiumOffset),

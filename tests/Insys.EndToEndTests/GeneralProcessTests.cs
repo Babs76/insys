@@ -2134,7 +2134,7 @@ public sealed class GeneralProcessTests(PostgresServer server) : IAsyncLifetime
 
         async Task ReopenWithApproval(Guid id)
         {
-            (await _maker.PostAsync($"/api/v1/general/claims/{id}/reopen", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await _maker.PostAsJsonAsync($"/api/v1/general/claims/{id}/reopen", new { reason = "Fresh evidence" })).StatusCode.ShouldBe(HttpStatusCode.OK);
             await _factory.DrainOutbox();
             await Decide(GeneralApprovals.ReopenBusinessRefType, id, approve: true);
             (await Claim(id)).GetProperty("status").GetString().ShouldBe("Reopened");

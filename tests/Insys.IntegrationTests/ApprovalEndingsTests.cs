@@ -289,7 +289,7 @@ public abstract class ApprovalEndings(DatabaseFixture fixture) : IClassFixture<D
         var view = await world.Get($"/api/v1/general/claims/{claim}");
         view.GetProperty("status").GetString().ShouldBe("Declined");
         view.GetProperty("reopen").GetProperty("requestedBy").GetGuid().ShouldBe(world.MakerId);
-        var again = await world.Maker.PostAsync($"/api/v1/general/claims/{claim}/reopen", null);
+        var again = await world.Maker.Send(HttpMethod.Post, $"/api/v1/general/claims/{claim}/reopen", new { reason = "Asked again" });
         again.StatusCode.ShouldBe(HttpStatusCode.Conflict, await again.Content.ReadAsStringAsync());
         (await again.Json()).GetProperty("code").GetString().ShouldBe("INVALID_STATE_TRANSITION");
 
@@ -315,6 +315,51 @@ public abstract class ApprovalEndings(DatabaseFixture fixture) : IClassFixture<D
         (await waiting.State()).ShouldBe("Reopened|no reopen", "the grant reopens the claim closed meanwhile");
         await world.Ok(await world.Maker.Send(HttpMethod.Post, $"/api/v1/general/claims/{claim}/assessor", new { assessorPartyId = Assessor }));
         (await world.Get($"/api/v1/general/claims/{claim}")).GetProperty("status").GetString().ShouldBe("UnderAssessment");
+    }
+
+    /// <summary>
+    /// CLM-011, OQ-232 item 4.5 (Ade, 2 January 2027): a reopen request gives a reason of at most 500 characters; without one, or longer, it is refused; the
+    /// checker sees it as the approval's reason, and it is kept in the audit trail.
+    /// </summary>
+    protected async Task AReopenRequest_GivesAReason_ShownToTheCheckerAndAudited()
+    {
+        var @case = Cases[GeneralApprovals.ReopenApprovalType];
+        var world = await World.Create(fixture, _factory, @case);
+        var waiting = await @case.Setup(world);
+        var claim = waiting.BusinessRefId;
+        foreach (var (body, why) in new (object?, string)[]
+                 {
+                     (new { reason = "" }, "an empty reason"), (new { reason = "   " }, "a blank reason"), (new { reason = new string('r', 501) }, "a reason of 501 characters"),
+                 })
+        {
+            var refused = await world.Maker.Send(HttpMethod.Post, $"/api/v1/general/claims/{claim}/reopen", body);
+            refused.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity, $"{why}: {await refused.Content.ReadAsStringAsync()}");
+            (await refused.Json()).GetProperty("code").GetString().ShouldBe("VALIDATION_FAILED", why);
+        }
+
+        // No body at all is the framework's 400, as for every endpoint whose body is required; a body without a reason is 422.
+        (await world.Maker.PostAsync($"/api/v1/general/claims/{claim}/reopen", null)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        var noReason = await world.Maker.Send(HttpMethod.Post, $"/api/v1/general/claims/{claim}/reopen", new { });
+        noReason.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity, await noReason.Content.ReadAsStringAsync());
+        (await noReason.Json()).GetProperty("code").GetString().ShouldBe("VALIDATION_FAILED");
+
+        await _factory.DrainOutbox();
+        var approval = await fixture.Database.ScalarAsOwner<Guid>("""
+            SELECT id FROM workflow.approval WHERE tenant_id = @t AND business_ref_type = @r AND business_ref_id = @i AND status = 'REQUESTED'
+            """, ("t", world.Tenant), ("r", GeneralApprovals.ReopenBusinessRefType), ("i", claim));
+        var seen = await world.Get($"/api/v1/workflow/approvals/{approval}", world.Checker);
+        seen.GetProperty("reason").GetString().ShouldEndWith(": Fresh evidence from the assessor", Shouldly.Case.Sensitive, "the checker sees the requester's reason");
+        (await fixture.Database.ScalarAsOwner<string>("""
+            SELECT details ->> 'reason' FROM audit.audit_event WHERE tenant_id = @t AND operation = 'RequestReopenClaim' AND target_id = @c ORDER BY occurred_at DESC LIMIT 1
+            """, ("t", world.Tenant), ("c", claim.ToString()))).ShouldBe("Fresh evidence from the assessor");
+        (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM audit.audit_event WHERE tenant_id = @t AND operation = 'RequestReopenClaim' AND target_id = @c",
+            ("t", world.Tenant), ("c", claim.ToString()))).ShouldBe(1, "a refused request changes and audits nothing");
+
+        // Exactly 500 characters is allowed: rejected first, then asked again with the longest reason.
+        await world.Ok(await world.Checker.Send(HttpMethod.Post, $"/api/v1/workflow/approvals/{approval}/reject", new { reason = "Not enough" }, ifMatch: "\"1\""),
+            HttpStatusCode.NoContent);
+        await _factory.DrainOutbox();
+        await world.Ok(await world.Maker.Send(HttpMethod.Post, $"/api/v1/general/claims/{claim}/reopen", new { reason = new string('r', 500) }));
     }
 
     protected async Task AGrantTheRecordWillNotTake(string approvalType)
@@ -1824,7 +1869,7 @@ public abstract class ApprovalEndings(DatabaseFixture fixture) : IClassFixture<D
         await w.Ok(await w.Maker.PostAsync($"/api/v1/general/claims/{claim}/register", null));
         await w.Ok(await w.Maker.Send(HttpMethod.Post, $"/api/v1/general/claims/{claim}/assessor", new { assessorPartyId = Assessor }));
         await w.Ok(await w.Maker.Send(HttpMethod.Post, $"/api/v1/general/claims/{claim}/decline", new { decisionCode = "EXCLUDED", rationale = "Excluded peril" }));
-        await w.Ok(await w.Maker.PostAsync($"/api/v1/general/claims/{claim}/reopen", null));
+        await w.Ok(await w.Maker.Send(HttpMethod.Post, $"/api/v1/general/claims/{claim}/reopen", new { reason = "Fresh evidence from the assessor" }));
 
         async Task<string> State()
         {
@@ -2178,6 +2223,10 @@ public sealed class ApprovalEndingsClaimsTests(DatabaseFixture fixture) : Approv
     [Fact]
     public Task ReopeningAClosedClaim_WaitsForASecondPersonsApproval_AndTheClaimShowsItsPremiumPositionAndRemainingLimit_CLM011_CLM013() =>
         AClaimsReopen_WaitsForASecondPerson_AndTheClaimShowsItsFigures();
+
+    [Fact]
+    public Task AReopenRequest_NeedsAReasonOfAtMost500Characters_ShownToTheChecker_AndKeptInTheAuditTrail_CLM011() =>
+        AReopenRequest_GivesAReason_ShownToTheCheckerAndAudited();
 }
 
 /// <summary>Approval endings (OQ-113) and refused grants (D-5) of access, parties and static data.</summary>

@@ -67,10 +67,12 @@ public sealed record DeclineClaim(Guid ClaimId, [property: CodeList(CodeLists.Cl
 public enum ClaimAction
 {
     Close,
-    Reopen,
 }
 
 public sealed record ChangeClaim(Guid ClaimId, ClaimAction Action) : ICommand<ClaimView>;
+
+/// <summary>Command ReopenClaim (CLM-011): asks for a closed or declined claim to be reopened, with a reason of at most 500 characters (OQ-232 item 4.5).</summary>
+public sealed record RequestClaimReopen(Guid ClaimId, string Reason) : ICommand<ClaimView>;
 
 public sealed record GetClaim(Guid ClaimId) : IQuery<ClaimView>;
 
@@ -149,6 +151,11 @@ public sealed class RequestSettlementValidator : AbstractValidator<RequestSettle
         RuleFor(c => c.Rationale).NotEmpty().MaximumLength(4000);
         RuleFor(c => c.ApprovalCategory).MaximumLength(30);
     }
+}
+
+public sealed class RequestClaimReopenValidator : AbstractValidator<RequestClaimReopen>
+{
+    public RequestClaimReopenValidator() => RuleFor(c => c.Reason).NotEmpty().MaximumLength(GeneralClaim.ReopenReasonMaxLength);
 }
 
 public sealed class DeclineClaimValidator : AbstractValidator<DeclineClaim>
@@ -425,8 +432,8 @@ internal sealed class DeclineClaimHandler(IGeneralRepository general, ClaimsFram
     }
 }
 
-/// <summary>Close a claim; or ask for it to be reopened, which a second person approves in Workflow (CLM-011, CLAIM_REOPEN) before it reopens.</summary>
-internal sealed class ChangeClaimHandler(IGeneralRepository general, IExecutionContext execution, IClock clock, IAuditTrail audit) : ICommandHandler<ChangeClaim, ClaimView>
+/// <summary>Close a claim.</summary>
+internal sealed class ChangeClaimHandler(IGeneralRepository general, IClock clock, IAuditTrail audit) : ICommandHandler<ChangeClaim, ClaimView>
 {
     public async Task<Result<ClaimView>> Handle(ChangeClaim command, CancellationToken cancellationToken)
     {
@@ -435,11 +442,24 @@ internal sealed class ChangeClaimHandler(IGeneralRepository general, IExecutionC
             return Error.NotFound(ErrorCodes.NotFound, "The claim was not found.");
         }
 
-        if (command.Action == ClaimAction.Close)
+        audit.Record(new AuditEntry("GENERAL", "CloseClaim", nameof(GeneralClaim), claim.Id.ToString()));
+        var closed = claim.CloseClaim(clock.UtcNow);
+        return closed.IsFailure ? closed.Error : ClaimView.From(claim);
+    }
+}
+
+/// <summary>
+/// Ask for a claim to be reopened, which a second person approves in Workflow (CLM-011, CLAIM_REOPEN) before it reopens. The reason goes to the checker on
+/// the approval and into the audit trail (OQ-232 item 4.5).
+/// </summary>
+internal sealed class RequestClaimReopenHandler(IGeneralRepository general, IExecutionContext execution, IClock clock, IAuditTrail audit)
+    : ICommandHandler<RequestClaimReopen, ClaimView>
+{
+    public async Task<Result<ClaimView>> Handle(RequestClaimReopen command, CancellationToken cancellationToken)
+    {
+        if (await general.Claim(command.ClaimId, cancellationToken) is not { } claim)
         {
-            audit.Record(new AuditEntry("GENERAL", "CloseClaim", nameof(GeneralClaim), claim.Id.ToString()));
-            var closed = claim.CloseClaim(clock.UtcNow);
-            return closed.IsFailure ? closed.Error : ClaimView.From(claim);
+            return Error.NotFound(ErrorCodes.NotFound, "The claim was not found.");
         }
 
         var user = Users.Require(execution);
@@ -448,8 +468,9 @@ internal sealed class ChangeClaimHandler(IGeneralRepository general, IExecutionC
             return user.Error;
         }
 
-        audit.Record(new AuditEntry("GENERAL", "RequestReopenClaim", nameof(GeneralClaim), claim.Id.ToString(), new Dictionary<string, string?> { ["status"] = claim.Status.ToString() }));
-        var result = claim.RequestReopen(user.Value, clock.UtcNow);
+        audit.Record(new AuditEntry("GENERAL", "RequestReopenClaim", nameof(GeneralClaim), claim.Id.ToString(),
+            new Dictionary<string, string?> { ["status"] = claim.Status.ToString(), ["reason"] = command.Reason.Trim() }));
+        var result = claim.RequestReopen(user.Value, command.Reason, clock.UtcNow);
         return result.IsFailure ? result.Error : ClaimView.From(claim);
     }
 }

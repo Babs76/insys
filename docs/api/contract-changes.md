@@ -2,6 +2,13 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## CLM-011: a reopen request gives a reason (2 January 2027; branch `claims-approval-emails`, not merged)
+OQ-232 item 4.5, decided by Ade on 2 January 2027 (`docs/decisions/ade-decisions-2027-01-02-oq228-to-oq238.md`, row 4.5); OQ-246 holds the readings. **A contract change: a required request body.** No new endpoint, function, error code or migration.
+- **`GeneralClaimReopen` (`POST /general/claims/{id}/reopen`)** now takes a required body **`{ reason }`** (`GeneralReopenClaimRequest`): why the claim should be reopened, at most 500 characters. A blank or longer reason, or a body without one, is 422 `VALIDATION_FAILED` on `reason`; a request with no body at all is 400 `VALIDATION_FAILED` ("The request could not be read."). Before, the endpoint took no body.
+- **The checker sees it:** the `CLAIM_REOPEN` approval's `reason` (`WorkflowGetApproval`, the approvals list and my requests) is now "Reopen claim {number}: {reason}", where it was "Reopen claim {number}". It is kept in the audit trail with the request.
+- **Unchanged:** the claim view, the waiting state (`reopen.pending`), a second request while one waits (409 `INVALID_STATE_TRANSITION`), and a reopen by an upheld dispute or appeal (no reason asked).
+- **Front end must change:** the Reopen action asks for a reason (required, at most 500 characters, counted as typed) and sends it as `{ reason }`; show a field error on `reason` from a 422. The approval screen already shows the approval's `reason`, so the checker sees it with no change.
+
 ## CLM-011, CLM-013 correction: a reopened claim's settlement and remaining limit are net of what it was paid (2 January 2027; branch `claims-reopen-net-limit`, not merged)
 OQ-232 item 13.1, a correction approved by Ade on 2 January 2027 (`docs/decisions/ade-decisions-2027-01-02-oq228-to-oq238.md`). **A behaviour change, no shape change:** no new endpoint, field, function or error code. Migration V0174 (provisional number).
 - **What was wrong:** a General claim settled, closed and reopened could be settled again up to its full coverage limit and the coverage's full aggregate (its own earlier payment was left out of both), so in total it could pay more than its limit. The claim screen's `figures` showed the same full limit.

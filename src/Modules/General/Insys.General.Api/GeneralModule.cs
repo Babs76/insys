@@ -78,6 +78,9 @@ public sealed record SettlementRequestBody(Guid PayeePartyId, Guid BankAccountId
     [property: BuildingBlocks.Domain.CodeList(CodeLists.ClaimDecisionReasons, "code")] string DecisionCode, string Rationale,
     [property: BuildingBlocks.Domain.CodeList(CodeLists.ClaimApprovalCategories, "category_code")] string? ApprovalCategory = null);
 
+/// <param name="Reason">Why the claim should be reopened, at most 500 characters (OQ-232 item 4.5): shown to the checker, kept in the audit trail.</param>
+public sealed record ReopenClaimRequest(string Reason);
+
 public sealed record DeclineRequest([property: BuildingBlocks.Domain.CodeList(CodeLists.ClaimDecisionReasons, "code")] string DecisionCode, string Rationale);
 
 public sealed record EstimateRequest(Guid RepairerPartyId, decimal Amount);
@@ -374,11 +377,14 @@ public sealed class GeneralModule : IModule
             .TakesIfMatch()
             .WithName("GeneralClaimClose").WithSummary("Close a claim").RequirePermission(GeneralPermissions.ClaimUpdate);
         // CLM-011 (OQ-232 slice 4): reopening needs a second person's approval; the claim stays closed or declined until it is granted.
-        general.MapPost("/claims/{id:guid}/reopen", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new ChangeClaim(id, ClaimAction.Reopen), ct)).ToHttp(Results.Ok))
+        general.MapPost("/claims/{id:guid}/reopen", async (Guid id, ReopenClaimRequest r, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new RequestClaimReopen(id, r.Reason), ct)).ToHttp(Results.Ok))
             .Produces<ClaimView>(StatusCodes.Status200OK)
             .TakesIfMatch()
             .WithName("GeneralClaimReopen")
-            .WithSummary("Ask for a closed or declined claim to be reopened: a second person approves it in Workflow (CLAIM_REOPEN, CLM-011); reopen.pending until then")
+            .WithSummary("Ask for a closed or declined claim to be reopened, with a reason: a second person approves it in Workflow (CLAIM_REOPEN, CLM-011); reopen.pending until then")
+            .WithDescription("reason is required, at most 500 characters (OQ-232 item 4.5): 422 VALIDATION_FAILED without one or longer. It is shown to the checker as the "
+                + "approval's reason (\"Reopen claim {number}: {reason}\") and kept in the audit trail.")
             .WithEventualEffects("The claim stays closed or declined, with reopen.pending, until the CLAIM_REOPEN approval ends: granted, it is Reopened; rejected, expired or "
                 + "withdrawn, reopen.pending is cleared and reopen.latestRejection on GET /general/claims/{id} shows the ending. A second request while one waits is 409 INVALID_STATE_TRANSITION.")
             .RequirePermission(GeneralPermissions.ClaimUpdate).HasApprovalFlow();

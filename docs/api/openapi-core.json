@@ -28344,8 +28344,8 @@
         "tags": [
           "General"
         ],
-        "summary": "Ask for a closed or declined claim to be reopened: a second person approves it in Workflow (CLAIM_REOPEN, CLM-011); reopen.pending until then",
-        "description": "Completes asynchronously (GAP-027): The claim stays closed or declined, with reopen.pending, until the CLAIM_REOPEN approval ends: granted, it is Reopened; rejected, expired or withdrawn, reopen.pending is cleared and reopen.latestRejection on GET /general/claims/{id} shows the ending. A second request while one waits is 409 INVALID_STATE_TRANSITION.",
+        "summary": "Ask for a closed or declined claim to be reopened, with a reason: a second person approves it in Workflow (CLAIM_REOPEN, CLM-011); reopen.pending until then",
+        "description": "reason is required, at most 500 characters (OQ-232 item 4.5): 422 VALIDATION_FAILED without one or longer. It is shown to the checker as the approval\u0027s reason (\u0022Reopen claim {number}: {reason}\u0022) and kept in the audit trail. Completes asynchronously (GAP-027): The claim stays closed or declined, with reopen.pending, until the CLAIM_REOPEN approval ends: granted, it is Reopened; rejected, expired or withdrawn, reopen.pending is cleared and reopen.latestRejection on GET /general/claims/{id} shows the ending. A second request while one waits is 409 INVALID_STATE_TRANSITION.",
         "operationId": "GeneralClaimReopen",
         "parameters": [
           {
@@ -28367,6 +28367,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeneralReopenClaimRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -72157,6 +72167,17 @@
                 "$ref": "#/components/schemas/GeneralNonRenewalView"
               }
             ]
+          }
+        }
+      },
+      "GeneralReopenClaimRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
           }
         }
       },
