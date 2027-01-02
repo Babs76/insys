@@ -30,7 +30,7 @@ using Insys.Testing;
 namespace Insys.Identity.Tests;
 
 /// <summary>
-/// French plan step 1 (Ade, 2 December 2026): the sign-in page offers English and French, English by default, and the language chosen there
+/// French plan step 1 (Ade, 2 December 2026): the sign-in page offers English and French (and Portuguese, NFR-022), English by default, and the language chosen there
 /// reaches the console in the ID token only. The rule that tokens carry only sub and tenant_id means the access token (OQ-014); the ID token is
 /// the console's own, and the API refuses it by audience. deploy/helm/tests/keycloak-locale.sh signs in through a real Keycloak to prove it.
 /// </summary>
@@ -41,12 +41,41 @@ public sealed class RealmLanguageTests
 
     private static readonly string[] ConsoleClients = ["broker-portal", "insys-web", "member-portal", "provider-portal"];
 
+    /// <summary>NFR-022 (A-001; Ade, 2 January 2027): Portuguese is offered beside French, English still the default, so a user's choice of pt reaches the sign-in page.</summary>
     [Fact]
-    public void TheSignInPage_OffersEnglishAndFrench_WithEnglishTheDefault()
+    public void TheSignInPage_OffersEnglishFrenchAndPortuguese_WithEnglishTheDefault_NFR022()
     {
         Realm.GetProperty("internationalizationEnabled").GetBoolean().ShouldBeTrue();
-        Realm.GetProperty("supportedLocales").EnumerateArray().Select(l => l.GetString()).ShouldBe(["en", "fr"]);
+        Realm.GetProperty("supportedLocales").EnumerateArray().Select(l => l.GetString()).ShouldBe(["en", "fr", "pt"]);
         Realm.GetProperty("defaultLocale").GetString().ShouldBe("en");
+        File.ReadAllText(Path.Combine(RepositoryPaths.Root, "deploy", "helm", "insys", "files", "insys-realm.json"))
+            .ShouldBe(File.ReadAllText(Path.Combine(RepositoryPaths.Root, "deploy", "keycloak", "insys-realm.json")), "the chart's realm file is the same");
+    }
+
+    /// <summary>
+    /// NFR-022: the sign-in theme's own words in Portuguese are drafted (docs/i18n/pt/sign-in-messages.properties), marked an AI draft as the French are,
+    /// with exactly the keys of the theme's English and French bundles, for the console to add as messages_pt.properties in the theme it owns (BR-168).
+    /// </summary>
+    [Fact]
+    public void ThePortugueseSignInMessages_AreDrafted_WithEveryKeyOfTheThemesEnglishAndFrench_NFR022()
+    {
+        var bundles = Path.Combine(RepositoryPaths.Root, "deploy", "helm", "insys", "files", "keycloak-theme", "insys", "login", "messages");
+        static (IReadOnlyList<string> Comments, Dictionary<string, string> Messages) Read(string path)
+        {
+            var lines = File.ReadAllLines(path).Where(l => l.Length > 0).ToList();
+            return (lines.Where(l => l.StartsWith('#')).ToList(),
+                lines.Where(l => !l.StartsWith('#')).ToDictionary(l => l[..l.IndexOf('=')], l => l[(l.IndexOf('=') + 1)..], StringComparer.Ordinal));
+        }
+
+        var english = Read(Path.Combine(bundles, "messages_en.properties")).Messages;
+        var french = Read(Path.Combine(bundles, "messages_fr.properties"));
+        var portuguese = Read(Path.Combine(RepositoryPaths.Root, "docs", "i18n", "pt", "sign-in-messages.properties"));
+        portuguese.Messages.Keys.Order(StringComparer.Ordinal).ShouldBe(english.Keys.Order(StringComparer.Ordinal));
+        portuguese.Messages.Keys.Order(StringComparer.Ordinal).ShouldBe(french.Messages.Keys.Order(StringComparer.Ordinal));
+        portuguese.Messages.ShouldAllBe(m => m.Value.Length > 0);
+        portuguese.Messages["doLogIn"].ShouldBe("Iniciar sessão");
+        french.Comments.ShouldContain(c => c.Contains("AI draft translation — requires professional review"));
+        portuguese.Comments.ShouldContain(c => c.Contains("AI draft translation — requires professional review"), "marked as the French draft is");
     }
 
     [Fact]

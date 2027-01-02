@@ -69,6 +69,10 @@ public sealed class ErrorCodeCatalogueTests(DatabaseFixture fixture) : IClassFix
             SELECT count(*) FROM channel.ref_ui_label_and_translation_bundles
              WHERE tenant_id IS NULL AND language = 'fr' AND record_status = 'ACTIVE' AND effective_to IS NULL
             """)).ShouldBe(codes, "every error code has a French title");
+        (await fixture.Database.ScalarAsOwner<long>("""
+            SELECT count(*) FROM channel.ref_ui_label_and_translation_bundles
+             WHERE tenant_id IS NULL AND language = 'pt' AND record_status = 'ACTIVE' AND effective_to IS NULL
+            """)).ShouldBe(codes, "NFR-022: every error code has a Portuguese title");
     }
 
     /// <summary>docs/api/error-codes.json, the codes with their wording for the front end (Ade, 18 November), is generated from the same constants.</summary>

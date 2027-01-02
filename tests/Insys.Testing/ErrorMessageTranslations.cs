@@ -102,7 +102,7 @@ public static class ErrorMessageTranslations
             INSERT INTO channel.ref_ui_label_and_translation_bundles (tenant_id, code, version, effective_from, record_status, record_source, record_class,
                                  created_by, approved_at, approved_by, change_reason, label_key, language, text)
             SELECT NULL, r.code, COALESCE(v.latest, 0) + 1, CASE WHEN v.latest IS NULL THEN {FirstDay} ELSE current_date END, 'ACTIVE', 'insys-core-translations',
-                   'PUBLIC', 'migration', now(), 'migration', 'Generated from docs/i18n (French plan 3c, AI draft for review)', r.label_key, r.language, r.text
+                   'PUBLIC', 'migration', now(), 'migration', 'Generated from docs/i18n (French plan 3c; NFR-022; AI draft for review)', r.label_key, r.language, r.text
               FROM release_error_translations r
               LEFT JOIN (SELECT code, max(version) AS latest FROM channel.ref_ui_label_and_translation_bundles WHERE tenant_id IS NULL GROUP BY code) v ON v.code = r.code
              WHERE NOT EXISTS (SELECT 1 FROM channel.ref_ui_label_and_translation_bundles c WHERE c.tenant_id IS NULL AND c.code = r.code

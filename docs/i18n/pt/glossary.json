@@ -1,0 +1,656 @@
+{
+  "language": "pt",
+  "status": "draft-ai",
+  "about": "The shared English–Portuguese glossary (BR-174; NFR-022, A-001): the same English terms as the French glossary (docs/i18n/fr/glossary.json), in Portuguese. AI drafts, 2 January 2027, to be reviewed by a professional insurance translator. European Portuguese (the pt-PT norm, post-1990 spelling), not Brazilian. The back end's labels and error titles (docs/i18n/pt) use these terms; the console's pt.ts should too, and any difference goes in 'differences' with a proposal until Ade agrees.",
+  "terms": [
+    {
+      "en": "Product",
+      "pt": "Produto",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Product version",
+      "pt": "Versão do produto",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Policy",
+      "pt": "Apólice",
+      "note": "\"Apólice\" on screens and documents; \"contrato de seguro\" where the contract itself is meant",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Membership",
+      "pt": "Adesão",
+      "note": "Health's equivalent of a policy",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Proposal",
+      "pt": "Proposta de seguro",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Quote",
+      "pt": "Cotação",
+      "note": "Not \"orçamento\", which is a repairer's estimate",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Insured life",
+      "pt": "Pessoa segura",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Risk object",
+      "pt": "Objeto de risco",
+      "note": "A vehicle, building, vessel, cargo, equipment or liability; \"bem seguro\" for an insured item",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Benefit",
+      "pt": "Prestação",
+      "note": "Life and Health: what is paid on an event",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Coverage",
+      "pt": "Cobertura",
+      "note": "General: protection against defined perils",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Sum assured",
+      "pt": "Capital seguro",
+      "note": "Life",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Sum insured",
+      "pt": "Capital seguro",
+      "note": "General",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Excess / deductible",
+      "pt": "Franquia",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Co-payment",
+      "pt": "Copagamento",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Waiting period",
+      "pt": "Período de carência",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Endorsement",
+      "pt": "Ata adicional",
+      "note": "The European Portuguese market term; not \"endosso\"",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Alteration",
+      "pt": "Alteração da apólice",
+      "note": "Life",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Lapse",
+      "pt": "Caducidade",
+      "note": "Reinstatement: reposição em vigor",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Preauthorisation",
+      "pt": "Pré-autorização",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Eligibility decision",
+      "pt": "Decisão de elegibilidade",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Adjudication",
+      "pt": "Análise do sinistro",
+      "note": "The decision itself: decisão sobre o sinistro",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Claim (framework)",
+      "pt": "Sinistro (quadro comum)",
+      "note": "A claim's file: processo de sinistro",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Reserve",
+      "pt": "Provisão",
+      "note": "Claims reserve: provisão para sinistros",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Recovery",
+      "pt": "Recuperação",
+      "note": "Salvage: salvados; subrogation: sub-rogação",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Cession",
+      "pt": "Cessão",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Bordereau",
+      "pt": "Bordereau",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Billing account",
+      "pt": "Conta de faturação",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Allocation",
+      "pt": "Afetação",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Journal",
+      "pt": "Lançamento contabilístico",
+      "note": "A journal's lines: linhas do lançamento",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Intermediary",
+      "pt": "Mediador",
+      "note": "Broker: corretor; agent: agente",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Maker-checker",
+      "pt": "Controlo a quatro olhos",
+      "note": "The maker: proponente; the checker: validador",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Tenant",
+      "pt": "Organização",
+      "note": "As the screens say \"Organisation\"; never \"inquilino\"",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Static data",
+      "pt": "Dados de referência",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "General insurance",
+      "pt": "Seguros não vida",
+      "note": "\"Não vida\" on screens",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Life insurance",
+      "pt": "Seguros de vida",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Health insurance",
+      "pt": "Seguros de saúde",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Reinsurance, reinsurer, treaty",
+      "pt": "Resseguro, ressegurador, tratado",
+      "note": "Facultative: facultativo",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Premium",
+      "pt": "Prémio",
+      "note": "European spelling, with the acute accent",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Policyholder",
+      "pt": "Tomador do seguro",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Beneficiary",
+      "pt": "Beneficiário",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Party",
+      "pt": "Interveniente",
+      "note": "A person: pessoa singular; an organisation: pessoa coletiva",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Underwriting",
+      "pt": "Subscrição",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Claim",
+      "pt": "Sinistro",
+      "note": "Health: pedido de reembolso",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Payout",
+      "pt": "Pagamento",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Refund",
+      "pt": "Reembolso",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Clawback",
+      "pt": "Recuperação de comissão",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Collection",
+      "pt": "Cobrança",
+      "note": "A failed one: cobrança não efetuada",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Invoice, credit note",
+      "pt": "Fatura, nota de crédito",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Arrears",
+      "pt": "Prémios em atraso",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "General ledger, trial balance",
+      "pt": "Razão geral, balancete",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Approval, approve, reject",
+      "pt": "Aprovação, aprovar, rejeitar",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Inbox",
+      "pt": "Caixa de entrada",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Case",
+      "pt": "Processo",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Task",
+      "pt": "Tarefa",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Business date",
+      "pt": "Data de negócio",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Report, run (of a report)",
+      "pt": "Relatório, execução",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Sign in, sign out",
+      "pt": "Iniciar sessão, terminar sessão",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Draft (a version)",
+      "pt": "Rascunho",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "In force, retired",
+      "pt": "Em vigor, retirado",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Underwriter",
+      "pt": "Subscritor",
+      "note": "The person; the policyholder is the tomador do seguro",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Refer, referral (to underwriting)",
+      "pt": "Submeter para decisão, pedido de decisão",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Loading (premium)",
+      "pt": "Sobreprémio",
+      "note": "Instalment loading: encargo de fracionamento",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Cancellation (of a policy)",
+      "pt": "Anulação",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Broker of record, appointment letter",
+      "pt": "Corretor da apólice, carta de nomeação",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Underwriting authority",
+      "pt": "Poderes de subscrição",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Assessor, assessment (of a loss)",
+      "pt": "Perito, peritagem",
+      "note": "Appoint an assessor: nomear um perito",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Estimate (a repairer’s)",
+      "pt": "Orçamento",
+      "note": "Not \"cotação\", which is a quote",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Payee",
+      "pt": "Beneficiário do pagamento",
+      "note": "Set apart from a policy's beneficiary",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Exposure, aggregation",
+      "pt": "Exposição, cúmulo",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Write off (a recovery)",
+      "pt": "Abater",
+      "note": "The amount recovered: montante recuperado",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Recoveries (a provider’s, on its portal)",
+      "pt": "Montantes a restituir",
+      "note": "What the provider owes back; not a recovery",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Remittance (advice)",
+      "pt": "Aviso de pagamento",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Appeal (a case’s)",
+      "pt": "Recurso",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Legal hold",
+      "pt": "Retenção legal",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Disclosure",
+      "pt": "Informação obrigatória",
+      "note": "A proposal's questionnaire answers: declarações",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Provider (health)",
+      "pt": "Prestador",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Member, principal, dependant (health)",
+      "pt": "Aderente, aderente principal, dependente",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Member (a life group scheme’s)",
+      "pt": "Pessoa segura do grupo",
+      "note": "Enrol: incluir; remove: excluir",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Scheme, plan (health)",
+      "pt": "Regime, plano",
+      "note": "Group scheme (life): contrato de grupo",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Sponsor (of a scheme)",
+      "pt": "Tomador do contrato de grupo",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Contributions",
+      "pt": "Contribuições",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Waiting period",
+      "pt": "Período de carência",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Pre-authorisation",
+      "pt": "Pré-autorização",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Adjudicate, pend (a claim)",
+      "pt": "Analisar, deixar pendente",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Decline (a claim)",
+      "pt": "Recusar",
+      "note": "Reject stays rejeitar",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Reverse (a paid claim)",
+      "pt": "Estornar",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Overpayment recovery (health, staff)",
+      "pt": "Pagamento indevido a recuperar",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Provider payment run",
+      "pt": "Ciclo de pagamentos",
+      "note": "Cut off: fechar; release: libertar",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Utilisation case, fraud case",
+      "pt": "Processo de utilização, processo de fraude",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Chronic registration, disease programme",
+      "pt": "Registo de doença crónica, programa de gestão da doença",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Clinical (details, review)",
+      "pt": "Clínico (dados, análise)",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Life assured, sum assured",
+      "pt": "Pessoa segura, capital seguro",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Evidence (underwriting), waive",
+      "pt": "Comprovativos, dispensar",
+      "note": "Medical evidence: exames médicos",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Postpone (a decision)",
+      "pt": "Adiar",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Free cover limit",
+      "pt": "Limite sem formalidades médicas",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Surrender, paid up, matured",
+      "pt": "Resgate, reduzida, vencida",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Lapse, reinstatement",
+      "pt": "Caducidade, reposição em vigor",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Policy loan",
+      "pt": "Adiantamento sobre a apólice",
+      "note": "Repaid: reembolsado",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Cash value",
+      "pt": "Valor de resgate",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Reinstatement (of an excess of loss layer)",
+      "pt": "Reconstituição (da camada)",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Reinstatement premium",
+      "pt": "Prémio de reconstituição",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Pro rata as to amount",
+      "pt": "Pro rata do montante",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Pro rata as to time",
+      "pt": "Pro rata temporis",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Unlimited reinstatements",
+      "pt": "Reconstituições ilimitadas",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Stability (indexation) clause",
+      "pt": "Cláusula de estabilidade (cláusula de indexação)",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Index franchise",
+      "pt": "Franquia de indexação",
+      "note": "The percentage the index may move before the retention and limit are adjusted",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Index value",
+      "pt": "Valor do índice",
+      "note": null,
+      "status": "draft-ai"
+    },
+    {
+      "en": "Remaining capacity (of a layer)",
+      "pt": "Capacidade remanescente (da camada)",
+      "note": null,
+      "status": "draft-ai"
+    }
+  ],
+  "differences": []
+}

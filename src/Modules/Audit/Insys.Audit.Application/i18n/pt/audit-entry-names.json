@@ -1,0 +1,168 @@
+{
+  "language": "pt",
+  "status": "draft-ai",
+  "about": "Portuguese names for history entries (BR-162; NFR-022, A-001), on AuditEventView.eventLabel and operationLabel for a tenant that has Portuguese. AI-drafted on 2 January 2027 in European Portuguese, for the professional insurance translator's review. en is the name in code (Insys.Audit.Application.AuditEntryNames); a test fails when it differs. Operations have no Portuguese names yet, as they have no French: they read in English until they are drafted.",
+  "eventTypes": {
+    "ACCESS": {
+      "en": "Access",
+      "pt": "Acesso",
+      "status": "draft-ai"
+    },
+    "ACCESS_REVIEW": {
+      "en": "Access review",
+      "pt": "Revisão de acessos",
+      "status": "draft-ai"
+    },
+    "APPROVAL": {
+      "en": "Approval",
+      "pt": "Aprovação",
+      "status": "draft-ai"
+    },
+    "ASSIST": {
+      "en": "AI Assist",
+      "pt": "Assistente de IA",
+      "status": "draft-ai"
+    },
+    "BILLING": {
+      "en": "Billing",
+      "pt": "Faturação",
+      "status": "draft-ai"
+    },
+    "CASE": {
+      "en": "Case",
+      "pt": "Processo",
+      "status": "draft-ai"
+    },
+    "CHANNEL": {
+      "en": "Channel",
+      "pt": "Canal",
+      "status": "draft-ai"
+    },
+    "CLAIMS": {
+      "en": "Claims",
+      "pt": "Sinistros",
+      "status": "draft-ai"
+    },
+    "COMMISSION": {
+      "en": "Commission",
+      "pt": "Comissões",
+      "status": "draft-ai"
+    },
+    "COMMUNICATION": {
+      "en": "Communication",
+      "pt": "Comunicação",
+      "status": "draft-ai"
+    },
+    "COMPLIANCE": {
+      "en": "Compliance",
+      "pt": "Conformidade",
+      "status": "draft-ai"
+    },
+    "DEAD_LETTER": {
+      "en": "Undelivered event",
+      "pt": "Evento não entregue",
+      "status": "draft-ai"
+    },
+    "DOCUMENT": {
+      "en": "Document",
+      "pt": "Documento",
+      "status": "draft-ai"
+    },
+    "FINANCE": {
+      "en": "Finance",
+      "pt": "Contabilidade",
+      "status": "draft-ai"
+    },
+    "GENERAL": {
+      "en": "General insurance",
+      "pt": "Seguros não vida",
+      "status": "draft-ai"
+    },
+    "HEALTH": {
+      "en": "Health insurance",
+      "pt": "Seguros de saúde",
+      "status": "draft-ai"
+    },
+    "IDENTITY": {
+      "en": "Identity",
+      "pt": "Identidade",
+      "status": "draft-ai"
+    },
+    "INTEGRATION": {
+      "en": "Integration",
+      "pt": "Integração",
+      "status": "draft-ai"
+    },
+    "LIFE": {
+      "en": "Life insurance",
+      "pt": "Seguros de vida",
+      "status": "draft-ai"
+    },
+    "PARTY": {
+      "en": "Party",
+      "pt": "Interveniente",
+      "status": "draft-ai"
+    },
+    "PAYMENT": {
+      "en": "Payment",
+      "pt": "Pagamento",
+      "status": "draft-ai"
+    },
+    "PRIVILEGED_ACCESS": {
+      "en": "Privileged access",
+      "pt": "Acesso privilegiado",
+      "status": "draft-ai"
+    },
+    "PRODUCT": {
+      "en": "Product",
+      "pt": "Produto",
+      "status": "draft-ai"
+    },
+    "RATING": {
+      "en": "Rating",
+      "pt": "Tarifação",
+      "status": "draft-ai"
+    },
+    "RECORD_CHANGED": {
+      "en": "Record changed",
+      "pt": "Registo alterado",
+      "status": "draft-ai"
+    },
+    "REINSURANCE": {
+      "en": "Reinsurance",
+      "pt": "Resseguro",
+      "status": "draft-ai"
+    },
+    "RULES": {
+      "en": "Rules",
+      "pt": "Regras",
+      "status": "draft-ai"
+    },
+    "SALES": {
+      "en": "Sales",
+      "pt": "Vendas",
+      "status": "draft-ai"
+    },
+    "STATIC_DATA": {
+      "en": "Configuration",
+      "pt": "Configuração",
+      "status": "draft-ai"
+    },
+    "STATIC_DATA_GOVERNANCE": {
+      "en": "Configuration governance",
+      "pt": "Governação da configuração",
+      "status": "draft-ai"
+    },
+    "TENANT": {
+      "en": "Tenant",
+      "pt": "Organização",
+      "status": "draft-ai"
+    },
+    "WORKFLOW": {
+      "en": "Workflow",
+      "pt": "Fluxo de trabalho",
+      "status": "draft-ai"
+    }
+  },
+  "operations": {}
+}

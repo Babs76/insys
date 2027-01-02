@@ -10,7 +10,8 @@
   "internationalizationEnabled": true,
   "supportedLocales": [
     "en",
-    "fr"
+    "fr",
+    "pt"
   ],
   "defaultLocale": "en",
   "sslRequired": "external",

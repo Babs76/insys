@@ -67,6 +67,7 @@ public sealed partial class AuditEntryNamesTests(DatabaseFixture fixture) : ICla
         known.Order(StringComparer.Ordinal).ShouldBe(AuditEntryNames.EventTypes.Keys.Order(StringComparer.Ordinal));
 
         AuditEntryNames.Translations.Keys.ShouldContain("fr");
+        AuditEntryNames.Translations.Keys.ShouldContain("pt", "NFR-022: Portuguese beside French");
         foreach (var (language, kinds) in AuditEntryNames.Translations)
         {
             kinds["eventTypes"].Where(n => AuditEntryNames.EventTypes.GetValueOrDefault(n.Key) != n.Value.En).Select(n => $"{language}:{n.Key}")
