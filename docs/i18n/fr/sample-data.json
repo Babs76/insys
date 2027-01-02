@@ -1,7 +1,7 @@
 {
   "language": "fr",
   "status": "draft-ai",
-  "about": "French labels for the sample tenant's (OFTZA's) code names: the General code lists the quote, policy and claim screens show, and the report catalogue's 41 report names. AI-drafted on 2 December 2026, for the professional insurance translator's review in January 2027 (Ade, 2 December 2026). Keyed by the seed's static data route and code; en is the row's English label or name as the seed writes it (null where the row has none, and then English requests keep showing what they show today). The seed adds only the fr key to each row's labels, so English is unchanged; on the Preview, step 5 applies them as new versions through maker-checker.",
+  "about": "French labels for the sample tenant's (OFTZA's) code names: the General code lists the quote, policy and claim screens show, the report catalogue's 41 report names, and the names of the two Sales roles (AI-drafted on 2 January 2027; OQ-245 item 6). AI-drafted on 2 December 2026, for the professional insurance translator's review in January 2027 (Ade, 2 December 2026). Keyed by the seed's static data route and code; en is the row's English label or name as the seed writes it (null where the row has none, and then English requests keep showing what they show today). The seed adds only the fr key to each row's labels, so English is unchanged; on the Preview, step 5 applies them as new versions through maker-checker.",
   "entries": {
     "compliance/static/report-catalogue-and-access-rules|ARREARS_AGEING": {
       "en": "Arrears ageing",
@@ -251,6 +251,16 @@
     "general/static/risk-object-types-and-attribute-schemas|VEHICLE": {
       "en": null,
       "fr": "Véhicule",
+      "status": "draft-ai"
+    },
+    "identity/static/roles-and-permission-sets|SALES_MANAGER": {
+      "en": null,
+      "fr": "Responsable commercial",
+      "status": "draft-ai"
+    },
+    "identity/static/roles-and-permission-sets|SALES_OFFICER": {
+      "en": null,
+      "fr": "Chargé de clientèle commerciale",
       "status": "draft-ai"
     }
   }
