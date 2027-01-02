@@ -1,7 +1,7 @@
 {
   "language": "fr",
   "status": "draft-ai",
-  "about": "How generated documents in French print amounts, dates, Yes and No, and page numbers (OQ-238 item 6, Ade, 2 January 2027; as the console does, D-36: a narrow no-break space between thousands and a decimal comma). AI-drafted on 2 January 2027, for the professional insurance translator's review. English is in code (Insys.Documents.Application.DocumentFormats.English). Another language is a file beside this one, i18n/<language>/document-formats.json, with the same keys: no code changes.",
+  "about": "How generated documents in French print amounts, dates, Yes and No, page numbers and a signed document's visible signature line (DOC-005) (OQ-238 item 6, Ade, 2 January 2027; as the console does, D-36: a narrow no-break space between thousands and a decimal comma). AI-drafted on 2 January 2027 (the signature line the same day, with signing), for the professional insurance translator's review. English is in code (Insys.Documents.Application.DocumentFormats.English). Another language is a file beside this one, i18n/<language>/document-formats.json, with the same keys: no code changes.",
   "decimalSeparator": ",",
   "groupSeparator": "\u202f",
   "datePattern": "d MMM yyyy",
@@ -9,5 +9,6 @@
   "monthsAbbreviated": ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."],
   "yes": "Oui",
   "no": "Non",
-  "page": "Page {0} sur {1}"
+  "page": "Page {0} sur {1}",
+  "signedBy": "Signé électroniquement par {0} le {1}"
 }

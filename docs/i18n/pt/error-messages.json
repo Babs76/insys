@@ -458,6 +458,11 @@
       "pt": "A operação não é permitida.",
       "status": "draft-ai"
     },
+    "DOCUMENT_SIGNING_NOT_IN_FORCE": {
+      "en": "The document type is signed (DOC-005), and the tenant has no signing certificate in force, or its key can't sign under it, so the document is not issued unsigned.",
+      "pt": "Este tipo de documento é assinado (DOC-005), e a organização não tem nenhum certificado de assinatura em vigor, ou a sua chave não pode assinar com esse certificado; por isso, o documento não é emitido sem assinatura.",
+      "status": "draft-ai"
+    },
     "DOMAIN_VALIDATION_FAILED": {
       "en": "The record doesn't pass the checks this step of the process requires.",
       "pt": "O registo não passa nas verificações que esta etapa do processo exige.",
@@ -1451,6 +1456,16 @@
     "SETUP_TENANT_LIVE": {
       "en": "A setup change set is abandoned only while the organisation is being onboarded, and this one is live.",
       "pt": "Um conjunto de alterações de configuração só é abandonado enquanto a organização está em entrada em funcionamento, e esta já está em produção.",
+      "status": "draft-ai"
+    },
+    "SIGNING_CERTIFICATE_INVALID": {
+      "en": "The signing certificate can't be used: it isn't an X.509 certificate, it carries a private key, or it is expired or not yet valid.",
+      "pt": "O certificado de assinatura não pode ser utilizado: não é um certificado X.509, contém uma chave privada, ou expirou ou ainda não é válido.",
+      "status": "draft-ai"
+    },
+    "SIGNING_KEY_MISMATCH": {
+      "en": "The key service has no signing key at that reference, or the certificate was not issued for it.",
+      "pt": "O serviço de chaves não tem nenhuma chave de assinatura nessa referência, ou o certificado não foi emitido para ela.",
       "status": "draft-ai"
     },
     "STATEMENT_CARRY_ON_STATEMENT": {

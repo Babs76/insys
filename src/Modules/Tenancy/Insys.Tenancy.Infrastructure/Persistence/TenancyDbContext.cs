@@ -70,6 +70,22 @@ public sealed class TenancyDbContext(DbContextOptions<TenancyDbContext> options,
             tenant.HasMany<OnboardingCase>("_onboardingCases").WithOne().HasForeignKey(c => c.TenantId);
             tenant.HasMany(t => t.StatusChanges).WithOne().HasForeignKey(c => c.TenantId);
             tenant.Navigation(t => t.StatusChanges).UsePropertyAccessMode(PropertyAccessMode.Field);
+            tenant.HasMany(t => t.SigningCredentials).WithOne().HasForeignKey(c => c.TenantId);
+            tenant.Navigation(t => t.SigningCredentials).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        // DOC-005: the tenant's signing key reference and certificate (public only), loaded and approved by platform operators (V0186).
+        modelBuilder.Entity<SigningCredential>(credential =>
+        {
+            credential.ToTable("signing_credential");
+            credential.HasKey(c => new { c.TenantId, c.Id });
+            credential.Property(c => c.KeyRef).HasMaxLength(200);
+            credential.Property(c => c.Subject).HasMaxLength(500);
+            credential.Property(c => c.Issuer).HasMaxLength(500);
+            credential.Property(c => c.SerialNumber).HasMaxLength(100);
+            credential.Property(c => c.ThumbprintSha256).HasColumnName("thumbprint_sha256").HasColumnType("char(64)");
+            credential.Property(c => c.Status).HasConversion(new UpperCaseEnumConverter<SigningCredentialStatus>()).HasMaxLength(12);
+            credential.HasAuditColumns();
         });
 
         modelBuilder.Entity<OnboardingCase>(onboarding =>

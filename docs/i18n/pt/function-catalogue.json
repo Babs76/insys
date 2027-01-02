@@ -113,6 +113,11 @@
       "pt": "Aprovar o acesso",
       "status": "draft-ai"
     },
+    "function:APPROVE_SIGNING_CREDENTIAL": {
+      "en": "Approve signing credential",
+      "pt": "Validar um certificado de assinatura",
+      "status": "draft-ai"
+    },
     "function:APPROVE_SMOKE_RUN": {
       "en": "Approve smoke run",
       "pt": "Aprovar o teste de funcionamento",
@@ -623,9 +628,19 @@
       "pt": "Criar um ponto de retorno",
       "status": "draft-ai"
     },
+    "function:COMMUNICATIONS_MY_EMAIL_PREFERENCES": {
+      "en": "My email preferences",
+      "pt": "As minhas preferências de e-mail",
+      "status": "draft-ai"
+    },
     "function:COMMUNICATIONS_REVOKE_CALLBACK_ENDPOINT": {
       "en": "Revoke callback endpoint",
       "pt": "Revogar o ponto de retorno",
+      "status": "draft-ai"
+    },
+    "function:COMMUNICATIONS_SET_MY_EMAIL_PREFERENCE": {
+      "en": "Set my email preference",
+      "pt": "Definir a minha preferência de e-mail",
       "status": "draft-ai"
     },
     "function:COMMUNICATIONS_SET_PREFERENCE": {
@@ -2088,6 +2103,11 @@
       "pt": "Retirar a proposta",
       "status": "draft-ai"
     },
+    "function:LOAD_SIGNING_CREDENTIAL": {
+      "en": "Load signing credential",
+      "pt": "Carregar um certificado de assinatura",
+      "status": "draft-ai"
+    },
     "function:LOCK_USER": {
       "en": "Lock user",
       "pt": "Bloquear o utilizador",
@@ -2618,6 +2638,11 @@
       "pt": "Registar uma organização",
       "status": "draft-ai"
     },
+    "function:REINSURANCE_ADJUST_LAYER_PREMIUM": {
+      "en": "Adjust layer premium",
+      "pt": "Ajustar o prémio da camada",
+      "status": "draft-ai"
+    },
     "function:REINSURANCE_AGREE_BORDEREAU": {
       "en": "Agree bordereau",
       "pt": "Aprovar o bordereau",
@@ -2636,6 +2661,21 @@
     "function:REINSURANCE_CESSIONS": {
       "en": "Cessions",
       "pt": "Cessões",
+      "status": "draft-ai"
+    },
+    "function:REINSURANCE_CHARGE_DEPOSIT_PREMIUM": {
+      "en": "Charge deposit premium",
+      "pt": "Cobrar o prémio de depósito",
+      "status": "draft-ai"
+    },
+    "function:REINSURANCE_CLOSE_TECHNICAL_ACCOUNT": {
+      "en": "Close technical account",
+      "pt": "Fechar uma conta técnica",
+      "status": "draft-ai"
+    },
+    "function:REINSURANCE_DECIDE_TECHNICAL_ACCOUNT": {
+      "en": "Decide technical account",
+      "pt": "Decidir uma conta técnica",
       "status": "draft-ai"
     },
     "function:REINSURANCE_EVENT_PROCESSING": {
@@ -2658,6 +2698,11 @@
       "pt": "Recuperações de resseguro",
       "status": "draft-ai"
     },
+    "function:REINSURANCE_REVERSE_TECHNICAL_ACCOUNT": {
+      "en": "Reverse technical account",
+      "pt": "Estornar uma conta técnica",
+      "status": "draft-ai"
+    },
     "function:REINSURANCE_SEND_BORDEREAU": {
       "en": "Send bordereau",
       "pt": "Enviar o bordereau",
@@ -2666,6 +2711,11 @@
     "function:REINSURANCE_SETTLE_RECOVERY": {
       "en": "Settle recovery",
       "pt": "Liquidar a recuperação de resseguro",
+      "status": "draft-ai"
+    },
+    "function:REINSURANCE_TECHNICAL_ACCOUNTS": {
+      "en": "Technical accounts",
+      "pt": "Contas técnicas",
       "status": "draft-ai"
     },
     "function:REJECT_ACCESS": {
@@ -3873,6 +3923,11 @@
       "pt": "Preparação para a entrada em funcionamento",
       "status": "draft-ai"
     },
+    "function:TENANT_SIGNING_CREDENTIALS": {
+      "en": "Tenant signing credentials",
+      "pt": "Certificados de assinatura da organização",
+      "status": "draft-ai"
+    },
     "function:TENANT_SWITCH_OFF_MONEY_JOBS": {
       "en": "Tenant switch off money jobs",
       "pt": "Desativar os processamentos financeiros",
@@ -3891,6 +3946,11 @@
     "function:WEBHOOK_DELIVERY": {
       "en": "Webhook delivery",
       "pt": "Envio de webhooks",
+      "status": "draft-ai"
+    },
+    "function:WITHDRAW_SIGNING_CREDENTIAL": {
+      "en": "Withdraw signing credential",
+      "pt": "Retirar um certificado de assinatura",
       "status": "draft-ai"
     },
     "function:WORKFLOW_ADD_CASE_NOTE": {

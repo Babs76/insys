@@ -49,10 +49,39 @@ public interface IDocumentStorage
 /// <summary>A template version in force (document.cfg_document_templates).</summary>
 public sealed record TemplateDefinition(string TemplateCode, int Version, string Language, string DocumentType, string BodyRef, IReadOnlyList<string> MergeFields);
 
-/// <summary>Draws a planned document (DOC-005): every generated document is a PDF (application/pdf), drawn with PDFsharp 6.2.4 (ADR-029).</summary>
+/// <summary>
+/// Draws a planned document (DOC-005): every generated document is a PDF (application/pdf), drawn with PDFsharp 6.2.4 (ADR-029). A signed document type's
+/// PDF is signed with the tenant's key in the key service (ADR-029, signing): the renderer hands the key service a digest and gets a signature back, and
+/// never sees the private key.
+/// </summary>
 public interface IDocumentRenderer
 {
-    (byte[] Content, string MimeType) Render(DocumentPlan plan);
+    Task<(byte[] Content, string MimeType)> Render(DocumentPlan plan, DocumentSignature? signature, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// How a document is signed (DOC-005; A-001 design note (i), row "Signing"): the tenant's key in the key service and the certificate issued for it, the
+/// signing time, and, when the type shows one, the visible block's line ("Digitally signed by ... on ...") in the document's language.
+/// </summary>
+public sealed record DocumentSignature(string KeyRef, byte[] Certificate, DateTimeOffset SigningTime, string Reason, string? VisibleText);
+
+/// <summary>
+/// Which document types are signed (DOC-005; OQ-235 slice 4, decided by Ade on 2 January 2027): none by default, each as the tenant's
+/// document.cfg_document_signing says; the pro forma invoice always (BIL-010), whatever its row says. A signed type shows a visible block unless its row
+/// turns it off.
+/// </summary>
+public static class DocumentSigningRules
+{
+    /// <summary>
+    /// The pro forma invoice's document type (BIL-010). TODO(spec): no pro forma is generated yet; BIL-010's slice (OQ-233 slice 6) names its template with
+    /// this type, and it is signed from the start (OQ-250).
+    /// </summary>
+    public const string ProFormaInvoice = "PRO_FORMA_INVOICE";
+
+    public static (bool Signed, bool Visible) For(string documentType, (bool Signed, bool VisibleSignature)? setting) =>
+        documentType == ProFormaInvoice ? (true, setting?.VisibleSignature ?? true)
+        : setting is { Signed: true } row ? (true, row.VisibleSignature)
+        : (false, false);
 }
 
 public sealed record DeliveryReceipt(bool Sent, string? ProviderRef);
@@ -81,6 +110,9 @@ public interface IDocumentCatalogue
 
     /// <summary>The tenant's letterhead setting in force (document.cfg_letterhead_settings): its logo's body reference and its lines; null when it has none.</summary>
     Task<(string? LogoRef, IReadOnlyList<string> Lines)?> Letterhead(DateOnly day, CancellationToken cancellationToken);
+
+    /// <summary>The document type's signing setting in force (document.cfg_document_signing, DOC-005); null when it has none, so it isn't signed.</summary>
+    Task<(bool Signed, bool VisibleSignature)?> Signing(string documentType, DateOnly day, CancellationToken cancellationToken);
 }
 
 public interface IDocumentRepository
@@ -373,11 +405,13 @@ internal sealed class GenerateDocumentHandler(DocumentGenerator generator) : ICo
 /// (DOC-002). A template whose body names no layout is drawn in the platform's default layout (OQ-238).
 /// </summary>
 public sealed class DocumentGenerator(RecordHoldTargets scoping, IDocumentRepository documents, IDocumentCatalogue catalogue, IDocumentRenderer renderer, IDocumentStorage storage,
-    TemplateContent content, ITenantContext tenant, IBusinessDate businessDate, IClock clock, Contracts.IClauseLibrary clauseLibrary)
+    TemplateContent content, ITenantContext tenant, IBusinessDate businessDate, IClock clock, Contracts.IClauseLibrary clauseLibrary,
+    Tenancy.Contracts.ITenantSigningCredentials signingCredentials)
 {
     public async Task<Result<Document>> Generate(GenerateDocument command, CancellationToken cancellationToken) => (await Make(command, cancellationToken)).Document;
 
-    private async Task<(Result<Document> Document, string? MissingClause)> Make(GenerateDocument command, CancellationToken cancellationToken)
+    /// <summary>The document, or its refusal; with the clause a refusal lacked, or the signed document type that had no signing credential in force.</summary>
+    private async Task<(Result<Document> Document, string? MissingClause, string? UnsignedType)> Make(GenerateDocument command, CancellationToken cancellationToken)
     {
         var today = businessDate.Today;
         var category = await catalogue.Category(command.CategoryCode, today, cancellationToken);
@@ -385,14 +419,14 @@ public sealed class DocumentGenerator(RecordHoldTargets scoping, IDocumentReposi
         if (category is null || template is null)
         {
             return (Error.Validation(DocumentErrorCodes.CodeNotInForce,
-                category is null ? $"{command.CategoryCode} is not a document category in force." : $"No {command.Language} version of template {command.TemplateCode} is in force."), null);
+                category is null ? $"{command.CategoryCode} is not a document category in force." : $"No {command.Language} version of template {command.TemplateCode} is in force."), null, null);
         }
 
         var data = command.Data.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone(), StringComparer.Ordinal);
         var layout = await content.Layout(template, data, cancellationToken);
         if (layout.IsFailure)
         {
-            return (layout.Error, null);
+            return (layout.Error, null, null);
         }
 
         // DOC-004: medical and identity data only on a document type whose category is classified for it.
@@ -400,7 +434,7 @@ public sealed class DocumentGenerator(RecordHoldTargets scoping, IDocumentReposi
             template.DocumentType, today, cancellationToken);
         if (classified.IsFailure)
         {
-            return (classified.Error, null);
+            return (classified.Error, null, null);
         }
 
         // DOC-007: a layout that prints clauses prints those the data names, in the wording in force on their date, in the template's language.
@@ -408,16 +442,47 @@ public sealed class DocumentGenerator(RecordHoldTargets scoping, IDocumentReposi
         if (clauses.Missing is { } missing)
         {
             return (Error.Validation(DocumentErrorCodes.CodeNotInForce,
-                $"Clause {missing.Split(':')[0]} has no {(missing.Contains(':', StringComparison.Ordinal) ? $"{template.Language} wording" : "version")} in the clause library in force on its date."), missing);
+                $"Clause {missing.Split(':')[0]} has no {(missing.Contains(':', StringComparison.Ordinal) ? $"{template.Language} wording" : "version")} in the clause library in force on its date."), missing, null);
         }
 
         var plan = TemplateMerge.Plan(template, layout.Value, await content.Letterhead(today, cancellationToken), data, clauses.Clauses);
         if (plan.IsFailure)
         {
-            return (plan.Error, null);
+            return (plan.Error, null, null);
         }
 
-        var rendered = renderer.Render(plan.Value);
+        // DOC-005: a signed document type is signed with the tenant's key in the key service, under the certificate in force; without one it is not issued
+        // unsigned (A-001 design note (i)).
+        var signing = DocumentSigningRules.For(template.DocumentType, await catalogue.Signing(template.DocumentType, today, cancellationToken));
+        DocumentSignature? signature = null;
+        if (signing.Signed)
+        {
+            var now = clock.UtcNow;
+            var credential = await signingCredentials.InForce(tenant.RequireTenantId(), now, cancellationToken);
+            if (credential is null)
+            {
+                return (Error.Validation(DocumentErrorCodes.SigningNotInForce,
+                    $"Document type {template.DocumentType} is signed, and the tenant has no signing certificate in force, so it is not issued unsigned."), null,
+                    template.DocumentType);
+            }
+
+            signature = new DocumentSignature(credential.KeyRef, credential.Certificate, now, plan.Value.Title,
+                signing.Visible ? DocumentFormats.For(template.Language).SignedByOn(credential.SignerName, today) : null);
+        }
+
+        (byte[] Content, string MimeType) rendered;
+        try
+        {
+            rendered = await renderer.Render(plan.Value, signature, cancellationToken);
+        }
+        catch (Exception e) when (signature is not null && e is BuildingBlocks.Application.Security.SigningKeyUnavailableException or System.Security.Cryptography.CryptographicException)
+        {
+            // The key at the credential's reference can't sign, or isn't the certificate's: the credential isn't usable, so the document isn't issued.
+            return (Error.Validation(DocumentErrorCodes.SigningNotInForce,
+                $"Document type {template.DocumentType} is signed, and the tenant's signing key can't sign under its certificate ({e.GetType().Name}), so it is not issued unsigned."), null,
+                template.DocumentType);
+        }
+
         var id = Guid.CreateVersion7();
         var stored = await storage.Put(tenant.RequireTenantId(), id, rendered.Content, rendered.MimeType, cancellationToken);
         var retention = await catalogue.RetentionUntil(command.CategoryCode, command.Jurisdiction, today, cancellationToken);
@@ -428,7 +493,7 @@ public sealed class DocumentGenerator(RecordHoldTargets scoping, IDocumentReposi
         documents.Add(GenerationRequest.Generated(new TemplateVersionRef(template.TemplateCode, template.Version), command.Language,
             JsonSerializer.Serialize(new { businessRefType = command.BusinessRefType, businessRefId = command.BusinessRefId, bodyRef = template.BodyRef, fields = data.Keys.Order(StringComparer.Ordinal) },
                 JsonSerializerOptions.Web), id));
-        return (document, null);
+        return (document, null, null);
     }
 
     /// <summary>
@@ -450,7 +515,13 @@ public sealed class DocumentGenerator(RecordHoldTargets scoping, IDocumentReposi
             throw new PrerequisiteMissingException(PrerequisiteCodes.DocumentTemplateNotInForce, $"{command.TemplateCode}:{command.Language}");
         }
 
-        var (document, missingClause) = await Make(command, cancellationToken);
+        var (document, missingClause, unsignedType) = await Make(command, cancellationToken);
+        if (unsignedType is not null)
+        {
+            // DOC-005: a signed type without a signing credential in force parks (ADR-022); the periodic retry, or a new setting, retries it.
+            throw new PrerequisiteMissingException(PrerequisiteCodes.DocumentSigningNotInForce, unsignedType);
+        }
+
         if (missingClause is not null)
         {
             // DOC-007: a clause with no wording in the document's language, or none in force on its date, is missing configuration (ADR-022).

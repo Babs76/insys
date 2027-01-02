@@ -2370,6 +2370,39 @@
      "sample": "30"
     }
    ]
+  },
+  {
+   "layer": "Shared Insurance Services",
+   "module": "Document and Content Management",
+   "subModule": "Template management and versioning",
+   "entity": "Document signing",
+   "table": "document.cfg_document_signing",
+   "class": "CFG",
+   "scope": "T",
+   "tier": 1,
+   "proposedOwner": "Tenant Administrator",
+   "provenance": "A-001 design note (i), row \"Signing\"; OQ-235 slice 4 (Ade, 2 January 2027: no type signed by default, the pro forma always, a visible block on by default)",
+   "basis": "DOC-005",
+   "fields": [
+    {
+     "name": "document_type",
+     "logicalType": "Ref DocumentCategory",
+     "mandatory": true,
+     "sample": "CERTIFICATE"
+    },
+    {
+     "name": "signed",
+     "logicalType": "Boolean",
+     "mandatory": true,
+     "sample": "true"
+    },
+    {
+     "name": "visible_signature",
+     "logicalType": "Boolean",
+     "mandatory": true,
+     "sample": "true"
+    }
+   ]
   }
  ]
 }

@@ -322,6 +322,14 @@
       "fieldsInError": 0
     },
     {
+      "id": "R-DOCUMENT_SIGNING_NOT_IN_FORCE",
+      "code": "DOCUMENT_SIGNING_NOT_IN_FORCE",
+      "retryable": false,
+      "means": "The document type is signed (DOC-005), and the tenant has no signing certificate in force, or its key can\u0027t sign under it, so the document is not issued unsigned.",
+      "remedy": "Ask the platform operator to load the tenant\u0027s signing certificate for its key in the key service, and a second operator to approve it; then generate the document again.",
+      "fieldsInError": 0
+    },
+    {
       "id": "R-DOMAIN_VALIDATION_FAILED",
       "code": "DOMAIN_VALIDATION_FAILED",
       "retryable": false,
@@ -855,6 +863,22 @@
       "retryable": false,
       "means": "A setup change set is abandoned only while the organisation is being onboarded, and this one is live.",
       "remedy": "Correct a live organisation\u0027s configuration through ordinary changes, one table at a time.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-SIGNING_CERTIFICATE_INVALID",
+      "code": "SIGNING_CERTIFICATE_INVALID",
+      "retryable": false,
+      "means": "The signing certificate can\u0027t be used: it isn\u0027t an X.509 certificate, it carries a private key, or it is expired or not yet valid.",
+      "remedy": "Load the certificate alone (PEM or Base64 DER, no private key), as the tenant\u0027s certificate authority issued it, while it is valid.",
+      "fieldsInError": 0
+    },
+    {
+      "id": "R-SIGNING_KEY_MISMATCH",
+      "code": "SIGNING_KEY_MISMATCH",
+      "retryable": false,
+      "means": "The key service has no signing key at that reference, or the certificate was not issued for it.",
+      "remedy": "Name the tenant\u0027s signing key as the key service knows it, and load the certificate its authority issued for that key\u0027s public key.",
       "fieldsInError": 0
     },
     {

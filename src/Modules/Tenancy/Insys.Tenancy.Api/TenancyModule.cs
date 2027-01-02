@@ -52,6 +52,12 @@ public sealed record OnboardingStepRequest(string Step, IReadOnlyList<Onboarding
 
 public sealed record IsolationProfileRequest(IsolationProfile IsolationProfile, string ApprovedMigrationRef);
 
+/// <param name="KeyRef">The tenant's signing key in the key service (a Transit key name, a DEW KMS key ID), created there by the platform operator, not exportable.</param>
+/// <param name="Certificate">The X.509 certificate the tenant's chosen authority issued for that key: PEM or Base64 DER, the certificate only, never a private key.</param>
+public sealed record SigningCredentialRequest(string KeyRef, string Certificate);
+
+public sealed record WithdrawSigningCredentialRequest(string Reason);
+
 /// <summary>
 /// The Tenancy module. Tenant administration is for the platform operator tenant only (TEN-007, TEN-008); tenants
 /// themselves never see these endpoints.
@@ -175,6 +181,66 @@ public sealed class TenancyModule : IModule
             .WithName("ChangeIsolationProfile")
             .WithSummary("Change a tenant's isolation profile")
             .WithDescription("Requires the reference of an approved data migration.")
+            .RequirePlatformPermission(TenancyPermissions.Update);
+
+        MapSigningCredentials(tenants);
+    }
+
+    /// <summary>DOC-005 (A-001 design note (i), row "Signing"): the tenant's signing key reference and certificate, loaded and approved by platform operators.</summary>
+    private static void MapSigningCredentials(RouteGroupBuilder tenants)
+    {
+        tenants.MapGet("/{id:guid}/signing-credentials", async (Guid id, IDispatcher dispatcher, CancellationToken ct) =>
+                (await dispatcher.Query(new ListSigningCredentials(id), ct)).ToHttp(Results.Ok))
+            .Produces<IReadOnlyList<SigningCredentialView>>(StatusCodes.Status200OK)
+            .WithName("ListSigningCredentials")
+            .WithSummary("A tenant's signing credentials: each key reference and certificate, its status, and the one in force")
+            .WithDescription("DOC-005: signed document types are signed with the credential in force, the latest approved, not withdrawn, whose certificate is valid. "
+                + "Only the public certificate's facts are shown; the private key never leaves the key service. The tenant's version, for If-Match, is GetTenant's ETag.")
+            .RequirePlatformPermission(TenancyPermissions.Read);
+
+        tenants.MapPost("/{id:guid}/signing-credentials", async (Guid id, SigningCredentialRequest request, IDispatcher dispatcher, HttpContext http, CancellationToken ct) =>
+            {
+                var expected = Concurrency.ExpectedVersion(http.Request);
+                if (expected.IsFailure)
+                {
+                    return Problems.For(expected.Error);
+                }
+
+                return (await dispatcher.Send(new LoadSigningCredential(id, request.KeyRef, request.Certificate, expected.Value), ct)).ToHttp(loaded =>
+                {
+                    Concurrency.SetETag(http, loaded.RowVersion);
+                    return Results.Created($"/api/v1/tenancy/tenants/{id}/signing-credentials/{loaded.Id}", new { id = loaded.Id });
+                });
+            })
+            .Produces<CreatedId>(StatusCodes.Status201Created)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .RequireIfMatch()
+            .RequireIdempotencyKey()
+            .WithName("LoadSigningCredential")
+            .WithSummary("Load a tenant's signing certificate for its key in the key service; a second platform operator approves it")
+            .WithDescription("DOC-005, BIL-010 (A-001 design note (i)): the certificate is the tenant's own, issued by the authority it chooses for the public key of "
+                + "its signing key, which the platform operator created in the key service, not exportable. Refused with SIGNING_CERTIFICATE_INVALID when it "
+                + "isn't a certificate, carries a private key, isn't valid now, or its key usage rules out signing; with SIGNING_KEY_MISMATCH when the key service "
+                + "has no key at keyRef or the certificate isn't for it. One waits for approval at a time. The ETag is the tenant's new version.")
+            .RequirePlatformPermission(TenancyPermissions.Update);
+
+        tenants.MapPost("/{id:guid}/signing-credentials/{credentialId:guid}/approve", (Guid id, Guid credentialId, IDispatcher dispatcher, HttpContext http, CancellationToken ct) =>
+                Versioned(http, version => dispatcher.Send(new ApproveSigningCredential(id, credentialId, version), ct)))
+            .Produces(StatusCodes.Status204NoContent)
+            .RequireIfMatch()
+            .WithName("ApproveSigningCredential")
+            .WithSummary("Approve a loaded signing credential, as a second platform operator (SRS-002): the one who loaded it cannot")
+            .WithDescription("From its approval it is the credential in force, until a later one is approved or it is withdrawn or expires. Documents parked for want "
+                + "of a signing credential (DOCUMENT_SIGNING_NOT_IN_FORCE) are generated at their next retry.")
+            .RequirePlatformPermission(TenancyPermissions.Update);
+
+        tenants.MapPost("/{id:guid}/signing-credentials/{credentialId:guid}/withdraw", (Guid id, Guid credentialId, WithdrawSigningCredentialRequest request, IDispatcher dispatcher,
+                HttpContext http, CancellationToken ct) =>
+                Versioned(http, version => dispatcher.Send(new WithdrawSigningCredential(id, credentialId, request.Reason, version), ct)))
+            .Produces(StatusCodes.Status204NoContent)
+            .RequireIfMatch()
+            .WithName("WithdrawSigningCredential")
+            .WithSummary("Withdraw a signing credential, with a reason: signed document types then park until another is in force")
             .RequirePlatformPermission(TenancyPermissions.Update);
     }
 

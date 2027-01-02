@@ -113,6 +113,11 @@
       "fr": "Valider l'accès",
       "status": "draft-ai"
     },
+    "function:APPROVE_SIGNING_CREDENTIAL": {
+      "en": "Approve signing credential",
+      "fr": "Valider un certificat de signature",
+      "status": "draft-ai"
+    },
     "function:APPROVE_SMOKE_RUN": {
       "en": "Approve smoke run",
       "fr": "Valider le test de bon fonctionnement",
@@ -2098,6 +2103,11 @@
       "fr": "Retirer la proposition",
       "status": "draft-ai"
     },
+    "function:LOAD_SIGNING_CREDENTIAL": {
+      "en": "Load signing credential",
+      "fr": "Charger un certificat de signature",
+      "status": "draft-ai"
+    },
     "function:LOCK_USER": {
       "en": "Lock user",
       "fr": "Verrouiller l'utilisateur",
@@ -3913,6 +3923,11 @@
       "fr": "Préparation à la mise en service",
       "status": "draft-ai"
     },
+    "function:TENANT_SIGNING_CREDENTIALS": {
+      "en": "Tenant signing credentials",
+      "fr": "Certificats de signature de l'organisation",
+      "status": "draft-ai"
+    },
     "function:TENANT_SWITCH_OFF_MONEY_JOBS": {
       "en": "Tenant switch off money jobs",
       "fr": "Désactiver les traitements financiers",
@@ -3931,6 +3946,11 @@
     "function:WEBHOOK_DELIVERY": {
       "en": "Webhook delivery",
       "fr": "Envoi des webhooks",
+      "status": "draft-ai"
+    },
+    "function:WITHDRAW_SIGNING_CREDENTIAL": {
+      "en": "Withdraw signing credential",
+      "fr": "Retirer un certificat de signature",
       "status": "draft-ai"
     },
     "function:WORKFLOW_ADD_CASE_NOTE": {

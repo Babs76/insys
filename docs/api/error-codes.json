@@ -730,6 +730,14 @@
       "remedy": null
     },
     {
+      "code": "DOCUMENT_SIGNING_NOT_IN_FORCE",
+      "httpStatus": 422,
+      "messageKey": "error.document.signing_not_in_force",
+      "retryable": false,
+      "means": "The document type is signed (DOC-005), and the tenant has no signing certificate in force, or its key can't sign under it, so the document is not issued unsigned.",
+      "remedy": "Ask the platform operator to load the tenant's signing certificate for its key in the key service, and a second operator to approve it; then generate the document again."
+    },
+    {
       "code": "DOMAIN_VALIDATION_FAILED",
       "httpStatus": 422,
       "messageKey": "error.workflow.domain_validation_failed",
@@ -2320,6 +2328,22 @@
       "retryable": false,
       "means": "A setup change set is abandoned only while the organisation is being onboarded, and this one is live.",
       "remedy": "Correct a live organisation's configuration through ordinary changes, one table at a time."
+    },
+    {
+      "code": "SIGNING_CERTIFICATE_INVALID",
+      "httpStatus": 422,
+      "messageKey": "error.tenancy.signing_certificate_invalid",
+      "retryable": false,
+      "means": "The signing certificate can't be used: it isn't an X.509 certificate, it carries a private key, or it is expired or not yet valid.",
+      "remedy": "Load the certificate alone (PEM or Base64 DER, no private key), as the tenant's certificate authority issued it, while it is valid."
+    },
+    {
+      "code": "SIGNING_KEY_MISMATCH",
+      "httpStatus": 422,
+      "messageKey": "error.tenancy.signing_key_mismatch",
+      "retryable": false,
+      "means": "The key service has no signing key at that reference, or the certificate was not issued for it.",
+      "remedy": "Name the tenant's signing key as the key service knows it, and load the certificate its authority issued for that key's public key."
     },
     {
       "code": "STATEMENT_CARRY_ON_STATEMENT",

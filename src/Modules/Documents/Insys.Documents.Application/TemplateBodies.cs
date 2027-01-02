@@ -212,7 +212,7 @@ internal sealed class PreviewTemplateHandler(TemplateContent content, IDocumentR
             return plan.Error;
         }
 
-        var rendered = renderer.Render(plan.Value);
+        var rendered = await renderer.Render(plan.Value, null, cancellationToken);
         return new DocumentContent(rendered.Content, rendered.MimeType);
     }
 }

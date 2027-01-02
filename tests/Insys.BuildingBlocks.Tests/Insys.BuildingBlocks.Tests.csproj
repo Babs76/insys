@@ -36,5 +36,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\BuildingBlocks\Insys.BuildingBlocks.Api\Insys.BuildingBlocks.Api.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\Insys.BuildingBlocks.Cloud\Insys.BuildingBlocks.Cloud.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\Insys.BuildingBlocks.Pdf\Insys.BuildingBlocks.Pdf.csproj" />
   </ItemGroup>
 </Project>

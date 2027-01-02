@@ -133,6 +133,32 @@ public sealed class OpenBaoTransitTests : IAsyncLifetime
         waits.ShouldBe(2);
     }
 
+    /// <summary>
+    /// DOC-005 (ADR-029, signing): Transit signs a SHA-256 digest with an RSA or ECDSA key created on the server, not exportable, and gives its public key;
+    /// the signature verifies with it, and Transit refuses to export the private key.
+    /// </summary>
+    [Theory]
+    [InlineData("rsa-2048", SigningScheme.RsaPkcs1Sha256)]
+    [InlineData("ecdsa-p256", SigningScheme.EcdsaSha256)]
+    public async Task ADigest_IsSignedInsideTransit_WithAKeyThatIsNeverExported_AndVerifiesWithItsPublicKey_DOC005(string type, SigningScheme scheme)
+    {
+        var name = $"sign-{type}";
+        (await Admin($"transit/keys/{name}", new { type })).IsSuccessStatusCode.ShouldBeTrue();
+        var digest = System.Security.Cryptography.SHA256.HashData("a document's signed attributes"u8);
+
+        var signature = await Service().SignDigest(name, digest, scheme, TestContext.Current.CancellationToken);
+        var publicKey = await Service().SigningPublicKey(name, TestContext.Current.CancellationToken);
+
+        var key = System.Security.Cryptography.X509Certificates.PublicKey.CreateFromSubjectPublicKeyInfo(publicKey, out _);
+        (scheme == SigningScheme.RsaPkcs1Sha256
+            ? key.GetRSAPublicKey()!.VerifyHash(digest, signature, System.Security.Cryptography.HashAlgorithmName.SHA256, System.Security.Cryptography.RSASignaturePadding.Pkcs1)
+            : key.GetECDsaPublicKey()!.VerifyHash(digest, signature, System.Security.Cryptography.DSASignatureFormat.Rfc3279DerSequence)).ShouldBeTrue();
+        using var export = new HttpRequestMessage(HttpMethod.Get, $"{Address}/v1/transit/export/signing-key/{name}");
+        export.Headers.Add("X-Vault-Token", Root);
+        (await _http.SendAsync(export)).IsSuccessStatusCode.ShouldBeFalse("a Transit key is created not exportable");
+        await Should.ThrowAsync<OpenBaoException>(() => Service().SignDigest("no-such-key", digest, scheme, TestContext.Current.CancellationToken));
+    }
+
     private HttpRequestMessage Sealing()
     {
         var request = new HttpRequestMessage(HttpMethod.Post, $"{Address}/v1/sys/seal");

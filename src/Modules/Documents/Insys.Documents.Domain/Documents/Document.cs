@@ -591,6 +591,10 @@ public static class DocumentErrorCodes
         Remedy = "Correct the layout as the message says (each problem names its place, such as blocks[2].source), save it again and name the new body in the template.")]
     public const string TemplateLayoutInvalid = "DOCUMENT_LAYOUT_INVALID";
 
+    [ErrorCode(422, "error.document.signing_not_in_force", Means = "The document type is signed (DOC-005), and the tenant has no signing certificate in force, or its key can't sign under it, so the document is not issued unsigned.",
+        Remedy = "Ask the platform operator to load the tenant's signing certificate for its key in the key service, and a second operator to approve it; then generate the document again.")]
+    public const string SigningNotInForce = "DOCUMENT_SIGNING_NOT_IN_FORCE";
+
     [ErrorCode(422, "error.document.field_not_classified", Means = "The template uses medical or identity data (a merge field classified HIGHLY_SENSITIVE), but its document type's category isn't classified for it (DOC-004).",
         Remedy = "Take the field out of the template, or use a document type whose category is classified HIGHLY_SENSITIVE.")]
     public const string FieldNotClassified = "DOCUMENT_FIELD_NOT_CLASSIFIED";

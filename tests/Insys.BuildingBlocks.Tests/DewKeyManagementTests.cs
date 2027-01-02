@@ -24,7 +24,11 @@
  * UNAUTHORISED ACCESS, USE, COPYING OR DISCLOSURE IS PROHIBITED.
  * ============================================================================
  */
+using System.Security.Cryptography;
+using System.Text;
 using HuaweiCloud.SDK.Core;
+using HuaweiCloud.SDK.Kms.V2.Model;
+using Insys.BuildingBlocks.Application.Security;
 using Insys.BuildingBlocks.Cloud;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -75,6 +79,33 @@ public sealed class DewKeyManagementTests
         waits.ShouldAllBe(w => w <= TimeSpan.FromSeconds(5));
     }
 
+    /// <summary>
+    /// DOC-005 (ADR-029, signing): DEW signs the digest itself (message_type DIGEST) with the key's algorithm, and returns only a signature; its public key
+    /// is read as DEW gives it. The key never leaves DEW: the adapter sends the digest, nothing else.
+    /// </summary>
+    [Theory]
+    [InlineData(SigningScheme.RsaPkcs1Sha256, "RSASSA_PKCS1_V1_5_SHA_256")]
+    [InlineData(SigningScheme.EcdsaSha256, "ECDSA_SHA_256")]
+    public async Task ASignature_IsMadeInDew_FromTheDigestAlone_WithTheKeysAlgorithm_AndThrottlingIsRetried_DOC005(SigningScheme scheme, string algorithm)
+    {
+        using var rsa = RSA.Create(2048);
+        var api = new FakeApi(new ClientRequestException(429, new SdkError("APIGW.0308", "The throttling threshold has been reached")))
+        {
+            PublicKeyPem = rsa.ExportSubjectPublicKeyInfoPem(),
+        };
+        var (kms, waits) = Kms(api);
+        var digest = SHA256.HashData("a document's signed attributes"u8);
+
+        var signature = await kms.SignDigest("sign-key-1", digest, scheme, CancellationToken.None);
+
+        signature.ShouldBe(Encoding.ASCII.GetBytes("signed"));
+        api.Signed.ShouldBe(("sign-key-1", Convert.ToBase64String(digest), algorithm));
+        SignRequestBody.SigningAlgorithmEnum.FromValue(algorithm).ShouldNotBeNull("the SDK knows the algorithm's name");
+        waits.Count.ShouldBe(1);
+        (await kms.SigningPublicKey("sign-key-1", CancellationToken.None)).ShouldBe(rsa.ExportSubjectPublicKeyInfo());
+        await Should.ThrowAsync<SigningKeyUnavailableException>(() => kms.SignDigest(" ", digest, scheme, CancellationToken.None));
+    }
+
     private static (DewKeyManagementService Kms, List<TimeSpan> Waits) Kms(FakeApi api)
     {
         var waits = new List<TimeSpan>();
@@ -107,6 +138,28 @@ public sealed class DewKeyManagementTests
         {
             Calls++;
             return _failures.TryDequeue(out var failure) ? Task.FromException<string>(failure) : Task.FromResult(new string('A', 64));
+        }
+
+        public string PublicKeyPem { get; init; } = "";
+
+        public (string KeyId, string Digest, string Algorithm)? Signed { get; private set; }
+
+        public Task<string> PublicKey(string keyId, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return _failures.TryDequeue(out var failure) ? Task.FromException<string>(failure) : Task.FromResult(PublicKeyPem);
+        }
+
+        public Task<string> SignDigest(string keyId, string digestBase64, string signingAlgorithm, CancellationToken cancellationToken)
+        {
+            Calls++;
+            if (_failures.TryDequeue(out var failure))
+            {
+                return Task.FromException<string>(failure);
+            }
+
+            Signed = (keyId, digestBase64, signingAlgorithm);
+            return Task.FromResult(Convert.ToBase64String("signed"u8));
         }
     }
 }

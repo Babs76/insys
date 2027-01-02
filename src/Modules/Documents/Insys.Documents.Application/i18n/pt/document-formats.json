@@ -9,5 +9,6 @@
   "monthsAbbreviated": ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."],
   "yes": "Sim",
   "no": "Não",
-  "page": "Página {0} de {1}"
+  "page": "Página {0} de {1}",
+  "signedBy": "Assinado eletronicamente por {0} em {1}"
 }

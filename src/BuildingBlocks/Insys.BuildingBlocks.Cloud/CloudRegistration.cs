@@ -62,13 +62,14 @@ public static class CloudRegistration
             configuration.GetSection("ObjectStore").Bind(o);
         });
         services.AddHostedService(sp => new OldCloudSettingsWarning(CloudSettings.OldNamesUsed(configuration), sp.GetRequiredService<ILogger<OldCloudSettingsWarning>>()));
-        if (string.Equals(configuration["FieldProtection:Provider"], "envelope", StringComparison.OrdinalIgnoreCase) && CloudSettings.KmsProvider(configuration) == CloudSettings.Dew)
+        // The key service the deployment names, for envelope encryption and for signing documents (DOC-005, ADR-029), whichever field protector is used.
+        if (CloudSettings.KmsProvider(configuration) == CloudSettings.Dew)
         {
             services.AddSingleton<IDewKmsApi, DewKmsApi>();
             services.AddSingleton<IKeyManagementService, DewKeyManagementService>();
         }
 
-        if (string.Equals(configuration["FieldProtection:Provider"], "envelope", StringComparison.OrdinalIgnoreCase) && CloudSettings.KmsProvider(configuration) == CloudSettings.OpenBao)
+        if (CloudSettings.KmsProvider(configuration) == CloudSettings.OpenBao)
         {
             foreach (var setting in new[] { "Address", "Token", "KeyName" })
             {

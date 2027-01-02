@@ -42,3 +42,6 @@ Keycloak (ADR-017) is not a key manager. Its vault holds only its own configurat
   - The per-second limit is given in DEW's throttling error. Huawei's documents name no fixed figure, so the design assumes a low one.
   - The real-cloud test (`HuaweiCloudTests`) runs only with credentials.
 - **The data key format** is unchanged. The `datakey_cipher_length` sent to DecryptDatakey is the plaintext's 32 bytes, to confirm against the real service when the cloud test first runs.
+
+## Signing keys (DOC-005; ADR-029, signing; 2 January 2027)
+The key service also signs generated documents, with an asymmetric key per tenant that never leaves it: `IKeyManagementService.SigningPublicKey` and `SignDigest` (a SHA-256 digest in, a signature out). DEW KMS signs with a `SIGN_VERIFY` key (`kms/sign`, message type `DIGEST`); OpenBao Transit with a non-exportable `rsa-*` or `ecdsa-*` key (`sign/{name}/sha2-256`, prehashed). The key service is registered whichever field protector is used. The platform operator creates the key and loads the tenant's certificate for it (OQ-250).

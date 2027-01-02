@@ -73,6 +73,7 @@ public static class StaticDataFields
         ["communication.ref_channels"] = ["channelCode"],
         ["document.cfg_clause_library"] = ["clauseCode", "title", "wordings", "products", "mandatoryProducts", "manuscript"],
         ["document.cfg_delivery_channel_settings"] = ["channel", "provider", "senderIdentity", "fallbackChannel"],
+        ["document.cfg_document_signing"] = ["documentType", "signed", "visibleSignature"],
         ["document.cfg_document_templates"] = ["templateCode", "language", "documentType", "bodyRef", "mergeFields"],
         ["document.cfg_letterhead_settings"] = ["settingCode", "logoRef", "letterheadLines"],
         ["document.cfg_retention_schedules"] = ["category", "jurisdiction", "period", "triggerEvent", "disposalMethod"],

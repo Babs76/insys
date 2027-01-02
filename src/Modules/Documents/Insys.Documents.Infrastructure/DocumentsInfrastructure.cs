@@ -76,6 +76,8 @@ public static class DocumentsInfrastructure
         services.AddSingleton<IStaticRecordValidator, Templates.DocumentTemplateValidator>();
         services.AddSingleton<IStaticRecordValidator, Templates.LetterheadValidator>();
         services.AddSingleton<IStaticRecordValidator, Templates.ClauseLibraryValidator>(); // DOC-007
+        services.AddSingleton<IStaticRecordValidator, Templates.DocumentSigningValidator>(); // DOC-005: which types are signed; the pro forma always
+        services.AddSingleton<IStaticSetGuard, Templates.DocumentSigningSetGuard>();
         services.AddSingleton<IDocumentDelivery, StubDocumentDelivery>();
         services.AddScoped<DocumentGenerator>();
         // AIA-010, D-14: the malware scanner port (ClamAV, a separate service), and the job that clears uploads out of quarantine.

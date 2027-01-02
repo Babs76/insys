@@ -194,11 +194,40 @@ public sealed class DataKeyRotationService(DataKeyRing ring, IOptions<FieldProte
 
 /// <summary>
 /// A local stand-in for the KMS (Kms:Provider "local"): data keys are wrapped with a master key from configuration. For
-/// development and CI only; production uses DEW KMS (ADR-018).
+/// development and CI only; production uses DEW KMS (ADR-018). Its signing keys (DOC-005, ADR-029) are made in memory on first use of a reference, and
+/// last as long as the process: an RSA-2048 key, or an ECDSA P-256 key for a reference starting "ec:". No operation returns a private key.
 /// </summary>
 public sealed class LocalKeyManagementService(IOptions<FieldProtectionOptions> options) : IKeyManagementService
 {
+    private readonly ConcurrentDictionary<string, AsymmetricAlgorithm> _signingKeys = new(StringComparer.Ordinal);
+
     public string MasterKeyRef => "local";
+
+    public Task<byte[]> SigningPublicKey(string keyRef, CancellationToken cancellationToken) => Task.FromResult(Key(keyRef) switch
+    {
+        RSA rsa => rsa.ExportSubjectPublicKeyInfo(),
+        ECDsa ec => ec.ExportSubjectPublicKeyInfo(),
+        _ => throw new SigningKeyUnavailableException(keyRef, "unknown key type"),
+    });
+
+    public Task<byte[]> SignDigest(string keyRef, byte[] sha256Digest, SigningScheme scheme, CancellationToken cancellationToken)
+    {
+        if (sha256Digest.Length != SHA256.HashSizeInBytes)
+        {
+            throw new ArgumentException("A SHA-256 digest is 32 bytes.", nameof(sha256Digest));
+        }
+
+        return Task.FromResult((Key(keyRef), scheme) switch
+        {
+            (RSA rsa, SigningScheme.RsaPkcs1Sha256) => rsa.SignHash(sha256Digest, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1),
+            (ECDsa ec, SigningScheme.EcdsaSha256) => ec.SignHash(sha256Digest, DSASignatureFormat.Rfc3279DerSequence),
+            _ => throw new SigningKeyUnavailableException(keyRef, $"it does not sign {scheme}"),
+        });
+    }
+
+    private AsymmetricAlgorithm Key(string keyRef) =>
+        string.IsNullOrWhiteSpace(keyRef) ? throw new SigningKeyUnavailableException(keyRef, "no reference")
+            : _signingKeys.GetOrAdd(keyRef, r => r.StartsWith("ec:", StringComparison.Ordinal) ? ECDsa.Create(ECCurve.NamedCurves.nistP256) : RSA.Create(2048));
 
     public Task<DataKey> CreateDataKey(CancellationToken cancellationToken)
     {
@@ -274,14 +303,16 @@ public static class FieldProtectionRegistration
             services.AddSingleton<DataKeyRing>();
             services.AddSingleton<IFieldProtector, EnvelopeFieldProtector>();
             services.AddHostedService<DataKeyRotationService>();
-            if (CloudSettings.KmsProvider(configuration) == CloudSettings.LocalKms)
-            {
-                services.AddSingleton<IKeyManagementService, LocalKeyManagementService>();
-            }
         }
         else
         {
             services.AddSingleton<IFieldProtector, AesGcmFieldProtector>();
+        }
+
+        // The key service also signs documents (DOC-005, ADR-029), whichever field protector is used: the local one unless a deployment names another.
+        if (CloudSettings.KmsProvider(configuration) == CloudSettings.LocalKms)
+        {
+            services.AddSingleton<IKeyManagementService, LocalKeyManagementService>();
         }
 
         return services;
