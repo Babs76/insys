@@ -180,10 +180,35 @@ public sealed class MultiLevelApprovalTests(DatabaseFixture fixture) : IClassFix
         (await Levels(await Requested(10m, "ZAR", category: "REPAIR_AUTHORISATION"))).ShouldBe(1);
     }
 
-    /// <summary>OQ-232 item 1.5: no rate is offered through a contract yet, so an amount in another currency takes the most levels of its bands.</summary>
+    /// <summary>OQ-232 item 1.5, X1: with no spot rate in force to the base currency, an amount in another currency takes the most levels of its bands.</summary>
     [Fact]
-    public async Task AnAmountInAnotherCurrency_TakesTheMostLevelsOfItsBands_FailingClosed_OQ232() =>
+    public async Task AnAmountInAnotherCurrency_WithNoRateInForce_TakesTheMostLevelsOfItsBands_FailingClosed_WFL006()
+    {
         (await Levels(await Requested(10m, "USD"))).ShouldBe(2);
+
+        // Only a direct rate counts: the inverse (base to USD) is not inverted, and a rate dated after the business date is not used.
+        await Rate("ZAR-USD", "ZAR", "USD", 0.055m, Today.AddDays(-5));
+        await Rate("USD-ZAR-LATER", "USD", "ZAR", 18m, Today.AddDays(1));
+        (await Levels(await Requested(10m, "USD"))).ShouldBe(2);
+    }
+
+    /// <summary>
+    /// Note (g), X1 (OQ-232 item 1.5): an amount in another currency gets the levels of its base-currency equivalent, at Finance's spot rate in force on
+    /// the business date (the latest rated on or before it), never a later one; a category's own bands apply as in the base currency (CLM-007).
+    /// </summary>
+    [Fact]
+    public async Task AnAmountInAnotherCurrency_GetsTheLevelsOfItsBaseCurrencyEquivalent_AtTheBusinessDatesRate_WFL006_CLM007()
+    {
+        await Rate("USD-ZAR-OLD", "USD", "ZAR", 17m, Today.AddDays(-20));
+        await Rate("USD-ZAR", "USD", "ZAR", 18m, Today.AddDays(-5));
+        await Rate("USD-ZAR-LATER", "USD", "ZAR", 20m, Today.AddDays(3));
+
+        // 5,500 USD is 99,000 ZAR at 18 (one level), though 110,000 at the later 20; 6,000 USD is 108,000 ZAR (two levels).
+        (await Levels(await Requested(5_500m, "USD"))).ShouldBe(1);
+        (await Levels(await Requested(6_000m, "USD"))).ShouldBe(2);
+        (await Levels(await Requested(6_000m, "USD", category: "REPAIR_AUTHORISATION"))).ShouldBe(2);
+        (await Levels(await Requested(10m, "USD", category: "CASH_IN_LIEU"))).ShouldBe(3);
+    }
 
     /// <summary>The bands' rows are tenant static data, and each level's decision is insert-only for Workflow's role, under forced row-level security.</summary>
     [Fact]
@@ -207,6 +232,10 @@ public sealed class MultiLevelApprovalTests(DatabaseFixture fixture) : IClassFix
     private Task Band(string code, string? category, decimal from, int levels) =>
         fixture.Database.SeedStatic(_tenant, "workflow.cfg_approval_levels", "EFFECTIVE", $"{code}-{_suffix}", Today.AddDays(-30),
             ("approval_type", GeneralApprovals.SettlementApprovalType), ("approval_category", (object?)category ?? DBNull.Value), ("amount_from", from), ("levels", levels));
+
+    private Task Rate(string code, string from, string to, decimal rate, DateOnly rateDate) =>
+        fixture.Database.SeedStatic(_tenant, "finance.ref_exchange_rates_and_rate_types", "ACTIVE", $"{code}-{_suffix}", Today.AddDays(-30),
+            ("rate_type", "SPOT"), ("from_currency", from), ("to_currency", to), ("rate", rate), ("rate_date", rateDate), ("source", "TEST"));
 
     /// <summary>Delivers an ApprovalRequested to Workflow as the outbox would; returns the approval's ID.</summary>
     private async Task<Guid> Requested(decimal amount, string currency, string? category = null, string approvalType = GeneralApprovals.SettlementApprovalType,

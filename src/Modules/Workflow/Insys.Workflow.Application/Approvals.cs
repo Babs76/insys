@@ -782,7 +782,8 @@ internal sealed class DueApprovalsHandler(IApprovalRepository approvals) : IQuer
 /// reference that already has an approval waiting is a duplicate and changes nothing.
 /// </summary>
 public sealed class RequestApprovalPolicy(IApprovalRepository approvals, IClock clock, IOptions<ApprovalOptions> options, IEnumerable<IApprovalScopeSource> scopes,
-    ITenantContext tenant, IApprovalExpiry expiry, IBusinessDate businessDate, IApprovalLevelConfiguration levels, Tenancy.Contracts.ITenantBaseCurrency baseCurrency)
+    ITenantContext tenant, IApprovalExpiry expiry, IBusinessDate businessDate, IApprovalLevelConfiguration levels, Tenancy.Contracts.ITenantBaseCurrency baseCurrency,
+    Finance.Contracts.IExchangeRates rates)
     : IIntegrationEventHandler<ApprovalRequested>
 {
     public async Task Handle(ApprovalRequested requested, EventEnvelope envelope, CancellationToken cancellationToken)
@@ -829,11 +830,34 @@ public sealed class RequestApprovalPolicy(IApprovalRepository approvals, IClock 
             return 1;
         }
 
-        // Note (g): compared in the base currency. An approval without an amount is compared as 0; one in another currency fails closed (OQ-232 item 1.5).
-        var amountInBase = requested.Amount is not { } amount ? 0m
-            : requested.Currency is null || requested.Currency == await baseCurrency.BaseCurrency(tenant.RequireTenantId(), businessDate.Today, cancellationToken) ? amount
-            : (decimal?)null;
-        return ApprovalLevelBands.Required(bands, requested.Category, amountInBase);
+        return ApprovalLevelBands.Required(bands, requested.Category, await AmountInBase(requested, cancellationToken));
+    }
+
+    /// <summary>
+    /// Note (g), X1 (OQ-232 item 1.5): the amount in the tenant's base currency. Without an amount, 0; in the base currency (or none given), as it is; in
+    /// another currency, at Finance's spot rate in force on the business date (IExchangeRates). Null, so failing closed to the most levels, when the
+    /// tenant has no base currency or no such rate exists (OQ-239).
+    /// </summary>
+    private async Task<decimal?> AmountInBase(ApprovalRequested requested, CancellationToken cancellationToken)
+    {
+        if (requested.Amount is not { } amount)
+        {
+            return 0m;
+        }
+
+        var tenantId = tenant.RequireTenantId();
+        var day = businessDate.Today;
+        if (requested.Currency is null)
+        {
+            return amount;
+        }
+
+        if (await baseCurrency.BaseCurrency(tenantId, day, cancellationToken) is not { } baseCode)
+        {
+            return null;
+        }
+
+        return requested.Currency == baseCode ? amount : (await rates.Convert(tenantId, amount, requested.Currency, baseCode, day, cancellationToken))?.Amount;
     }
 }
 
