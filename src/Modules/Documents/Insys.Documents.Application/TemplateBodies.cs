@@ -139,7 +139,9 @@ public sealed record GetTemplateBody(Guid DocumentId) : IQuery<TemplateBodyConte
 /// <param name="DocumentType">The document type it is for: its heading in the default layout; POLICY_SCHEDULE when not given.</param>
 /// <param name="MergeFields">The template version's merge fields, given sample values too.</param>
 /// <param name="Data">Values to use instead of the samples, by field; a list as a JSON array of objects.</param>
-public sealed record PreviewTemplate(string? BodyRef, JsonElement? Layout, string? DocumentType, IReadOnlyList<string>? MergeFields, JsonElement? Data) : IQuery<DocumentContent>;
+/// <param name="Language">The template's language, which its values and page numbers print in (OQ-238 item 6); en when not given.</param>
+public sealed record PreviewTemplate(string? BodyRef, JsonElement? Layout, string? DocumentType, IReadOnlyList<string>? MergeFields, JsonElement? Data,
+    string? Language = null) : IQuery<DocumentContent>;
 
 internal sealed class SaveTemplateBodyHandler(IDocumentRepository documents, IDocumentCatalogue catalogue, IDocumentStorage storage, ITenantContext tenant,
     IBusinessDate businessDate, IClock clock) : ICommandHandler<SaveTemplateBody, TemplateBodyView>
@@ -201,10 +203,10 @@ internal sealed class PreviewTemplateHandler(TemplateContent content, IDocumentR
         }
 
         var fields = query.MergeFields ?? [];
-        var template = new TemplateDefinition("PREVIEW", 0, "en", query.DocumentType ?? "POLICY_SCHEDULE", query.BodyRef ?? "", fields);
+        var template = new TemplateDefinition("PREVIEW", 0, query.Language is { Length: 2 } language ? language.ToLowerInvariant() : "en", query.DocumentType ?? "POLICY_SCHEDULE", query.BodyRef ?? "", fields);
         var values = query.Data?.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.Clone(), StringComparer.Ordinal) ?? [];
         var plan = TemplateMerge.Plan(template, layout.Value, await content.Letterhead(businessDate.Today, cancellationToken),
-            TemplateMerge.Sample(layout.Value, fields, values));
+            TemplateMerge.Sample(layout.Value, fields, values), TemplateMerge.SampleClauses(layout.Value));
         if (plan.IsFailure)
         {
             return plan.Error;

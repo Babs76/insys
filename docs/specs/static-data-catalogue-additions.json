@@ -2082,6 +2082,57 @@
      "sample": "Sample Insurer Ltd, 1 Sample Street"
     }
    ]
-  }
+  },
+ {
+  "layer": "Shared Insurance Services",
+  "module": "Document and Content Management",
+  "subModule": "Template management and versioning",
+  "entity": "Clause library",
+  "table": "document.cfg_clause_library",
+  "class": "CFG",
+  "scope": "T",
+  "tier": 1,
+  "proposedOwner": "Underwriter",
+  "provenance": "A-001 design note (i); OQ-235 slice 3 (Ade, 2 January 2027: every line, in Documents, with General's table retired)",
+  "basis": "DOC-007",
+  "fields": [
+   {
+    "name": "clause_code",
+    "logicalType": "Code(20)",
+    "mandatory": true,
+    "sample": "CL-TRACKER"
+   },
+   {
+    "name": "title",
+    "logicalType": "String(100)",
+    "mandatory": true,
+    "sample": "Tracking device warranty"
+   },
+   {
+    "name": "wordings",
+    "logicalType": "Json",
+    "mandatory": true,
+    "sample": "{\"en\": {\"title\": \"Tracking device warranty\", \"text\": \"The vehicle is fitted with a working tracking device.\"}}"
+   },
+   {
+    "name": "products",
+    "logicalType": "List<Ref Product>",
+    "mandatory": true,
+    "sample": "GEN-MOTOR-PV"
+   },
+   {
+    "name": "mandatory_products",
+    "logicalType": "List<Ref Product>",
+    "mandatory": false,
+    "sample": "GEN-MOTOR-PV"
+   },
+   {
+    "name": "manuscript",
+    "logicalType": "Boolean",
+    "mandatory": true,
+    "sample": "false"
+   }
+  ]
+ }
  ]
 }

@@ -546,6 +546,10 @@ internal sealed class GeneralEventMapper : IDomainEventMapper
     private static List<Contracts.GeneralCoverageLine>? Coverages(IReadOnlyList<Domain.Policies.PolicyCoverageLine>? lines) =>
         lines?.Select(l => new Contracts.GeneralCoverageLine(l.CoverageCode, l.SumInsured, l.Premium)).ToList();
 
+    /// <summary>DOC-007: the policy's clauses on the version's date, for its documents.</summary>
+    private static List<Contracts.GeneralClause>? Clauses(IReadOnlyList<Domain.Policies.CoverClause>? clauses) =>
+        clauses?.Select(c => new Contracts.GeneralClause(c.Code, c.Source, c.Wording)).ToList();
+
     public IIntegrationEvent? Map(IDomainEvent domainEvent) => domainEvent switch
     {
         GeneralRiskObjectRegistered e => new Contracts.GeneralRiskObjectRegistered(e.RiskObjectId, e.ObjectType),
@@ -563,10 +567,10 @@ internal sealed class GeneralEventMapper : IDomainEventMapper
             e.Billing.CollectionMethod, e.Currency, e.AnnualPremium, e.PeriodStart, e.PeriodEnd),
         GeneralPolicyIssued e => new Contracts.GeneralPolicyIssued(e.PolicyId, e.PolicyNumber, e.ProductCode, e.ProductVersion, e.PolicyholderPartyId, e.Billing.PayerPartyId,
             e.Billing.BillingAccountRef, e.Billing.Frequency, e.Billing.CollectionMethod, e.Currency, e.AnnualPremium, e.PeriodStart, e.PeriodEnd, e.RenewalOfId,
-            e.SumInsured, e.OrgNodeCode, e.InstalmentLoadingPct, CoInsuranceContract.Of(e.CoInsurance), Coverages(e.Coverages)),
+            e.SumInsured, e.OrgNodeCode, e.InstalmentLoadingPct, CoInsuranceContract.Of(e.CoInsurance), Coverages(e.Coverages), Clauses(e.Clauses)),
         GeneralPolicyEndorsed e => new Contracts.GeneralPolicyEndorsed(e.PolicyId, e.PolicyNumber, e.EndorsementId, e.EndorsementNumber, e.EffectiveDate, e.NewAnnualPremium,
             e.PremiumDelta, e.Currency, e.ProductCode, e.ProductVersion, e.DocumentTypes, e.NewSumInsured, e.PolicyholderPartyId, e.NewBillingFrequency, e.NewLoadingPct,
-            CoInsuranceContract.Of(e.CoInsurance), Coverages(e.Coverages)),
+            CoInsuranceContract.Of(e.CoInsurance), Coverages(e.Coverages), Clauses(e.Clauses)),
         GeneralPolicyRenewed e => new Contracts.GeneralPolicyRenewed(e.PolicyId, e.PolicyNumber, e.RenewalPolicyId),
         GeneralRenewalReminderDue e => new Contracts.GeneralRenewalReminderDue(e.PolicyId, e.PolicyNumber, e.ProductCode, e.PeriodEnd, e.DaysBefore, e.PolicyholderPartyId,
             e.OrgNodeCode),

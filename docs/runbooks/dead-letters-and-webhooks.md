@@ -62,6 +62,7 @@ A consumer that finds the tenant's configuration missing **parks** its delivery 
 | `GeneralRenewalInvited`, `ProviderPaymentRunReleased` | Documents | `DOCUMENT_TEMPLATE_NOT_IN_FORCE` <template code> | The template in force in the recipient's languages |
 | Any event that generates a document (the four rows above) | Documents | `DOCUMENT_CATEGORY_NOT_IN_FORCE` <category> | The document category named by the template's document type (`document.ref_document_categories`), for example `CERTIFICATE` or `RENEWAL_NOTICE` |
 | As above | Documents | `DOCUMENT_TEMPLATE_FIELD_UNAVAILABLE` <template>:<language> | A template version whose merge fields are ones the event gives (`document.cfg_document_templates`) |
+| As above | Documents | `CLAUSE_WORDING_NOT_IN_FORCE` <clause> or <clause>:<language> | A clause library version in force on the policy version's date, with wording in the document's language (`document.cfg_clause_library`, DOC-007) |
 | `ArrearsDetected`, `InvoiceSettled` (Life) | Life | `GRACE_RULE_NOT_IN_FORCE` <premium frequency> | A Life grace period rule for the frequency (`life.cfg_grace_period_rules`) |
 | `InvoiceIssued` | Commission | `COMMISSION_PLAN_NOT_IN_FORCE` <plan code> | The plan named in the intermediary's product permission, in force on the invoice's date (`commission.cfg_commission_plans`) |
 | `AccountingPeriodClosed` (final) | Compliance | `RETURN_MAPPING_INVALID` <return code> | A return definition whose field mapping is an object naming accounts and metrics in force (`reporting.cfg_regulatory_return_definitions`) |

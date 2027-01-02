@@ -62,8 +62,10 @@ public sealed record SaveTemplateBodyRequest(JsonElement Layout);
 /// <param name="DocumentType">The document type the template is for; POLICY_SCHEDULE when not given.</param>
 /// <param name="MergeFields">The template version's merge fields, given sample values too.</param>
 /// <param name="Data">Values to show instead of the samples, by field; a list as a JSON array of objects.</param>
+/// <param name="Language">The template's language (en, fr): amounts, dates and "Page n of m" print in it (OQ-238 item 6); en when not given.</param>
 public sealed record PreviewTemplateRequest(string? BodyRef, JsonElement? Layout,
-    [property: BuildingBlocks.Domain.CodeList("document.ref_document_categories", "category_code")] string? DocumentType, IReadOnlyList<string>? MergeFields, JsonElement? Data);
+    [property: BuildingBlocks.Domain.CodeList("document.ref_document_categories", "category_code")] string? DocumentType, IReadOnlyList<string>? MergeFields, JsonElement? Data,
+    string? Language = null);
 
 public sealed record LegalHoldRequest([property: BuildingBlocks.Domain.CodeList(DeliveryChannels.LegalHoldReasons, "code")] string ReasonCode);
 
@@ -326,7 +328,7 @@ public sealed class DocumentsModule : IModule
             .RequirePermission(BuildingBlocks.Api.StaticData.StaticDataPermissions.Read);
 
         api.MapPost("/documents/template-previews", async (PreviewTemplateRequest r, IDispatcher dispatcher, CancellationToken ct) =>
-                (await dispatcher.Query(new PreviewTemplate(r.BodyRef, r.Layout, r.DocumentType, r.MergeFields, r.Data), ct))
+                (await dispatcher.Query(new PreviewTemplate(r.BodyRef, r.Layout, r.DocumentType, r.MergeFields, r.Data, r.Language), ct))
                 .ToHttp(content => Results.File(content.Content, content.MimeType)))
             .WithTags(Name)
             .Produces(StatusCodes.Status200OK, typeof(Stream), "application/pdf")

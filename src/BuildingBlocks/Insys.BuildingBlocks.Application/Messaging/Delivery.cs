@@ -69,6 +69,12 @@ public static class PrerequisiteCodes
     public const string DocumentTemplateFieldUnavailable = "DOCUMENT_TEMPLATE_FIELD_UNAVAILABLE";
 
     /// <summary>
+    /// Item: the clause code, or code and language ("CL-TRACKER:fr"): a document prints a clause (DOC-007) that has no version in the clause library in
+    /// force on the policy version's date, or no wording in the document's language; a library version that has it retries it.
+    /// </summary>
+    public const string ClauseWordingNotInForce = "CLAUSE_WORDING_NOT_IN_FORCE";
+
+    /// <summary>
     /// Item: the premium frequency for Life (life.cfg_grace_period_rules), or product and frequency for General ("GEN-MOTOR:MONTHLY"): no grace rule in force,
     /// so arrears can't be recorded.
     /// </summary>

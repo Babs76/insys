@@ -110,6 +110,7 @@ public sealed class GeneralDbContext(DbContextOptions<GeneralDbContext> options,
             quote.Ignore(q => q.TotalPayable);
             quote.Ignore(q => q.OwnSharePct);
             quote.Property(q => q.CoInsurance).HasColumnName("co_insurance").HasColumnType("jsonb").HasConversion(CoInsuranceJson()); // GEN-009
+            quote.Property(q => q.Clauses).HasColumnName("clauses").HasColumnType("jsonb").HasConversion(JsonList<CoverClause>(), JsonComparer<IReadOnlyList<CoverClause>>()); // DOC-007
             quote.HasMany(q => q.Risks).WithOne().HasForeignKey(r => new { r.TenantId, r.QuoteId });
             quote.Navigation(q => q.Risks).UsePropertyAccessMode(PropertyAccessMode.Field);
             quote.HasMany(q => q.Referrals).WithOne().HasForeignKey(r => new { r.TenantId, r.QuoteId });
@@ -145,6 +146,10 @@ public sealed class GeneralDbContext(DbContextOptions<GeneralDbContext> options,
             referral.Property(r => r.ReasonCode).HasMaxLength(15);
             referral.Property(r => r.Status).HasMaxLength(10);
             referral.Property(r => r.DecisionCode).HasMaxLength(15);
+            referral.Property(r => r.ManuscriptWordings).HasColumnName("manuscript_wordings").HasColumnType("jsonb") // DOC-007
+                .HasConversion(new ValueConverter<IReadOnlyDictionary<string, string>?, string?>(
+                    w => w == null ? null : JsonSerializer.Serialize(w, Json),
+                    json => json == null ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(json, Json)), JsonComparer<IReadOnlyDictionary<string, string>?>());
         });
 
         modelBuilder.Entity<GeneralProposal>(proposal =>
@@ -182,6 +187,8 @@ public sealed class GeneralDbContext(DbContextOptions<GeneralDbContext> options,
             policy.Navigation(p => p.Cancellations).UsePropertyAccessMode(PropertyAccessMode.Field);
             policy.HasMany(p => p.CoInsuranceVersions).WithOne().HasForeignKey(c => new { c.TenantId, c.PolicyId }); // GEN-009
             policy.Navigation(p => p.CoInsuranceVersions).UsePropertyAccessMode(PropertyAccessMode.Field).HasField("_coInsurance");
+            policy.Property(p => p.ClauseVersions).HasColumnName("clause_versions").HasColumnType("jsonb") // DOC-007
+                .HasConversion(JsonList<PolicyClauseVersion>(), JsonComparer<IReadOnlyList<PolicyClauseVersion>>());
         });
 
         // GEN-009: versions of the arrangement and their co-insurers are never changed (V0168, insert-only).
@@ -326,6 +333,9 @@ public sealed class GeneralDbContext(DbContextOptions<GeneralDbContext> options,
             endorsement.Property(e => e.NewIntermediaryCode).HasMaxLength(15); // B-001
             endorsement.Ignore(e => e.ChangesIntermediary);
             endorsement.Property(e => e.NewCoInsurance).HasColumnName("new_co_insurance").HasColumnType("jsonb").HasConversion(CoInsuranceJson()); // GEN-009
+            endorsement.Property(e => e.ClauseChanges).HasColumnName("clause_changes").HasColumnType("jsonb") // DOC-007
+                .HasConversion(new ValueConverter<ClauseChanges?, string?>(c => c == null ? null : JsonSerializer.Serialize(c, Json),
+                    json => json == null ? null : JsonSerializer.Deserialize<ClauseChanges>(json, Json)), JsonComparer<ClauseChanges?>());
             endorsement.Property(e => e.Changes).HasColumnName("change_set").HasColumnType("jsonb")
                 .HasConversion(
                     changes => JsonSerializer.Serialize(changes, Json),
@@ -439,6 +449,17 @@ public sealed class GeneralDbContext(DbContextOptions<GeneralDbContext> options,
             alert.Property(a => a.AlertAtPct).HasPrecision(5, 2);
         });
     }
+
+    /// <summary>A list as a jsonb array (DOC-007: a quote's clauses, a policy's clause versions).</summary>
+    private static ValueConverter<IReadOnlyList<T>, string> JsonList<T>() => new(
+        list => JsonSerializer.Serialize(list, Json),
+        json => JsonSerializer.Deserialize<List<T>>(json, Json) ?? new List<T>());
+
+    /// <summary>Compares a value stored as jsonb by its JSON, so a replaced list or record is saved.</summary>
+    private static ValueComparer<T> JsonComparer<T>() => new(
+        (a, b) => JsonSerializer.Serialize(a, Json) == JsonSerializer.Serialize(b, Json),
+        v => JsonSerializer.Serialize(v, Json).GetHashCode(),
+        v => JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(v, Json), Json)!);
 
     /// <summary>A stated co-insurance arrangement (GEN-009) as jsonb: written once, compared by its JSON.</summary>
     private static ValueConverter<CoInsuranceTerms?, string?> CoInsuranceJson() => new(
