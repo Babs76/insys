@@ -121,7 +121,10 @@ public sealed class ReinsuranceModule : IModule
                 (await d.Query(new GetTreatyLayers(treatyCode, treatyVersion), ct)).ToHttp(Results.Ok))
             .Produces<IReadOnlyList<LayerCapacityView>>(StatusCodes.Status200OK)
             .WithName("ReinsuranceGetTreatyLayers")
-            .WithSummary("A treaty version's layers and the capacity each has left after recoveries (REI-009); the version in force today when none is given")
+            .WithSummary("A treaty version's layers and the capacity each has left after recoveries and reinstatements (REI-009, REI-008); the version in force today when none is given")
+            .WithDescription("Each layer's terms, with its reinstatement terms (REI-008), its capacity over the treaty period (the limit per occurrence once and again for each "
+                + "reinstatement, at most the annual aggregate limit; null when nothing limits it), what remains of it, the cover reinstated so far, and the reinstatement "
+                + "premium due on its recoveries.")
             .RequirePermission(ReinsurancePermissions.RecoveryRead);
 
         reinsurance.MapPost("/bordereaux", async (PrepareBordereau r, IDispatcher d, CancellationToken ct) =>

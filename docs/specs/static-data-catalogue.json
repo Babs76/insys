@@ -9167,6 +9167,18 @@
      "logicalType": "Boolean",
      "mandatory": false,
      "sample": "false"
+    },
+    {
+     "name": "index_code",
+     "logicalType": "String(15)",
+     "mandatory": false,
+     "sample": "CPI"
+    },
+    {
+     "name": "index_franchise_pct",
+     "logicalType": "Percent(7,4)",
+     "mandatory": false,
+     "sample": "10.0000"
     }
    ]
   },

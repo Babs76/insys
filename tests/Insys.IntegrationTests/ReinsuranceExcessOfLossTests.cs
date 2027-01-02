@@ -248,7 +248,7 @@ public sealed class ReinsuranceExcessOfLossTests(DatabaseFixture fixture) : ICla
             (string, object)[] terms =
             [
                 ("treaty", treatyCode), ("treaty_version", 1), ("layer_no", layer.No), ("retention", layer.Retention), ("occurrence_limit", layer.Limit),
-                ("aggregate_deductible", 0m), ("currency", "ZAR"),
+                ("aggregate_deductible", 0m), ("currency", "ZAR"), ("reinstatements", 0), ("reinstatements_unlimited", false),
             ];
             await fixture.Database.SeedStatic(_tenant, "reinsurance.cfg_treaty_layers", "EFFECTIVE", $"{treatyCode}-L{layer.No}", Today.AddDays(-30),
                 layer.Aggregate is { } aggregate ? [.. terms, ("aggregate_limit", aggregate)] : terms);

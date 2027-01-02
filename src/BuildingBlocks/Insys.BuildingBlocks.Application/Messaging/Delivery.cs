@@ -104,6 +104,12 @@ public static class PrerequisiteCodes
     /// <summary>Item: the treaty code, or the error code when no single treaty is at fault.</summary>
     public const string TreatyNotApplicable = "TREATY_NOT_APPLICABLE";
 
+    /// <summary>
+    /// Item: index and date ("CPI:2027-01-01"). REI-007: a treaty's stability clause needs its index's value on the date (the treaty period's first day,
+    /// or the date an occurrence was last paid), and the tenant has entered none dated on or before it (reinsurance.cfg_treaty_index_values).
+    /// </summary>
+    public const string TreatyIndexValueMissing = "TREATY_INDEX_VALUE_MISSING";
+
     /// <summary>Item: kind and code ("ELIGIBILITY:RS-REN"). A rule set asked for by a module (a renewal review) is not in force.</summary>
     public const string RuleSetNotInForce = "RULE_SET_NOT_IN_FORCE";
 

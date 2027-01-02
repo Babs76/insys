@@ -55,6 +55,16 @@ public sealed class TreatyLayers : StaticRecord<TreatyLayersInput>
 
     public string Currency { get; set; } = "";
 
+    public int? Reinstatements { get; set; }
+
+    public bool? ReinstatementsUnlimited { get; set; }
+
+    public JsonElement? ReinstatementRates { get; set; }
+
+    public bool? ReinstatementProRataTime { get; set; }
+
+    public decimal? Premium { get; set; }
+
     public override void ApplyFields(TreatyLayersInput input, IFieldProtector protector)
     {
         Treaty = input.Treaty!;
@@ -65,6 +75,11 @@ public sealed class TreatyLayers : StaticRecord<TreatyLayersInput>
         AggregateLimit = input.AggregateLimit;
         AggregateDeductible = input.AggregateDeductible.GetValueOrDefault();
         Currency = input.Currency!;
+        Reinstatements = input.Reinstatements;
+        ReinstatementsUnlimited = input.ReinstatementsUnlimited;
+        ReinstatementRates = input.ReinstatementRates;
+        ReinstatementProRataTime = input.ReinstatementProRataTime;
+        Premium = input.Premium;
     }
 }
 
@@ -94,6 +109,16 @@ public sealed record TreatyLayersInput : StaticRecordInput
     [Insys.BuildingBlocks.Domain.RequiredField]
     public string? Currency { get; init; }
 
+    public int? Reinstatements { get; init; }
+
+    public bool? ReinstatementsUnlimited { get; init; }
+
+    public JsonElement? ReinstatementRates { get; init; }
+
+    public bool? ReinstatementProRataTime { get; init; }
+
+    public decimal? Premium { get; init; }
+
     protected override void ValidateFields(StaticFieldErrors errors)
     {
         errors.Required("treaty", Treaty);
@@ -107,5 +132,6 @@ public sealed record TreatyLayersInput : StaticRecordInput
         errors.Required("aggregateDeductible", AggregateDeductible);
         errors.Required("currency", Currency);
         errors.MaxLength("currency", Currency, 3);
+        if (Reinstatements is < 0 or > 100) { errors.Add("reinstatements", "reinstatements must be between 0 and 100."); }
     }
 }

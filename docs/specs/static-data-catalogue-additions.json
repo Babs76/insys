@@ -2143,6 +2143,36 @@
      "logicalType": "Ref Currency",
      "mandatory": true,
      "sample": "ZAR"
+    },
+    {
+     "name": "reinstatements",
+     "logicalType": "Integer",
+     "mandatory": false,
+     "sample": "2"
+    },
+    {
+     "name": "reinstatements_unlimited",
+     "logicalType": "Boolean",
+     "mandatory": false,
+     "sample": "false"
+    },
+    {
+     "name": "reinstatement_rates",
+     "logicalType": "List<Percent>",
+     "mandatory": false,
+     "sample": "[100, 50]"
+    },
+    {
+     "name": "reinstatement_pro_rata_time",
+     "logicalType": "Boolean",
+     "mandatory": false,
+     "sample": "true"
+    },
+    {
+     "name": "premium",
+     "logicalType": "Money",
+     "mandatory": false,
+     "sample": "250000.00"
     }
    ]
   },
@@ -2194,6 +2224,39 @@
      "logicalType": "Boolean",
      "mandatory": true,
      "sample": "false"
+    }
+   ]
+  },
+  {
+   "layer": "Enterprise Services",
+   "module": "Reinsurance",
+   "subModule": "Treaty administration",
+   "entity": "Treaty index values",
+   "table": "reinsurance.cfg_treaty_index_values",
+   "class": "CFG",
+   "scope": "T",
+   "tier": 1,
+   "proposedOwner": "Product Actuary",
+   "provenance": "A-001 design note (h); Ade's decisions record of 2 January 2027 (Reinsurance slice 3); OQ-231",
+   "basis": "REI-007",
+   "fields": [
+    {
+     "name": "index_code",
+     "logicalType": "String(15)",
+     "mandatory": true,
+     "sample": "CPI"
+    },
+    {
+     "name": "value_date",
+     "logicalType": "Date",
+     "mandatory": true,
+     "sample": "2027-01-01"
+    },
+    {
+     "name": "index_value",
+     "logicalType": "Decimal(18,6)",
+     "mandatory": true,
+     "sample": "112.400000"
     }
    ]
   }

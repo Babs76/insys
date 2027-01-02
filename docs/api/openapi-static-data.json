@@ -230213,7 +230213,7 @@
           "Reinsurance static data"
         ],
         "summary": "Create a tenant Treaty definitions draft",
-        "description": "Creates version 1 of a new code, or the next version of an existing one. The caller is the maker. Rules (422 with field errors otherwise): participants is a list of {\u0022reinsurer\u0022: code, \u0022share\u0022: per cent}, the lead first: at least one, each reinsurer once (a code of at most 15 characters), each share above 0 and at most 100 to four decimals, and the shares total exactly 100 (REI-004).",
+        "description": "Creates version 1 of a new code, or the next version of an existing one. The caller is the maker. Rules (422 with field errors otherwise): participants is a list of {\u0022reinsurer\u0022: code, \u0022share\u0022: per cent}, the lead first: at least one, each reinsurer once (a code of at most 15 characters), each share above 0 and at most 100 to four decimals, and the shares total exactly 100 (REI-004). indexCode and indexFranchisePct (0 to 100) are given together for a stability clause, or neither (REI-007).",
         "operationId": "CreateReinsuranceTreatyDefinitionsDraft",
         "parameters": [
           {
@@ -230498,7 +230498,7 @@
           "Reinsurance static data"
         ],
         "summary": "Edit a tenant Treaty definitions draft",
-        "description": "Only the maker edits a draft; approved versions are immutable (SDM-002). Rules (422 with field errors otherwise): participants is a list of {\u0022reinsurer\u0022: code, \u0022share\u0022: per cent}, the lead first: at least one, each reinsurer once (a code of at most 15 characters), each share above 0 and at most 100 to four decimals, and the shares total exactly 100 (REI-004).",
+        "description": "Only the maker edits a draft; approved versions are immutable (SDM-002). Rules (422 with field errors otherwise): participants is a list of {\u0022reinsurer\u0022: code, \u0022share\u0022: per cent}, the lead first: at least one, each reinsurer once (a code of at most 15 characters), each share above 0 and at most 100 to four decimals, and the shares total exactly 100 (REI-004). indexCode and indexFranchisePct (0 to 100) are given together for a stability clause, or neither (REI-007).",
         "operationId": "EditReinsuranceTreatyDefinitionsDraft",
         "parameters": [
           {
@@ -231082,6 +231082,949 @@
         "x-eventual-effects": "the import reads DISCARDED in GET /api/v1/static-data/imports, and the maker\u0027s task appears, once the event is delivered."
       }
     },
+    "/api/v1/reinsurance/static/treaty-index-values": {
+      "get": {
+        "tags": [
+          "Reinsurance static data"
+        ],
+        "summary": "List Treaty index values in force",
+        "description": "Treaty index values records in force on asAt (default today), tenant rows over global baselines (SDM-008, SDM-015).",
+        "operationId": "ListReinsuranceTreatyIndexValues",
+        "parameters": [
+          {
+            "name": "asAt",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfReinsuranceTreatyIndexValues"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "static_data.read",
+        "x-function": [
+          "SD_REINSURANCE_VIEW"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Reinsurance static data"
+        ],
+        "summary": "Create a tenant Treaty index values draft",
+        "description": "Creates version 1 of a new code, or the next version of an existing one. The caller is the maker.",
+        "operationId": "CreateReinsuranceTreatyIndexValuesDraft",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique key for this operation. A retry with the same key returns the original response.",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReinsuranceTreatyIndexValuesInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReinsuranceTreatyIndexValues"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "static_data.create",
+        "x-function": [
+          "SD_REINSURANCE_MAINTAIN"
+        ]
+      }
+    },
+    "/api/v1/reinsurance/static/treaty-index-values/{code}": {
+      "get": {
+        "tags": [
+          "Reinsurance static data"
+        ],
+        "summary": "Get the Treaty index values version in force",
+        "operationId": "GetReinsuranceTreatyIndexValues",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "asAt",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReinsuranceTreatyIndexValues"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "static_data.read",
+        "x-function": [
+          "SD_REINSURANCE_VIEW"
+        ]
+      }
+    },
+    "/api/v1/reinsurance/static/treaty-index-values/{code}/versions": {
+      "get": {
+        "tags": [
+          "Reinsurance static data"
+        ],
+        "summary": "List every tenant version of a Treaty index values code",
+        "description": "Each version carries its rowVersion and no ETag header of its own. To change a version (submit, withdraw, approve, retire), send If-Match with its rowVersion in double quotes, for example If-Match: \u00223\u0022 for rowVersion 3: the same entity tag every OFTSure UIP ETag header uses (BR-014).",
+        "operationId": "ListReinsuranceTreatyIndexValuesVersions",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReinsuranceTreatyIndexValues"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "static_data.read",
+        "x-function": [
+          "SD_REINSURANCE_VIEW"
+        ]
+      }
+    },
+    "/api/v1/reinsurance/static/treaty-index-values/pending": {
+      "get": {
+        "tags": [
+          "Reinsurance static data"
+        ],
+        "summary": "List the tenant Treaty index values versions not in force: drafts, versions waiting for approval and approved versions waiting to be activated",
+        "description": "DE-015: each version\u0027s code, versionNumber, status, maker, effectiveFrom and change request, oldest first. A maker finds their draft here (edit, submit or discard it), and an approved version waiting for activate. The table\u0027s list (GET \u2026/) shows only the versions in force. DE-018, DE-048: status=RETIRED lists the retired versions, and for a configuration table status=WITHDRAWN the withdrawn ones; neither is in the default.",
+        "operationId": "ListReinsuranceTreatyIndexValuesPending",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "description": "DRAFT, SUBMITTED (waiting for approval: PENDING_APPROVAL, or VALIDATED and SUBMITTED for a configuration table) or APPROVED (waiting to be activated); all three when omitted. Also, never by default (DE-018, DE-048): RETIRED, or for a configuration table WITHDRAWN",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfStaticVersionNotInForce"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "static_data.read",
+        "x-function": [
+          "SD_REINSURANCE_VIEW"
+        ]
+      }
+    },
+    "/api/v1/reinsurance/static/treaty-index-values/{code}/versions/{versionNumber}": {
+      "put": {
+        "tags": [
+          "Reinsurance static data"
+        ],
+        "summary": "Edit a tenant Treaty index values draft",
+        "description": "Only the maker edits a draft; approved versions are immutable (SDM-002).",
+        "operationId": "EditReinsuranceTreatyIndexValuesDraft",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag from the last GET (row_version, DBA-011). Missing gives 428; stale gives 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReinsuranceTreatyIndexValuesInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReinsuranceTreatyIndexValues"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem428"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "static_data.update",
+        "x-function": [
+          "SD_REINSURANCE_MAINTAIN"
+        ]
+      }
+    },
+    "/api/v1/reinsurance/static/treaty-index-values/{code}/versions/{versionNumber}/{action}": {
+      "post": {
+        "tags": [
+          "Reinsurance static data"
+        ],
+        "summary": "Submit, activate, deprecate or retire a tenant Treaty index values version",
+        "description": "submit sends the draft for approval (approve and reject are on the same path, decided in Workflow); activate puts an approved version in force; deprecate stops new use; retire hides it (SDM-007). Completes asynchronously (GAP-027): after submit, the change request and its Workflow approval appear (GET /api/v1/static-data/change-requests, GET /api/v1/workflow/approvals); until then approve and reject return 404. Activation\u0027s cache refreshes follow too.",
+        "operationId": "ChangeReinsuranceTreatyIndexValuesLifecycle",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^(submit|activate|deprecate|retire)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag from the last GET (row_version, DBA-011). Missing gives 428; stale gives 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReinsuranceTreatyIndexValues"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem428"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "static_data.update",
+        "x-function": [
+          "SD_REINSURANCE_MAINTAIN"
+        ],
+        "x-eventual-effects": "after submit, the change request and its Workflow approval appear (GET /api/v1/static-data/change-requests, GET /api/v1/workflow/approvals); until then approve and reject return 404. Activation\u0027s cache refreshes follow too."
+      }
+    },
+    "/api/v1/reinsurance/static/treaty-index-values/{code}/versions/{versionNumber}/discard": {
+      "post": {
+        "tags": [
+          "Reinsurance static data"
+        ],
+        "summary": "Discard a tenant Treaty index values draft that was never submitted: your own, or someone else\u0027s left untouched for the tenant\u0027s number of days",
+        "description": "DE-016: the draft is deleted (only drafts may be, SDM-007) and audited with what it held; the code is free for a new draft. Its maker discards it at any time, with no body needed (DiscardDraft). OQ-204: anyone else holding the table\u0027s maintain function may discard it once it has been untouched (created or last edited) for the tenant\u0027s staleDraftDiscardDays (GET /api/v1/static-data/settings, 7 unless changed), 24-hour periods: the body\u0027s reason is then required, at most 500 characters (422 VALIDATION_FAILED), and the discard is audited as DiscardStaleDraft with the reason, the maker and the days untouched. Sooner, 409 STATIC_DRAFT_NOT_STALE with discardableFrom; the pending list and GET \u2026/{code}/versions give discardableByOthersFrom. 409 INVALID_STATE_TRANSITION for any other status, for a draft a rejection returned (edit and submit it again) and for a line of an import (BR-016: discard the import as a whole, \u2026/imports/{batchId}/discard, OQ-203).",
+        "operationId": "DiscardReinsuranceTreatyIndexValuesDraft",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionNumber",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag from the last GET (row_version, DBA-011). Missing gives 428; stale gives 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/StaticDraftDiscard"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem428"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "static_data.update",
+        "x-function": [
+          "SD_REINSURANCE_MAINTAIN"
+        ]
+      }
+    },
+    "/api/v1/reinsurance/static/treaty-index-values/imports": {
+      "post": {
+        "tags": [
+          "Reinsurance static data"
+        ],
+        "summary": "Import tenant Treaty index values drafts, all or nothing",
+        "description": "Every line is validated; if any line fails, nothing is saved and each rejected line is reported (SDM-012). The drafts are the import\u0027s lines (BR-016): submit them as one change at /imports/{batchId}/submit, not one by one.",
+        "operationId": "ImportReinsuranceTreatyIndexValues",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique key for this operation. A retry with the same key returns the original response.",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaticDataImportOfReinsuranceTreatyIndexValuesInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaticDataImportResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "static_data.create",
+        "x-function": [
+          "SD_REINSURANCE_MAINTAIN"
+        ]
+      }
+    },
+    "/api/v1/reinsurance/static/treaty-index-values/imports/{batchId}": {
+      "get": {
+        "tags": [
+          "Reinsurance static data"
+        ],
+        "summary": "Every line of a tenant Treaty index values import, in code order",
+        "description": "What the checker approves as one change (BR-016): each line\u0027s proposed record, its status, and its change request once submitted.",
+        "operationId": "GetReinsuranceTreatyIndexValuesImport",
+        "parameters": [
+          {
+            "name": "batchId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReinsuranceTreatyIndexValues"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "static_data.read",
+        "x-function": [
+          "SD_REINSURANCE_VIEW"
+        ]
+      }
+    },
+    "/api/v1/reinsurance/static/treaty-index-values/imports/{batchId}/{action}": {
+      "post": {
+        "tags": [
+          "Reinsurance static data"
+        ],
+        "summary": "Submit a tenant Treaty index values import as one change, or put an approved one in force",
+        "description": "submit (BR-016) returns the submission: every line must be a draft of the caller\u0027s; all go to one change request and one approval of the table\u0027s tier, bound to the hash of the complete import, so any change to a line needs a new approval. The import is approved or rejected as a whole, never partly; a rejection returns every line to draft. activate returns {imported, batchId}: once approved, every line is put in force together. Completes asynchronously (GAP-027): after submit, the change request and its Workflow approval appear; after the approval, every line reads APPROVED.",
+        "operationId": "ChangeReinsuranceTreatyIndexValuesImport",
+        "parameters": [
+          {
+            "name": "batchId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^(submit|activate)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaticDataImportSubmissionResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "static_data.update",
+        "x-function": [
+          "SD_REINSURANCE_MAINTAIN"
+        ],
+        "x-eventual-effects": "after submit, the change request and its Workflow approval appear; after the approval, every line reads APPROVED."
+      }
+    },
+    "/api/v1/reinsurance/static/treaty-index-values/imports/{batchId}/discard": {
+      "post": {
+        "tags": [
+          "Reinsurance static data"
+        ],
+        "summary": "Discard a tenant Treaty index values import that was never submitted, as a whole: your own, or someone else\u0027s left untouched for the tenant\u0027s number of days",
+        "description": "OQ-203 (Ade, 26 November 2026), under a draft\u0027s rules (DE-016, OQ-204): never submitted means every line is still a draft with no change request. Every line is deleted in one transaction and audited with what it held; the import reads DISCARDED in GET /api/v1/static-data/imports, and the codes are free for new drafts. Its maker discards it at any time, with no body needed (DiscardImport). Anyone else holding the table\u0027s maintain function may discard it once no line has been touched (created or last edited) for the tenant\u0027s staleDraftDiscardDays, 24-hour periods: the body\u0027s reason is then required, at most 500 characters (422 VALIDATION_FAILED), the discard is audited as DiscardStaleImport with the reason, the maker and the days untouched, and the maker is told by an informational task. Sooner, 409 STATIC_DRAFT_NOT_STALE with discardableFrom. 409 INVALID_STATE_TRANSITION once it was submitted, and for an import a rejection returned (edit its lines and submit it again). 404 for an import with no lines (unknown, rejected or already discarded). Completes asynchronously (GAP-027): the import reads DISCARDED in GET /api/v1/static-data/imports, and the maker\u0027s task appears, once the event is delivered.",
+        "operationId": "DiscardReinsuranceTreatyIndexValuesImport",
+        "parameters": [
+          {
+            "name": "batchId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/StaticDraftDiscard"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          }
+        },
+        "x-permission": "static_data.update",
+        "x-function": [
+          "SD_REINSURANCE_MAINTAIN"
+        ],
+        "x-eventual-effects": "the import reads DISCARDED in GET /api/v1/static-data/imports, and the maker\u0027s task appears, once the event is delivered."
+      }
+    },
     "/api/v1/reinsurance/static/treaty-layers": {
       "get": {
         "tags": [
@@ -231156,7 +232099,7 @@
           "Reinsurance static data"
         ],
         "summary": "Create a tenant Treaty layers draft",
-        "description": "Creates version 1 of a new code, or the next version of an existing one. The caller is the maker.",
+        "description": "Creates version 1 of a new code, or the next version of an existing one. The caller is the maker. Rules (422 with field errors otherwise): reinstatementsUnlimited is true or false; reinstatements is the number (0 to 100) when not unlimited, empty when unlimited; reinstatementRates is a list of percentages of the layer\u0027s premium (0 to 1000, four decimals), one per reinstatement in order, or at least one when unlimited, the last applying to every later reinstatement; reinstatementProRataTime and premium are stated when the layer has reinstatements (REI-008).",
         "operationId": "CreateReinsuranceTreatyLayersDraft",
         "parameters": [
           {
@@ -231441,7 +232384,7 @@
           "Reinsurance static data"
         ],
         "summary": "Edit a tenant Treaty layers draft",
-        "description": "Only the maker edits a draft; approved versions are immutable (SDM-002).",
+        "description": "Only the maker edits a draft; approved versions are immutable (SDM-002). Rules (422 with field errors otherwise): reinstatementsUnlimited is true or false; reinstatements is the number (0 to 100) when not unlimited, empty when unlimited; reinstatementRates is a list of percentages of the layer\u0027s premium (0 to 1000, four decimals), one per reinstatement in order, or at least one when unlimited, the last applying to every later reinstatement; reinstatementProRataTime and premium are stated when the layer has reinstatements (REI-008).",
         "operationId": "EditReinsuranceTreatyLayersDraft",
         "parameters": [
           {
@@ -273573,6 +274516,27 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ReinsuranceTreatyDefinitions"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CursorPageOfReinsuranceTreatyIndexValues": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReinsuranceTreatyIndexValues"
             }
           },
           "nextCursor": {
@@ -349945,6 +350909,21 @@
               "boolean"
             ]
           },
+          "indexCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "indexFranchisePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -350224,6 +351203,345 @@
               "boolean"
             ]
           },
+          "indexCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "indexFranchisePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "code": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "effectiveTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "labels": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recordSource": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recordSourceVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "externalMappings": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "recordClass": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sortOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "displayFlags": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "changeReason": {
+            "type": "string"
+          }
+        }
+      },
+      "ReinsuranceTreatyIndexValues": {
+        "type": "object",
+        "properties": {
+          "indexCode": {
+            "type": "string"
+          },
+          "valueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "indexValue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "version": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "effectiveTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "recordStatus": {
+            "enum": [
+              "DRAFT",
+              "VALIDATED",
+              "SUBMITTED",
+              "APPROVED",
+              "PUBLISHED",
+              "EFFECTIVE",
+              "WITHDRAWN",
+              "RETIRED"
+            ],
+            "type": "string"
+          },
+          "supersedesId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "labels": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recordSource": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recordSourceVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "externalMappings": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "recordClass": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "displayFlags": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "changeRequestId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "importBatchId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "editedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "discardableByOthersFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "approvedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "approvedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "changeReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "displayLabel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "displayLabelLanguage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ReinsuranceTreatyIndexValuesInput": {
+        "required": [
+          "indexCode",
+          "valueDate",
+          "indexValue",
+          "code",
+          "changeReason"
+        ],
+        "type": "object",
+        "properties": {
+          "indexCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "valueDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "indexValue": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
           "code": {
             "type": "string"
           },
@@ -350366,6 +351684,46 @@
           },
           "currency": {
             "type": "string"
+          },
+          "reinstatements": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "reinstatementsUnlimited": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "reinstatementRates": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "reinstatementProRataTime": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "premium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           },
           "id": {
             "type": "string",
@@ -350635,6 +351993,46 @@
               "null",
               "string"
             ]
+          },
+          "reinstatements": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "reinstatementsUnlimited": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "reinstatementRates": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "reinstatementProRataTime": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "premium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
           },
           "code": {
             "type": "string"
@@ -360931,6 +362329,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ReinsuranceTreatyDefinitionsInput"
+            }
+          }
+        }
+      },
+      "StaticDataImportOfReinsuranceTreatyIndexValuesInput": {
+        "required": [
+          "fileRef",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "fileRef": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReinsuranceTreatyIndexValuesInput"
             }
           }
         }

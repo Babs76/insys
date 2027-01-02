@@ -50,12 +50,26 @@ public static class AllocationBases
 /// <summary>
 /// A treaty version in force (reinsurance.cfg_treaty_definitions), with its participating reinsurers and their shares in the version's order (REI-004);
 /// empty when the version's participants can't be read. <see cref="LeadReinsurer"/> is the first participant. <paramref name="NetLoss"/> is its net loss
-/// definition (REI-010), null until the treaty states all three flags.
+/// definition (REI-010), null until the treaty states all three flags. <paramref name="IndexCode"/> and <paramref name="IndexFranchisePct"/> are its
+/// stability clause (REI-007), both empty when it has none.
 /// </summary>
 public sealed record TreatyTerms(string TreatyCode, int Version, string Type, string Retention, decimal Capacity, DateOnly PeriodFrom, DateOnly PeriodTo,
-    IReadOnlyList<ParticipantShare> Participants, NetLossTerms? NetLoss = null)
+    IReadOnlyList<ParticipantShare> Participants, NetLossTerms? NetLoss = null, string? IndexCode = null, decimal? IndexFranchisePct = null)
 {
     public string? LeadReinsurer => Participants.Count > 0 ? Participants[0].Reinsurer : null;
+
+    /// <summary>REI-007: the treaty's stability clause; null when it names no index (or the clause is incomplete, <see cref="IndexationProblem"/>).</summary>
+    public TreatyIndexation? Indexation =>
+        IndexCode is { Length: > 0 } code && IndexFranchisePct is { } franchise ? new TreatyIndexation(code, franchise) : null;
+
+    /// <summary>REI-007: an index named without its franchise, or a franchise without its index; no platform default (A-3).</summary>
+    public string? IndexationProblem =>
+        (string.IsNullOrWhiteSpace(IndexCode), IndexFranchisePct is null) switch
+        {
+            (false, true) => "its stability clause names the index without a franchise percentage.",
+            (true, false) => "its stability clause gives a franchise percentage without naming the index.",
+            _ => null,
+        };
 }
 
 /// <summary>A cession rule version in force (reinsurance.cfg_cession_rules): the treaty for its products.</summary>
