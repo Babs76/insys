@@ -85,7 +85,7 @@ A platform-wide row (published by the operator) retries only the parks it can re
 Anything else a consumer fails on is still a failure: retried with back-off, then dead-lettered, while later events for its record wait behind it. Outbox lag is not part of readiness, so a stuck event does not take the instance out of service.
 
 Two waits outside this list, which do the same for work that isn't an event delivery:
-- **A notification** whose provider or template was withdrawn after it was queued stays `Queued`, with `waitingFor` and `waitingItem` (`GET /api/v1/communications/notifications?status=Queued`). It is tried when configuration is published in the tenant, or every 15 minutes, and uses no attempt.
+- **A notification** whose provider or template was withdrawn after it was queued stays `Queued`, with `waitingFor` and `waitingItem` (`GET /api/v1/communications/notifications?status=Queued`). It is tried when configuration is published in the tenant, or every 15 minutes, and uses no attempt. A notice to a staff user (X2) waits the same way with `waitingFor` `USER_EMAIL_NOT_AVAILABLE` while Identity resolves no email address for the account (unknown in the tenant, not active, or no address): give the account an address, or enable it, and it is sent at the next try (OQ-240).
 - **A webhook delivery** whose signing key can't be resolved stays `Pending`, with an error starting `SIGNING_KEY_NOT_AVAILABLE`. Fix the key reference (`Integration:Secrets:<ref>`, from OpenBao), then `POST /api/v1/integration/webhooks/{id}/retry`, or wait up to 15 minutes. It spends none of the partner's attempts.
 
 ### Replaying deliveries dead-lettered for missing configuration

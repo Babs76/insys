@@ -60,10 +60,12 @@ internal sealed class FindDueNotificationsHandler(INotificationRepository notifi
 /// One send: marketing is checked for consent again now (§4); the address is read from Party (or the push device) and
 /// never stored, only masked; the template is the channel's in the notification's language, else the chain's; sender
 /// identity, portal link and opt-out contact are added to the merge values. No address uses the channel up; a refusal
-/// is retried or moves on, as the notification decides.
+/// is retried or moves on, as the notification decides. A staff user's notice (X2) takes its address and language from the user account, through
+/// Identity's <see cref="Identity.Contracts.IUserEmailAddresses"/>; while Identity resolves none (unknown, not active, no address), it waits, still
+/// queued and naming USER_EMAIL_NOT_AVAILABLE, as a notice waits for withdrawn configuration (ADR-022's rule), and no attempt is used up.
 /// </summary>
 internal sealed class SendNotificationHandler(BuildingBlocks.Application.Context.ISampleTenants sampleTenants, INotificationRepository notifications, ICommunicationCodes codes, INotificationChannels channels, IPartyContacts contacts,
-    IPartyConsent consent, IPartyLanguage languages, ILanguageSettings settings, IFieldProtector protector, ITenantContext tenant, IBusinessDate businessDate,
+    IPartyConsent consent, IPartyLanguage languages, Identity.Contracts.IUserEmailAddresses users, ILanguageSettings settings, IFieldProtector protector, ITenantContext tenant, IBusinessDate businessDate,
     IClock clock, IOptions<CommunicationOptions> options, ILogger<SendNotificationHandler> logger) : ICommandHandler<SendNotification, NotificationStatus?>
 {
     public async Task<Result<NotificationStatus?>> Handle(SendNotification command, CancellationToken cancellationToken)
@@ -78,7 +80,7 @@ internal sealed class SendNotificationHandler(BuildingBlocks.Application.Context
         if (notification.IsMarketing)
         {
             // The consent record in force now is the message's proof of consent; none, and it is never sent.
-            if (await consent.GrantingRecord(tenantId, notification.RecipientPartyId, notification.ConsentPurpose!, cancellationToken) is not { } record)
+            if (await consent.GrantingRecord(tenantId, notification.RecipientPartyId!.Value, notification.ConsentPurpose!, cancellationToken) is not { } record)
             {
                 notification.SuppressForConsent(now);
                 return notification.Status;
@@ -109,14 +111,26 @@ internal sealed class SendNotificationHandler(BuildingBlocks.Application.Context
             return notification.Status;
         }
 
-        if (await Address(notification, channelCode, tenantId, cancellationToken) is not { } address)
+        Identity.Contracts.UserEmailAddress? user = null;
+        if (notification.RecipientUserId is { } userId)
+        {
+            if ((user = await users.Resolve(tenantId, userId, cancellationToken)) is null)
+            {
+                // X2: the account is unknown in the tenant, not active, or has no address. It waits for the account, as for configuration; never the address.
+                notification.AwaitConfiguration(PrerequisiteCodes.UserEmailNotAvailable, $"{notification.TypeCode}:{channelCode}", now + NotificationWaits.Interval);
+                return notification.Status;
+            }
+        }
+
+        if ((user is not null ? (channelCode == Contracts.Channels.Email ? user.Email : null) : await Address(notification, channelCode, tenantId, cancellationToken))
+            is not { } address)
         {
             notification.NoAddress(channelCode, now);
             return notification.Status;
         }
 
         var masked = Addresses.Mask(channelCode, address);
-        if (await Template(notification, channelCode, tenantId, day, cancellationToken) is not { } template)
+        if (await Template(notification, channelCode, tenantId, user, day, cancellationToken) is not { } template)
         {
             // Withdrawn since queueing (which parks without one): wait for it.
             notification.AwaitConfiguration(PrerequisiteCodes.NotificationTemplateNotInForce, $"{notification.TypeCode}:{channelCode}", now + NotificationWaits.Interval);
@@ -152,18 +166,20 @@ internal sealed class SendNotificationHandler(BuildingBlocks.Application.Context
 
     private async Task<string?> Address(Notification notification, string channel, Guid tenantId, CancellationToken cancellationToken)
     {
+        var party = notification.RecipientPartyId!.Value;
         if (channel == Contracts.Channels.Push)
         {
-            return await notifications.LatestDevice(notification.RecipientPartyId, cancellationToken) is { } device ? protector.Unprotect(device.TokenEnc) : null;
+            return await notifications.LatestDevice(party, cancellationToken) is { } device ? protector.Unprotect(device.TokenEnc) : null;
         }
 
-        return Addresses.ContactType(channel) is { } type ? await contacts.Primary(tenantId, notification.RecipientPartyId, type, cancellationToken) : null;
+        return Addresses.ContactType(channel) is { } type ? await contacts.Primary(tenantId, party, type, cancellationToken) : null;
     }
 
-    private async Task<TemplateDefinition?> Template(Notification notification, string channel, Guid tenantId, DateOnly day, CancellationToken cancellationToken)
+    private async Task<TemplateDefinition?> Template(Notification notification, string channel, Guid tenantId, Identity.Contracts.UserEmailAddress? user, DateOnly day,
+        CancellationToken cancellationToken)
     {
-        var chain = LanguageChain.Chain(await languages.PreferredLanguage(tenantId, notification.RecipientPartyId, cancellationToken),
-            await settings.For(tenantId, cancellationToken));
+        var preferred = user is not null ? user.PreferredLanguage : await languages.PreferredLanguage(tenantId, notification.RecipientPartyId!.Value, cancellationToken);
+        var chain = LanguageChain.Chain(preferred, await settings.For(tenantId, cancellationToken));
         foreach (var language in new[] { notification.Language }.Concat(chain).Distinct(StringComparer.Ordinal))
         {
             if (await codes.Template(notification.TypeCode, channel, language, day, cancellationToken) is { } template)
