@@ -77,6 +77,8 @@ core	ProductFactoryRegisterProductRequest.productCode	to declare
 core	ReinsuranceBordereauView.periodCode	a period, yyyy-MM or yyyy-Qn by the layout's frequency, not a code from a list
 core	ReinsuranceCessionView.ruleCode	to declare
 core	ReinsurancePrepareBordereau.periodCode	a period, yyyy-MM or yyyy-Qn by the layout's frequency, not a code from a list
+core	ReinsuranceCloseTechnicalAccount.periodCode	an account period as yyyy-MM, yyyy-Qn, yyyy-Hn or yyyy, not a code from a list
+core	ReinsuranceTechnicalAccountView.periodCode	an account period as yyyy-MM, yyyy-Qn, yyyy-Hn or yyyy, not a code from a list
 core	RulesRuleDecisionView.rulesetCode	to declare
 core	WorkflowMyTaskView.processCode	to declare
 core	WorkflowMyTaskView.storedBusinessRefType	permanent (Ade, 26 November 2026, BR-170): the stored record type of a process, shown only when businessRefType shows another (the declared type it folds to, an equivalent, or UNDECLARED); the field holds stored values outside the declared list by definition, so it has no enum

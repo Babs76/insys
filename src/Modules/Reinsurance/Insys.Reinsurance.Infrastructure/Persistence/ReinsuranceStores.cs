@@ -276,7 +276,7 @@ internal sealed class ReinsuranceCodes(ReinsuranceDbContext db) : IReinsuranceCo
         (await InForce<TreatyLayers>(day).Where(l => l.Treaty == treatyCode && l.TreatyVersion == treatyVersion).ToListAsync(cancellationToken))
         .GroupBy(l => l.Code).Select(g => g.OrderByDescending(l => l.Version).First())
         .Select(l => new TreatyLayer(l.Code, l.LayerNo, l.Retention, l.OccurrenceLimit, l.AggregateLimit, l.AggregateDeductible, l.Currency,
-            LayerReinstatements.Read(l) is { IsSuccess: true } terms ? terms.Value : null))
+            LayerReinstatements.Read(l) is { IsSuccess: true } terms ? terms.Value : null, LayerPremiums.Read(l) is { IsSuccess: true } premium ? premium.Value : null))
         .OrderBy(l => l.LayerNo).ToList();
 
     /// <summary>TODO(spec): of two values in force for one index and date, the later version's, then the higher code (OQ-248 item 10).</summary>
@@ -408,6 +408,66 @@ internal sealed class TreatyLayerReinstatementsValidator : IStaticRecordValidato
     }
 }
 
+/// <summary>REI-011, REI-012: a layer's minimum and deposit premium as stored; the instalments are a JSON list of {"dueDate", "pct"}.</summary>
+internal static class LayerPremiums
+{
+    public static IReadOnlyList<(DateOnly? DueDate, decimal? Pct)>? Instalments(JsonElement? instalments)
+    {
+        if (instalments is not { ValueKind: JsonValueKind.Array } list)
+        {
+            return instalments is null or { ValueKind: JsonValueKind.Null } ? null : [(null, null)];
+        }
+
+        var read = new List<(DateOnly?, decimal?)>();
+        foreach (var entry in list.EnumerateArray())
+        {
+            DateOnly? due = entry.ValueKind == JsonValueKind.Object && entry.TryGetProperty("dueDate", out var d) && d.ValueKind == JsonValueKind.String
+                            && DateOnly.TryParseExact(d.GetString(), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                                System.Globalization.DateTimeStyles.None, out var date)
+                ? date
+                : null;
+            decimal? pct = entry.ValueKind == JsonValueKind.Object && entry.TryGetProperty("pct", out var p) && p.ValueKind == JsonValueKind.Number
+                           && p.TryGetDecimal(out var value)
+                ? value
+                : null;
+            read.Add((due, pct));
+        }
+
+        return read;
+    }
+
+    public static Result<LayerPremiumTerms> Read(TreatyLayers layer) =>
+        LayerPremiumTerms.From(layer.DepositPremium, layer.MinimumPremium, layer.AdjustableRatePct, Instalments(layer.DepositInstalments));
+}
+
+/// <summary>
+/// REI-011, REI-012: a layer's minimum and deposit premium, when any of it is stated, is whole and consistent: the deposit, the minimum, the adjustable
+/// rate and an instalment schedule whose percentages total 100. Checked when a draft is created or edited and on import; a layer that states none is
+/// accepted, and its premium can't be charged or adjusted until it does (A-3). Approval is maker-checker (tier 1).
+/// </summary>
+internal sealed class TreatyLayerPremiumValidator : IStaticRecordValidator
+{
+    public string Schema => ReinsuranceDbContext.SchemaName;
+
+    public string Table => "cfg_treaty_layers";
+
+    public string Rules =>
+        "depositPremium and minimumPremium (amounts of at least 0), adjustableRatePct (0 to 1000, four decimals) and depositInstalments (a list of "
+        + "{\"dueDate\": yyyy-MM-dd, \"pct\"} in order of due date, the percentages totalling 100) are stated together, or none of them (REI-011, REI-012).";
+
+    public IReadOnlyDictionary<string, string[]> Validate(StaticRecord record)
+    {
+        if (record is not TreatyLayers layer
+            || layer is { DepositPremium: null, MinimumPremium: null, AdjustableRatePct: null, DepositInstalments: null })
+        {
+            return new Dictionary<string, string[]>();
+        }
+
+        var terms = LayerPremiums.Read(layer);
+        return terms.IsSuccess ? new Dictionary<string, string[]>() : new Dictionary<string, string[]> { ["depositPremium"] = [terms.Error.Message] };
+    }
+}
+
 /// <summary>REI-007: a treaty's stability clause names its index and its franchise percentage together, or neither.</summary>
 internal sealed class TreatyIndexationValidator : IStaticRecordValidator
 {
@@ -427,6 +487,9 @@ internal sealed class TreatyIndexationValidator : IStaticRecordValidator
 
 internal sealed class ReinsuranceEventMapper : IDomainEventMapper
 {
+    private static Contracts.TechnicalAccountTotals Totals(AccountTotals t) =>
+        new(t.CededPremium, t.DepositPremium, t.AdjustmentPremium, t.ReinstatementPremium, t.Recoveries, t.RecoveriesReturned, t.Balance);
+
     public IIntegrationEvent? Map(IDomainEvent domainEvent) => domainEvent switch
     {
         Domain.CessionCalculated e => new Contracts.CessionCalculated(e.CessionId, e.TreatyCode, e.SourceDomain, e.PolicyRef, e.CededSumInsured, e.CededPremium,
@@ -438,6 +501,12 @@ internal sealed class ReinsuranceEventMapper : IDomainEventMapper
         Domain.ReinstatementPremiumDue e => new Contracts.ReinstatementPremiumDue(e.RecoveryId, e.ClaimNumber, e.TreatyCode, e.TreatyVersion, e.OccurrenceKey,
             e.Premium, e.Currency, e.Lines.Select(l => new Contracts.ReinstatementPremiumLine(l.LayerCode, l.LayerNo, l.ReinstatementNo, l.AmountReinstated, l.RatePct,
                 l.Premium)).ToList()),
+        Domain.TechnicalAccountClosed e => new Contracts.TechnicalAccountClosed(e.AccountId, e.NoteNumber, e.NoteKind, e.TreatyCode, e.Reinsurer, e.PeriodCode,
+            e.NoteDate, e.Currency, Totals(e.Totals)),
+        Domain.TechnicalAccountReversed e => new Contracts.TechnicalAccountReversed(e.AccountId, e.NoteNumber, e.ReversalNoteNumber, e.TreatyCode, e.Reinsurer,
+            e.PeriodCode, e.ReversedOn, e.Currency, Totals(e.Totals)),
+        Domain.LayerOverRecoveryChanged e => new Contracts.LayerOverRecoveryChanged(e.LayerRecoveryId, e.TreatyCode, e.TreatyVersion, e.LayerCode, e.LayerNo,
+            e.OccurrenceKey, e.Change, e.OverRecovered, e.Currency),
         _ => null,
     };
 }

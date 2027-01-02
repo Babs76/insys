@@ -36,6 +36,15 @@ public static class ReinsurancePermissions
     public const string BordereauRead = "bordereau.read";
     public const string BordereauCreate = "bordereau.create";
     public const string BordereauUpdate = "bordereau.update";
+
+    /// <summary>REI-016 (OQ-231 slice 4): technical accounts, their lines, subject premium and layers' premium.</summary>
+    public const string AccountRead = "ri_account.read";
+
+    /// <summary>Request an account's close or reversal; charge deposit premium and the adjustment.</summary>
+    public const string AccountCreate = "ri_account.create";
+
+    /// <summary>Decide a close or reversal another person requested (SRS-002).</summary>
+    public const string AccountApprove = "ri_account.approve";
 }
 
 /// <summary>
@@ -58,7 +67,7 @@ public sealed record RecoverySettled(Guid RecoveryId, string ClaimNumber, string
 
 /// <summary>
 /// REI-008: an excess of loss recovery used a layer's cover, and reinstatement premium is due to the reinsurers: the total and each reinstatement's line.
-/// Recorded in reinsurance.reinstatement_premium, to be billed through the technical accounts of OQ-231 slice 4 (REI-011, REI-023); nothing consumes it yet.
+/// Recorded in reinsurance.reinstatement_premium; the technical accounts (OQ-231 slice 4) bill it to the participants by their shares and post it when the account is closed (REI-023).
 /// </summary>
 [IntegrationEvent("reinsurance.ReinstatementPremiumDue")]
 public sealed record ReinstatementPremiumDue(Guid RecoveryId, string ClaimNumber, string TreatyCode, int TreatyVersion, string OccurrenceKey, decimal Premium,
@@ -69,3 +78,32 @@ public sealed record ReinstatementPremiumLine(string LayerCode, int LayerNo, int
 
 [IntegrationEvent("reinsurance.BordereauSent")]
 public sealed record BordereauSent(Guid BordereauId, string TreatyCode, string PeriodCode, int RowCount, string? PartnerRef) : IIntegrationEvent;
+
+/// <summary>
+/// REI-016, REI-023 (OQ-231 slice 4): the totals of a technical account by kind of line, each signed from the participant's side (above 0 is due to the
+/// reinsurer, below 0 due from it); they sum to the balance. Ceded premium and recoveries were posted by Finance when ceded and billed
+/// (PREMIUM_CEDED, RI_RECOVERABLE); the others are posted when the note is issued.
+/// </summary>
+public sealed record TechnicalAccountTotals(decimal CededPremium, decimal DepositPremium, decimal AdjustmentPremium, decimal ReinstatementPremium,
+    decimal Recoveries, decimal RecoveriesReturned, decimal Balance);
+
+/// <summary>
+/// REI-016, REI-023: a second person closed a treaty's technical account with one participant into its debit note (the participant owes the tenant) or
+/// credit note (the tenant owes the participant). Finance posts what wasn't posted before through versioned posting rules.
+/// </summary>
+[IntegrationEvent("reinsurance.TechnicalAccountClosed")]
+public sealed record TechnicalAccountClosed(Guid AccountId, string NoteNumber, string NoteKind, string TreatyCode, string Reinsurer, string PeriodCode,
+    DateOnly NoteDate, string Currency, TechnicalAccountTotals Totals) : IIntegrationEvent;
+
+/// <summary>FIN-003: a second person approved a closed account's reversal, by a note of the other kind. Finance reverses the account's journals.</summary>
+[IntegrationEvent("reinsurance.TechnicalAccountReversed")]
+public sealed record TechnicalAccountReversed(Guid AccountId, string NoteNumber, string ReversalNoteNumber, string TreatyCode, string Reinsurer, string PeriodCode,
+    DateOnly ReversedOn, string Currency, TechnicalAccountTotals Totals) : IIntegrationEvent;
+
+/// <summary>
+/// OQ-243 item 7: a recalculation changed what an occurrence has over-recovered from a layer (identified beyond what is now recoverable) by
+/// <paramref name="Change"/>. Reinsurance returns it to the participants through their technical accounts (below 0: recovered again).
+/// </summary>
+[IntegrationEvent("reinsurance.LayerOverRecoveryChanged")]
+public sealed record LayerOverRecoveryChanged(Guid LayerRecoveryId, string TreatyCode, int TreatyVersion, string LayerCode, int LayerNo, string OccurrenceKey,
+    decimal Change, decimal OverRecovered, string Currency) : IIntegrationEvent;

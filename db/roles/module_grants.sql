@@ -95,6 +95,8 @@ BEGIN
                  ('general', 'policy_co_insurance', 'insys_general'), ('general', 'policy_co_insurer', 'insys_general'),
                  ('reinsurance', 'cession_participant', 'insys_reinsurance'), ('reinsurance', 'recovery_participant', 'insys_reinsurance'),
                  ('reinsurance', 'recovery_layer', 'insys_reinsurance'), ('reinsurance', 'reinstatement_premium', 'insys_reinsurance'),
+                 ('reinsurance', 'subject_premium', 'insys_reinsurance'), ('reinsurance', 'technical_account_line', 'insys_reinsurance'),
+                 ('reinsurance', 'technical_account_entry', 'insys_reinsurance'),
                  ('workflow', 'approval_level', 'insys_workflow'),
                  ('billing', 'receipt', 'insys_billing'), ('billing', 'receipt_allocation', 'insys_billing'), ('billing', 'co_insurer_payable', 'insys_billing'),
                  ('billing', 'payer_credit', 'insys_billing'), ('billing', 'payer_credit_movement', 'insys_billing'),

@@ -2173,6 +2173,30 @@
      "logicalType": "Money",
      "mandatory": false,
      "sample": "250000.00"
+    },
+    {
+     "name": "deposit_premium",
+     "logicalType": "Money",
+     "mandatory": false,
+     "sample": "120000.00"
+    },
+    {
+     "name": "minimum_premium",
+     "logicalType": "Money",
+     "mandatory": false,
+     "sample": "100000.00"
+    },
+    {
+     "name": "adjustable_rate_pct",
+     "logicalType": "Percent(9,4)",
+     "mandatory": false,
+     "sample": "1.2500"
+    },
+    {
+     "name": "deposit_instalments",
+     "logicalType": "List<dueDate:pct>",
+     "mandatory": false,
+     "sample": "[{\"dueDate\": \"2027-01-01\", \"pct\": 50}, {\"dueDate\": \"2027-07-01\", \"pct\": 50}]"
     }
    ]
   },

@@ -269,3 +269,86 @@ public sealed class PeriodReopenPolicy(IAccountingPeriods periods) : IIntegratio
         }
     }
 }
+
+/// <summary>
+/// REI-023 (OQ-231 slice 4): a reinsurance technical account closed into its debit or credit note posts, through the posting rule in force on the note's
+/// date, what no earlier event posted: deposit, adjustment and reinstatement premium and recoveries returned, each as its own transaction type; ceded
+/// premium and recoveries were posted when ceded and billed (PREMIUM_CEDED, RI_RECOVERABLE), so they are not posted again. A tenant with no rule for a
+/// type keeps the posting as a posting exception (FIN-007), as any posting. The inbox makes it once per note. A reversed account's journals are reversed
+/// on the reversal's date (FIN-003); a reversal that finds none to reverse, or no open period, parks until it can (ADR-022).
+/// TODO(spec): the amounts post at the account's totals in the note's currency, one journal per type; a recovery recovered again after its return posts
+/// as a recoverable (OQ-249 item 11).
+/// </summary>
+public sealed class ReinsuranceAccountPostings(EventPoster poster, IJournalRepository journals, IAccountingPeriods periods, IBusinessDate businessDate, IClock clock) :
+    IIntegrationEventHandler<Reinsurance.Contracts.TechnicalAccountClosed>,
+    IIntegrationEventHandler<Reinsurance.Contracts.TechnicalAccountReversed>
+{
+    public const string BusinessRefType = "RI_ACCOUNT";
+
+    public async Task Handle(Reinsurance.Contracts.TechnicalAccountClosed e, EventEnvelope envelope, CancellationToken cancellationToken)
+    {
+        foreach (var (type, amount) in Postings(e.Totals))
+        {
+            var variables = new Dictionary<string, object?>
+            {
+                ["treaty"] = e.TreatyCode, ["reinsurer"] = e.Reinsurer, ["note_kind"] = e.NoteKind, ["currency"] = e.Currency, ["source_domain"] = "SHARED",
+            };
+            await poster.Post(new BusinessEvent(envelope.EventId, "SHARED", type, e.NoteDate, businessDate.DateOf(envelope.OccurredAt), amount, e.Currency, BusinessRefType,
+                e.AccountId, variables), envelope.EventType, cancellationToken);
+        }
+    }
+
+    public async Task Handle(Reinsurance.Contracts.TechnicalAccountReversed e, EventEnvelope envelope, CancellationToken cancellationToken)
+    {
+        var expected = Postings(e.Totals).Count;
+        if (expected == 0)
+        {
+            return;
+        }
+
+        var posted = (await journals.ForBusinessRef(BusinessRefType, e.AccountId, cancellationToken)).Where(j => j.ReversesJournalId is null).ToList();
+        var item = $"{BusinessRefType}:{e.NoteNumber}";
+        if (posted.Count < expected || await periods.Covering(e.ReversedOn, cancellationToken) is not { } period)
+        {
+            throw new PrerequisiteMissingException(PrerequisiteCodes.PostingNotReversible, item);
+        }
+
+        foreach (var journal in posted)
+        {
+            var reversal = Journal.ReverseJournal(Guid.CreateVersion7(), journal, await journals.IsReversed(journal.Id, cancellationToken), envelope.EventId, e.ReversedOn,
+                period, clock.UtcNow);
+            if (reversal.IsFailure)
+            {
+                if (reversal.Error.Code == FinanceErrorCodes.AlreadyReversed)
+                {
+                    continue;
+                }
+
+                throw new PrerequisiteMissingException(PrerequisiteCodes.PostingNotReversible, item);
+            }
+
+            journals.Add(reversal.Value);
+        }
+    }
+
+    /// <summary>The transaction types a note posts and their amounts: each total not posted before, when it isn't 0.</summary>
+    public static IReadOnlyList<(string Type, decimal Amount)> Postings(Reinsurance.Contracts.TechnicalAccountTotals t)
+    {
+        var postings = new List<(string, decimal)>();
+        void Add(string type, decimal amount)
+        {
+            if (amount > 0)
+            {
+                postings.Add((type, amount));
+            }
+        }
+
+        Add(TransactionTypes.ReinsuranceDepositPremium, t.DepositPremium);
+        Add(TransactionTypes.ReinsuranceAdjustmentPremium, t.AdjustmentPremium);
+        Add(TransactionTypes.ReinsuranceAdjustmentCredited, -t.AdjustmentPremium);
+        Add(TransactionTypes.ReinsuranceReinstatementPremium, t.ReinstatementPremium);
+        Add(TransactionTypes.ReinsuranceRecoveryReturned, t.RecoveriesReturned);
+        Add(TransactionTypes.ReinsuranceRecoverable, -t.RecoveriesReturned);
+        return postings;
+    }
+}

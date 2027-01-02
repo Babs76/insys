@@ -65,6 +65,14 @@ public sealed class TreatyLayers : StaticRecord<TreatyLayersInput>
 
     public decimal? Premium { get; set; }
 
+    public decimal? DepositPremium { get; set; }
+
+    public decimal? MinimumPremium { get; set; }
+
+    public decimal? AdjustableRatePct { get; set; }
+
+    public JsonElement? DepositInstalments { get; set; }
+
     public override void ApplyFields(TreatyLayersInput input, IFieldProtector protector)
     {
         Treaty = input.Treaty!;
@@ -80,6 +88,10 @@ public sealed class TreatyLayers : StaticRecord<TreatyLayersInput>
         ReinstatementRates = input.ReinstatementRates;
         ReinstatementProRataTime = input.ReinstatementProRataTime;
         Premium = input.Premium;
+        DepositPremium = input.DepositPremium;
+        MinimumPremium = input.MinimumPremium;
+        AdjustableRatePct = input.AdjustableRatePct;
+        DepositInstalments = input.DepositInstalments;
     }
 }
 
@@ -118,6 +130,14 @@ public sealed record TreatyLayersInput : StaticRecordInput
     public bool? ReinstatementProRataTime { get; init; }
 
     public decimal? Premium { get; init; }
+
+    public decimal? DepositPremium { get; init; }
+
+    public decimal? MinimumPremium { get; init; }
+
+    public decimal? AdjustableRatePct { get; init; }
+
+    public JsonElement? DepositInstalments { get; init; }
 
     protected override void ValidateFields(StaticFieldErrors errors)
     {

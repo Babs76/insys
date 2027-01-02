@@ -104,6 +104,21 @@ public static class TransactionTypes
     public const string ReinsuranceRecoverable = "RI_RECOVERABLE";
     public const string ReinsuranceRecovered = "RI_RECOVERED";
 
+    /// <summary>REI-011 (OQ-231 slice 4): an excess of loss layer's deposit premium charged on a closed technical account.</summary>
+    public const string ReinsuranceDepositPremium = "RI_DEPOSIT_PREMIUM";
+
+    /// <summary>REI-012: an adjustment premium charged to the reinsurers on a closed technical account.</summary>
+    public const string ReinsuranceAdjustmentPremium = "RI_ADJUSTMENT_PREMIUM";
+
+    /// <summary>REI-012: an adjustment premium credited back by the reinsurers (the adjusted premium below the deposit charged).</summary>
+    public const string ReinsuranceAdjustmentCredited = "RI_ADJUSTMENT_CREDITED";
+
+    /// <summary>REI-008: reinstatement premium charged on a closed technical account.</summary>
+    public const string ReinsuranceReinstatementPremium = "RI_REINSTATEMENT_PREMIUM";
+
+    /// <summary>OQ-243 item 7: an over-recovery returned to the reinsurers on a closed technical account (recovered again, it posts RI_RECOVERABLE).</summary>
+    public const string ReinsuranceRecoveryReturned = "RI_RECOVERY_RETURNED";
+
     /// <summary>
     /// A non-cash premium receipt (OQ-137): the policy's arrears paid from a claim's settlement. It clears the premium
     /// receivable; CLAIM_PAID posts the claim's gross, so with this the bank side is the net paid. The tenant's posting rule
@@ -169,5 +184,5 @@ public sealed record ConvertedAmount(decimal Amount, string Currency, SpotRate R
 /// </summary>
 public static class JournalReferenceTypes
 {
-    public static readonly IReadOnlyList<string> Known = ["INVOICE", "PAYMENT", "CLAIM_MOVEMENT", "MEDICAL_CLAIM", "COMMISSION", "CESSION", "RI_RECOVERY"];
+    public static readonly IReadOnlyList<string> Known = ["INVOICE", "PAYMENT", "CLAIM_MOVEMENT", "MEDICAL_CLAIM", "COMMISSION", "CESSION", "RI_RECOVERY", "RI_ACCOUNT"];
 }

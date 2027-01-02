@@ -297,7 +297,7 @@ public static class StaticDataFields
         ["reinsurance.cfg_cession_rules"] = ["ruleCode", "treaty", "products", "allocationBasis"],
         ["reinsurance.cfg_treaty_definitions"] = ["treatyCode", "type", "retention", "capacity", "periodFrom", "periodTo", "participants", "deductFacultative", "deductSalvageSubrogation", "includeLossAdjustmentExpenses", "indexCode", "indexFranchisePct"],
         ["reinsurance.cfg_treaty_index_values"] = ["indexCode", "valueDate", "indexValue"],
-        ["reinsurance.cfg_treaty_layers"] = ["treaty", "treatyVersion", "layerNo", "retention", "occurrenceLimit", "aggregateLimit", "aggregateDeductible", "currency", "reinstatements", "reinstatementsUnlimited", "reinstatementRates", "reinstatementProRataTime", "premium"],
+        ["reinsurance.cfg_treaty_layers"] = ["treaty", "treatyVersion", "layerNo", "retention", "occurrenceLimit", "aggregateLimit", "aggregateDeductible", "currency", "reinstatements", "reinstatementsUnlimited", "reinstatementRates", "reinstatementProRataTime", "premium", "depositPremium", "minimumPremium", "adjustableRatePct", "depositInstalments"],
         ["reinsurance.mst_facultative_arrangements"] = ["arrangementCode", "riskReference", "reinsurer", "share", "termsRef"],
         ["reinsurance.mst_reinsurer_register"] = ["reinsurerCode", "legalName", "country", "securityRating", "status"],
         ["reporting.cfg_compliance_register_entries"] = ["entryCode", "jurisdiction", "topic", "obligation", "evidence", "reviewDate", "enforcedBy"],

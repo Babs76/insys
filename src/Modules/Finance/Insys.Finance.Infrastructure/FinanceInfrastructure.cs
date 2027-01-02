@@ -100,6 +100,9 @@ public static class FinanceInfrastructure
         services.AddIntegrationEventHandler<Reinsurance.Contracts.CessionCalculated, PostingPolicies, FinanceDbContext>(schema, "CessionCalculated");
         services.AddIntegrationEventHandler<Reinsurance.Contracts.RecoveryBilled, PostingPolicies, FinanceDbContext>(schema, "RecoveryBilled");
         services.AddIntegrationEventHandler<Reinsurance.Contracts.RecoverySettled, PostingPolicies, FinanceDbContext>(schema, "RecoverySettled");
+        // REI-023 (OQ-231 slice 4): a reinsurance technical account's note, and its reversal.
+        services.AddIntegrationEventHandler<Reinsurance.Contracts.TechnicalAccountClosed, ReinsuranceAccountPostings, FinanceDbContext>(schema, "TechnicalAccountClosed");
+        services.AddIntegrationEventHandler<Reinsurance.Contracts.TechnicalAccountReversed, ReinsuranceAccountPostings, FinanceDbContext>(schema, "TechnicalAccountReversed");
         services.AddIntegrationEventHandler<ApprovalGranted, PeriodReopenPolicy, FinanceDbContext>(schema, "ApprovalGranted");
         services.AddIntegrationEventHandler<ApprovalRejected, PeriodReopenPolicy, FinanceDbContext>(schema, "ApprovalRejected");
         // Onboarding readiness (addenda/onboarding-readiness.md §2): the configuration this module owns.

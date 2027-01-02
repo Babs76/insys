@@ -48,6 +48,13 @@ internal static class ReinsuranceFunctions
         .Action("REINSURANCE_BILL_RECOVERY", "REINSURANCE_RECOVERIES", "ReinsuranceBillRecovery")
         .Action("REINSURANCE_SETTLE_RECOVERY", "REINSURANCE_RECOVERIES", "ReinsuranceSettleRecovery")
         .Screen("REINSURANCE_LAYERS", "REINSURANCE", "Excess of loss layers", "reinsurance/layers", "ReinsuranceListLayerRecoveries", "ReinsuranceGetTreatyLayers")
+        .Screen("REINSURANCE_TECHNICAL_ACCOUNTS", "REINSURANCE", "Technical accounts", "reinsurance/technical-accounts", "ReinsuranceListTechnicalAccounts",
+            "ReinsuranceGetTechnicalAccount", "ReinsuranceListTechnicalAccountLines", "ReinsuranceGetSubjectPremium", "ReinsuranceGetLayerPremiums")
+        .Action("REINSURANCE_CLOSE_TECHNICAL_ACCOUNT", "REINSURANCE_TECHNICAL_ACCOUNTS", "ReinsuranceCloseTechnicalAccount")
+        .Action("REINSURANCE_DECIDE_TECHNICAL_ACCOUNT", "REINSURANCE_TECHNICAL_ACCOUNTS", "ReinsuranceDecideTechnicalAccount")
+        .Action("REINSURANCE_REVERSE_TECHNICAL_ACCOUNT", "REINSURANCE_TECHNICAL_ACCOUNTS", "ReinsuranceReverseTechnicalAccount")
+        .Action("REINSURANCE_CHARGE_DEPOSIT_PREMIUM", "REINSURANCE_TECHNICAL_ACCOUNTS", "ReinsuranceChargeDepositPremium")
+        .Action("REINSURANCE_ADJUST_LAYER_PREMIUM", "REINSURANCE_TECHNICAL_ACCOUNTS", "ReinsuranceAdjustLayerPremium")
         .Job("REINSURANCE_EVENT_PROCESSING", "REINSURANCE", "Background processing")
             .Functions,
     ];
