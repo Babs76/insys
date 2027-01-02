@@ -114,3 +114,32 @@ public interface IDocumentReader
 
     Task<DocumentRead> Read(Guid documentId, string purpose, CancellationToken cancellationToken);
 }
+
+/// <summary>A clause's title and text in one language (DOC-007). A manuscript clause has a title and no text: its wording is the referral decider's.</summary>
+public sealed record ClauseWording(string Title, string? Text);
+
+/// <summary>
+/// A clause of the library in force on a day (DOC-007; A-001 design note (i)): its code and version, its title in lists, its wording per language, the
+/// products it applies to and those on whose quotes it is added by itself, and whether it is a manuscript clause (its wording written by a referral's
+/// decider; Ade, 2 January 2027). A clause carries no premium of its own.
+/// </summary>
+public sealed record LibraryClause(string ClauseCode, int Version, string Title, IReadOnlyDictionary<string, ClauseWording> Wordings, IReadOnlyList<string> Products,
+    IReadOnlyList<string> MandatoryFor, bool Manuscript)
+{
+    public bool AppliesTo(string productCode) => Products.Contains(productCode, StringComparer.Ordinal);
+
+    public bool MandatoryOn(string productCode) => MandatoryFor.Contains(productCode, StringComparer.Ordinal);
+}
+
+/// <summary>
+/// Public query interface: the clause library (document.cfg_clause_library) in force on a day, in the current tenant, read on the Documents module's own
+/// role (DOC-007). Every line may use it; General chooses a quote's clauses from it.
+/// </summary>
+public interface IClauseLibrary
+{
+    /// <summary>The clauses in force on the day that apply to the product.</summary>
+    Task<IReadOnlyList<LibraryClause>> ForProduct(string productCode, DateOnly day, CancellationToken cancellationToken);
+
+    /// <summary>The clauses in force on the day among the codes; a code with none in force is left out.</summary>
+    Task<IReadOnlyList<LibraryClause>> InForce(IReadOnlyCollection<string> clauseCodes, DateOnly day, CancellationToken cancellationToken);
+}

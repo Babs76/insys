@@ -94,8 +94,9 @@ BEGIN
                  ('general', 'policy_status_history', 'insys_general'), ('general', 'claim_status_history', 'insys_general'),
                  ('general', 'policy_co_insurance', 'insys_general'), ('general', 'policy_co_insurer', 'insys_general'),
                  ('reinsurance', 'cession_participant', 'insys_reinsurance'), ('reinsurance', 'recovery_participant', 'insys_reinsurance'),
+                 ('reinsurance', 'recovery_layer', 'insys_reinsurance'),
                  ('workflow', 'approval_level', 'insys_workflow'),
-                 ('billing', 'receipt', 'insys_billing'), ('billing', 'receipt_allocation', 'insys_billing'),
+                 ('billing', 'receipt', 'insys_billing'), ('billing', 'receipt_allocation', 'insys_billing'), ('billing', 'co_insurer_payable', 'insys_billing'),
                  ('billing', 'payer_credit', 'insys_billing'), ('billing', 'payer_credit_movement', 'insys_billing'),
                  ('health', 'membership_status_history', 'insys_health'), ('health', 'medical_claim_status_history', 'insys_health'),
                  ('party', 'party_search_log', 'insys_party'))

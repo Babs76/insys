@@ -45,6 +45,10 @@ public sealed class ReinsuranceDbContext(DbContextOptions<ReinsuranceDbContext> 
 
     public DbSet<Bordereau> Bordereaux => Set<Bordereau>();
 
+    public DbSet<ExcessLossClaim> LossClaims => Set<ExcessLossClaim>();
+
+    public DbSet<LayerRecovery> LayerRecoveries => Set<LayerRecovery>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
         ReinsuranceStaticData.Configure(modelBuilder);
@@ -117,6 +121,62 @@ public sealed class ReinsuranceDbContext(DbContextOptions<ReinsuranceDbContext> 
             recovery.Property(r => r.Status).HasConversion(new UpperCaseEnumConverter<RecoveryStatus>()).HasMaxLength(10);
             recovery.HasMany(r => r.Participants).WithOne().HasForeignKey(p => new { p.TenantId, p.RecoveryId });
             recovery.Navigation(r => r.Participants).UsePropertyAccessMode(PropertyAccessMode.Field);
+            recovery.Property(r => r.OccurrenceKey).HasMaxLength(40);
+            recovery.HasMany(r => r.Layers).WithOne().HasForeignKey(l => new { l.TenantId, l.RecoveryId });
+            recovery.Navigation(r => r.Layers).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        // REI-005: an excess of loss recovery's part from each layer is never changed (V0179, insert-only).
+        modelBuilder.Entity<RecoveryLayer>(layer =>
+        {
+            layer.ToTable("recovery_layer");
+            layer.HasKey(l => new { l.TenantId, l.Id });
+            layer.HasAuditColumns(updatable: false);
+            layer.Property(l => l.LayerCode).HasMaxLength(120);
+            layer.Property(l => l.Amount).HasPrecision(18, 2);
+            layer.Property(l => l.Currency).HasColumnType("char(3)");
+        });
+
+        // REI-010: what Reinsurance knows of a claim's loss, from the claim modules' events.
+        modelBuilder.Entity<ExcessLossClaim>(claim =>
+        {
+            claim.ToTable("xl_claim");
+            claim.HasKey(c => new { c.TenantId, c.Id });
+            claim.HasAuditColumns();
+            claim.Ignore(c => c.DomainEvents);
+            claim.Ignore(c => c.HasChanges);
+            claim.Ignore(c => c.Settled);
+            claim.Ignore(c => c.OccurrenceKey);
+            claim.Property(c => c.SourceDomain).HasMaxLength(10);
+            claim.Property(c => c.ClaimNumber).HasMaxLength(25);
+            claim.Property(c => c.ProductCode).HasMaxLength(15);
+            claim.Property(c => c.EventCode).HasMaxLength(15);
+            claim.Property(c => c.Currency).HasColumnType("char(3)");
+            claim.Property(c => c.IndemnityPaid).HasPrecision(18, 2);
+            claim.Property(c => c.ExpensesPaid).HasPrecision(18, 2);
+            claim.Property(c => c.SalvageRecovered).HasPrecision(18, 2);
+        });
+
+        // REI-005, REI-006: what an occurrence recovers from a layer, recalculated when its claims' figures change.
+        modelBuilder.Entity<LayerRecovery>(layer =>
+        {
+            layer.ToTable("layer_recovery");
+            layer.HasKey(l => new { l.TenantId, l.Id });
+            layer.HasAuditColumns();
+            layer.Ignore(l => l.DomainEvents);
+            layer.Ignore(l => l.HasChanges);
+            layer.Ignore(l => l.ToIdentify);
+            layer.Ignore(l => l.OverRecovered);
+            layer.Property(l => l.TreatyCode).HasMaxLength(15);
+            layer.Property(l => l.LayerCode).HasMaxLength(120);
+            layer.Property(l => l.OccurrenceKey).HasMaxLength(40);
+            layer.Property(l => l.EventCode).HasMaxLength(15);
+            layer.Property(l => l.Currency).HasColumnType("char(3)");
+            layer.Property(l => l.UltimateNetLoss).HasPrecision(18, 2);
+            layer.Property(l => l.LayerLoss).HasPrecision(18, 2);
+            layer.Property(l => l.Recoverable).HasPrecision(18, 2);
+            layer.Property(l => l.Identified).HasPrecision(18, 2);
+            layer.Property(l => l.Basis).HasColumnType("jsonb");
         });
 
         modelBuilder.Entity<Bordereau>(bordereau =>

@@ -70,11 +70,13 @@ internal sealed class ReinsuranceRepository(ReinsuranceDbContext db, IBusinessDa
         new(TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(TimeOnly.MinValue), businessDate.Zone), TimeSpan.Zero);
 
     public Task<ReinsuranceRecovery?> Recovery(Guid id, CancellationToken cancellationToken) =>
-        db.Recoveries.Include(r => r.Participants).SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
+        db.Recoveries.Include(r => r.Participants).Include(r => r.Layers).AsSplitQuery().SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
 
+    /// <summary>A claim's recovery under a proportional treaty (or one identified before V0179): one per claim and treaty.</summary>
     public async Task<ReinsuranceRecovery?> Recovery(string claimNumber, string treatyCode, CancellationToken cancellationToken) =>
-        db.ChangeTracker.Entries<ReinsuranceRecovery>().Select(e => e.Entity).FirstOrDefault(r => r.ClaimNumber == claimNumber && r.TreatyCode == treatyCode)
-        ?? await db.Recoveries.SingleOrDefaultAsync(r => r.ClaimNumber == claimNumber && r.TreatyCode == treatyCode, cancellationToken);
+        db.ChangeTracker.Entries<ReinsuranceRecovery>().Select(e => e.Entity)
+            .FirstOrDefault(r => r.ClaimNumber == claimNumber && r.TreatyCode == treatyCode && r.OccurrenceKey == null)
+        ?? await db.Recoveries.SingleOrDefaultAsync(r => r.ClaimNumber == claimNumber && r.TreatyCode == treatyCode && r.OccurrenceKey == null, cancellationToken);
 
     public Task<Cession?> CessionById(Guid id, CancellationToken cancellationToken) =>
         db.Cessions.AsNoTracking().Include(c => c.Participants).SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
@@ -137,7 +139,7 @@ internal sealed class ReinsuranceRepository(ReinsuranceDbContext db, IBusinessDa
     public async Task<IReadOnlyList<ReinsuranceRecovery>> Recoveries(string? claimNumber, RecoveryStatus? status, Guid? afterId, int limit,
         CancellationToken cancellationToken)
     {
-        var query = db.Recoveries.AsNoTracking().Include(r => r.Participants).AsSplitQuery();
+        var query = db.Recoveries.AsNoTracking().Include(r => r.Participants).Include(r => r.Layers).AsSplitQuery();
         if (claimNumber is not null)
         {
             query = query.Where(r => r.ClaimNumber == claimNumber);
@@ -166,6 +168,64 @@ internal sealed class ReinsuranceRepository(ReinsuranceDbContext db, IBusinessDa
     public void Add(ReinsuranceRecovery recovery) => db.Recoveries.Add(recovery);
 
     public void Add(Bordereau bordereau) => db.Bordereaux.Add(bordereau);
+
+    public async Task<ExcessLossClaim?> LossClaim(Guid claimId, CancellationToken cancellationToken) =>
+        db.ChangeTracker.Entries<ExcessLossClaim>().Select(e => e.Entity).FirstOrDefault(c => c.ClaimId == claimId)
+        ?? await db.LossClaims.SingleOrDefaultAsync(c => c.ClaimId == claimId, cancellationToken);
+
+    public async Task<IReadOnlyList<ExcessLossClaim>> LossClaimsOfEvent(string eventCode, CancellationToken cancellationToken)
+    {
+        // Tracked claims win over what is saved: a claim whose event code changed in this unit of work is where it is now.
+        var stored = await db.LossClaims.Where(c => c.EventCode == eventCode).ToListAsync(cancellationToken);
+        var tracked = db.ChangeTracker.Entries<ExcessLossClaim>().Select(e => e.Entity).ToList();
+        return stored.Concat(tracked).DistinctBy(c => c.Id).Where(c => c.EventCode == eventCode).OrderBy(c => c.ClaimNumber, StringComparer.Ordinal).ToList();
+    }
+
+    public async Task<decimal> FacultativeRecovered(Guid claimId, CancellationToken cancellationToken) =>
+        await (from r in db.Recoveries.AsNoTracking()
+               join c in db.Cessions.AsNoTracking() on r.CessionId equals c.Id
+               where r.ClaimId == claimId && c.ArrangementCode != null
+               select r.Recoverable).SumAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<LayerRecovery>> LayerRecoveries(string treatyCode, int treatyVersion, string layerCode, CancellationToken cancellationToken)
+    {
+        var stored = await db.LayerRecoveries.Where(r => r.TreatyCode == treatyCode && r.TreatyVersion == treatyVersion && r.LayerCode == layerCode)
+            .ToListAsync(cancellationToken);
+        var added = db.ChangeTracker.Entries<LayerRecovery>().Where(e => e.State == EntityState.Added).Select(e => e.Entity)
+            .Where(r => r.TreatyCode == treatyCode && r.TreatyVersion == treatyVersion && r.LayerCode == layerCode);
+        return stored.Concat(added).DistinctBy(r => r.Id).ToList();
+    }
+
+    public async Task<IReadOnlyList<LayerRecovery>> LayerRecoveries(string? treatyCode, int? treatyVersion, string? occurrenceKey, Guid? afterId, int limit,
+        CancellationToken cancellationToken)
+    {
+        var query = db.LayerRecoveries.AsNoTracking();
+        if (treatyCode is not null)
+        {
+            query = query.Where(r => r.TreatyCode == treatyCode);
+        }
+
+        if (treatyVersion is { } version)
+        {
+            query = query.Where(r => r.TreatyVersion == version);
+        }
+
+        if (occurrenceKey is not null)
+        {
+            query = query.Where(r => r.OccurrenceKey == occurrenceKey);
+        }
+
+        if (afterId is { } after)
+        {
+            query = query.Where(r => r.Id.CompareTo(after) > 0);
+        }
+
+        return await query.OrderBy(r => r.Id).Take(limit).ToListAsync(cancellationToken);
+    }
+
+    public void Add(ExcessLossClaim claim) => db.LossClaims.Add(claim);
+
+    public void Add(LayerRecovery recovery) => db.LayerRecoveries.Add(recovery);
 }
 
 internal sealed class ReinsuranceCodes(ReinsuranceDbContext db) : IReinsuranceCodes
@@ -199,8 +259,18 @@ internal sealed class ReinsuranceCodes(ReinsuranceDbContext db) : IReinsuranceCo
         db.Set<FacultativeArrangements>().AsNoTracking().Where(f => f.ArrangementCode == arrangementCode && f.Version == version)
             .Select(f => new FacultativeArrangement(f.ArrangementCode, f.Version, f.RiskReference, f.Reinsurer, f.Share)).FirstOrDefaultAsync(cancellationToken);
 
+    /// <summary>REI-010: the net loss definition only when the treaty states all three flags; there is no platform default (A-3).</summary>
     private static TreatyTerms Terms(TreatyDefinitions t) =>
-        new(t.TreatyCode, t.Version, t.Type, t.Retention, t.Capacity, t.PeriodFrom, t.PeriodTo, TreatyParticipants.Read(t.Participants) ?? []);
+        new(t.TreatyCode, t.Version, t.Type, t.Retention, t.Capacity, t.PeriodFrom, t.PeriodTo, TreatyParticipants.Read(t.Participants) ?? [],
+            t is { DeductFacultative: { } facultative, DeductSalvageSubrogation: { } salvage, IncludeLossAdjustmentExpenses: { } expenses }
+                ? new NetLossTerms(facultative, salvage, expenses)
+                : null);
+
+    public async Task<IReadOnlyList<TreatyLayer>> Layers(string treatyCode, int treatyVersion, DateOnly day, CancellationToken cancellationToken) =>
+        (await InForce<TreatyLayers>(day).Where(l => l.Treaty == treatyCode && l.TreatyVersion == treatyVersion).ToListAsync(cancellationToken))
+        .GroupBy(l => l.Code).Select(g => g.OrderByDescending(l => l.Version).First())
+        .Select(l => new TreatyLayer(l.Code, l.LayerNo, l.Retention, l.OccurrenceLimit, l.AggregateLimit, l.AggregateDeductible, l.Currency))
+        .OrderBy(l => l.LayerNo).ToList();
 
     public async Task<FacultativeArrangement?> Facultative(string riskReference, DateOnly day, CancellationToken cancellationToken) =>
         await InForce<FacultativeArrangements>(day).Where(f => f.RiskReference == riskReference).OrderBy(f => f.ArrangementCode)

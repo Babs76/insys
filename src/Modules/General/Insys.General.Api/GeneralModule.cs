@@ -51,17 +51,28 @@ public sealed record RevalueRequest(decimal? Valuation, [property: BuildingBlock
 
 public sealed record ReferRequest([property: BuildingBlocks.Domain.CodeList(CodeLists.ReferralReasons, "code")] string ReasonCode);
 
+/// <param name="SpecialConditions">
+/// The clauses the decision names (DOC-007; Ade, 2 January 2027): clause library codes for the quote's product, free text refused (GENERAL_CODE_NOT_IN_FORCE).
+/// On an approval they join the quote's clauses; a declined referral names none.
+/// </param>
+/// <param name="ManuscriptWordings">The wording the decider writes for each manuscript clause named, by its code (audited); only a manuscript clause has one.</param>
 public sealed record ReferralDecisionRequest(bool Approved, [property: BuildingBlocks.Domain.CodeList(CodeLists.UnderwritingDecisions, "code")] string DecisionCode,
-    string[]? SpecialConditions, string? DeclineReason);
+    [property: BuildingBlocks.Domain.CodeList(CodeLists.Clauses, "clause_code")] string[]? SpecialConditions, string? DeclineReason,
+    IReadOnlyDictionary<string, string>? ManuscriptWordings = null);
 
 public sealed record CancelRequest([property: BuildingBlocks.Domain.CodeList(CodeLists.CancellationReasons, "reason_code")] string ReasonCode, DateOnly EffectiveDate);
 
 /// <param name="IntermediaryCode">B-001: for an INTERMEDIARY endorsement (a broker of record change, with no changes), the intermediary the policy moves to.</param>
+/// <param name="Clauses">
+/// DOC-007: the clauses the endorsement adds (clause library codes for the product, a manuscript clause with its wording) and removes (never a mandatory
+/// one), from its effective date. With clauses, changes may be empty; the endorsement is rated like any cover change.
+/// </param>
 public sealed record EndorsementRequest([property: BuildingBlocks.Domain.CodeList(CodeLists.EndorsementTypes, "code")] string EndorsementType, DateOnly EffectiveDate,
-    IReadOnlyList<EndorsementChange> Changes, [property: BuildingBlocks.Domain.CodeList("commission.mst_intermediary_register", "intermediary_code")] string? IntermediaryCode = null, decimal? AdjustmentPct = null, [property: BuildingBlocks.Domain.CodeList(CodeLists.BillingFrequencies, "code")] string? BillingFrequency = null);
+    IReadOnlyList<EndorsementChange> Changes, [property: BuildingBlocks.Domain.CodeList("commission.mst_intermediary_register", "intermediary_code")] string? IntermediaryCode = null, decimal? AdjustmentPct = null, [property: BuildingBlocks.Domain.CodeList(CodeLists.BillingFrequencies, "code")] string? BillingFrequency = null,
+    ClauseChanges? Clauses = null);
 
 /// <param name="EffectiveDate">From when the new arrangement is in effect, within the policy period (GEN-003).</param>
-/// <param name="CoInsurance">The new co-insurance arrangement in full (GEN-009): the tenant's own role and share, and each other co-insurer with its role and share.</param>
+/// <param name="CoInsurance">The new co-insurance arrangement in full (GEN-009): the tenant's own role and share, each other co-insurer with its role and share, and the lead fee and commission terms (GEN-010).</param>
 public sealed record CoInsuranceEndorsementRequest(DateOnly EffectiveDate, CoInsuranceTerms CoInsurance);
 
 /// <param name="DocumentId">The appointment letter, a document filed against the endorsement.</param>
@@ -77,6 +88,10 @@ public sealed record SettlementRequestBody(Guid PayeePartyId, Guid BankAccountId
     [property: BuildingBlocks.Domain.CodeList(CodeLists.ReserveTypes, "code")] string ReserveType,
     [property: BuildingBlocks.Domain.CodeList(CodeLists.ClaimDecisionReasons, "code")] string DecisionCode, string Rationale,
     [property: BuildingBlocks.Domain.CodeList(CodeLists.ClaimApprovalCategories, "category_code")] string? ApprovalCategory = null);
+
+/// <param name="EventCode">The event (general.mst_catastrophe_event_register) the loss belongs to; null clears it.</param>
+/// <param name="Reason">Why it is set or changed; kept in the audit trail.</param>
+public sealed record ClaimEventRequest([property: BuildingBlocks.Domain.CodeList(CodeLists.CatastropheEvents, "event_code")] string? EventCode, string Reason);
 
 public sealed record DeclineRequest([property: BuildingBlocks.Domain.CodeList(CodeLists.ClaimDecisionReasons, "code")] string DecisionCode, string Rationale);
 
@@ -173,7 +188,10 @@ public sealed class GeneralModule : IModule
                 + "A General product's line is its class code, or its family code when it has no class; panels, perils and approved lines are matched on it. "
                 + "coInsurance records the arrangement the quote is offered on (GEN-009): the shares total exactly 100%, no follower's share exceeds the lead's, "
                 + "and each co-insurer holds the CO_INSURER role (422 GENERAL_COINSURANCE_INVALID, GENERAL_COINSURANCE_NOT_100, "
-                + "GENERAL_COINSURANCE_ABOVE_LEAD, GENERAL_COINSURER_ROLE_MISSING). The premium is rated at 100%; ownShare gives the tenant's share (GEN-010).")
+                + "GENERAL_COINSURANCE_ABOVE_LEAD, GENERAL_COINSURER_ROLE_MISSING). The premium is rated at 100%; ownShare gives the tenant's share (GEN-010). "
+                + "When the tenant leads it bills 100% and owes each follower its share less its share of commission and less leadFeePct (a per cent of the "
+                + "follower's share of premium, default 0); when it follows it bills its own share only, and pays commission on it only if commissionOnOwnShare "
+                + "(default false). A lead fee when following, or commissionOnOwnShare when leading, is 422 GENERAL_COINSURANCE_INVALID.")
             .RequirePermission(GeneralPermissions.QuoteCreate).RequireIdempotencyKey();
         general.MapGet("/quotes", async (Guid? proposerPartyId, string? quoteNumber, Domain.Underwriting.QuoteStatus? status, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
                 await Page(cursor, limit, (after, size) => d.Query(new ListQuotes(proposerPartyId, quoteNumber, after, size, status), ct), q => q.Id))
@@ -201,7 +219,7 @@ public sealed class GeneralModule : IModule
             .TakesIfMatch()
             .WithName("GeneralReferQuote").WithSummary("Refer a rated quote to an underwriter").RequirePermission(GeneralPermissions.QuoteUpdate);
         general.MapPost("/quotes/{id:guid}/referral-decision", async (Guid id, ReferralDecisionRequest r, IDispatcher d, CancellationToken ct) =>
-                (await d.Send(new DecideReferral(id, r.Approved, r.DecisionCode, r.SpecialConditions ?? [], r.DeclineReason), ct)).ToHttp(Results.Ok))
+                (await d.Send(new DecideReferral(id, r.Approved, r.DecisionCode, r.SpecialConditions ?? [], r.DeclineReason, r.ManuscriptWordings), ct)).ToHttp(Results.Ok))
             .Produces<QuoteView>(StatusCodes.Status200OK)
             .TakesIfMatch()
             .WithName("GeneralDecideReferral").WithSummary("An underwriter's decision on a referred quote")
@@ -276,7 +294,7 @@ public sealed class GeneralModule : IModule
             .WithDescription("Reinstated before its period starts (a policy cancelled from inception), it is Issued again; otherwise In force (BR-037).").RequirePermission(GeneralPermissions.PolicyCancel);
 
         general.MapPost("/policies/{id:guid}/endorsements", async (Guid id, EndorsementRequest r, IDispatcher d, CancellationToken ct) =>
-                (await d.Send(new DraftEndorsement(id, r.EndorsementType, r.EffectiveDate, r.Changes, r.IntermediaryCode, r.AdjustmentPct, r.BillingFrequency), ct))
+                (await d.Send(new DraftEndorsement(id, r.EndorsementType, r.EffectiveDate, r.Changes ?? [], r.IntermediaryCode, r.AdjustmentPct, r.BillingFrequency, r.Clauses), ct))
                 .ToHttp(v => Results.Created($"/api/v1/general/endorsements/{v.Id}", v)))
             .Produces<EndorsementView>(StatusCodes.Status201Created)
             .WithName("GeneralDraftEndorsement").WithSummary("Draft an endorsement effective within the policy period (GEN-003)")
@@ -373,6 +391,17 @@ public sealed class GeneralModule : IModule
             .Produces<ClaimView>(StatusCodes.Status200OK)
             .TakesIfMatch()
             .WithName("GeneralClaimClose").WithSummary("Close a claim").RequirePermission(GeneralPermissions.ClaimUpdate);
+        // REI-005 (Ade's decisions record of 2 January 2027): the claim's event code, set at notification or later, audited.
+        general.MapPost("/claims/{id:guid}/event", async (Guid id, ClaimEventRequest r, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new SetClaimEvent(id, r.EventCode, r.Reason), ct)).ToHttp(Results.Ok))
+            .Produces<ClaimView>(StatusCodes.Status200OK)
+            .TakesIfMatch()
+            .WithName("GeneralSetClaimEvent")
+            .WithSummary("Set, change or clear a claim's event code, with a reason (audited): claims sharing an event are one occurrence for excess of loss reinsurance (REI-005)")
+            .WithDescription("The event is one in force in the catastrophe event register whose dates include the claim's loss date. Allowed in any status.")
+            .WithEventualEffects("Reinsurance recalculates the excess of loss recoveries of the occurrence the claim left and the one it joined, from the GeneralClaimEventChanged event "
+                + "(GET /reinsurance/layer-recoveries).")
+            .RequirePermission(GeneralPermissions.ClaimUpdate);
         // CLM-011 (OQ-232 slice 4): reopening needs a second person's approval; the claim stays closed or declined until it is granted.
         general.MapPost("/claims/{id:guid}/reopen", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new ChangeClaim(id, ClaimAction.Reopen), ct)).ToHttp(Results.Ok))
             .Produces<ClaimView>(StatusCodes.Status200OK)

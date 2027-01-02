@@ -82,7 +82,8 @@ internal sealed class GeneralCoInsuranceRecords([FromKeyedServices(GeneralDbCont
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         await TenantSession.SetTenant(connection, transaction, tenantId, cancellationToken);
         await using var command = new NpgsqlCommand("""
-            SELECT v.id, v.effective_from, v.own_role, v.own_share_pct, v.endorsement_id, v.sequence, c.party_id, c.role, c.share_pct
+            SELECT v.id, v.effective_from, v.own_role, v.own_share_pct, v.endorsement_id, v.sequence, c.party_id, c.role, c.share_pct, v.lead_fee_pct,
+                   v.commission_on_own_share
             FROM general.policy_co_insurance v JOIN general.policy_co_insurer c ON c.tenant_id = v.tenant_id AND c.arrangement_id = v.id
             WHERE v.tenant_id = @t AND v.policy_id = @p
             ORDER BY v.effective_from, v.sequence, (c.role = 'LEAD') DESC, c.share_pct DESC, c.party_id
@@ -99,7 +100,7 @@ internal sealed class GeneralCoInsuranceRecords([FromKeyedServices(GeneralDbCont
                 {
                     var coInsurers = new List<GeneralCoInsurer>();
                     versions.Add((id, new GeneralCoInsurance(reader.GetFieldValue<DateOnly>(1), reader.GetString(2), reader.GetDecimal(3), coInsurers,
-                        reader.IsDBNull(4) ? null : reader.GetGuid(4), reader.GetInt32(5)), coInsurers));
+                        reader.IsDBNull(4) ? null : reader.GetGuid(4), reader.GetInt32(5), reader.GetDecimal(9), reader.GetBoolean(10)), coInsurers));
                 }
 
                 versions[^1].CoInsurers.Add(new GeneralCoInsurer(reader.GetGuid(6), reader.GetString(7), reader.GetDecimal(8)));

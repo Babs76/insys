@@ -307,6 +307,20 @@ public sealed class BillingModule : IModule
                 + "withdrawn, or cancelled after a failed payout, the refund's amount comes back to the credit (a RefundReturned movement).")
             .RequirePermission(BillingPermissions.RefundCreate)
             .RequireIdempotencyKey();
+        // GEN-010 (OQ-228 slice 2, OQ-242): followers' payable entries on co-insured General policies the tenant leads; insert-only, so no ETag.
+        api.MapGroup("/billing").WithTags(Name).MapGet("/co-insurer-payables", async (Guid? coInsurerPartyId, Guid? policyRef, Guid? invoiceId, string? cursor, int? limit,
+                IDispatcher dispatcher, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => dispatcher.Query(new ListCoInsurerPayables(new CoInsurerPayableSearch(coInsurerPartyId, policyRef, invoiceId), after, size), ct),
+                    e => e.Id))
+            .Produces<CursorPage<CoInsurerPayableView>>(StatusCodes.Status200OK)
+            .WithName("BillingListCoInsurerPayables")
+            .WithSummary("Followers' payable entries on co-insured General policies the tenant leads, oldest first, by co-insurer, policy and invoice (GEN-010)")
+            .WithDescription("When the tenant leads a co-insured policy it bills 100% and owes each follower its share of the premium, less its share of the "
+                + "commission paid on it and less the arrangement's lead fee. Each entry records one movement of one follower's payable: PREMIUM (its share of an "
+                + "invoice's net premium, less the lead fee), PREMIUM_CREDIT (of a credit note, taken back), COMMISSION (its share of the commission accrued on "
+                + "the invoice, deducted) or COMMISSION_CLAWBACK (given back). amount is premiumShare less commissionShare less leadFee, each signed; a follower's "
+                + "payable is the sum of its entries' amounts. Entries are never changed. Only entries of invoices in your scope are listed (F103).")
+            .RequirePermission(BillingPermissions.InvoiceRead);
 
         api.MapGroup("/billing").WithTags(Name).MapGet("/summary", async (IDispatcher dispatcher, CancellationToken ct) =>
                 (await dispatcher.Query(new BillingSummaryQuery(), ct)).ToHttp(Results.Ok))

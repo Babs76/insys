@@ -36,7 +36,8 @@ namespace Insys.Documents.Infrastructure.Templates;
 /// <summary>
 /// Draws a planned document as a PDF (DOC-005; A-001 design note (i)) with PDFsharp 6.2.4 and the shared Liberation Sans (ADR-029; no MigraDoc): the
 /// page and margins, a header on each page (the logo at the left, the letterhead at the right, a line of text under them), the blocks in order (a
-/// table's header row again at the top of each page it runs onto), and a footer on each page (a line of text, "Page n of m"). Replaces the plain-text
+/// table's header row again at the top of each page it runs onto, each clause's title and wording), and a footer on each page (a line of text, "Page n
+/// of m" in the document's language). Replaces the plain-text
 /// stand-in (OQ-056). It logs no content.
 /// </summary>
 internal sealed class PdfDocumentRenderer(ILogger<PdfDocumentRenderer> logger) : IDocumentRenderer
@@ -107,6 +108,18 @@ internal sealed class PdfDocumentRenderer(ILogger<PdfDocumentRenderer> logger) :
 
                     pages.OnNewPage = null;
                     pages.Y += 8;
+                    break;
+                case "CLAUSES":
+                    // DOC-007: each clause's title, then its wording, kept together where it fits.
+                    foreach (var (title, wording) in block.Rows ?? [])
+                    {
+                        var lines = PdfText.Wrap(pages.Graphics, wording, body, width);
+                        pages.Keep(bold.GetHeight() + Math.Min(lines.Count, 4) * body.GetHeight());
+                        pages.Text(PdfText.Wrap(pages.Graphics, title, bold, width), bold, pages.Left, width);
+                        pages.Text(lines, body, pages.Left, width);
+                        pages.Y += 6;
+                    }
+
                     break;
                 case "SIGNATURE":
                     // TODO(spec): signing fills this block (OQ-235 slice 4); until then it keeps its space, with its label under a line.
@@ -338,7 +351,7 @@ internal sealed class PdfDocumentRenderer(ILogger<PdfDocumentRenderer> logger) :
 
                 if (_plan.Footer.PageNumbers)
                 {
-                    graphics.DrawString(string.Format(CultureInfo.InvariantCulture, "Page {0} of {1}", i + 1, _pages.Count), _footerFont, XBrushes.DimGray, area,
+                    graphics.DrawString(string.Format(CultureInfo.InvariantCulture, _plan.Footer.PageLabel, i + 1, _pages.Count), _footerFont, XBrushes.DimGray, area,
                         XStringFormats.TopRight);
                 }
             }

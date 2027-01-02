@@ -38,7 +38,9 @@ namespace Insys.IntegrationTests;
 /// Co-insurance slice 1 (A-001 design note (c)) through the API, the outbox and General's contract, on a tenant of its own: the arrangement a quote is
 /// offered on and its checks (GEN-009), the policy's figures at 100% and at the tenant's share (GEN-010), a share changed by an approved, effective-dated
 /// endorsement, and a policy without an arrangement, 100% own share and unchanged (GEN-014). Slice 4: Reinsurance cedes only the tenant's share, and
-/// re-cedes from the date of an endorsement that changes it (GEN-012); a policy without an arrangement cedes as before (GEN-014).
+/// re-cedes from the date of an endorsement that changes it (GEN-012); a policy without an arrangement cedes as before (GEN-014). Slice 2 (GEN-010,
+/// decision A-1; Ade, 2 January 2027): leading, the tenant bills 100%, pays commission on it, and records each follower's payable, its share less
+/// its share of commission and less the lead fee; following, it bills its own share and pays commission on it only if the arrangement says so.
 /// </summary>
 public sealed class GeneralCoInsuranceTests(DatabaseFixture fixture) : IClassFixture<DatabaseFixture>, IAsyncLifetime
 {
@@ -50,7 +52,7 @@ public sealed class GeneralCoInsuranceTests(DatabaseFixture fixture) : IClassFix
     [
         GeneralPermissions.RiskRead, GeneralPermissions.RiskCreate, GeneralPermissions.QuoteRead, GeneralPermissions.QuoteCreate, GeneralPermissions.QuoteUpdate,
         GeneralPermissions.PolicyRead, GeneralPermissions.PolicyCreate, GeneralPermissions.EndorsementRead, GeneralPermissions.EndorsementCreate,
-        RatingPermissions.CalculationCreate, RatingPermissions.CalculationRead,
+        RatingPermissions.CalculationCreate, RatingPermissions.CalculationRead, Insys.Billing.Contracts.BillingPermissions.InvoiceRead,
     ];
 
     private InsysApiFactory _factory = null!;
@@ -59,6 +61,7 @@ public sealed class GeneralCoInsuranceTests(DatabaseFixture fixture) : IClassFix
     private HttpClient _maker = null!;
     private HttpClient _checker = null!;
     private RowFiller _rows = null!;
+    private readonly Dictionary<(string, Guid), Guid> _deliveries = [];
 
     public async ValueTask InitializeAsync()
     {
@@ -232,6 +235,171 @@ public sealed class GeneralCoInsuranceTests(DatabaseFixture fixture) : IClassFix
         (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM integration.parked_delivery WHERE tenant_id = @t AND consumer LIKE 'reinsurance.%'", ("t", _tenant)))
             .ShouldBe(0L, "no Reinsurance delivery is parked");
     }
+
+    [Fact]
+    public async Task Leading_Bills100Percent_AndEachFollowersPayable_IsItsShareLessItsShareOfCommissionLessTheLeadFee_GEN010()
+    {
+        await Commission();
+        var first = await Party(PartyRoleCodes.CoInsurer);
+        var second = await Party(PartyRoleCodes.CoInsurer);
+        var created = await QuoteRequest(await Vehicle(), new
+        {
+            ownRole = "Lead", ownSharePct = 60m, leadFeePct = 2.5m,
+            coInsurers = new[] { new { partyId = first, role = "Follower", sharePct = 25m }, new { partyId = second, role = "Follower", sharePct = 15m } },
+        });
+        created.StatusCode.ShouldBe(HttpStatusCode.Created, await created.Content.ReadAsStringAsync());
+        var policyId = await Issue((await created.Json()).GetProperty("id").GetGuid());
+        await SoldBy(policyId);
+        await _factory.DrainOutbox();
+
+        var version = (await Get($"/api/v1/general/policies/{policyId}")).GetProperty("coInsurance").EnumerateArray().Single();
+        (version.GetProperty("leadFeePct").GetDecimal(), version.GetProperty("commissionOnOwnShare").GetBoolean()).ShouldBe((2.5m, false));
+        (await Payload("general.GeneralPolicyIssued", policyId, "coInsurance")).ShouldNotBeNull().GetProperty("leadFeePct").GetDecimal().ShouldBe(2.5m);
+
+        // Billed at 100%: the first monthly instalment of 3,050 is 254.17, and the 10% commission on it 25.42.
+        (await Invoices(policyId)).ShouldBe(["254.17"]);
+        (await Commissions(policyId)).ShouldBe(["25.42"]);
+
+        // 25%: 63.54 of premium (63.5425), 1.59 lead fee (2.5% of 63.54 is 1.5885), 6.36 of commission (6.355), so 55.59 payable.
+        // 15%: 38.13 (38.1255), 0.95 (0.95325), 3.81 (3.813), so 33.37. The tenant, as lead, keeps the remainder of every figure.
+        var entries = await Payables($"policyRef={policyId}");
+        entries.Select(e => e.GetProperty("coInsurerPartyId").GetGuid()).Distinct().Order().ShouldBe(new[] { first, second }.Order());
+        Figures(entries, first).ShouldBe(["PREMIUM:63.54:0.00:1.59:61.95", "COMMISSION:0.00:6.36:0.00:-6.36"]);
+        Figures(entries, second).ShouldBe(["PREMIUM:38.13:0.00:0.95:37.18", "COMMISSION:0.00:3.81:0.00:-3.81"]);
+        entries.Where(e => e.GetProperty("coInsurerPartyId").GetGuid() == first).Sum(e => e.GetProperty("amount").GetDecimal()).ShouldBe(55.59m);
+        entries.Where(e => e.GetProperty("coInsurerPartyId").GetGuid() == second).Sum(e => e.GetProperty("amount").GetDecimal()).ShouldBe(33.37m);
+        (await Payables($"coInsurerPartyId={second}")).Count.ShouldBe(2);
+        (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM billing.outbox_event WHERE tenant_id = @t AND event_type = 'billing.CoInsurerPayableRecorded'",
+            ("t", _tenant))).ShouldBe(4L, "each entry is published, for the co-insurer statements (GEN-013)");
+
+        (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM integration.dead_letter_message WHERE tenant_id = @t", ("t", _tenant))).ShouldBe(0L);
+
+        // A credit note of 100.00 net on the invoice, and 10.00 of its commission clawed back: each follower's share is taken back, the lead fee with it.
+        var invoice = await fixture.Database.ScalarAsOwner<Guid>("SELECT id FROM billing.invoice WHERE tenant_id = @t AND policy_ref = @p", ("t", _tenant), ("p", policyId));
+        var entitlement = await fixture.Database.ScalarAsOwner<Guid>("SELECT id FROM commission.commission_entitlement WHERE tenant_id = @t AND policy_ref = @p",
+            ("t", _tenant), ("p", policyId));
+        var creditNote = Guid.CreateVersion7();
+        var credit = new Insys.Billing.Contracts.CreditNoteIssued(creditNote, "CN-CI-1", invoice, Guid.CreateVersion7(), "GENERAL", policyId, Today, "ZAR", 100m, "CANCELLATION");
+        var clawback = new Insys.Distribution.Contracts.CommissionClawedBack(Guid.CreateVersion7(), entitlement, "BRK-CI", "GENERAL", policyId, 10m, "ZAR", "POLICY_CANCELLED", Today);
+        await Deliver(credit, "billing.CreditNoteIssued", creditNote);
+        await Deliver(credit, "billing.CreditNoteIssued", creditNote); // a redelivery records nothing more
+        await Deliver(clawback, "commission.CommissionClawedBack", clawback.ClawbackId);
+        entries = await Payables($"coInsurerPartyId={first}");
+        Figures(entries, first).ShouldBe(["PREMIUM:63.54:0.00:1.59:61.95", "COMMISSION:0.00:6.36:0.00:-6.36", "PREMIUM_CREDIT:-25.00:0.00:-0.63:-24.37",
+            "COMMISSION_CLAWBACK:0.00:-2.50:0.00:2.50"], "25% of 100.00 is 25.00, its 2.5% lead fee 0.625, so 0.63; 25% of 10.00 is 2.50");
+        entries.Sum(e => e.GetProperty("amount").GetDecimal()).ShouldBe(33.72m, "55.59 - 24.37 + 2.50");
+
+        // Another tenant's module role reads none of the entries (row-level security).
+        await using var connection = new Npgsql.NpgsqlConnection(fixture.Database.ConnectionFor("insys_billing"));
+        await connection.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        await using (var set = new Npgsql.NpgsqlCommand("SELECT set_config('app.tenant_id', @t, true)", connection, transaction))
+        {
+            set.Parameters.AddWithValue("t", Guid.CreateVersion7().ToString());
+            await set.ExecuteScalarAsync();
+        }
+
+        await using var count = new Npgsql.NpgsqlCommand("SELECT count(*) FROM billing.co_insurer_payable WHERE policy_ref = @p", connection, transaction);
+        count.Parameters.AddWithValue("p", policyId);
+        ((long)(await count.ExecuteScalarAsync())!).ShouldBe(0L);
+    }
+
+    [Fact]
+    public async Task ALeadFeeOf0_TheDefault_LeavesEachFollowersShareLessItsCommission_GEN010_GEN014()
+    {
+        await Commission();
+        var follower = await Party(PartyRoleCodes.CoInsurer);
+        var created = await QuoteRequest(await Vehicle(), new { ownRole = "Lead", ownSharePct = 60m, coInsurers = new[] { new { partyId = follower, role = "Follower", sharePct = 40m } } });
+        var policyId = await Issue((await created.Json()).GetProperty("id").GetGuid());
+        await SoldBy(policyId);
+        await _factory.DrainOutbox();
+
+        (await Invoices(policyId)).ShouldBe(["254.17"]);
+        // 40%: 101.67 (101.668), no lead fee, 10.17 of the 25.42 commission (10.168).
+        Figures(await Payables($"policyRef={policyId}"), follower).ShouldBe(["PREMIUM:101.67:0.00:0.00:101.67", "COMMISSION:0.00:10.17:0.00:-10.17"]);
+
+        // A policy without an arrangement bills and pays commission as before, and owes no co-insurer anything.
+        var plain = await Issue((await (await QuoteRequest(await Vehicle(), null)).Json()).GetProperty("id").GetGuid());
+        await SoldBy(plain);
+        await _factory.DrainOutbox();
+        (await Invoices(plain)).ShouldBe(["254.17"]);
+        (await Commissions(plain)).ShouldBe(["25.42"]);
+        (await Payables($"policyRef={plain}")).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Following_BillsTheOwnShareOnly_AndPaysCommissionOnItOnlyIfTheArrangementSaysSo_GEN010()
+    {
+        await Commission();
+        var lead = await Party(PartyRoleCodes.CoInsurer);
+        object Following(bool commission) => new
+        {
+            ownRole = "Follower", ownSharePct = 40m, commissionOnOwnShare = commission, coInsurers = new[] { new { partyId = lead, role = "Lead", sharePct = 60m } },
+        };
+        (await (await QuoteRequest(await Vehicle(), new
+        {
+            ownRole = "Follower", ownSharePct = 40m, leadFeePct = 1m, coInsurers = new[] { new { partyId = lead, role = "Lead", sharePct = 60m } },
+        })).Code()).ShouldBe("GENERAL_COINSURANCE_INVALID", "a following tenant keeps no lead fee");
+
+        var noCommission = await Issue((await (await QuoteRequest(await Vehicle(), Following(false))).Json()).GetProperty("id").GetGuid());
+        var withCommission = await Issue((await (await QuoteRequest(await Vehicle(), Following(true))).Json()).GetProperty("id").GetGuid());
+        await SoldBy(noCommission);
+        await SoldBy(withCommission);
+        await _factory.DrainOutbox();
+
+        // 40% of 3,050 is 1,220 a year, 101.67 a month: the tenant bills its own share only.
+        (await Invoices(noCommission)).ShouldBe(["101.67"]);
+        (await Invoices(withCommission)).ShouldBe(["101.67"]);
+        (await Commissions(noCommission)).ShouldBeEmpty("the lead normally pays the intermediary");
+        (await Commissions(withCommission)).ShouldBe(["10.17"], "10% of the own share's 101.67");
+        (await Payables($"policyRef={noCommission}")).ShouldBeEmpty("a following tenant owes no co-insurer");
+        (await Payables($"policyRef={withCommission}")).ShouldBeEmpty();
+        (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM integration.dead_letter_message WHERE tenant_id = @t", ("t", _tenant))).ShouldBe(0L);
+    }
+
+    /// <summary>Delivers an event to its consumers as the outbox would, once per call (each call is a new event; the inbox dedupes by the event's ID).</summary>
+    private async Task Deliver<T>(T integrationEvent, string type, Guid aggregateId)
+    {
+        _deliveries.TryGetValue((type, aggregateId), out var eventId);
+        eventId = eventId == Guid.Empty ? Guid.CreateVersion7() : eventId;
+        _deliveries[(type, aggregateId)] = eventId;
+        var envelope = new Insys.BuildingBlocks.Contracts.EventEnvelope(eventId, _tenant, type, 1, DateTimeOffset.UtcNow, "Test", aggregateId, Guid.CreateVersion7(), null,
+            JsonSerializer.SerializeToElement(integrationEvent, JsonSerializerOptions.Web));
+        await _factory.Services.GetRequiredService<Insys.BuildingBlocks.Application.Messaging.IEventBus>().Deliver(envelope, CancellationToken.None);
+    }
+
+    /// <summary>A 10% premium commission plan for broker BRK-CI on the product (OQ-062).</summary>
+    private async Task Commission()
+    {
+        await Seed("commission.cfg_commission_plans", "EFFECTIVE", "PLAN-CI", ("plan_code", "PLAN-CI"), ("basis", "PREMIUM"), ("rate", 10m), ("clawback_rule", "UNEARNED"));
+        await Seed("commission.cfg_intermediary_product_permissions", "EFFECTIVE", "PERM-CI", ("intermediary", "BRK-CI"), ("product", Product),
+            ("transactions_allowed", Array.Empty<string>()), ("plan_code", "PLAN-CI"));
+    }
+
+    /// <summary>The policy was sold by BRK-CI, set before its first invoice is issued (the outbox isn't drained yet).</summary>
+    private Task SoldBy(Guid policy) =>
+        fixture.Database.ExecuteAsOwner("UPDATE general.policy SET intermediary_code = 'BRK-CI' WHERE tenant_id = @t AND id = @p", ("t", _tenant), ("p", policy));
+
+    private async Task<List<string>> Invoices(Guid policy) =>
+        ((await fixture.Database.ScalarAsOwner<string>("""
+            SELECT string_agg(net_amount::text, '|' ORDER BY due_date, id) FROM billing.invoice WHERE tenant_id = @t AND policy_ref = @p AND document_type = 'INVOICE'
+            """, ("t", _tenant), ("p", policy))) ?? "").Split('|', StringSplitOptions.RemoveEmptyEntries).ToList();
+
+    private async Task<List<string>> Commissions(Guid policy) =>
+        ((await fixture.Database.ScalarAsOwner<string>("""
+            SELECT string_agg(amount::text, '|' ORDER BY id) FROM commission.commission_entitlement WHERE tenant_id = @t AND policy_ref = @p
+            """, ("t", _tenant), ("p", policy))) ?? "").Split('|', StringSplitOptions.RemoveEmptyEntries).ToList();
+
+    /// <summary>The co-insurers' payable entries through the API (BillingListCoInsurerPayables).</summary>
+    private async Task<List<JsonElement>> Payables(string query) =>
+        (await Get($"/api/v1/billing/co-insurer-payables?{query}")).GetProperty("items").EnumerateArray().ToList();
+
+    /// <summary>A co-insurer's entries, oldest first: type, premium share, commission share, lead fee and amount.</summary>
+    private static List<string> Figures(IEnumerable<JsonElement> entries, Guid party) => entries.Where(e => e.GetProperty("coInsurerPartyId").GetGuid() == party)
+        .Select(e => string.Join(':', e.GetProperty("entryType").GetString(), Money(e, "premiumShare"), Money(e, "commissionShare"), Money(e, "leadFee"), Money(e, "amount")))
+        .ToList();
+
+    private static string Money(JsonElement e, string property) => e.GetProperty(property).GetDecimal().ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>The policy's cessions, oldest first: gross sum insured, gross premium, ceded sum insured, ceded premium, and whether it supersedes another.</summary>
     private async Task<List<string>> Cessions(Guid policy) =>
