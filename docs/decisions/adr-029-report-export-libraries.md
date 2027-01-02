@@ -77,3 +77,8 @@ So the platform implements `IDigitalSigner` itself (`Insys.BuildingBlocks.Pdf`, 
 - Documents signs generated PDFs with PDFsharp 6.2.4's `IDigitalSigner` and a signer of our own, with the key in the key service (`IKeyManagementService.SignDigest`, ADR-018): the local key in development and CI, OpenBao Transit and DEW KMS in deployments.
 - The signature is PKCS #7 detached (`adbe.pkcs7.detached`), SHA-256, RSA PKCS #1 v1.5 or ECDSA, chosen from the certificate's key. PAdES timestamps (a timestamp authority) are not added: the decisions record asks for neither; recorded in OQ-250.
 - No package is added, and the PDFsharp freeze is unchanged.
+
+### As built (branch `documents-signing`, 2 January 2027)
+- `Insys.BuildingBlocks.Pdf.KeyServicePdfSigner` is the `IDigitalSigner`; Documents' `PdfDocumentRenderer` uses it for a signed type, with `IKeyManagementService.SignDigest` (ADR-018) and the tenant's certificate in force (Tenancy, `tenant.signing_credential`). The signature field is invisible; the visible line is drawn in the layout's `SIGNATURE` block.
+- `IKeyManagementService` gains `SigningPublicKey` and `SignDigest`, for the local key (development and CI: an in-memory key per reference), OpenBao Transit and DEW KMS. `OpenBaoTransitTests` signs against the pinned OpenBao image; DEW's is tested with its API faked, as its data key calls are.
+- **Still no new package,** and `PdfSharp.Cryptography.dll` is not used. `ReportExportPackageRuleTests` is unchanged.
