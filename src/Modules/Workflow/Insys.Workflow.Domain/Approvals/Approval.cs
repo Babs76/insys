@@ -79,8 +79,9 @@ public static class ApprovalLevelBands
 
     /// <param name="bands">The type's bands in force on the business date.</param>
     /// <param name="amountInBase">
-    /// The amount compared, in the tenant's base currency (an approval without an amount is compared as 0), or null when it can't be: the approval is in
-    /// another currency, or the tenant has none. It then needs the most levels any of its bands requires (fail closed).
+    /// The amount compared, in the tenant's base currency (an approval without an amount is compared as 0; one in another currency at Finance's spot
+    /// rate on the business date, X1), or null when it can't be: no rate exists, or the tenant has no base currency. It then needs the most levels any
+    /// of its bands requires (fail closed).
     /// </param>
     public static int Required(IReadOnlyCollection<ApprovalLevelBand> bands, string? category, decimal? amountInBase)
     {
@@ -92,7 +93,7 @@ public static class ApprovalLevelBands
             return 1;
         }
 
-        // TODO(spec): note (g) compares an amount in another currency at the business date's rate, which no Contracts query offers yet (OQ-232 item 1.5).
+        // Note (g), X1: an amount in another currency arrives converted at the business date's rate; with no rate or base currency it is null (OQ-239).
         if (amountInBase is not { } amount)
         {
             return Math.Clamp(candidates.Max(b => b.Levels), 1, MaxLevels);
