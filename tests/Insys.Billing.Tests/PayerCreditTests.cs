@@ -208,4 +208,86 @@ public sealed class PayerCreditTests
         credit.ReversePayment(new Dictionary<Guid, Invoice>(), "Cheque returned", Today).Error!.Code.ShouldBe(ErrorCodes.InvalidStateTransition);
         (credit.Reversed, credit.Balance, credit.Movements.Count).ShouldBe((false, 100m, 1));
     }
+
+    /// <summary>An invoice issued with the payer's credit applied in the issuing transaction (OQ-247 item 4, option B), its account the payer's.</summary>
+    private static Invoice IssuedWithCredit(BillingAccount account, decimal instalment, IReadOnlyList<PayerCredit>? credits, IDocumentNumbers? numbers = null)
+    {
+        var schedule = account.CreateSchedule("GENERAL", Guid.CreateVersion7(), "MOTOR-v1", Monthly, Today, null, instalment).Value;
+        var credit = credits is null ? null : new CreditAtIssue(credits, new Dictionary<Guid, BillingAccount> { [account.Id] = account }, Today);
+        return Invoice.IssueInvoice(Guid.CreateVersion7(), numbers ?? TestNumbers.Instance, account, schedule,
+            account.DueInstalments(Today).Where(d => d.Schedule.Id == schedule.Id).Select(d => d.Instalment).ToList(), "DEBIT_ORDER", Today, Now, credit: credit).Done().Value;
+    }
+
+    [Fact]
+    public void AnInvoiceFullyPaidByCreditAtIssue_AsksForNothingToCollect_AndIsSettledAfterItIsIssued_BIL006_OQ247()
+    {
+        var payer = Guid.CreateVersion7();
+        var account = BillingAccount.OpenAccount(Guid.CreateVersion7(), payer, "ZAR", "DEBIT_ORDER", null, Now);
+        var credit = Credit(payer, account.Id, 300m);
+
+        var invoice = IssuedWithCredit(account, 254.17m, [credit]);
+
+        (invoice.Status, invoice.AllocatedAmount, invoice.Outstanding, credit.Balance).ShouldBe((InvoiceStatus.Paid, 254.17m, 0m, 45.83m));
+        invoice.DomainEvents.Select(e => e.GetType().Name).ShouldBe(["InvoiceIssued", "InvoiceSettled"], "announced, then settled, so a consumer sees the invoice first");
+        var issued = invoice.DomainEvents.OfType<InvoiceIssued>().Single();
+        (issued.TotalAmount, issued.AmountToCollect).ShouldBe((254.17m, 0m));
+        credit.Movements.Single().InvoiceId.ShouldBe(invoice.Id);
+    }
+
+    [Fact]
+    public void AnInvoicePartlyPaidByCreditAtIssue_IsCollectedOnlyForTheRest_BIL006_OQ247()
+    {
+        var payer = Guid.CreateVersion7();
+        var account = BillingAccount.OpenAccount(Guid.CreateVersion7(), payer, "ZAR", "DEBIT_ORDER", null, Now);
+        var older = Credit(payer, account.Id, 50m, on: Today.AddDays(-5));
+        var newer = Credit(payer, account.Id, 100m);
+
+        var invoice = IssuedWithCredit(account, 254.17m, [newer, older]);
+
+        (invoice.Status, invoice.AllocatedAmount, older.Balance, newer.Balance).ShouldBe((InvoiceStatus.PartPaid, 150m, 0m, 0m));
+        invoice.DomainEvents.OfType<InvoiceIssued>().Single().AmountToCollect.ShouldBe(104.17m);
+        invoice.DomainEvents.OfType<InvoiceSettled>().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void WithTheSettingOff_AnInvoiceTakesNoCreditAtIssue_AndAsksForItsTotal_AsBefore_BIL006_OQ247()
+    {
+        var payer = Guid.CreateVersion7();
+        var account = BillingAccount.OpenAccount(Guid.CreateVersion7(), payer, "ZAR", "DEBIT_ORDER", null, Now);
+        var credit = Credit(payer, account.Id, 300m);
+
+        var invoice = IssuedWithCredit(account, 254.17m, null);
+
+        (invoice.Status, invoice.AllocatedAmount, credit.Balance).ShouldBe((InvoiceStatus.Issued, 0m, 300m));
+        invoice.DomainEvents.OfType<InvoiceIssued>().Single().AmountToCollect.ShouldBe(254.17m);
+    }
+
+    [Fact]
+    public void ACreditInAnotherCurrency_IsNotUsedAtIssue_BIL006_OQ247()
+    {
+        var payer = Guid.CreateVersion7();
+        var account = BillingAccount.OpenAccount(Guid.CreateVersion7(), payer, "ZAR", "DEBIT_ORDER", null, Now);
+        var dollars = Credit(payer, Guid.CreateVersion7(), 300m, "USD");
+
+        var invoice = IssuedWithCredit(account, 254.17m, [dollars]);
+
+        (invoice.AllocatedAmount, dollars.Balance).ShouldBe((0m, 300m));
+        invoice.DomainEvents.OfType<InvoiceIssued>().Single().AmountToCollect.ShouldBe(254.17m);
+    }
+
+    [Fact]
+    public void AnInvoicePendingFiscalisation_KeepsTheAmountToCollectFixedAtIssue_UntilItIsFinal_BIL006_OQ247_INT009()
+    {
+        var payer = Guid.CreateVersion7();
+        var account = BillingAccount.OpenAccount(Guid.CreateVersion7(), payer, "ZAR", "DEBIT_ORDER", null, Now);
+        var credit = Credit(payer, account.Id, 100m);
+
+        var invoice = IssuedWithCredit(account, 254.17m, [credit], new TestNumbers(NumberedDocumentTypes.Invoice));
+
+        (invoice.Status, invoice.AllocatedAmount).ShouldBe((InvoiceStatus.PendingFiscalisation, 100m));
+        invoice.DomainEvents.OfType<InvoiceIssued>().ShouldBeEmpty();
+        invoice.Fiscalised("STUB", "STUB-1", Now, payer, "DEBIT_ORDER", null, Now).IsSuccess.ShouldBeTrue();
+        invoice.Status.ShouldBe(InvoiceStatus.PartPaid);
+        invoice.DomainEvents.OfType<InvoiceIssued>().Single().AmountToCollect.ShouldBe(154.17m);
+    }
 }

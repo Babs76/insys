@@ -185,6 +185,22 @@ internal sealed class BillingRepository(BillingDbContext db, IExecutionContext e
 
     public void Add(BillingAccount account) => db.Accounts.Add(account);
 
+    public async Task<CreditAtIssue?> CreditAtIssue(BillingAccount account, DateOnly today, CancellationToken cancellationToken)
+    {
+        var (payerPartyId, currency) = (account.PayerPartyId, account.Currency);
+        var credits = (await db.PayerCredits.Include(c => c.Movements).Where(c => c.PayerPartyId == payerPartyId && c.Currency == currency)
+            .OrderBy(c => c.CreditDate).ThenBy(c => c.Id).ToListAsync(cancellationToken)).Where(c => !c.Reversed && c.Balance > 0).ToList();
+        if (credits.Count == 0)
+        {
+            return null;
+        }
+
+        // The invoice's own account too, which may be new in this transaction (a policy billed for the first time).
+        var accounts = await db.Accounts.Where(a => a.PayerPartyId == payerPartyId).ToDictionaryAsync(a => a.Id, cancellationToken);
+        accounts[account.Id] = account;
+        return new CreditAtIssue(credits, accounts, today);
+    }
+
     public void Add(Invoice invoice) => db.Invoices.Add(invoice);
 
     public void Add(RefundRequest refund) => db.Refunds.Add(refund);
@@ -437,7 +453,7 @@ internal sealed class BillingEventMapper : IDomainEventMapper
     {
         Domain.Billing.BillingAccountOpened e => new Contracts.BillingAccountOpened(e.AccountId, e.AccountNumber, e.PayerPartyId, e.Currency),
         Domain.Billing.InvoiceIssued e => new Contracts.InvoiceIssued(e.InvoiceId, e.InvoiceNumber, e.BillingAccountId, e.PayerPartyId, e.PaymentMethod, e.SourceDomain, e.PolicyRef, e.ProductVersionRef,
-            e.IssueDate, e.DueDate, e.Currency, e.NetAmount, e.TaxAmount, e.TotalAmount, e.TaxCode, e.FiscalReference),
+            e.IssueDate, e.DueDate, e.Currency, e.NetAmount, e.TaxAmount, e.TotalAmount, e.TaxCode, e.FiscalReference, e.AmountToCollect),
         Domain.Billing.CreditNoteIssued e => new Contracts.CreditNoteIssued(e.CreditNoteId, e.CreditNoteNumber, e.InvoiceId, e.BillingAccountId, e.SourceDomain,
             e.PolicyRef, e.IssueDate, e.Currency, e.TotalAmount, e.ReasonCode, e.TaxAmount, e.TaxCode, e.InvoiceOutstanding, e.FiscalReference),
         // DE-010: a credit note whose reason requires approval asks Workflow for a CREDIT_NOTE approval.

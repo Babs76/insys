@@ -80,6 +80,12 @@ public interface IBillingRepository : IDocumentNumbers
 
     void Add(BillingAccount account);
 
+    /// <summary>
+    /// BIL-006 (OQ-247 item 4, option B): the account payer's open credits in its currency, oldest first, across their accounts, with their accounts, for the credit an
+    /// invoice takes when it is issued; null when they hold none. Tracked, so the movements are written with the invoice.
+    /// </summary>
+    Task<CreditAtIssue?> CreditAtIssue(BillingAccount account, DateOnly today, CancellationToken cancellationToken);
+
     void Add(Invoice invoice);
 
     /// <summary>Which of these source references an outstanding premium already has.</summary>
@@ -484,13 +490,18 @@ public static class DueInvoices
         IBusinessDate businessDate, CancellationToken cancellationToken, bool firstBilling = false)
     {
         var paymentMethod = await codes.PaymentMethodOf(account.CollectionMethod, businessDate.Today, cancellationToken) ?? account.CollectionMethod;
+        // BIL-006 (OQ-247 item 4, Ade, 2 January 2027, option B): with the tenant's automatic allocation on, the payer's credit in the account's currency pays
+        // each invoice as it is issued, in this transaction, and the invoice is collected only for what is left. The credits are shared by the invoices issued.
+        var credit = await codes.AutoAllocateCredit(businessDate.Today, cancellationToken)
+            ? await billing.CreditAtIssue(account, businessDate.Today, cancellationToken)
+            : null;
         var issued = new List<Invoice>();
         foreach (var group in account.DueInstalments(asOf).GroupBy(d => d.Schedule).ToList())
         {
             var instalments = group.Select(g => g.Instalment).ToList();
             var rate = group.Key.ProductCode is { } product ? await codes.InvoiceTax(product, businessDate.Today, cancellationToken) : null;
             var invoice = await Invoice.IssueInvoice(Guid.CreateVersion7(), billing, account, group.Key, instalments, paymentMethod, businessDate.Today, clock.UtcNow,
-                cancellationToken, firstBilling ? businessDate.Today : null, rate);
+                cancellationToken, firstBilling ? businessDate.Today : null, rate, credit);
             if (invoice.IsFailure)
             {
                 return invoice.Error;

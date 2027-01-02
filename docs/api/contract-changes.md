@@ -2,6 +2,13 @@
 
 What changed in the API contract, newest first, so the front end can sync. The OpenAPI documents in this folder are the contract; this list says what moved.
 
+## BIL-006, OQ-247 item 4: a payer's credit applied when an invoice is issued, and only the rest collected (2 January 2027; branch `billing-fiscalisation`, not merged)
+Ade decided option B on 2 January 2027 (OQ-247 item 4). Its own commit on the fiscalisation branch. No new endpoint, field on a view, function or error code, and no migration. **Behaviour change only where the tenant's `autoAllocateCredit` is on** (`billing/static/credit-settings`).
+- **Behaviour change, invoices:** when the setting is on, the payer's credit in the invoice's currency (across their accounts) pays the invoice in the transaction that issues it. The issued invoice can already be `PartPaid` or `Paid`, with the credit's `Allocation` movement on the payer credit. It was previously applied a moment later, by a consumer.
+- **`billing.InvoiceIssued`** gains **`amountToCollect`**: the total less the credit applied at issue (0 when credit paid it all); null from earlier events, read as the total.
+- **Behaviour change, collection:** a debit order collects `amountToCollect`, not the total, and none is created when it is 0. **An invoice's collected amount can now be less than its total:** a payment's amount against an invoice is not always the invoice's total.
+- **Front end must change:** nothing to regenerate. Don't assume a debit-order payment equals its invoice's total; show the credit applied at issue from the payer credit's movements.
+
 ## INT-009: fiscalisation of invoices, credit notes and receipts, the shared part (2 January 2027; branch `billing-fiscalisation`, not merged)
 OQ-233 slice 11, as Ade's decisions record of 2 January 2027 sets it (row "Slice 11") and Ade's decision to build all of A-001; decision A-8, design note (e). The readings are OQ-252. Migration V0188. No new endpoint, function or error code. **Behaviour change only where a tenant adds a fiscalisation rule;** without one, everything is as before.
 - **New static data table `billing/static/fiscalisation-rules`** (`jurisdictionCode`, two capital letters, the country of the tenant's locale; `documentType` `INVOICE`, `CREDIT_NOTE` or `RECEIPT`; `fiscalisationRequired`; `connectorCode`, required when fiscalisation is required): Tier 1, maker-checker, the generic static data screens and endpoints. `STUB` is the only connector, and is refused in Production (422 `VALIDATION_FAILED`, `connectorCode`).
