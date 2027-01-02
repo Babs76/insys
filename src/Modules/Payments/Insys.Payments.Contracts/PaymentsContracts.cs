@@ -154,6 +154,16 @@ public sealed record PaymentOutcomeUnknown(Guid PaymentId, string PaymentRef, st
 [IntegrationEvent("payment.PaymentAllocated")]
 public sealed record PaymentAllocated(Guid PaymentId, Guid AllocationId, Guid InvoiceId, decimal Amount, string Currency) : IIntegrationEvent;
 
+/// <summary>
+/// BIL-006 (A-001 design note (e), decision A-2; OQ-233 slice 2): a received payment that pays an invoice or a billing account left this much over once
+/// allocated. Billing holds it as credit on the payer of that account, in the payment's currency; Payments never allocates it again. Raised once per
+/// payment, after its allocations.
+/// </summary>
+/// <param name="Amount">The excess: the payment's amount less what it was allocated.</param>
+[IntegrationEvent("payment.PaymentOverpaid")]
+public sealed record PaymentOverpaid(Guid PaymentId, string PaymentRef, string Purpose, decimal Amount, string Currency, Guid? CounterpartyPartyId, string BusinessRefType,
+    Guid BusinessRefId) : IIntegrationEvent;
+
 public sealed record ReversedAllocation(Guid AllocationId, Guid InvoiceId, decimal Amount);
 
 /// <summary>A succeeded payment was reversed: its allocations are reversed too, so the invoices reopen.</summary>

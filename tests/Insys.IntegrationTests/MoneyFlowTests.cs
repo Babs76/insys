@@ -53,7 +53,8 @@ public sealed class MoneyFlowTests(DatabaseFixture fixture) : IClassFixture<Data
         Insys.Party.Contracts.PartyPermissions.PartyCreate, Insys.Party.Contracts.PartyPermissions.BankAccountCreate,
         Insys.Party.Contracts.PartyPermissions.BankAccountVerify,
         BillingPermissions.AccountRead, BillingPermissions.AccountCreate, BillingPermissions.AccountUpdate, BillingPermissions.InvoiceRead,
-        BillingPermissions.InvoiceCreate, BillingPermissions.RefundRead, BillingPermissions.RefundCreate, PaymentPermissions.PaymentRead, PaymentPermissions.PaymentResolve,
+        BillingPermissions.InvoiceCreate, BillingPermissions.RefundRead, BillingPermissions.RefundCreate, BillingPermissions.PayerCreditRead, PaymentPermissions.PaymentRead,
+        PaymentPermissions.PaymentCreate, PaymentPermissions.PaymentResolve,
         PaymentPermissions.PayoutRead, PaymentPermissions.PayoutCreate, PaymentPermissions.PayoutRelease, PaymentPermissions.ReconciliationRead, PaymentPermissions.ReconciliationUpdate,
         PaymentPermissions.CallbackEndpointUpdate, FinancePermissions.JournalRead, FinancePermissions.PeriodRead, FinancePermissions.PeriodUpdate,
         FinancePermissions.PostingExceptionRead, ClaimsPermissions.ClaimRead, ClaimsPermissions.ClaimCreate, ClaimsPermissions.FinancialsRead,
@@ -523,6 +524,72 @@ public sealed class MoneyFlowTests(DatabaseFixture fixture) : IClassFixture<Data
         (await Callback(payout, "PAID")).StatusCode.ShouldBe(HttpStatusCode.OK);
         await _factory.DrainOutbox();
         (await (await _maker.GetAsync($"/api/v1/billing/refunds/{refund}")).Json()).GetProperty("status").GetString().ShouldBe("Paid");
+        (await Journals("PAYMENT", payout)).Single().GetProperty("lines").EnumerateArray().First().GetProperty("postingRuleCode").GetString().ShouldBe("PR-REFUND");
+    }
+
+    /// <summary>
+    /// BIL-006 (decision A-2; OQ-233 slice 2): a payer's credit is refunded only once a second person approves it (REFUND), and is paid out through Payments in a
+    /// released payout batch, from the account the credit came from; the amount is held on the credit from the request, and comes back if the refund is rejected.
+    /// </summary>
+    [Fact]
+    public async Task ARefundOfAPayersCredit_NeedsASecondPerson_AndIsPaidOutThroughPayments_BIL006_SRS002()
+    {
+        var payer = await _maker.RegisterPerson("Overpayer");
+        var bankAccount = await _maker.AddVerifiedBankAccount(_checker, _factory, payer, "62000555521");
+        var (account, _) = await IssueInvoice(80m, payer);
+        await _factory.DrainOutbox();
+        var paid = await _maker.Send(HttpMethod.Post, "/api/v1/payments/payments", new
+        {
+            direction = "In", purpose = "PREMIUM", methodCode = "DEBIT_ORDER", amount = 200m, currency = "ZAR", businessRefType = "BILLING_ACCOUNT", businessRefId = account,
+        }, idempotent: true);
+        paid.StatusCode.ShouldBe(HttpStatusCode.Created, await paid.Content.ReadAsStringAsync());
+        (await Callback((await paid.Json()).GetProperty("id").GetGuid(), "PAID")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        await _factory.DrainOutbox();
+        var credit = (await (await _maker.GetAsync($"/api/v1/billing/payer-credits?payerPartyId={payer}")).Json()).GetProperty("items").EnumerateArray().Single();
+        (credit.GetProperty("balance").GetDecimal(), credit.GetProperty("sourceBillingAccountId").GetGuid()).ShouldBe((120m, account));
+        var id = credit.GetProperty("id").GetGuid();
+
+        (await (await _maker.Send(HttpMethod.Post, $"/api/v1/billing/payer-credits/{id}/refunds", new { amount = 121m, reasonCode = "OVERPAID", bankAccountId = bankAccount },
+            idempotent: true)).Code()).ShouldBe("PAYER_CREDIT_EXCEEDED");
+        var stranger = await _maker.AddVerifiedBankAccount(_checker, _factory, await _maker.RegisterPerson("Not the payer"), "62000555522");
+        (await (await _maker.Send(HttpMethod.Post, $"/api/v1/billing/payer-credits/{id}/refunds", new { amount = 20m, reasonCode = "OVERPAID", bankAccountId = stranger },
+            idempotent: true)).Code()).ShouldBe("REFUND_ACCOUNT_NOT_PAYABLE");
+
+        // A refund rejected gives its amount back to the credit.
+        var rejected = await (await _maker.Send(HttpMethod.Post, $"/api/v1/billing/payer-credits/{id}/refunds",
+            new { amount = 20m, reasonCode = "OVERPAID", bankAccountId = bankAccount }, idempotent: true)).Json();
+        (rejected.GetProperty("payerCreditId").GetGuid(), rejected.GetProperty("billingAccountId").GetGuid(), rejected.GetProperty("status").GetString())
+            .ShouldBe((id, account, "Requested"));
+        await _factory.DrainOutbox();
+        var first = (await (await _maker.GetAsync($"/api/v1/workflow/approvals?status=Requested&businessRefType={BillingApprovals.RefundBusinessRefType}&businessRefId={rejected.GetProperty("id").GetGuid()}")).Json())
+            .GetProperty("items").EnumerateArray().Single();
+        first.GetProperty("approvalType").GetString().ShouldBe(BillingApprovals.RefundApprovalType);
+        (await _checker.Send(HttpMethod.Post, $"/api/v1/workflow/approvals/{first.GetProperty("id").GetGuid()}/reject", new { reason = "Keep it as credit" }, ifMatch: "\"1\""))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        await _factory.DrainOutbox();
+        (await (await _maker.GetAsync($"/api/v1/billing/payer-credits/{id}")).Json()).GetProperty("balance").GetDecimal().ShouldBe(120m);
+
+        var asked = await _maker.Send(HttpMethod.Post, $"/api/v1/billing/payer-credits/{id}/refunds", new { amount = 50m, reasonCode = "OVERPAID", bankAccountId = bankAccount },
+            idempotent: true);
+        asked.StatusCode.ShouldBe(HttpStatusCode.Created, await asked.Content.ReadAsStringAsync());
+        var refund = (await asked.Json()).GetProperty("id").GetGuid();
+        (await (await _maker.GetAsync($"/api/v1/billing/payer-credits/{id}")).Json()).GetProperty("balance").GetDecimal().ShouldBe(70m);
+        await _factory.DrainOutbox();
+        await Approve(BillingApprovals.RefundBusinessRefType, refund);
+        var batch = (await (await _maker.Send(HttpMethod.Post, "/api/v1/payments/payout-batches", new { purpose = PaymentPurposes.Refund, currency = "ZAR" }, idempotent: true))
+            .Json()).GetProperty("id").GetGuid();
+        await _factory.DrainOutbox();
+        await Approve(PaymentApprovals.PayoutBusinessRefType, batch);
+        (await _checker.PostAsync($"/api/v1/payments/payout-batches/{batch}/release", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var payout = await fixture.Database.ScalarAsOwner<Guid>("SELECT id FROM payment.payment WHERE business_ref_id = @r", ("r", refund));
+        (await Callback(payout, "PAID")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        await _factory.DrainOutbox();
+
+        (await (await _maker.GetAsync($"/api/v1/billing/refunds/{refund}")).Json()).GetProperty("status").GetString().ShouldBe("Paid");
+        var after = await (await _maker.GetAsync($"/api/v1/billing/payer-credits/{id}")).Json();
+        after.GetProperty("balance").GetDecimal().ShouldBe(70m);
+        after.GetProperty("movements").EnumerateArray().Select(m => (m.GetProperty("kind").GetString(), m.GetProperty("amount").GetDecimal()))
+            .ShouldBe([("Refund", 20m), ("RefundReturned", 20m), ("Refund", 50m)]);
         (await Journals("PAYMENT", payout)).Single().GetProperty("lines").EnumerateArray().First().GetProperty("postingRuleCode").GetString().ShouldBe("PR-REFUND");
     }
 

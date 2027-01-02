@@ -193,6 +193,11 @@
       "fr": "Calculer l'antériorité du compte",
       "status": "draft-ai"
     },
+    "function:BILLING_ALLOCATE_PAYER_CREDIT": {
+      "en": "Allocate payer credit",
+      "fr": "Affecter le crédit du payeur",
+      "status": "draft-ai"
+    },
     "function:BILLING_AMEND_SCHEDULE": {
       "en": "Amend schedule",
       "fr": "Modifier l'échéancier",
@@ -243,6 +248,11 @@
       "fr": "Ouvrir un compte",
       "status": "draft-ai"
     },
+    "function:BILLING_PAYER_CREDITS": {
+      "en": "Payer credits",
+      "fr": "Crédits des payeurs",
+      "status": "draft-ai"
+    },
     "function:BILLING_RAISE_CREDIT_NOTE": {
       "en": "Raise credit note",
       "fr": "Établir un avoir",
@@ -256,6 +266,11 @@
     "function:BILLING_REFUNDS": {
       "en": "Refunds",
       "fr": "Remboursements",
+      "status": "draft-ai"
+    },
+    "function:BILLING_REFUND_PAYER_CREDIT": {
+      "en": "Refund payer credit",
+      "fr": "Rembourser le crédit du payeur",
       "status": "draft-ai"
     },
     "function:BILLING_REQUEST_REFUND": {

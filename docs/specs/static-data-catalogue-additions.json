@@ -2082,6 +2082,33 @@
      "sample": "Sample Insurer Ltd, 1 Sample Street"
     }
    ]
+  },
+  {
+   "layer": "Shared Insurance Services",
+   "module": "Billing and Premium Receivables",
+   "subModule": "Payment allocation",
+   "entity": "Credit settings",
+   "table": "billing.cfg_credit_settings",
+   "class": "CFG",
+   "scope": "T",
+   "tier": 1,
+   "proposedOwner": "Finance Officer",
+   "provenance": "A-001 design note (e), decision A-2; OQ-233 slice 2 (Ade, 2 January 2027: a Billing tenant setting)",
+   "basis": "BIL-006",
+   "fields": [
+    {
+     "name": "setting_code",
+     "logicalType": "String(15)",
+     "mandatory": true,
+     "sample": "DEFAULT"
+    },
+    {
+     "name": "auto_allocate_credit",
+     "logicalType": "Boolean",
+     "mandatory": true,
+     "sample": "false"
+    }
+   ]
   }
  ]
 }

@@ -1530,6 +1530,14 @@
       "remedy": null
     },
     {
+      "code": "PAYER_CREDIT_EXCEEDED",
+      "httpStatus": 422,
+      "messageKey": "error.billing.credit_balance_exceeded",
+      "retryable": false,
+      "means": "The amount is more than the payer's credit has left to allocate or refund.",
+      "remedy": "Read the credit again and use at most its balance."
+    },
+    {
       "code": "PAYMENT_CODE_NOT_IN_FORCE",
       "httpStatus": 422,
       "messageKey": "error.payment.code_not_in_force",
