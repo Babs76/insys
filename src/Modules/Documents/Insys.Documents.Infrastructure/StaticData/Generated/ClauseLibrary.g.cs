@@ -6,7 +6,7 @@
  * Copyright (c) 2026 OpenFactor Technology Group.
  * All rights reserved.
  * PRODUCT       : OFTSure UIP
- * COMPONENT     : General
+ * COMPONENT     : Documents
  * CONFIDENTIALITY AND INTELLECTUAL PROPERTY NOTICE
  * This source code and its associated documentation contain confidential and
  * proprietary information belonging to OpenFactor Technology Group or its
@@ -34,30 +34,36 @@ using System.Text.Json.Serialization;
 using Insys.BuildingBlocks.Application.Security;
 using Insys.BuildingBlocks.Infrastructure.StaticData;
 
-namespace Insys.General.Infrastructure.StaticData;
+namespace Insys.Documents.Infrastructure.StaticData;
 
-/// <summary>Special conditions and clause library: general.cfg_special_conditions_and_clause_library. Scope T, Tier 1, configuration lifecycle.</summary>
-public sealed class SpecialConditionsAndClauseLibrary : StaticRecord<SpecialConditionsAndClauseLibraryInput>
+/// <summary>Clause library: document.cfg_clause_library. Scope T, Tier 1, configuration lifecycle.</summary>
+public sealed class ClauseLibrary : StaticRecord<ClauseLibraryInput>
 {
     public string ClauseCode { get; set; } = "";
 
     public string Title { get; set; } = "";
 
-    public string WordingRef { get; set; } = "";
+    public JsonElement Wordings { get; set; }
 
     public string[] Products { get; set; } = [];
 
-    public override void ApplyFields(SpecialConditionsAndClauseLibraryInput input, IFieldProtector protector)
+    public string[]? MandatoryProducts { get; set; }
+
+    public bool Manuscript { get; set; }
+
+    public override void ApplyFields(ClauseLibraryInput input, IFieldProtector protector)
     {
         ClauseCode = input.ClauseCode!;
         Title = input.Title!;
-        WordingRef = input.WordingRef!;
+        Wordings = input.Wordings.GetValueOrDefault();
         Products = input.Products!;
+        MandatoryProducts = input.MandatoryProducts;
+        Manuscript = input.Manuscript.GetValueOrDefault();
     }
 }
 
-/// <summary>The fields a client sends for Special conditions and clause library.</summary>
-public sealed record SpecialConditionsAndClauseLibraryInput : StaticRecordInput
+/// <summary>The fields a client sends for Clause library.</summary>
+public sealed record ClauseLibraryInput : StaticRecordInput
 {
     [Insys.BuildingBlocks.Domain.RequiredField]
     public string? ClauseCode { get; init; }
@@ -66,10 +72,15 @@ public sealed record SpecialConditionsAndClauseLibraryInput : StaticRecordInput
     public string? Title { get; init; }
 
     [Insys.BuildingBlocks.Domain.RequiredField]
-    public string? WordingRef { get; init; }
+    public JsonElement? Wordings { get; init; }
 
     [Insys.BuildingBlocks.Domain.RequiredField]
     public string[]? Products { get; init; }
+
+    public string[]? MandatoryProducts { get; init; }
+
+    [Insys.BuildingBlocks.Domain.RequiredField]
+    public bool? Manuscript { get; init; }
 
     protected override void ValidateFields(StaticFieldErrors errors)
     {
@@ -77,8 +88,8 @@ public sealed record SpecialConditionsAndClauseLibraryInput : StaticRecordInput
         errors.MaxLength("clauseCode", ClauseCode, 20);
         errors.Required("title", Title);
         errors.MaxLength("title", Title, 100);
-        errors.Required("wordingRef", WordingRef);
-        errors.MaxLength("wordingRef", WordingRef, 80);
+        errors.Required("wordings", Wordings);
         errors.Required("products", Products);
+        errors.Required("manuscript", Manuscript);
     }
 }

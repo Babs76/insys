@@ -93,8 +93,13 @@ public sealed record SettlementCondition(Guid PolicyId, bool HoldForArrears, dec
 }
 
 /// <param name="Amount">The gross the claim paid (OQ-137): what a payee received plus <paramref name="PremiumOffset"/>.</param>
+/// <param name="EventCode">REI-005: the claim's event (cat_event_code) when it was paid; claims sharing one are one occurrence.</param>
 public sealed record GeneralClaimSettled(Guid ClaimId, string ClaimNumber, Guid PolicyId, decimal Amount, string Currency, DateOnly PaidOn, DateTimeOffset OccurredAt,
-    decimal PremiumOffset = 0m)
+    decimal PremiumOffset = 0m, DateOnly? LossDate = null, string? EventCode = null, string? ReserveType = null, string? ProductCode = null)
+    : IDomainEvent;
+
+/// <summary>REI-005: the claim's event code was set, changed or cleared after notification (audited); <paramref name="ClaimNumber"/> is null before registration.</summary>
+public sealed record GeneralClaimEventChanged(Guid ClaimId, string? ClaimNumber, Guid PolicyId, string? PreviousEventCode, string? EventCode, DateTimeOffset OccurredAt)
     : IDomainEvent;
 
 public sealed record GeneralClaimClosed(Guid ClaimId, string ClaimNumber, DateTimeOffset OccurredAt) : IDomainEvent;
@@ -664,10 +669,29 @@ public sealed class GeneralClaim : AggregateRoot<Guid>
         if (result.IsSuccess)
         {
             SettledToDate += SettlementAmount!.Value;
-            Raise(new GeneralClaimSettled(Id, ClaimNumber!, PolicyId, SettlementAmount!.Value, SettlementCurrency!, paidOn, now, PremiumOffset));
+            Raise(new GeneralClaimSettled(Id, ClaimNumber!, PolicyId, SettlementAmount!.Value, SettlementCurrency!, paidOn, now, PremiumOffset, LossDate, CatEventCode,
+                SettlementReserveType, ProductCode));
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// REI-005 (Ade's decisions record of 2 January 2027): the claim's event code, set at notification or later, or cleared; claims sharing one are one
+    /// occurrence for excess of loss reinsurance. Any status: a settled claim's occurrence is recalculated from the event. The caller audits the change.
+    /// </summary>
+    public Result ChangeEvent(string? eventCode, DateTimeOffset now)
+    {
+        var next = string.IsNullOrWhiteSpace(eventCode) ? null : Guard.MaxLength(eventCode, 15);
+        if (next == CatEventCode)
+        {
+            return Result.Success();
+        }
+
+        var previous = CatEventCode;
+        CatEventCode = next;
+        Raise(new GeneralClaimEventChanged(Id, ClaimNumber, PolicyId, previous, next, now));
+        return Result.Success();
     }
 
     public Result CloseClaim(DateTimeOffset now)

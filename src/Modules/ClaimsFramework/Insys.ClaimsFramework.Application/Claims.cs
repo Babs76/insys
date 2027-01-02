@@ -1136,12 +1136,18 @@ public sealed class ClaimRegistry(IDispatcher dispatcher, ILogger<ClaimRegistry>
 
 /// <summary>
 /// A claim notice was sent (addenda/communications.md §5): the claim's correspondence log records it as outbound on its
-/// channel, so the claim shows every notice. Notices about other records are not the claim's.
+/// channel, so the claim shows every notice. Notices about other records are not the claim's, and nor is a notice to a staff user (X2, OQ-240): the
+/// log holds the claim's correspondence with its parties.
 /// </summary>
 public sealed class LogClaimNotice(IClaimsRepository claims, IClock clock) : IIntegrationEventHandler<Communications.Contracts.NotificationSent>
 {
     public async Task Handle(Communications.Contracts.NotificationSent sent, EventEnvelope envelope, CancellationToken cancellationToken)
     {
+        if (sent.RecipientUserId is not null)
+        {
+            return;
+        }
+
         var domain = sent.SourceType switch
         {
             "GENERAL_CLAIM" => "GENERAL",

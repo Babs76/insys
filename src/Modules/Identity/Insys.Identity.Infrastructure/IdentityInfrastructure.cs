@@ -87,6 +87,7 @@ public static class IdentityInfrastructure
         services.AddSingleton<Contracts.IUserRoleQuery, UserRoleQuery>();
         services.AddSingleton<BuildingBlocks.Application.Context.IServiceAccounts, UserRoleQuery>();
         services.AddSingleton<Application.Users.IDisplayNames, DisplayNames>(); // BR-021
+        services.AddSingleton<Contracts.IUserEmailAddresses, UserEmailAddresses>(); // X2
         if (!InfrastructureRegistration.IsBuildTimeDocumentGeneration)
         {
             // Registered first among Identity's hosted services, so a refused instance stops before any background work starts.

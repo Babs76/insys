@@ -114,9 +114,9 @@ public sealed class DocumentTemplatePdfTests(DatabaseFixture fixture) : IClassFi
         (pdf.Information.Producer ?? "").ShouldContain("PDFsharp 6.2.4", Case.Insensitive, "the frozen MIT version (ADR-029)");
         var text = Text(pdf);
         text.ShouldContain("Schedule GP-PDF-1");
-        text.ShouldContain("2027-01-01 to 2027-12-31");
-        text.ShouldContain("OWN_DAMAGE 250000.00");
-        text.ShouldContain("THIRD_PARTY 1000000.00");
+        text.ShouldContain("1 Jan 2027 to 31 Dec 2027", Case.Sensitive, "a business date in the document's language (OQ-238 item 6)");
+        text.ShouldContain("OWN_DAMAGE 250,000.00", Case.Sensitive, "an amount grouped, with the decimals it was sent with (D-36)");
+        text.ShouldContain("THIRD_PARTY 1,000,000.00");
         text.ShouldContain("Sample Insurer Ltd");
         text.ShouldContain("For the insurer");
         text.ShouldContain("Page 1 of 1");
@@ -153,7 +153,7 @@ public sealed class DocumentTemplatePdfTests(DatabaseFixture fixture) : IClassFi
         var schedule = await fixture.Database.ScalarAsOwner<Guid>("SELECT id FROM document.document WHERE business_ref_id = @p", ("p", with.PolicyId));
         var pdf = await maker.GetAsync($"/api/v1/documents/documents/{schedule}/content?purpose=Test");
         using var read = PdfDocument.Open(await pdf.Content.ReadAsByteArrayAsync());
-        Text(read).ShouldContain("DEATH 500000");
+        Text(read).ShouldContain("DEATH 500,000");
     }
 
     [Fact]

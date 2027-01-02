@@ -232,9 +232,11 @@ internal sealed class CommunicationsEventMapper : IDomainEventMapper
 {
     public IIntegrationEvent? Map(IDomainEvent domainEvent) => domainEvent switch
     {
-        NotificationWasSent e => new Contracts.NotificationSent(e.NotificationId, e.TypeCode, e.RecipientPartyId, e.SourceType, e.SourceId, e.Channel),
+        NotificationWasSent e => new Contracts.NotificationSent(e.NotificationId, e.TypeCode, e.RecipientPartyId ?? Guid.Empty, e.SourceType, e.SourceId, e.Channel,
+            e.RecipientUserId),
         NotificationWasDelivered e => new Contracts.NotificationDelivered(e.NotificationId, e.Channel),
-        NotificationEnded e => new Contracts.NotificationFailed(e.NotificationId, e.TypeCode, e.RecipientPartyId, UpperCaseEnumConverter<NotificationStatus>.ToCode(e.Status)),
+        NotificationEnded e => new Contracts.NotificationFailed(e.NotificationId, e.TypeCode, e.RecipientPartyId ?? Guid.Empty,
+            UpperCaseEnumConverter<NotificationStatus>.ToCode(e.Status), e.RecipientUserId),
         MarketingOptedOut e => new Contracts.MarketingOptedOut(e.PartyId, e.ConsentPurpose, e.CaptureChannel),
         _ => null,
     };

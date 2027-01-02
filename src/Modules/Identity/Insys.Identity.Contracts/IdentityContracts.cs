@@ -87,6 +87,26 @@ public interface IUserRoleQuery
     Task<bool> AnyActiveHolder(Guid tenantId, string functionCode, DateOnly day, CancellationToken cancellationToken, bool serviceAccountsOnly = false);
 }
 
+/// <summary>
+/// X2 (Ade, 2 January 2027): a user account's email address and preferred language, for Communications' notices to staff users. Personal data: never
+/// logged, put in an event or an exception, or kept by the caller; <see cref="ToString"/> leaves the address out.
+/// </summary>
+/// <param name="PreferredLanguage">The account's preferred language (ISO 639-1), for the template's language; null when the user has set none.</param>
+public sealed record UserEmailAddress(string Email, string? PreferredLanguage)
+{
+    public override string ToString() => $"UserEmailAddress {{ Email = ***, PreferredLanguage = {PreferredLanguage} }}";
+}
+
+/// <summary>
+/// Public query interface (X2): the email address of a user account in the tenant, read on Identity's own connection under the tenant's row-level
+/// security, so a user of another tenant is never resolved. Only an active person's account with an address resolves: an unknown, pending, invited,
+/// locked or disabled user, a service account, or one with no address resolves to null ("no address").
+/// </summary>
+public interface IUserEmailAddresses
+{
+    Task<UserEmailAddress?> Resolve(Guid tenantId, Guid userId, CancellationToken cancellationToken);
+}
+
 /// <summary>A privileged role assignment is approved in Workflow (SRS-002, ADR-009): one approval per assignment.</summary>
 public static class IdentityApprovals
 {

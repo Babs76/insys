@@ -30,8 +30,9 @@ namespace Insys.General.Domain.Policies;
 
 // Co-insurance slice 1 (A-001 design note (c)) records the arrangement on the policy and its figures at the tenant's share. The rest follows in
 // later slices (OQ-228, slice plan):
-// TODO(spec): billing and commission by the policy's accounting model, bill 100% and pay followers when the tenant leads, its own share only when it
-//             follows (GEN-010, decision A-1). Until then Billing and Distribution act on the 100% figures for every policy.
+// Slice 2 (GEN-010, decision A-1; Ade, 2 January 2027): Billing bills 100% when the tenant leads and records each follower's payable (its share
+// less its share of commission and the lead fee); it bills the tenant's own share only when it follows. Distribution's commission follows the billed
+// basis, and when the tenant follows it is paid only if the arrangement says so (CommissionOnOwnShare). OQ-242.
 // TODO(spec): claims at 100% with each co-insurer's share, followers' shares of paid claims recoverable and invoiced, loss notices (GEN-011).
 // Reinsurance cedes only the tenant's share (GEN-012) from the arrangement on the issue and endorsement events (slice 4; OQ-229).
 // TODO(spec): co-insurer statements per co-insurer and period (GEN-013).
@@ -50,7 +51,16 @@ public sealed record CoInsurerShare(Guid PartyId, CoInsuranceRole Role, decimal 
 /// A co-insurance arrangement as a quote or an endorsement states it (GEN-009, A-001 design note (c)): the tenant's own role and share, and every
 /// other co-insurer with its role and share. The tenant is the lead or one of the followers; exactly one participant leads.
 /// </summary>
-public sealed record CoInsuranceTerms(CoInsuranceRole OwnRole, decimal OwnSharePct, IReadOnlyList<CoInsurerShare> CoInsurers)
+/// <param name="LeadFeePct">
+/// The lead fee (GEN-010; Ade, 2 January 2027): a per cent of each follower's share of premium the tenant keeps when it leads, deducted from the
+/// follower's payable. Default 0. TODO(spec): a per cent of the follower's share of premium, not of 100% (OQ-242 item 2); only when the tenant leads.
+/// </param>
+/// <param name="CommissionOnOwnShare">
+/// When the tenant follows, whether it pays the intermediary commission on its own share (GEN-010; Ade, 2 January 2027): the lead normally pays it,
+/// so the default is no. Not set when the tenant leads, as it then pays commission on 100%.
+/// </param>
+public sealed record CoInsuranceTerms(CoInsuranceRole OwnRole, decimal OwnSharePct, IReadOnlyList<CoInsurerShare> CoInsurers, decimal LeadFeePct = 0m,
+    bool CommissionOnOwnShare = false)
 {
     /// <summary>
     /// Shares are per cent with at most four decimals (numeric(7,4), as every per cent General stores; OQ-228 item 2). TODO(spec): the scale
@@ -79,6 +89,14 @@ public sealed record CoInsuranceTerms(CoInsuranceRole OwnRole, decimal OwnShareP
         {
             return Error.Validation(GeneralErrorCodes.CoInsuranceInvalid,
                 "A co-insurance arrangement has the tenant and at least one co-insurer, each co-insurer once, exactly one of them the lead, and every share above 0 and below 100%, to at most four decimals (GEN-009).");
+        }
+
+        // TODO(spec): a lead fee only when the tenant leads, and commission on its own share only when it follows (OQ-242 item 1).
+        if (LeadFeePct < 0 || LeadFeePct >= 100 || decimal.Round(LeadFeePct, ShareScale) != LeadFeePct || (LeadFeePct != 0 && OwnRole != CoInsuranceRole.Lead)
+            || (CommissionOnOwnShare && OwnRole != CoInsuranceRole.Follower))
+        {
+            return Error.Validation(GeneralErrorCodes.CoInsuranceInvalid,
+                "A lead fee is a per cent from 0 to below 100, to at most four decimals, kept only when the tenant leads; commission on the tenant's own share is chosen only when it follows (GEN-010).");
         }
 
         if (shares.Sum() != 100m)
@@ -131,17 +149,23 @@ public sealed class PolicyCoInsurance : Entity<Guid>, ITenantScoped
 
     public decimal OwnSharePct { get; private set; }
 
+    /// <summary>The lead fee in per cent of each follower's share of premium (V0178; GEN-010): 0 unless the tenant leads.</summary>
+    public decimal LeadFeePct { get; private set; }
+
+    /// <summary>When the tenant follows, whether it pays commission on its own share (V0178; GEN-010).</summary>
+    public bool CommissionOnOwnShare { get; private set; }
+
     public IReadOnlyList<PolicyCoInsurer> CoInsurers => _coInsurers;
 
     public CoInsuranceTerms Terms => new(OwnRole, OwnSharePct, _coInsurers.OrderBy(c => c.Role).ThenByDescending(c => c.SharePct).ThenBy(c => c.PartyId)
-        .Select(c => new CoInsurerShare(c.PartyId, c.Role, c.SharePct)).ToList());
+        .Select(c => new CoInsurerShare(c.PartyId, c.Role, c.SharePct)).ToList(), LeadFeePct, CommissionOnOwnShare);
 
     internal static PolicyCoInsurance Create(Guid policyId, int sequence, DateOnly effectiveFrom, Guid? endorsementId, CoInsuranceTerms terms)
     {
         var version = new PolicyCoInsurance
         {
             Id = Guid.CreateVersion7(), PolicyId = policyId, Sequence = sequence, EffectiveFrom = effectiveFrom, EndorsementId = endorsementId, OwnRole = terms.OwnRole,
-            OwnSharePct = terms.OwnSharePct,
+            OwnSharePct = terms.OwnSharePct, LeadFeePct = terms.LeadFeePct, CommissionOnOwnShare = terms.CommissionOnOwnShare,
         };
         version._coInsurers.AddRange(terms.CoInsurers.Select(c => PolicyCoInsurer.Create(version.Id, c)));
         return version;

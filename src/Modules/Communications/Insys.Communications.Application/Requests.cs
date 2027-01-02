@@ -54,25 +54,28 @@ public sealed record DeliveryAttemptView(short AttemptNo, [property: OneOf("EMAI
 /// <param name="SourceReference">That record's own reference (claim, authorisation, policy or account number).</param>
 /// <param name="ConsentPurpose">For marketing, the consent purpose it was sent under (POPIA s69).</param>
 /// <param name="ConsentRecordId">For marketing that was sent, the Party consent record granting the purpose then: its proof of consent.</param>
+/// <param name="RecipientPartyId">The party it is to; null for a notice to a staff user.</param>
+/// <param name="RecipientUserId">X2: the staff user it is to; null for a party's notice. Exactly one of the two is set.</param>
 public sealed record NotificationView(Guid Id, [property: CodeList("communication.cfg_notification_types", "type_code")] string TypeCode, [property: OneOf("SERVICE", "MARKETING")] string Category, string? ConsentPurpose, Guid? ConsentRecordId,
-    Guid RecipientPartyId,
+    Guid? RecipientPartyId,
     string SourceType, Guid SourceId, string? SourceReference, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string? ProductCode, [property: CodeList("tenant.mst_organisation_structure", "node_code")] string? OrgNodeCode, IReadOnlyList<string> Channels, string Language,
     NotificationStatus Status, [property: OneOf("EMAIL", "SMS", "PUSH", "WHATSAPP")] string? Channel, string? Subject, string? Body, bool BodyRedacted,
     DateTimeOffset RequestedAt, DateTimeOffset? SentAt, DateTimeOffset? DeliveredAt, DateTimeOffset? EndedAt, IReadOnlyList<DeliveryAttemptView> Attempts, long RowVersion,
-    [property: OneOf("CHANNEL_PROVIDER_NOT_CONFIGURED", "NOTIFICATION_TEMPLATE_NOT_IN_FORCE")] string? WaitingFor = null, string? WaitingItem = null)
+    [property: OneOf("CHANNEL_PROVIDER_NOT_CONFIGURED", "NOTIFICATION_TEMPLATE_NOT_IN_FORCE", "USER_EMAIL_NOT_AVAILABLE")] string? WaitingFor = null, string? WaitingItem = null,
+    Guid? RecipientUserId = null)
 {
     public static NotificationView From(Notification n, bool redact) => new(n.Id, n.TypeCode, n.Category, n.ConsentPurpose, n.ConsentRecordId, n.RecipientPartyId, n.SourceType, n.SourceId,
         n.SourceReference, n.ProductCode, n.OrgNodeCode, n.Channels, n.Language, n.Status, n.Channel, redact ? null : n.Subject, redact ? null : n.Body,
         redact && n.Body is not null, n.RequestedAt, n.SentAt, n.DeliveredAt, n.EndedAt,
         n.DeliveryAttempts.OrderBy(a => a.AttemptNo).Select(a => new DeliveryAttemptView(a.AttemptNo, a.Channel, a.ProviderCode, a.ProviderRef, a.MaskedAddress,
-            Upper(a.Status), a.FailureCode, a.AttemptedAt, a.StatusAt)).ToList(), n.RowVersion, n.WaitingFor, n.WaitingItem);
+            Upper(a.Status), a.FailureCode, a.AttemptedAt, a.StatusAt)).ToList(), n.RowVersion, n.WaitingFor, n.WaitingItem, n.RecipientUserId);
 
     internal static string Upper(AttemptStatus status) => status.ToString().ToUpperInvariant();
 }
 
-/// <summary>A notification in a list: without its text.</summary>
-public sealed record NotificationSummary(Guid Id, [property: CodeList("communication.cfg_notification_types", "type_code")] string TypeCode, Guid RecipientPartyId, string SourceType, Guid SourceId, string? SourceReference, NotificationStatus Status,
-    [property: OneOf("EMAIL", "SMS", "PUSH", "WHATSAPP")] string? Channel, DateTimeOffset RequestedAt, DateTimeOffset? SentAt, DateTimeOffset? EndedAt);
+/// <summary>A notification in a list: without its text. Exactly one of <paramref name="RecipientPartyId"/> and <paramref name="RecipientUserId"/> (X2) is set.</summary>
+public sealed record NotificationSummary(Guid Id, [property: CodeList("communication.cfg_notification_types", "type_code")] string TypeCode, Guid? RecipientPartyId, string SourceType, Guid SourceId, string? SourceReference, NotificationStatus Status,
+    [property: OneOf("EMAIL", "SMS", "PUSH", "WHATSAPP")] string? Channel, DateTimeOffset RequestedAt, DateTimeOffset? SentAt, DateTimeOffset? EndedAt, Guid? RecipientUserId = null);
 
 /// <summary>
 /// A notification in the member portal (§8): one that was sent (Sent or Delivered), what it said, the channel, and the
@@ -242,7 +245,7 @@ internal sealed class NotificationQueryHandlers(INotificationQueries queries, IE
     public async Task<Result<IReadOnlyList<NotificationSummary>>> Handle(ListNotifications query, CancellationToken cancellationToken) =>
         Result.Success<IReadOnlyList<NotificationSummary>>((await queries.List(query, cancellationToken))
             .Select(n => new NotificationSummary(n.Id, n.TypeCode, n.RecipientPartyId, n.SourceType, n.SourceId, n.SourceReference, n.Status, n.Channel, n.RequestedAt,
-                n.SentAt, n.EndedAt)).ToList());
+                n.SentAt, n.EndedAt, n.RecipientUserId)).ToList());
 
     public async Task<Result<NotificationView>> Handle(GetNotification query, CancellationToken cancellationToken) =>
         await queries.InScope(query.NotificationId, cancellationToken) is { } notification

@@ -35,6 +35,7 @@ using Insys.BuildingBlocks.Infrastructure.Persistence;
 using Insys.BuildingBlocks.Infrastructure.StaticData;
 using Insys.BuildingBlocks.Application.Context;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -187,6 +188,69 @@ internal sealed class BillingRepository(BillingDbContext db, IExecutionContext e
     public void Add(Invoice invoice) => db.Invoices.Add(invoice);
 
     public void Add(RefundRequest refund) => db.Refunds.Add(refund);
+
+    public Task<string> Take(string documentType, DateOnly issueDate, CancellationToken cancellationToken) =>
+        DocumentNumbers.Take(db, documentType, issueDate, cancellationToken);
+}
+
+/// <summary>
+/// X5 (Ade, 2 January 2027; OQ-233 item 1.3, OQ-241): the next number of an invoice, credit note or receipt, from the tenant's counter for the
+/// document type and the year of its issue date (<c>billing.document_number_counter</c>, V0177). The counter's row is written, and so locked,
+/// in the transaction that issues the document: a concurrent issue waits for it to commit or roll back, so no two documents share a number, and
+/// one that rolls back takes its number back with it, so none is skipped. Outside a transaction it is refused, as the number would be kept
+/// whether or not the document was. The number is the scheme's prefix (billing.cfg_document_numbering_schemes, in force on the issue date), the
+/// year and the counter in at least the scheme's <c>sequence_length</c> digits: <c>INV-2027-000123</c>.
+/// TODO(spec): the year is the calendar year of the issue date, and the scheme's reset_rule is not read, as X5 fixes a yearly reset (OQ-241 items 1 to 3).
+/// </summary>
+internal static class DocumentNumbers
+{
+    /// <summary>The digits when the tenant has no scheme for the document type (OQ-241 item 2).</summary>
+    public const int DefaultDigits = 6;
+
+    /// <summary>billing.invoice.invoice_number and billing.receipt.receipt_number are varchar(20).</summary>
+    public const int MaxLength = 20;
+
+    private const string NextSql = """
+        INSERT INTO billing.document_number_counter AS c (tenant_id, document_type, year, last_number)
+        VALUES (current_setting('app.tenant_id')::uuid, @document_type, @year, 1)
+        ON CONFLICT (tenant_id, document_type, year) DO UPDATE SET last_number = c.last_number + 1
+        RETURNING c.last_number
+        """;
+
+    public static async Task<string> Take(BillingDbContext db, string documentType, DateOnly issueDate, CancellationToken cancellationToken)
+    {
+        if (db.Database.CurrentTransaction is not { } transaction)
+        {
+            throw new InvalidOperationException($"X5: a {documentType} number is taken only in the transaction that issues the document.");
+        }
+
+        var scheme = await db.Set<DocumentNumberingSchemes>().AsNoTracking()
+            .InForce(BillingStaticData.Descriptors.Single(d => d.EntityType == typeof(DocumentNumberingSchemes)).Lifecycle, issueDate)
+            .Where(s => s.DocumentType == documentType).Select(s => new { s.Prefix, s.SequenceLength }).FirstOrDefaultAsync(cancellationToken);
+        await using var command = new NpgsqlCommand(NextSql, (NpgsqlConnection)db.Database.GetDbConnection(), (NpgsqlTransaction)transaction.GetDbTransaction());
+        command.Parameters.AddWithValue("document_type", documentType);
+        command.Parameters.AddWithValue("year", issueDate.Year);
+        var next = (long)(await command.ExecuteScalarAsync(cancellationToken))!;
+        return Format(scheme?.Prefix ?? DefaultPrefix(documentType), issueDate.Year, next, scheme?.SequenceLength);
+    }
+
+    /// <summary>The prefix, the year and the counter, zero-padded to the scheme's length, cut so the whole fits the column.</summary>
+    public static string Format(string prefix, int year, long value, int? sequenceLength)
+    {
+        var head = $"{prefix.Trim().TrimEnd('-')}-{year:D4}-";
+        var digits = Math.Clamp(sequenceLength ?? DefaultDigits, 1, MaxLength - head.Length);
+        var number = head + value.ToString(new string('0', digits), System.Globalization.CultureInfo.InvariantCulture);
+        return number.Length <= MaxLength
+            ? number
+            : throw new InvalidOperationException($"X5: {prefix} numbers for {year} have run past {MaxLength} characters.");
+    }
+
+    public static string DefaultPrefix(string documentType) => documentType switch
+    {
+        NumberedDocumentTypes.CreditNote => "CRN",
+        NumberedDocumentTypes.Receipt => "RCT",
+        _ => "INV",
+    };
 }
 
 internal sealed class BillingCodes(BillingDbContext db, Rating.Contracts.IProductTaxRates taxRates, ITenantContext tenant) : IBillingCodes
@@ -210,11 +274,6 @@ internal sealed class BillingCodes(BillingDbContext db, Rating.Contracts.IProduc
     public async Task<AdjustmentReason?> AdjustmentReason(string code, DateOnly day, CancellationToken cancellationToken) =>
         await InForce<AdjustmentAndReversalReasonCodes>(day).Where(r => r.Code == code).Select(r => new AdjustmentReason(r.Code, r.RequiresApproval))
             .FirstOrDefaultAsync(cancellationToken);
-
-    /// <summary>TODO(spec): numbers use the scheme's prefix and an ID-based suffix; sequential numbering needs a counter (OQ-058).</summary>
-    public async Task<string> NumberPrefix(string documentType, DateOnly day, CancellationToken cancellationToken) =>
-        (await InForce<DocumentNumberingSchemes>(day).Where(s => s.DocumentType == documentType).Select(s => s.Prefix).FirstOrDefaultAsync(cancellationToken)
-            ?? documentType switch { "CREDIT_NOTE" => "CRN", "RECEIPT" => "RCT", _ => "INV" }) + "-";
 
     private IQueryable<T> InForce<T>(DateOnly day) where T : StaticRecord =>
         db.Set<T>().AsNoTracking().InForce(BillingStaticData.Descriptors.Single(d => d.EntityType == typeof(T)).Lifecycle, day);
@@ -366,6 +425,8 @@ internal sealed class BillingEventMapper : IDomainEventMapper
                 ["receipt_number"] = e.ReceiptNumber, ["receipt_date"] = e.ReceiptDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
                 ["amount"] = e.Amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), ["currency"] = e.Currency, ["payment_ref"] = e.PaymentRef,
             }, e.ProductCode, e.OrgNodeCode),
+        Domain.Billing.CoInsurerPayableRecorded e => new Contracts.CoInsurerPayableRecorded(e.EntryId, e.CoInsurerPartyId, e.SourceDomain, e.PolicyRef, e.InvoiceId,
+            CoInsurerPayableEntries.Code(e.EntryType), e.SourceId, e.SharePct, e.LeadFeePct, e.PremiumShare, e.CommissionShare, e.LeadFee, e.Amount, e.Currency, e.EntryDate),
         RefundRequested e => new BuildingBlocks.Contracts.Approvals.ApprovalRequested(BillingApprovals.RefundBusinessRefType, e.RefundId, BillingApprovals.RefundApprovalType,
             e.RequestedBy, e.Amount, e.Currency, $"Refund ({e.ReasonCode})", e.SubjectHash),
         _ => null,
@@ -435,4 +496,44 @@ internal sealed class ReceiptRepository(BillingDbContext db, IExecutionContext e
     }
 
     public void Add(Receipt receipt) => db.Receipts.Add(receipt);
+}
+
+/// <summary>Co-insurers' payable entries (GEN-010, V0178), checked against the caller's scope by the invoice's product and node (F103); consumers are unrestricted.</summary>
+internal sealed class CoInsurerPayableRepository(BillingDbContext db, IExecutionContext execution) : ICoInsurerPayables
+{
+    public async Task<IReadOnlyList<CoInsurerPayable>> ForSource(CoInsurerPayableEntryType type, Guid sourceId, CancellationToken cancellationToken) =>
+        await db.CoInsurerPayables.Where(e => e.EntryType == type && e.SourceId == sourceId).OrderBy(e => e.Id).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<CoInsurerPayable>> List(CoInsurerPayableSearch search, Guid? afterId, int limit, CancellationToken cancellationToken)
+    {
+        var entries = db.CoInsurerPayables.AsNoTracking();
+        if (!execution.CurrentScope.IsUnrestricted)
+        {
+            entries = entries.InScope(execution.CurrentScope, e => e.ProductCode, e => e.OrgNodeCode);
+        }
+
+        if (search.CoInsurerPartyId is { } party)
+        {
+            entries = entries.Where(e => e.CoInsurerPartyId == party);
+        }
+
+        if (search.PolicyRef is { } policy)
+        {
+            entries = entries.Where(e => e.PolicyRef == policy);
+        }
+
+        if (search.InvoiceId is { } invoice)
+        {
+            entries = entries.Where(e => e.InvoiceId == invoice);
+        }
+
+        if (afterId is { } after)
+        {
+            entries = entries.Where(e => e.Id.CompareTo(after) > 0);
+        }
+
+        return await entries.OrderBy(e => e.Id).Take(limit).ToListAsync(cancellationToken);
+    }
+
+    public void Add(CoInsurerPayable entry) => db.CoInsurerPayables.Add(entry);
 }

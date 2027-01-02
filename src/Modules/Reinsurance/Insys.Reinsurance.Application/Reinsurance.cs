@@ -31,6 +31,7 @@ using Insys.BuildingBlocks.Application.Context;
 using Insys.BuildingBlocks.Application.Messaging;
 using Insys.BuildingBlocks.Contracts;
 using Insys.BuildingBlocks.Domain;
+using Insys.ClaimsFramework.Contracts;
 using Insys.Distribution.Contracts;
 using Insys.General.Contracts;
 using Insys.Integration.Contracts;
@@ -74,6 +75,26 @@ public interface IReinsuranceRepository
     void Add(ReinsuranceRecovery recovery);
 
     void Add(Bordereau bordereau);
+
+    /// <summary>REI-010: what Reinsurance knows of a claim's loss, tracked; added ones in this unit of work count.</summary>
+    Task<ExcessLossClaim?> LossClaim(Guid claimId, CancellationToken cancellationToken);
+
+    /// <summary>REI-005: the claims naming an event code, tracked; added ones in this unit of work count.</summary>
+    Task<IReadOnlyList<ExcessLossClaim>> LossClaimsOfEvent(string eventCode, CancellationToken cancellationToken);
+
+    /// <summary>REI-010: what facultative arrangements recover on a claim, saved: recoveries on cessions under a facultative arrangement.</summary>
+    Task<decimal> FacultativeRecovered(Guid claimId, CancellationToken cancellationToken);
+
+    /// <summary>REI-006: every occurrence's recovery from a layer of a treaty version, tracked; added ones count.</summary>
+    Task<IReadOnlyList<LayerRecovery>> LayerRecoveries(string treatyCode, int treatyVersion, string layerCode, CancellationToken cancellationToken);
+
+    /// <summary>REI-009: occurrences' layer recoveries by treaty and occurrence, by ID after <paramref name="afterId"/>.</summary>
+    Task<IReadOnlyList<LayerRecovery>> LayerRecoveries(string? treatyCode, int? treatyVersion, string? occurrenceKey, Guid? afterId, int limit,
+        CancellationToken cancellationToken);
+
+    void Add(ExcessLossClaim claim);
+
+    void Add(LayerRecovery recovery);
 }
 
 /// <summary>The Reinsurance module's static data in force.</summary>
@@ -94,6 +115,9 @@ public interface IReinsuranceCodes
     Task<FacultativeArrangement?> Facultative(string riskReference, DateOnly day, CancellationToken cancellationToken);
 
     Task<BordereauLayout?> Layout(string layoutCode, DateOnly day, CancellationToken cancellationToken);
+
+    /// <summary>REI-005: a treaty version's layers in force on the day (reinsurance.cfg_treaty_layers), lowest first.</summary>
+    Task<IReadOnlyList<TreatyLayer>> Layers(string treatyCode, int treatyVersion, DateOnly day, CancellationToken cancellationToken);
 }
 
 /// <summary>A search of cessions (BR-048): a policy's (sourceDomain and policyRef together), a treaty's, or those calculated in a month; each optional.</summary>
@@ -126,14 +150,99 @@ public sealed record CessionView(Guid Id, [property: CodeList("reinsurance.cfg_t
 
 /// <param name="BilledBy">The user who billed it (BR-049); null when billed automatically when identified.</param>
 /// <param name="SettledBy">The user who recorded the reinsurer's settlement (BR-049).</param>
+/// <summary>REI-005: an excess of loss recovery's part from one layer of its occurrence.</summary>
+public sealed record RecoveryLayerView([property: CodeList("reinsurance.cfg_treaty_layers", "code")] string LayerCode, int LayerNo, Guid LayerRecoveryId, decimal Amount,
+    string Currency)
+{
+    public static RecoveryLayerView From(RecoveryLayer l) => new(l.LayerCode, l.LayerNo, l.LayerRecoveryId, l.Amount, l.Currency);
+}
+
 /// <param name="Participants">REI-004: each participating reinsurer's part of the recoverable, the lead first; they total it. Empty for a recovery identified before REI-004, or on a cession calculated before it whose shares can't be found.</param>
+/// <param name="OccurrenceKey">REI-005: the occurrence an excess of loss recovery is for (EVENT:code for the claims sharing an event, CLAIM:number for a claim with none); null for a proportional recovery, and for one identified before V0179.</param>
+/// <param name="Layers">REI-005: an excess of loss recovery's part from each layer of its occurrence, lowest first; they total it. Empty for a proportional recovery.</param>
 public sealed record RecoveryView(Guid Id, string ClaimNumber, Guid ClaimId, [property: OneOf("GENERAL", "LIFE", "HEALTH")] string SourceDomain, Guid PolicyRef,
     [property: CodeList("reinsurance.cfg_treaty_definitions", "treaty_code")] string TreatyCode, Guid? CessionId, decimal PaidAmount, decimal Recoverable, string Currency, RecoveryStatus Status, DateOnly? BilledOn, decimal? SettledAmount,
-    DateOnly? SettledOn, decimal? Difference, long RowVersion, IReadOnlyList<RecoveryParticipantView> Participants, Guid? BilledBy = null, Guid? SettledBy = null)
+    DateOnly? SettledOn, decimal? Difference, long RowVersion, IReadOnlyList<RecoveryParticipantView> Participants, string? OccurrenceKey,
+    IReadOnlyList<RecoveryLayerView> Layers, Guid? BilledBy = null, Guid? SettledBy = null)
 {
     public static RecoveryView From(ReinsuranceRecovery r) => new(r.Id, r.ClaimNumber, r.ClaimId, r.SourceDomain, r.PolicyRef, r.TreatyCode, r.CessionId, r.PaidAmount,
         r.Recoverable, r.Currency, r.Status, r.BilledOn, r.SettledAmount, r.SettledOn, r.Difference, r.RowVersion,
-        r.Participants.OrderBy(p => p.Sequence).Select(RecoveryParticipantView.From).ToList(), r.BilledBy, r.SettledBy);
+        r.Participants.OrderBy(p => p.Sequence).Select(RecoveryParticipantView.From).ToList(), r.OccurrenceKey,
+        r.Layers.OrderBy(l => l.LayerNo).Select(RecoveryLayerView.From).ToList(), r.BilledBy, r.SettledBy);
+}
+
+/// <summary>
+/// REI-005, REI-006, REI-009: what one occurrence recovers from one layer: its ultimate net loss (REI-010), what it puts into the layer, what is
+/// recoverable after the aggregate deductible and limit, and what has been identified as recoveries; recalculated when its claims' figures change.
+/// </summary>
+/// <param name="OverRecovered">What was identified beyond what is now recoverable, after a recalculation lowered it; returned through technical accounts (REI-023, slice 4).</param>
+/// <param name="Basis">The claims and figures it was calculated from, and the treaty's net loss flags (REI-002).</param>
+public sealed record LayerRecoveryView(Guid Id, [property: CodeList("reinsurance.cfg_treaty_definitions", "treaty_code")] string TreatyCode, int TreatyVersion,
+    [property: CodeList("reinsurance.cfg_treaty_layers", "code")] string LayerCode, int LayerNo, string OccurrenceKey,
+    [property: CodeList("general.mst_catastrophe_event_register", "event_code")] string? EventCode, DateOnly FirstLossDate, string Currency, decimal UltimateNetLoss,
+    decimal LayerLoss, decimal Recoverable, decimal Identified, decimal OverRecovered, System.Text.Json.JsonElement Basis, DateTimeOffset CalculatedAt, long RowVersion)
+{
+    public static LayerRecoveryView From(LayerRecovery r) => new(r.Id, r.TreatyCode, r.TreatyVersion, r.LayerCode, r.LayerNo, r.OccurrenceKey, r.EventCode, r.FirstLossDate,
+        r.Currency, r.UltimateNetLoss, r.LayerLoss, r.Recoverable, r.Identified, r.OverRecovered, System.Text.Json.JsonDocument.Parse(r.Basis).RootElement.Clone(),
+        r.CalculatedAt, r.RowVersion);
+}
+
+/// <summary>
+/// REI-009: a layer of a treaty version and its remaining capacity after recoveries: its terms, the occurrences that reached it, their losses in the layer,
+/// how much of the aggregate deductible they used, what they recover, and what remains of the annual aggregate limit (null when the treaty sets none).
+/// TODO(spec): reinstatements restore capacity with slice 3 (REI-008); until then the remaining capacity is the aggregate limit less what is recoverable.
+/// </summary>
+public sealed record LayerCapacityView([property: CodeList("reinsurance.cfg_treaty_definitions", "treaty_code")] string TreatyCode, int TreatyVersion,
+    [property: CodeList("reinsurance.cfg_treaty_layers", "code")] string LayerCode, int LayerNo, decimal Retention, decimal OccurrenceLimit, decimal? AggregateLimit,
+    decimal AggregateDeductible, string Currency, int Occurrences, decimal LayerLosses, decimal DeductibleUsed, decimal Recoverable, decimal Identified,
+    decimal? RemainingAggregate);
+
+/// <summary>REI-009: occurrences' recoveries from layers, by treaty (and version) and occurrence, oldest first.</summary>
+public sealed record ListLayerRecoveries(string? TreatyCode, int? TreatyVersion, string? OccurrenceKey, Guid? AfterId, int Limit) : IQuery<IReadOnlyList<LayerRecoveryView>>;
+
+/// <summary>REI-009: a treaty version's layers and the capacity each has left; the version in force on the business date when none is given.</summary>
+public sealed record GetTreatyLayers(string TreatyCode, int? TreatyVersion) : IQuery<IReadOnlyList<LayerCapacityView>>;
+
+public sealed class ListLayerRecoveriesValidator : AbstractValidator<ListLayerRecoveries>
+{
+    public ListLayerRecoveriesValidator()
+    {
+        RuleFor(q => q.TreatyCode).MaximumLength(15);
+        RuleFor(q => q.TreatyCode).NotEmpty().When(q => q.TreatyVersion is not null).WithMessage("treatyVersion is given with treatyCode.");
+        RuleFor(q => q.OccurrenceKey).MaximumLength(40);
+    }
+}
+
+internal sealed class LayerQueries(IReinsuranceRepository repository, IReinsuranceCodes codes, IBusinessDate businessDate) :
+    IQueryHandler<ListLayerRecoveries, IReadOnlyList<LayerRecoveryView>>,
+    IQueryHandler<GetTreatyLayers, IReadOnlyList<LayerCapacityView>>
+{
+    public async Task<Result<IReadOnlyList<LayerRecoveryView>>> Handle(ListLayerRecoveries query, CancellationToken cancellationToken) =>
+        (await repository.LayerRecoveries(query.TreatyCode, query.TreatyVersion, query.OccurrenceKey, query.AfterId, Math.Clamp(query.Limit, 1, 200), cancellationToken))
+        .Select(LayerRecoveryView.From).ToList();
+
+    public async Task<Result<IReadOnlyList<LayerCapacityView>>> Handle(GetTreatyLayers query, CancellationToken cancellationToken)
+    {
+        var treaty = query.TreatyVersion is { } v
+            ? await codes.TreatyVersion(query.TreatyCode, v, cancellationToken)
+            : await codes.Treaty(query.TreatyCode, businessDate.Today, cancellationToken);
+        if (treaty is null)
+        {
+            return Error.NotFound(ErrorCodes.NotFound, "The treaty version was not found.");
+        }
+
+        var views = new List<LayerCapacityView>();
+        foreach (var layer in await codes.Layers(treaty.TreatyCode, treaty.Version, businessDate.Today, cancellationToken))
+        {
+            var rows = await repository.LayerRecoveries(treaty.TreatyCode, treaty.Version, layer.LayerCode, cancellationToken);
+            var (losses, recoverable) = (rows.Sum(r => r.LayerLoss), rows.Sum(r => r.Recoverable));
+            views.Add(new LayerCapacityView(treaty.TreatyCode, treaty.Version, layer.LayerCode, layer.LayerNo, layer.Retention, layer.OccurrenceLimit, layer.AggregateLimit,
+                layer.AggregateDeductible, layer.Currency, rows.Count(r => r.LayerLoss > 0), losses, Math.Min(losses, layer.AggregateDeductible), recoverable,
+                rows.Sum(r => r.Identified), layer.AggregateLimit - recoverable));
+        }
+
+        return views;
+    }
 }
 
 /// <param name="FileName">The name the content is downloaded under (BR-047): bordereau-{treaty}-{period}.csv.</param>
@@ -376,12 +485,15 @@ public static class CoInsuredRisks
 /// TODO(spec): Health claims are not ceded until a treaty names Health products; MedicalClaimSettled is not consumed (OQ-063).
 /// </summary>
 public sealed class ReinsurancePolicies(IReinsuranceRepository repository, IReinsuranceCodes codes, IReinsurerAdapter reinsurers, IPolicyArrears billing,
-    IEnumerable<IPolicyDistribution> policies, ITenantContext tenant, IBusinessDate businessDate, IClock clock, ILogger<ReinsurancePolicies> logger) :
+    IEnumerable<IPolicyDistribution> policies, IGeneralCoInsurance coInsurance, IClaimReserveTypes reserveTypes, ITenantContext tenant, IBusinessDate businessDate,
+    IClock clock, ILogger<ReinsurancePolicies> logger) :
     IIntegrationEventHandler<GeneralPolicyIssued>,
     IIntegrationEventHandler<GeneralPolicyEndorsed>,
     IIntegrationEventHandler<LifePolicyIssued>,
     IIntegrationEventHandler<GeneralClaimSettled>,
-    IIntegrationEventHandler<LifeClaimSettled>
+    IIntegrationEventHandler<LifeClaimSettled>,
+    IIntegrationEventHandler<GeneralClaimEventChanged>,
+    IIntegrationEventHandler<RecoveryRecorded>
 {
     /// <summary>GEN-012: a co-insured policy cedes only the tenant's share of its sum insured and premium (the arrangement on its period start).</summary>
     public Task Handle(GeneralPolicyIssued issued, EventEnvelope envelope, CancellationToken cancellationToken) =>
@@ -443,15 +555,58 @@ public sealed class ReinsurancePolicies(IReinsuranceRepository repository, IRein
             issued.Currency, issued.InceptionDate, issued.TermEndDate ?? issued.InceptionDate.AddYears(1).AddDays(-1)), issued.InceptionDate, cancellationToken);
     }
 
-    public Task Handle(GeneralClaimSettled settled, EventEnvelope envelope, CancellationToken cancellationToken) =>
-        settled.PolicyId is not { } policy
-            ? Task.CompletedTask
-            : Recover(new SettledClaim(GeneralRatingSubjects.SourceDomain, settled.ClaimId, settled.ClaimNumber, policy, settled.Amount, settled.Currency), settled.PaidOn,
-                cancellationToken);
+    /// <summary>
+    /// A settled General claim recovers under its proportional cessions, and its occurrence under each excess of loss treaty for its product (REI-005). The
+    /// settlement's reserve type tells indemnity from a loss adjustment expense (its category EXPENSE; REI-010); the event code is the claim's as paid.
+    /// </summary>
+    public async Task Handle(GeneralClaimSettled settled, EventEnvelope envelope, CancellationToken cancellationToken)
+    {
+        if (settled.PolicyId is not { } policy)
+        {
+            return;
+        }
+
+        var claim = new SettledClaim(GeneralRatingSubjects.SourceDomain, settled.ClaimId, settled.ClaimNumber, policy, settled.Amount, settled.Currency);
+        var expense = settled.ReserveType is { } reserveType
+                      && await reserveTypes.Category(tenant.RequireTenantId(), reserveType, settled.PaidOn, cancellationToken) == "EXPENSE";
+        await Recover(claim, settled.LossDate ?? settled.PaidOn, settled.ProductCode, settled.EventCode, expense, cancellationToken);
+    }
 
     public Task Handle(LifeClaimSettled settled, EventEnvelope envelope, CancellationToken cancellationToken) =>
-        Recover(new SettledClaim(LifeSubjects.SourceDomain, settled.ClaimId, settled.ClaimNumber, settled.PolicyId, settled.Amount, settled.Currency), settled.PaidOn,
-            cancellationToken);
+        Recover(new SettledClaim(LifeSubjects.SourceDomain, settled.ClaimId, settled.ClaimNumber, settled.PolicyId, settled.Amount, settled.Currency), settled.PaidOn, null,
+            null, false, cancellationToken);
+
+    /// <summary>
+    /// REI-005, REI-010: a claim's event code changed in General. A settled claim's old and new occurrences are recalculated under each excess of loss
+    /// treaty; one not yet settled is recalculated when it is, with the event code it is paid with.
+    /// </summary>
+    public async Task Handle(GeneralClaimEventChanged changed, EventEnvelope envelope, CancellationToken cancellationToken)
+    {
+        if (await repository.LossClaim(changed.ClaimId, cancellationToken) is not { } loss)
+        {
+            return;
+        }
+
+        var previous = loss.OccurrenceKey;
+        loss.EventChanged(changed.EventCode);
+        await Identify(await ExcessOfLossRecoveries().Recalculate(loss, previous, 0m, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>REI-010: salvage or subrogation recovered on a General claim (GEN-007); its occurrence is recalculated once the claim is settled.</summary>
+    public async Task Handle(RecoveryRecorded recovered, EventEnvelope envelope, CancellationToken cancellationToken)
+    {
+        var loss = await repository.LossClaim(recovered.ClaimId, cancellationToken);
+        if (loss is null)
+        {
+            loss = ExcessLossClaim.For(Guid.CreateVersion7(), GeneralRatingSubjects.SourceDomain, recovered.ClaimId, recovered.ClaimNumber);
+            repository.Add(loss);
+        }
+
+        loss.Recovered(recovered.Amount, recovered.Currency);
+        await Identify(await ExcessOfLossRecoveries().Recalculate(loss, null, 0m, cancellationToken), cancellationToken);
+    }
+
+    private ExcessOfLossRecoveries ExcessOfLossRecoveries() => new(repository, codes, coInsurance, tenant, clock);
 
     /// <summary>CalculateCession under each proportional treaty in force on the start date, or the facultative arrangement for the policy.</summary>
     private async Task Cede(PolicyRisk risk, DateOnly day, CancellationToken cancellationToken)
@@ -490,37 +645,63 @@ public sealed class ReinsurancePolicies(IReinsuranceRepository repository, IRein
     }
 
     /// <summary>
-    /// IdentifyRecovery on each cession in effect and each excess of loss treaty for the product, then BillRecovery.
-    /// TODO(spec): a co-insured policy's claims are paid at 100% until claims carry each co-insurer's share (GEN-011, slice 3), so a recovery is still
-    /// the ceded share of the full amount paid (OQ-229 item 7).
+    /// IdentifyRecovery on each cession in effect, then on the claim's occurrence under each excess of loss treaty for the product (REI-005), then
+    /// BillRecovery.
+    /// TODO(spec): a co-insured policy's claims are paid at 100% until claims carry each co-insurer's share (GEN-011, slice 3), so a proportional recovery
+    /// is still the ceded share of the full amount paid (OQ-229 item 7); an excess of loss recovery takes the tenant's share of the loss (REI-010).
     /// </summary>
-    private async Task Recover(SettledClaim claim, DateOnly paidOn, CancellationToken cancellationToken)
+    private async Task Recover(SettledClaim claim, DateOnly lossDate, string? productCode, string? eventCode, bool expense, CancellationToken cancellationToken)
     {
         var found = new List<ReinsuranceRecovery>();
+        var facultative = 0m;
         foreach (var cession in await repository.CurrentCessions(Cession.SourceTypeOf(claim.SourceDomain), claim.PolicyRef, cancellationToken))
         {
             if (cession.CededShare > 0 && await repository.Recovery(claim.ClaimNumber, cession.TreatyCode, cancellationToken) is null)
             {
-                Keep(ReinsuranceRecovery.Proportional(Guid.CreateVersion7(), claim, cession.Id, cession.TreatyCode, cession.CededShare,
-                    await SharesOf(cession, cancellationToken)), found);
+                var recovery = ReinsuranceRecovery.Proportional(Guid.CreateVersion7(), claim, cession.Id, cession.TreatyCode, cession.CededShare,
+                    await SharesOf(cession, cancellationToken));
+                Keep(recovery, found);
+                facultative += cession.ArrangementCode is not null && recovery.IsSuccess ? recovery.Value.Recoverable : 0m;
             }
         }
 
-        if (policies.FirstOrDefault(p => p.SourceDomain == claim.SourceDomain) is { } domain
-            && await domain.For(tenant.RequireTenantId(), claim.PolicyRef, cancellationToken) is { } policy)
-        {
-            foreach (var (_, treaty) in await codes.ArrangementsFor(policy.ProductCode, paidOn, cancellationToken))
-            {
-                if (treaty.Type == TreatyTypes.ExcessOfLoss && await repository.Recovery(claim.ClaimNumber, treaty.TreatyCode, cancellationToken) is null)
-                {
-                    Keep(ReinsuranceRecovery.Excess(Guid.CreateVersion7(), claim, treaty), found);
-                }
-            }
-        }
-
+        productCode ??= policies.FirstOrDefault(p => p.SourceDomain == claim.SourceDomain) is { } domain
+                        && await domain.For(tenant.RequireTenantId(), claim.PolicyRef, cancellationToken) is { } policy
+            ? policy.ProductCode
+            : null;
         foreach (var recovery in found)
         {
             repository.Add(recovery);
+        }
+
+        if (productCode is not null)
+        {
+            var loss = await repository.LossClaim(claim.ClaimId, cancellationToken);
+            if (loss is null)
+            {
+                loss = ExcessLossClaim.For(Guid.CreateVersion7(), claim.SourceDomain, claim.ClaimId, claim.ClaimNumber);
+                repository.Add(loss);
+            }
+
+            var previous = loss.Settled ? loss.OccurrenceKey : null;
+            loss.Paid(claim.PolicyRef, productCode, lossDate, claim.SourceDomain == GeneralRatingSubjects.SourceDomain ? eventCode : null, claim.Paid, claim.Currency, expense);
+            var excess = await ExcessOfLossRecoveries().Recalculate(loss, previous == loss.OccurrenceKey ? null : previous, facultative, cancellationToken);
+            found.AddRange(excess);
+        }
+
+        await Identify(found, cancellationToken);
+    }
+
+    /// <summary>Adds the excess of loss recoveries (proportional ones are added already), then bills each through the reinsurer adapter.</summary>
+    private async Task Identify(IReadOnlyList<ReinsuranceRecovery> recoveries, CancellationToken cancellationToken)
+    {
+        foreach (var recovery in recoveries)
+        {
+            if (recovery.OccurrenceKey is not null)
+            {
+                repository.Add(recovery);
+            }
+
             var billed = await Recoveries.Bill(recovery, codes, reinsurers, tenant, clock, businessDate, cancellationToken);
             if (billed.IsFailure)
             {

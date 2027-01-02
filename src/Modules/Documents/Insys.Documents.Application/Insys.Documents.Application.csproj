@@ -37,4 +37,8 @@
     <ProjectReference Include="..\..\Party\Insys.Party.Contracts\Insys.Party.Contracts.csproj" />
     <ProjectReference Include="..\..\Workflow\Insys.Workflow.Contracts\Insys.Workflow.Contracts.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- OQ-238 item 6, NFR-022: a language's document formats are a file beside English's, so adding one (Portuguese) needs no code. -->
+    <EmbeddedResource Include="i18n\**\document-formats.json" LogicalName="i18n/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

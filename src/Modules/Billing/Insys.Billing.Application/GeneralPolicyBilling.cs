@@ -36,8 +36,11 @@ namespace Insys.Billing.Application;
 /// Billing's reactions to General's policies (domain-model.json: billing consumes GeneralPolicyIssued,
 /// GeneralPolicyEndorsed and GeneralPolicyCancelled). Obligations come only from these authorised transactions (BIL-001).
 /// A failure is retried and then dead-lettered; it is never silently dropped.
+/// Co-insurance (GEN-010, decision A-1): a policy the tenant follows is billed at the tenant's own share of each premium figure General gives at 100%
+/// (<see cref="GeneralCoInsurance.BilledPct"/>), by the arrangement in effect on the figure's date; one it leads, or with no arrangement, at 100%.
 /// </summary>
-public sealed class GeneralPolicyBilling(IBillingRepository billing, IBillingCodes codes, IBusinessDate businessDate, IClock clock) :
+public sealed class GeneralPolicyBilling(IBillingRepository billing, IBillingCodes codes, IBusinessDate businessDate, IClock clock, IGeneralCoInsurance coInsurance,
+    ITenantContext tenant) :
     IIntegrationEventHandler<GeneralPolicyIssued>,
     IIntegrationEventHandler<GeneralPolicyMigrated>,
     IIntegrationEventHandler<GeneralCoverExtended>,
@@ -106,8 +109,10 @@ public sealed class GeneralPolicyBilling(IBillingRepository billing, IBillingCod
         var frequency = await Frequency(issued.BillingFrequency, issued.PolicyNumber, cancellationToken);
         // The period end is the last day of cover (OQ-059).
         // With the loading the policy was quoted with, each instalment and the year are loaded, the last instalment taking the rounding.
+        // GEN-010: the tenant's own share when it follows, by the arrangement the policy starts with.
+        var annual = Billed(issued.AnnualPremium, issued.CoInsurance);
         var schedule = account.CreateSchedule(SourceDomain, issued.PolicyId, $"{issued.ProductCode} v{issued.ProductVersion}", frequency, issued.PeriodStart,
-            issued.PeriodEnd, Instalment(issued.AnnualPremium, frequency, issued.InstalmentLoadingPct), Loaded(issued.AnnualPremium, issued.InstalmentLoadingPct));
+            issued.PeriodEnd, Instalment(annual, frequency, issued.InstalmentLoadingPct), Loaded(annual, issued.InstalmentLoadingPct));
         if (schedule.IsFailure)
         {
             throw new InvalidOperationException($"Policy {issued.PolicyNumber} cannot be scheduled: {schedule.Error.Message}");
@@ -138,7 +143,9 @@ public sealed class GeneralPolicyBilling(IBillingRepository billing, IBillingCod
             return; // already extended (a redelivery)
         }
 
-        var result = account.ExtendSchedule(schedule.Id, extended.NewPeriodEnd, extended.ExtraPremium);
+        // GEN-010: the extra days' premium at the share in effect on the last day of the extended cover.
+        var extra = Billed(extended.ExtraPremium, await coInsurance.InEffect(tenant.RequireTenantId(), extended.PolicyId, extended.NewPeriodEnd, cancellationToken));
+        var result = account.ExtendSchedule(schedule.Id, extended.NewPeriodEnd, extra);
         if (result.IsFailure)
         {
             throw new InvalidOperationException($"Policy {extended.PolicyNumber}'s schedule cannot be extended: {result.Error.Message}");
@@ -160,8 +167,11 @@ public sealed class GeneralPolicyBilling(IBillingRepository billing, IBillingCod
             schedule.UseLoading(endorsed.NewLoadingPct);
         }
 
-        var amended = account.AmendSchedule(schedule.Id, frequency, Instalment(endorsed.NewAnnualPremium, frequency, schedule.LoadingPct), endorsed.EffectiveDate,
-            Loaded(endorsed.NewAnnualPremium, schedule.LoadingPct));
+        // GEN-010: the event carries the arrangement in effect on the effective date, so a CO_INSURANCE endorsement that changes the tenant's share
+        // or role re-bills from its date, as a premium change does.
+        var annual = Billed(endorsed.NewAnnualPremium, endorsed.CoInsurance);
+        var amended = account.AmendSchedule(schedule.Id, frequency, Instalment(annual, frequency, schedule.LoadingPct), endorsed.EffectiveDate,
+            Loaded(annual, schedule.LoadingPct));
         if (amended.IsFailure)
         {
             throw new InvalidOperationException($"Policy {endorsed.PolicyNumber}'s schedule cannot be amended: {amended.Error.Message}");
@@ -182,7 +192,10 @@ public sealed class GeneralPolicyBilling(IBillingRepository billing, IBillingCod
         }
 
         account.EndSchedule(schedule.Id, cancelled.EffectiveDate);
-        if (cancelled.RefundAmount <= 0)
+        // GEN-010: the refund General gives at 100% is credited at the share billed on the cancellation date. TODO(spec): the refund rule's fee is
+        // shared in the same proportion (OQ-242 item 6).
+        var refund = Billed(cancelled.RefundAmount, await coInsurance.InEffect(tenant.RequireTenantId(), cancelled.PolicyId, cancelled.EffectiveDate, cancellationToken));
+        if (refund <= 0)
         {
             return;
         }
@@ -190,8 +203,7 @@ public sealed class GeneralPolicyBilling(IBillingRepository billing, IBillingCod
         var reason = await codes.AdjustmentReason(cancelled.ReasonCode, businessDate.Today, cancellationToken)
             ?? await codes.AdjustmentReason("CANCELLATION", businessDate.Today, cancellationToken)
             ?? throw new PrerequisiteMissingException(PrerequisiteCodes.AdjustmentReasonNotInForce, "CANCELLATION");
-        var prefix = await codes.NumberPrefix("CREDIT_NOTE", businessDate.Today, cancellationToken);
-        var remaining = cancelled.RefundAmount;
+        var remaining = refund;
         foreach (var invoice in (await billing.Invoices(account.Id, cancellationToken))
                      .Where(i => i.PolicyRef == cancelled.PolicyId && i.DocumentType == DocumentType.Invoice && i.Status != InvoiceStatus.Credited)
                      .OrderByDescending(i => i.IssueDate).ThenByDescending(i => i.Id))
@@ -202,7 +214,7 @@ public sealed class GeneralPolicyBilling(IBillingRepository billing, IBillingCod
                 continue;
             }
 
-            var credit = invoice.RaiseCreditNote(Guid.CreateVersion7(), prefix, amount, reason, Guid.Empty, businessDate.Today, clock.UtcNow);
+            var credit = await invoice.RaiseCreditNote(Guid.CreateVersion7(), billing, amount, reason, Guid.Empty, businessDate.Today, clock.UtcNow, cancellationToken);
             if (credit.IsSuccess)
             {
                 billing.Add(credit.Value);
@@ -215,6 +227,10 @@ public sealed class GeneralPolicyBilling(IBillingRepository billing, IBillingCod
             }
         }
     }
+
+    /// <summary>A premium figure General gives at 100%, as the tenant bills it (GEN-010): its own share, to the cent, when it follows.</summary>
+    private static decimal Billed(decimal amount, GeneralCoInsurance? version) =>
+        GeneralCoInsurance.BilledPct(version) is var pct && pct == 100m ? amount : GeneralCoInsurance.ShareOf(amount, pct);
 
     private async Task<BillingFrequency> Frequency(string code, string policyNumber, CancellationToken cancellationToken) =>
         await codes.Frequency(code, businessDate.Today, cancellationToken)

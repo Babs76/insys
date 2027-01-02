@@ -34,7 +34,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insys.General.Infrastructure.StaticData;
 
-/// <summary>The 48 static data tables owned by the General module.</summary>
+/// <summary>The 47 static data tables owned by the General module.</summary>
 public static class GeneralStaticData
 {
     public static readonly IReadOnlyList<StaticDataDescriptor> Descriptors =
@@ -61,7 +61,6 @@ public static class GeneralStaticData
         new("general", "cfg_risk_object_types_and_attribute_schemas", "cfg_risk_object_types_and_attri_e6795ca1", "Risk object types and attribute schemas", "general", "risk-object-types-and-attribute-schemas", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(RiskObjectTypesAndAttributeSchemas), typeof(RiskObjectTypesAndAttributeSchemasInput), "C · Risk Object Management"),
         new("general", "cfg_settlement_authority_limits", "cfg_settlement_authority_limits", "Settlement authority limits", "general", "settlement-authority-limits", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(SettlementAuthorityLimits), typeof(SettlementAuthorityLimitsInput), "J · General Claims"),
         new("general", "cfg_short_period_scales", "cfg_short_period_scales", "Short-period scales", "general", "short-period-scales", StaticScope.T, 2, StaticLifecycle.Configuration, typeof(ShortPeriodScales), typeof(ShortPeriodScalesInput), "Policy administration"),
-        new("general", "cfg_special_conditions_and_clause_library", "cfg_special_conditions_and_clau_b5e85bf7", "Special conditions and clause library", "general", "special-conditions-and-clause-library", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(SpecialConditionsAndClauseLibrary), typeof(SpecialConditionsAndClauseLibraryInput), "B · General Underwriting"),
         new("general", "mst_adjuster_and_surveyor_panels", "mst_adjuster_and_surveyor_panels", "Adjuster and surveyor panels", "general", "adjuster-and-surveyor-panels", StaticScope.T, 2, StaticLifecycle.Reference, typeof(AdjusterAndSurveyorPanels), typeof(AdjusterAndSurveyorPanelsInput), "J · General Claims"),
         new("general", "mst_catastrophe_event_register", "mst_catastrophe_event_register", "Catastrophe event register", "general", "catastrophe-event-register", StaticScope.T, 2, StaticLifecycle.Reference, typeof(CatastropheEventRegister), typeof(CatastropheEventRegisterInput), "J · General Claims"),
         new("general", "mst_repairer_and_assessor_panels", "mst_repairer_and_assessor_panels", "Repairer and assessor panels", "general", "repairer-and-assessor-panels", StaticScope.T, 2, StaticLifecycle.Reference, typeof(RepairerAndAssessorPanels), typeof(RepairerAndAssessorPanelsInput), "F · Motor Insurance"),
@@ -293,15 +292,6 @@ public static class GeneralStaticData
             entity.Property(x => x.DaysInForceTo).HasColumnName("days_in_force_to");
             entity.Property(x => x.PercentRetained).HasColumnName("percent_retained").HasPrecision(5, 2);
         });
-        modelBuilder.Entity<SpecialConditionsAndClauseLibrary>(entity =>
-        {
-            entity.ToTable("cfg_special_conditions_and_clause_library", "general");
-            StaticModel.ConfigureCommon(entity);
-            entity.Property(x => x.ClauseCode).HasColumnName("clause_code").HasMaxLength(20);
-            entity.Property(x => x.Title).HasColumnName("title").HasMaxLength(100);
-            entity.Property(x => x.WordingRef).HasColumnName("wording_ref").HasMaxLength(80);
-            entity.Property(x => x.Products).HasColumnName("products");
-        });
         modelBuilder.Entity<AdjusterAndSurveyorPanels>(entity =>
         {
             entity.ToTable("mst_adjuster_and_surveyor_panels", "general");
@@ -321,6 +311,7 @@ public static class GeneralStaticData
             entity.Property(x => x.DateFrom).HasColumnName("date_from");
             entity.Property(x => x.DateTo).HasColumnName("date_to");
             entity.Property(x => x.Area).HasColumnName("area");
+            entity.Property(x => x.Name).HasColumnName("name").HasMaxLength(200);
         });
         modelBuilder.Entity<RepairerAndAssessorPanels>(entity =>
         {

@@ -32,6 +32,7 @@ using Insys.BuildingBlocks.Application.Messaging;
 using Insys.BuildingBlocks.Domain;
 using Insys.Distribution.Contracts;
 using Insys.General.Domain;
+using Insys.General.Domain.Policies;
 using Insys.General.Domain.Underwriting;
 using Insys.Party.Contracts;
 using Insys.ProductFactory.Contracts;
@@ -72,7 +73,8 @@ public sealed record GetRiskObject(Guid RiskObjectId) : IQuery<RiskObjectView>;
 /// </param>
 public sealed record CreateQuote([property: CodeList("product.cfg_product_definitions_and_versions", "code")] string ProductCode, int? ProductVersion, Guid ProposerPartyId, [property: CodeList("commission.mst_intermediary_register", "intermediary_code")] string? IntermediaryCode, string Currency, DateOnly PeriodStart,
     DateOnly PeriodEnd, IReadOnlyList<RiskRequest> Risks, Guid? FromQuoteId, [property: CodeList("tenant.mst_organisation_structure", "node_code")] string? OrgNodeCode = null,
-    [property: CodeList(CodeLists.BillingFrequencies, "code")] string? Frequency = null, Domain.Policies.CoInsuranceTerms? CoInsurance = null) : ICommand<QuoteView>;
+    [property: CodeList(CodeLists.BillingFrequencies, "code")] string? Frequency = null, Domain.Policies.CoInsuranceTerms? CoInsurance = null,
+    [property: CodeList(CodeLists.Clauses, "clause_code")] IReadOnlyList<string>? Clauses = null) : ICommand<QuoteView>;
 
 public enum QuoteAction
 {
@@ -86,8 +88,14 @@ public sealed record ChangeQuote(Guid QuoteId, QuoteAction Action) : ICommand<Qu
 public sealed record ReferQuote(Guid QuoteId, [property: CodeList(CodeLists.ReferralReasons, "code")] string ReasonCode) : ICommand<QuoteView>;
 
 /// <param name="DeclineReason">Why, when declined: the quote is then Declined for good.</param>
+/// <param name="SpecialConditions">
+/// The clauses the decision names (DOC-007; Ade, 2 January 2027): clause library codes for the quote's product, free text refused. On an approval they join
+/// the quote's clauses. A declined referral names none.
+/// </param>
+/// <param name="ManuscriptWordings">The wording the decider writes for each manuscript clause named, by code (audited); only a manuscript clause has one.</param>
 public sealed record DecideReferral(Guid QuoteId, bool Approved, [property: CodeList(CodeLists.UnderwritingDecisions, "code")] string DecisionCode,
-    IReadOnlyList<string> SpecialConditions, string? DeclineReason = null) : ICommand<QuoteView>;
+    [property: CodeList(CodeLists.Clauses, "clause_code")] IReadOnlyList<string> SpecialConditions, string? DeclineReason = null,
+    IReadOnlyDictionary<string, string>? ManuscriptWordings = null) : ICommand<QuoteView>;
 
 public sealed record GetQuote(Guid QuoteId) : IQuery<QuoteView>;
 
@@ -290,7 +298,11 @@ public static class QuotePricing
     /// <summary>The label of a premium that is annual: no frequency was chosen, or the product does not allow the one chosen.</summary>
     public const string Annual = "ANNUAL";
 
-    public static Result<string> Values(IReadOnlyList<RiskObject> objects, decimal sumInsured)
+    /// <param name="clauses">
+    /// DOC-007 (Ade: rating rules may read which clauses a policy has): for each clause of the product's library, whether the quote has it, as the input
+    /// <c>clause.{code}</c> (true or false). None when the product has no clauses, so a rating without them is unchanged.
+    /// </param>
+    public static Result<string> Values(IReadOnlyList<RiskObject> objects, decimal sumInsured, IReadOnlyDictionary<string, bool>? clauses = null)
     {
         var values = new System.Text.Json.Nodes.JsonObject();
         foreach (var riskObject in objects)
@@ -318,13 +330,40 @@ public static class QuotePricing
         }
 
         values["sum_insured"] = sumInsured;
+        if (clauses is { Count: > 0 })
+        {
+            var facts = new System.Text.Json.Nodes.JsonObject();
+            foreach (var (code, has) in clauses.OrderBy(c => c.Key, StringComparer.Ordinal))
+            {
+                facts[code] = has;
+            }
+
+            values[ClauseFacts.Input] = facts;
+        }
+
         return values.ToJsonString();
     }
 }
 
+/// <summary>
+/// The clause library as General reads it (DOC-007; the library is Documents'): the product's clauses in force on a day, whether each is a manuscript
+/// clause and mandatory for the product, and the rating inputs saying which of them a quote has.
+/// </summary>
+public static class ClauseFacts
+{
+    /// <summary>The rating input: an object of clause code to true or false (flattened by Rating as clause.{code}).</summary>
+    public const string Input = "clause";
+
+    public static async Task<IReadOnlyList<ClauseTerms>> Library(Documents.Contracts.IClauseLibrary library, string productCode, DateOnly day, CancellationToken cancellationToken) =>
+        [.. (await library.ForProduct(productCode, day, cancellationToken)).Select(c => new ClauseTerms(c.ClauseCode, c.Manuscript, c.MandatoryOn(productCode)))];
+
+    public static IReadOnlyDictionary<string, bool> Of(IReadOnlyList<ClauseTerms> library, IReadOnlyList<CoverClause> clauses) =>
+        library.ToDictionary(c => c.Code, c => clauses.Any(x => x.Code == c.Code), StringComparer.Ordinal);
+}
+
 internal sealed class CreateQuoteHandler(IGeneralRepository general, ISellableProducts products, IIntermediaries intermediaries, ITenantContext tenant, IBusinessDate businessDate,
     IAuditTrail audit, IExecutionContext execution, Tenancy.Contracts.IOrganisationStructure organisation, IClock clock, IGeneralCodes codes,
-    Billing.Contracts.IPolicyArrears billing, Party.Contracts.IDueDiligenceStatus dueDiligence, IPartyDirectory parties)
+    Billing.Contracts.IPolicyArrears billing, Party.Contracts.IDueDiligenceStatus dueDiligence, IPartyDirectory parties, Documents.Contracts.IClauseLibrary clauseLibrary)
     : ICommandHandler<CreateQuote, QuoteView>
 {
     public async Task<Result<QuoteView>> Handle(CreateQuote command, CancellationToken cancellationToken)
@@ -378,10 +417,18 @@ internal sealed class CreateQuoteHandler(IGeneralRepository general, ISellablePr
             return notCoInsured.Error;
         }
 
+        // DOC-007: the underwriter's clauses are library codes for the product, and its mandatory clauses are added by themselves.
+        var library = await ClauseFacts.Library(clauseLibrary, product.Value.ProductCode, businessDate.Today, cancellationToken);
+        var clauses = ClauseRules.Choose(command.Clauses ?? [], library);
+        if (clauses.IsFailure)
+        {
+            return clauses.Error;
+        }
+
         // A draft is valid only once issued, for the product's quote validity period; until then the date is today.
         var id = Guid.CreateVersion7();
         var quote = GeneralQuote.CreateQuote(id, References.Of("GQ-", id, 15), previous, product.Value, command.ProposerPartyId, command.IntermediaryCode,
-            command.Currency, command.PeriodStart, command.PeriodEnd, command.Risks, businessDate.Today, command.CoInsurance);
+            command.Currency, command.PeriodStart, command.PeriodEnd, command.Risks, businessDate.Today, command.CoInsurance, clauses.Value);
         if (quote.IsFailure)
         {
             return quote.Error;
@@ -419,7 +466,7 @@ internal sealed class CreateQuoteHandler(IGeneralRepository general, ISellablePr
         // BR-095 (decided by Ade): a broker's portal quote, and every later version of it, is priced as it is made.
         if (execution.External is { Kind: ExternalSubject.Intermediary } || previous is { PricedOnCreation: true })
         {
-            var values = QuotePricing.Values(objects, command.Risks.Sum(r => r.SumInsured));
+            var values = QuotePricing.Values(objects, command.Risks.Sum(r => r.SumInsured), ClauseFacts.Of(library, clauses.Value));
             var priced = values.IsSuccess
                 ? quote.Value.RequestPricing(values.Value, businessDate.Today, clock.UtcNow)
                 : quote.Value.RecordRatingIssue(values.Error.Code, values.Error.Message);
@@ -430,7 +477,8 @@ internal sealed class CreateQuoteHandler(IGeneralRepository general, ISellablePr
         }
 
         general.Add(quote.Value);
-        audit.Record(new AuditEntry("GENERAL", "CreateQuote", nameof(GeneralQuote), id.ToString()));
+        audit.Record(new AuditEntry("GENERAL", "CreateQuote", nameof(GeneralQuote), id.ToString(), clauses.Value.Count == 0 ? null
+            : new Dictionary<string, string?> { ["clauses"] = string.Join(",", clauses.Value.Select(c => c.Code)) }));
         return QuoteView.From(quote.Value);
     }
 }
@@ -528,7 +576,7 @@ internal sealed class ReferQuoteHandler(IGeneralRepository general, IGeneralCode
 /// it decides.
 /// </summary>
 internal sealed class DecideReferralHandler(IGeneralRepository general, IGeneralCodes codes, IExecutionContext execution, IBusinessDate businessDate, IClock clock, IAuditTrail audit,
-    Identity.Contracts.IUserRoleQuery roles, Rules.Contracts.IUnderwritingAuthorities authorities, ITenantContext tenant)
+    Identity.Contracts.IUserRoleQuery roles, Rules.Contracts.IUnderwritingAuthorities authorities, ITenantContext tenant, Documents.Contracts.IClauseLibrary clauseLibrary)
     : ICommandHandler<DecideReferral, QuoteView>
 {
     public async Task<Result<QuoteView>> Handle(DecideReferral command, CancellationToken cancellationToken)
@@ -560,9 +608,33 @@ internal sealed class DecideReferralHandler(IGeneralRepository general, IGeneral
                 $"Your underwriting authority does not cover a {command.DecisionCode} decision on {quote.ProductCode} for {sumInsured} {quote.Currency}.");
         }
 
-        audit.Record(new AuditEntry("GENERAL", "DecideReferral", nameof(GeneralQuote), quote.Id.ToString(),
-            new Dictionary<string, string?> { ["approved"] = command.Approved.ToString(), ["decision"] = command.DecisionCode, ["authority"] = authority.RoleCode }));
-        var result = quote.DecideReferral(command.Approved, command.DecisionCode, command.SpecialConditions, command.DeclineReason, user.Value, clock.UtcNow);
+        // DOC-007 (Ade, 2 January 2027): the decision names clause library codes only; a manuscript clause carries the wording the decider writes.
+        var wordings = command.ManuscriptWordings ?? new Dictionary<string, string>();
+        if (wordings.Keys.Except(command.SpecialConditions, StringComparer.Ordinal).FirstOrDefault() is { } stray)
+        {
+            return Error.Validation(ErrorCodes.ValidationFailed, $"manuscriptWordings names {stray}, which specialConditions doesn't.");
+        }
+
+        var named = ClauseRules.Named([.. command.SpecialConditions.Select(code => new ClauseRequest(code, wordings.GetValueOrDefault(code)))],
+            await ClauseFacts.Library(clauseLibrary, quote.ProductCode, businessDate.Today, cancellationToken), ClauseSources.Referral);
+        if (named.IsFailure)
+        {
+            return named.Error;
+        }
+
+        var details = new Dictionary<string, string?> { ["approved"] = command.Approved.ToString(), ["decision"] = command.DecisionCode, ["authority"] = authority.RoleCode };
+        if (named.Value.Count > 0)
+        {
+            details["clauses"] = string.Join(",", named.Value.Select(c => c.Code));
+        }
+
+        foreach (var manuscript in named.Value.Where(c => c.Wording is not null))
+        {
+            details[$"manuscript_wording:{manuscript.Code}"] = manuscript.Wording;
+        }
+
+        audit.Record(new AuditEntry("GENERAL", "DecideReferral", nameof(GeneralQuote), quote.Id.ToString(), details));
+        var result = quote.DecideReferral(command.Approved, command.DecisionCode, named.Value, command.DeclineReason, user.Value, clock.UtcNow);
         return result.IsFailure ? result.Error : QuoteView.From(quote);
     }
 }

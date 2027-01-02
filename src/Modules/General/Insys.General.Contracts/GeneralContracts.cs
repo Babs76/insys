@@ -190,7 +190,13 @@ public sealed record GeneralPolicyMigrated(Guid PolicyId, string PolicyNumber, s
 public sealed record GeneralPolicyIssued(Guid PolicyId, string PolicyNumber, string ProductCode, int ProductVersion, Guid PolicyholderPartyId, Guid PayerPartyId,
     Guid BillingAccountRef, string BillingFrequency, string CollectionMethod, string Currency, decimal AnnualPremium, DateOnly PeriodStart, DateOnly PeriodEnd,
     Guid? RenewalOfId, decimal? SumInsured = null, string? OrgNodeCode = null, decimal? InstalmentLoadingPct = null, GeneralCoInsurance? CoInsurance = null,
-    IReadOnlyList<GeneralCoverageLine>? Coverages = null) : IIntegrationEvent;
+    IReadOnlyList<GeneralCoverageLine>? Coverages = null, IReadOnlyList<GeneralClause>? Clauses = null) : IIntegrationEvent;
+
+/// <summary>
+/// A clause on the policy on the version's date (DOC-007): its clause library code, where it came from (UNDERWRITER, MANDATORY, REFERRAL or
+/// ENDORSEMENT), and a manuscript clause's wording, as the referral's decider wrote it. Documents prints it in the library version in force on that date.
+/// </summary>
+public sealed record GeneralClause(string ClauseCode, string Source, string? Wording = null);
 
 /// <summary>A coverage of a risk the policy insures, for its documents' repeating rows (DOC-005): the coverage, its sum insured and its annual premium.</summary>
 public sealed record GeneralCoverageLine(string CoverageCode, decimal SumInsured, decimal Premium);
@@ -203,7 +209,7 @@ public sealed record GeneralCoverageLine(string CoverageCode, decimal SumInsured
 public sealed record GeneralPolicyEndorsed(Guid PolicyId, string PolicyNumber, Guid EndorsementId, string EndorsementNumber, DateOnly EffectiveDate,
     decimal NewAnnualPremium, decimal PremiumDelta, string Currency, string ProductCode, int ProductVersion, IReadOnlyList<string> DocumentTypes,
     decimal? NewSumInsured = null, Guid? PolicyholderPartyId = null, string? NewBillingFrequency = null, decimal? NewLoadingPct = null, GeneralCoInsurance? CoInsurance = null,
-    IReadOnlyList<GeneralCoverageLine>? Coverages = null)
+    IReadOnlyList<GeneralCoverageLine>? Coverages = null, IReadOnlyList<GeneralClause>? Clauses = null)
     : IIntegrationEvent;
 
 /// <summary>A renewal invitation is due: Documents generates it from <paramref name="TemplateCode"/> (general.cfg_renewal_rules.invitation_template).</summary>
@@ -254,8 +260,20 @@ public sealed record GeneralPremiumOffsetFromClaim(Guid PolicyId, Guid ClaimId, 
 
 [IntegrationEvent("general.GeneralClaimSettled")]
 /// <param name="Amount">The gross the claim paid; with <paramref name="PremiumOffset"/> (OQ-137), the payee received the gross less it.</param>
-public sealed record GeneralClaimSettled(Guid ClaimId, string ClaimNumber, decimal Amount, string Currency, DateOnly PaidOn, Guid? PolicyId = null, decimal PremiumOffset = 0m)
+/// <param name="LossDate">The claim's loss date (REI-005: which treaty period and version the loss falls in); null on an event before V0179.</param>
+/// <param name="EventCode">The claim's event (general.mst_catastrophe_event_register) when it was paid; claims sharing one are one occurrence (REI-005).</param>
+/// <param name="ReserveType">The reserve type the settlement was paid under (claims.ref_reserve_types); an EXPENSE one is a loss adjustment expense (REI-010).</param>
+/// <param name="ProductCode">The claim's product, as its policy's.</param>
+public sealed record GeneralClaimSettled(Guid ClaimId, string ClaimNumber, decimal Amount, string Currency, DateOnly PaidOn, Guid? PolicyId = null, decimal PremiumOffset = 0m,
+    DateOnly? LossDate = null, string? EventCode = null, string? ReserveType = null, string? ProductCode = null)
     : IIntegrationEvent;
+
+/// <summary>
+/// REI-005: a claim's event code was set, changed or cleared after notification (Ade's decisions record of 2 January 2027), audited in General. Reinsurance
+/// recalculates the occurrences it left and joined. <paramref name="ClaimNumber"/> is null before the claim is registered.
+/// </summary>
+[IntegrationEvent("general.GeneralClaimEventChanged")]
+public sealed record GeneralClaimEventChanged(Guid ClaimId, string? ClaimNumber, Guid PolicyId, string? PreviousEventCode, string? EventCode) : IIntegrationEvent;
 
 [IntegrationEvent("general.GeneralClaimClosed")]
 public sealed record GeneralClaimClosed(Guid ClaimId, string ClaimNumber) : IIntegrationEvent;
@@ -408,9 +426,25 @@ public sealed record GeneralCoInsurer(Guid PartyId, string Role, decimal SharePc
 /// </summary>
 /// <param name="EndorsementId">The CO_INSURANCE endorsement that made this version; null for the arrangement the policy was issued or renewed with.</param>
 /// <param name="Sequence">The version's order on the policy, from 1: of two versions from the same day, the higher one is in effect.</param>
+/// <param name="LeadFeePct">
+/// When the tenant leads, the lead fee in per cent of each follower's share of premium, deducted from the follower's payable (GEN-010); 0 otherwise.
+/// </param>
+/// <param name="CommissionOnOwnShare">When the tenant follows, whether it pays the intermediary commission on its own share (GEN-010).</param>
 public sealed record GeneralCoInsurance(DateOnly EffectiveFrom, string OwnRole, decimal OwnSharePct, IReadOnlyList<GeneralCoInsurer> CoInsurers, Guid? EndorsementId = null,
-    int Sequence = 1)
+    int Sequence = 1, decimal LeadFeePct = 0m, bool CommissionOnOwnShare = false)
 {
+    /// <summary>
+    /// The per cent of a policy's premium the tenant bills under decision A-1 (GEN-010): 100 when it leads, or for a policy with no arrangement
+    /// (GEN-014); its own share when it follows.
+    /// </summary>
+    public static decimal BilledPct(GeneralCoInsurance? version) => version is { OwnRole: CoInsuranceRoles.Follower } ? version.OwnSharePct : 100m;
+
+    /// <summary>
+    /// Whether the tenant pays the intermediary commission on what it bills (GEN-010): always when it leads or has no arrangement; when it follows,
+    /// only if the arrangement says so.
+    /// </summary>
+    public static bool PaysCommission(GeneralCoInsurance? version) => version is not { OwnRole: CoInsuranceRoles.Follower } || version.CommissionOnOwnShare;
+
     /// <summary>An amount at a share in per cent, to the cent, half away from zero, as General works out the tenant's share (OQ-228 item 3).</summary>
     public static decimal ShareOf(decimal amount, decimal sharePct) => Math.Round(amount * sharePct / 100m, 2, MidpointRounding.AwayFromZero);
 

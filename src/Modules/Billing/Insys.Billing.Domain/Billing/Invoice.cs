@@ -286,9 +286,10 @@ public sealed class Invoice : AggregateRoot<Guid>
     public string? SourceReference { get; private set; }
 
     /// <summary>B-013: a premium outstanding in the source system. It was invoiced and posted there, so nothing is raised: the opening balances carry it in the ledger.</summary>
-    public static Invoice Migrated(Guid id, string prefix, BillingAccount account, PremiumSchedule schedule, decimal amount, DateOnly dueDate, DateOnly issueDate, string batch, string sourceReference)
+    /// <param name="number">The invoice's number, taken for <paramref name="issueDate"/> (X5): a migrated invoice is numbered in the tenant's sequence as any other.</param>
+    public static Invoice Migrated(Guid id, string number, BillingAccount account, PremiumSchedule schedule, decimal amount, DateOnly dueDate, DateOnly issueDate, string batch, string sourceReference)
     {
-        var invoice = New(id, prefix, DocumentType.Invoice, account.Id, schedule.SourceDomain, schedule.PolicyRef, schedule.ProductVersionRef, issueDate, dueDate, account.Currency, null);
+        var invoice = New(id, number, DocumentType.Invoice, account.Id, schedule.SourceDomain, schedule.PolicyRef, schedule.ProductVersionRef, issueDate, dueDate, account.Currency, null);
         (invoice.ProductCode, invoice.OrgNodeCode) = (schedule.ProductCode, schedule.OrgNodeCode);
         invoice._lines.Add(InvoiceLine.Create(id, 1, "PREMIUM", $"Premium outstanding from before migration, due {dueDate:yyyy-MM-dd}", amount, null, 0));
         invoice.TotalAmount = amount;
@@ -300,15 +301,17 @@ public sealed class Invoice : AggregateRoot<Guid>
         return invoice;
     }
 
-    public static Result<Invoice> IssueInvoice(Guid id, string prefix, BillingAccount account, PremiumSchedule schedule, IReadOnlyList<Instalment> instalments,
-        string paymentMethod, DateOnly issueDate, DateTimeOffset now, DateOnly? dueNoEarlierThan = null, InvoiceTax? tax = null)
+    public static async Task<Result<Invoice>> IssueInvoice(Guid id, IDocumentNumbers numbers, BillingAccount account, PremiumSchedule schedule, IReadOnlyList<Instalment> instalments,
+        string paymentMethod, DateOnly issueDate, DateTimeOffset now, CancellationToken cancellationToken = default, DateOnly? dueNoEarlierThan = null, InvoiceTax? tax = null)
     {
         if (instalments.Count == 0 || account.Status == AccountStatus.Closed)
         {
             return Error.Validation(ErrorCodes.ValidationFailed, "An invoice bills at least one instalment on an open account.");
         }
 
-        var invoice = New(id, prefix, DocumentType.Invoice, account.Id, schedule.SourceDomain, schedule.PolicyRef, schedule.ProductVersionRef, issueDate,
+        // X5: the number is taken once nothing can refuse the invoice.
+        var number = await numbers.Take(NumberedDocumentTypes.Invoice, issueDate, cancellationToken);
+        var invoice = New(id, number, DocumentType.Invoice, account.Id, schedule.SourceDomain, schedule.PolicyRef, schedule.ProductVersionRef, issueDate,
             dueNoEarlierThan is { } earliest && instalments.Min(i => i.DueDate) < earliest ? earliest : instalments.Min(i => i.DueDate), account.Currency, null);
         (invoice.ProductCode, invoice.OrgNodeCode) = (schedule.ProductCode, schedule.OrgNodeCode);
         foreach (var instalment in instalments.OrderBy(i => i.DueDate))
@@ -330,8 +333,8 @@ public sealed class Invoice : AggregateRoot<Guid>
     /// Command RaiseCreditNote (BIL-004): a credit note for part or all of what remains on this invoice. The invoice is not
     /// changed except to record the adjustment; fully credited, it is Credited.
     /// </summary>
-    public Result<Invoice> RaiseCreditNote(Guid creditNoteId, string prefix, decimal amount, AdjustmentReason reason, Guid approvedBy, DateOnly issueDate,
-        DateTimeOffset now)
+    public async Task<Result<Invoice>> RaiseCreditNote(Guid creditNoteId, IDocumentNumbers numbers, decimal amount, AdjustmentReason reason, Guid approvedBy, DateOnly issueDate,
+        DateTimeOffset now, CancellationToken cancellationToken = default)
     {
         if (DocumentType != DocumentType.Invoice || Status is InvoiceStatus.Draft or InvoiceStatus.Credited)
         {
@@ -343,7 +346,9 @@ public sealed class Invoice : AggregateRoot<Guid>
             return Error.Validation(BillingErrorCodes.CreditExceedsInvoice, $"A credit note is positive and at most {TotalAmount - Credited} {Currency}.");
         }
 
-        var credit = New(creditNoteId, prefix, DocumentType.CreditNote, BillingAccountId, SourceDomain, PolicyRef, ProductVersionRef, issueDate, issueDate, Currency, Id);
+        // X5: the number is taken once nothing can refuse the credit note.
+        var number = await numbers.Take(NumberedDocumentTypes.CreditNote, issueDate, cancellationToken);
+        var credit = New(creditNoteId, number, DocumentType.CreditNote, BillingAccountId, SourceDomain, PolicyRef, ProductVersionRef, issueDate, issueDate, Currency, Id);
         (credit.ProductCode, credit.OrgNodeCode) = (ProductCode, OrgNodeCode);
         // The credit's share of the invoice's tax; the last credit takes what remains, so credits add up to the invoice's tax exactly.
         var fullyCredited = Credited + amount >= TotalAmount;
@@ -400,8 +405,8 @@ public sealed class Invoice : AggregateRoot<Guid>
     /// Any other ending (rejected, expired, withdrawn) clears the request and credits nothing. The checker is never the requester; a
     /// redelivered decision changes nothing. Returns the credit note issued, if one was.
     /// </summary>
-    public Result<Invoice?> DecideCreditNote(Guid requestId, bool approved, Guid checkerId, string? subjectHash, Guid? approvalId, string ending, Guid creditNoteId,
-        string prefix, DateOnly issueDate, DateTimeOffset now)
+    public async Task<Result<Invoice?>> DecideCreditNote(Guid requestId, bool approved, Guid checkerId, string? subjectHash, Guid? approvalId, string ending, Guid creditNoteId,
+        IDocumentNumbers numbers, DateOnly issueDate, DateTimeOffset now, CancellationToken cancellationToken = default)
     {
         if (_creditNoteRequests.SingleOrDefault(r => r.Id == requestId) is not { } request)
         {
@@ -442,7 +447,7 @@ public sealed class Invoice : AggregateRoot<Guid>
             return Result<Invoice?>.Success(null);
         }
 
-        var issued = RaiseCreditNote(creditNoteId, prefix, credit, new AdjustmentReason(request.ReasonCode, true), checkerId, issueDate, now);
+        var issued = await RaiseCreditNote(creditNoteId, numbers, credit, new AdjustmentReason(request.ReasonCode, true), checkerId, issueDate, now, cancellationToken);
         if (issued.IsFailure)
         {
             return issued.Error!;
@@ -500,13 +505,13 @@ public sealed class Invoice : AggregateRoot<Guid>
         return true;
     }
 
-    private static Invoice New(Guid id, string prefix, DocumentType type, Guid accountId, string sourceDomain, Guid policyRef, string productVersionRef, DateOnly issueDate,
+    private static Invoice New(Guid id, string number, DocumentType type, Guid accountId, string sourceDomain, Guid policyRef, string productVersionRef, DateOnly issueDate,
         DateOnly dueDate, string currency, Guid? reverses)
     {
         var invoice = new Invoice
         {
             Id = Guard.NotEmpty(id),
-            InvoiceNumber = prefix.Length <= 8 ? References.Of(prefix, id, prefix.Length + 12) : References.Of("", id, 15),
+            InvoiceNumber = Guard.MaxLength(Guard.NotNullOrWhiteSpace(number), 20),
             DocumentType = type,
             BillingAccountId = accountId,
             SourceDomain = sourceDomain,

@@ -64,10 +64,14 @@ public sealed class BillingPersistenceTests(PostgresServer server) : IAsyncLifet
         var credit = await _client.Send(HttpMethod.Post, $"/api/v1/billing/invoices/{invoice}/credit-notes", new { amount = 120m, reasonCode = "GOODWILL" }, idempotent: true);
 
         credit.StatusCode.ShouldBe(HttpStatusCode.Created, await credit.Content.ReadAsStringAsync());
-        var creditId = (await credit.Json()).GetProperty("id").GetGuid();
+        var creditNote = await credit.Json();
+        var creditId = creditNote.GetProperty("id").GetGuid();
         (await _db.ScalarAsOwner<Guid>("SELECT credit_note_id FROM billing.adjustment WHERE invoice_id = @i", ("i", invoice))).ShouldBe(creditId);
         (await _db.ScalarAsOwner<string>("SELECT document_type FROM billing.invoice WHERE id = @c", ("c", creditId))).ShouldBe("CREDIT_NOTE");
         (await _db.ScalarAsOwner<decimal>("SELECT total_amount FROM billing.invoice WHERE id = @i", ("i", invoice))).ShouldBe(300m);
+        // X5: the credit note is numbered in its own sequence, the invoice in the invoices'.
+        creditNote.GetProperty("invoiceNumber").GetString().ShouldBe($"CRN-{Today.Year}-000001");
+        (await _db.ScalarAsOwner<string>("SELECT invoice_number FROM billing.invoice WHERE id = @i", ("i", invoice))).ShouldBe($"INV-{Today.Year}-000001");
     }
 
     [Fact]
@@ -84,5 +88,8 @@ public sealed class BillingPersistenceTests(PostgresServer server) : IAsyncLifet
 
         (await (await _client.GetAsync($"/api/v1/billing/invoices/{invoice}")).Json()).GetProperty("status").GetString().ShouldBe("Credited");
         (await _db.ScalarAsOwner<long>("SELECT count(*) FROM billing.adjustment WHERE invoice_id = @i", ("i", invoice))).ShouldBe(2L);
+        // X5: the refused credit note took no number, so the two issued run on with no gap.
+        (await _db.ScalarAsOwner<string>("SELECT string_agg(invoice_number, ',' ORDER BY invoice_number) FROM billing.invoice WHERE document_type = 'CREDIT_NOTE'"))
+            .ShouldBe($"CRN-{Today.Year}-000001,CRN-{Today.Year}-000002");
     }
 }

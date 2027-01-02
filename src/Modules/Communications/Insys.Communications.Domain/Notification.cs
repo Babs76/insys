@@ -61,14 +61,16 @@ public static class CommunicationErrorCodes
     public const string PreferenceNotAllowed = "PREFERENCE_NOT_ALLOWED";
 }
 
-public sealed record NotificationWasSent(Guid NotificationId, string TypeCode, Guid RecipientPartyId, string SourceType, Guid SourceId, string Channel, DateTimeOffset OccurredAt) : IDomainEvent;
+public sealed record NotificationWasSent(Guid NotificationId, string TypeCode, Guid? RecipientPartyId, string SourceType, Guid SourceId, string Channel, DateTimeOffset OccurredAt,
+    Guid? RecipientUserId = null) : IDomainEvent;
 
 public sealed record NotificationWasDelivered(Guid NotificationId, string Channel, DateTimeOffset OccurredAt) : IDomainEvent;
 
-public sealed record NotificationEnded(Guid NotificationId, string TypeCode, Guid RecipientPartyId, NotificationStatus Status, DateTimeOffset OccurredAt) : IDomainEvent;
+public sealed record NotificationEnded(Guid NotificationId, string TypeCode, Guid? RecipientPartyId, NotificationStatus Status, DateTimeOffset OccurredAt,
+    Guid? RecipientUserId = null) : IDomainEvent;
 
 /// <summary>
-/// One message to one party from one trigger (addenda/communications.md §5): queued, then sent when a channel accepts it,
+/// One message to one recipient from one trigger (addenda/communications.md §5): a party, or a staff user (X2, Ade, 2 January 2027): queued, then sent when a channel accepts it,
 /// delivered when the provider confirms. Channels are tried in order; a retryable failure is retried on the same channel
 /// up to <see cref="AttemptsPerChannel"/> times with back-off, anything else moves to the next channel. With every channel
 /// tried, it is undeliverable (no address on any) or failed.
@@ -94,7 +96,16 @@ public sealed class Notification : AggregateRoot<Guid>
     /// <summary>For marketing: the Party consent record granting the purpose when it was sent (proof of consent, POPIA s69).</summary>
     public Guid? ConsentRecordId { get; private set; }
 
-    public Guid RecipientPartyId { get; private set; }
+    /// <summary>The party it is to; null for a notice to a staff user.</summary>
+    public Guid? RecipientPartyId { get; private set; }
+
+    /// <summary>
+    /// X2 (Ade, 2 January 2027): the staff user it is to, whose address Identity resolves from the user account when it is sent; null for a party's notice.
+    /// Exactly one of the two is set.
+    /// </summary>
+    public Guid? RecipientUserId { get; private set; }
+
+    public bool IsToUser => RecipientUserId is not null;
 
     public string SourceType { get; private set; } = "";
 
@@ -147,13 +158,23 @@ public sealed class Notification : AggregateRoot<Guid>
 
     public bool IsMarketing => ConsentPurpose is not null;
 
-    public static Notification Queue(Guid id, string requestKey, string typeCode, string category, string? consentPurpose, Guid recipientPartyId, string sourceType,
+    public static Notification Queue(Guid id, string requestKey, string typeCode, string category, string? consentPurpose, Guid? recipientPartyId, string sourceType,
         Guid sourceId, string? productCode, string? orgNodeCode, IReadOnlyDictionary<string, string> mergeValues, IReadOnlyList<string> channels, string language,
-        DateTimeOffset now)
+        DateTimeOffset now, Guid? recipientUserId = null)
     {
         if (channels.Count == 0)
         {
             throw new ArgumentException("A notification has at least one channel to try.", nameof(channels));
+        }
+
+        if ((recipientPartyId is null) == (recipientUserId is null))
+        {
+            throw new ArgumentException("A notification is to a party or to a staff user, never both or neither.", nameof(recipientUserId));
+        }
+
+        if (recipientUserId is not null && consentPurpose is not null)
+        {
+            throw new ArgumentException("Marketing is never sent to a staff user.", nameof(consentPurpose));
         }
 
         var notification = new Notification
@@ -163,7 +184,8 @@ public sealed class Notification : AggregateRoot<Guid>
             TypeCode = Guard.MaxLength(typeCode, 30),
             Category = category,
             ConsentPurpose = consentPurpose,
-            RecipientPartyId = Guard.NotEmpty(recipientPartyId),
+            RecipientPartyId = recipientPartyId is { } party ? Guard.NotEmpty(party) : null,
+            RecipientUserId = recipientUserId is { } user ? Guard.NotEmpty(user) : null,
             SourceType = Guard.MaxLength(sourceType, 30),
             SourceId = sourceId,
             SourceReference = SourceReferenceOf(mergeValues),
@@ -206,7 +228,7 @@ public sealed class Notification : AggregateRoot<Guid>
         }
     }
 
-    /// <summary>The party has no address for the channel: the channel is used up, without a provider.</summary>
+    /// <summary>The party (or staff user) has no address for the channel: the channel is used up, without a provider.</summary>
     public void NoAddress(string channel, DateTimeOffset now)
     {
         Record(channel, null, null, null, AttemptStatus.Undeliverable, "NO_ADDRESS", now);
@@ -223,7 +245,7 @@ public sealed class Notification : AggregateRoot<Guid>
         Body = body;
         SentAt = now;
         NextAttemptAt = null;
-        Raise(new NotificationWasSent(Id, TypeCode, RecipientPartyId, SourceType, SourceId, channel, now));
+        Raise(new NotificationWasSent(Id, TypeCode, RecipientPartyId, SourceType, SourceId, channel, now, RecipientUserId));
         MarkChanged();
     }
 
@@ -321,7 +343,7 @@ public sealed class Notification : AggregateRoot<Guid>
         Status = status;
         NextAttemptAt = null;
         EndedAt = now;
-        Raise(new NotificationEnded(Id, TypeCode, RecipientPartyId, status, now));
+        Raise(new NotificationEnded(Id, TypeCode, RecipientPartyId, status, now, RecipientUserId));
         MarkChanged();
     }
 

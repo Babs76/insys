@@ -69,6 +69,28 @@ public sealed record BillingAccountOpened(Guid AccountId, string AccountNumber, 
 public sealed record InvoiceIssued(Guid InvoiceId, string InvoiceNumber, Guid BillingAccountId, Guid PayerPartyId, string PaymentMethod, string SourceDomain, Guid PolicyRef,
     string ProductVersionRef, DateOnly IssueDate, DateOnly DueDate, string Currency, decimal NetAmount, decimal TaxAmount, decimal TotalAmount, string? TaxCode = null) : IIntegrationEvent;
 
+/// <summary>The kinds of entry of a co-insurer's payable (GEN-010; <see cref="CoInsurerPayableRecorded"/>).</summary>
+public static class CoInsurerPayableEntryTypes
+{
+    public const string Premium = "PREMIUM";
+    public const string PremiumCredit = "PREMIUM_CREDIT";
+    public const string Commission = "COMMISSION";
+    public const string CommissionClawback = "COMMISSION_CLAWBACK";
+}
+
+/// <summary>
+/// GEN-010, decision A-1 (Ade, 2 January 2027): the tenant leads a co-insured General policy, bills 100%, and an entry of a follower's payable was
+/// recorded: its share of an invoice's premium less the lead fee (PREMIUM), of a credit note (PREMIUM_CREDIT), of the commission accrued on the
+/// invoice (COMMISSION) or of its clawback (COMMISSION_CLAWBACK). <paramref name="Amount"/> is the entry's effect on what the tenant owes the
+/// follower: <paramref name="PremiumShare"/> less <paramref name="CommissionShare"/> less <paramref name="LeadFee"/>, each signed. For the co-insurer
+/// statements (GEN-013) and Finance.
+/// </summary>
+/// <param name="SourceId">The document that caused the entry: the invoice, the credit note, the commission entitlement or the clawback.</param>
+[IntegrationEvent("billing.CoInsurerPayableRecorded")]
+public sealed record CoInsurerPayableRecorded(Guid EntryId, Guid CoInsurerPartyId, string SourceDomain, Guid PolicyRef, Guid InvoiceId, string EntryType, Guid SourceId,
+    decimal SharePct, decimal LeadFeePct, decimal PremiumShare, decimal CommissionShare, decimal LeadFee, decimal Amount, string Currency, DateOnly EntryDate)
+    : IIntegrationEvent;
+
 /// <summary>
 /// A credit note corrects an issued invoice (BIL-004); the invoice itself never changes. <paramref name="InvoiceOutstanding"/> is what the invoice
 /// still asks for after the credit, so a consumer knows whether it was fully credited (DE-009); null from producers before it was added.

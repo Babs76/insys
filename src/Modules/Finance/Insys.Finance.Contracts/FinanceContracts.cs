@@ -136,6 +136,34 @@ public interface ILedgerBalances
 }
 
 /// <summary>
+/// Public query interface (Ade's decision X1, 2 January 2027): the spot rate in force on a business date, from Finance's
+/// exchange rates (finance.ref_exchange_rates_and_rate_types, Tier 1 static data under maker-checker), read on Finance's own connection.
+/// Callers fail closed on a null: there is no rate to guess with (OQ-239).
+/// </summary>
+public interface IExchangeRates
+{
+    /// <summary>
+    /// The SPOT rate from <paramref name="fromCurrency"/> to <paramref name="toCurrency"/> in force on <paramref name="businessDate"/>: of the rows whose
+    /// version is in force on that day, the one with the latest rate date on or before it (a tenant's own row before the platform's on the same rate date).
+    /// A rate dated after the day is never used. Only a direct rate as configured counts: no inverse or cross rate is derived. The same currency is rate 1.
+    /// Null when there is none.
+    /// </summary>
+    Task<SpotRate?> Spot(Guid tenantId, string fromCurrency, string toCurrency, DateOnly businessDate, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// <paramref name="amount"/> in <paramref name="toCurrency"/> at <see cref="Spot"/>'s rate: amount × rate in decimal, not rounded (a caller
+    /// that stores it rounds it to the currency's minor units). Null when there is no rate.
+    /// </summary>
+    Task<ConvertedAmount?> Convert(Guid tenantId, decimal amount, string fromCurrency, string toCurrency, DateOnly businessDate, CancellationToken cancellationToken);
+}
+
+/// <summary>A spot rate: one unit of <paramref name="FromCurrency"/> is <paramref name="Rate"/> units of <paramref name="ToCurrency"/>, as rated on <paramref name="RateDate"/>.</summary>
+public sealed record SpotRate(string FromCurrency, string ToCurrency, decimal Rate, DateOnly RateDate, string Source);
+
+/// <summary>An amount converted at a spot rate: the amount in the target currency, unrounded, with the rate used.</summary>
+public sealed record ConvertedAmount(decimal Amount, string Currency, SpotRate Rate);
+
+/// <summary>
 /// The business reference types journals carry (GAP-037): an open set, listed as known values on the journals lookup.
 /// They match what Finance's posting policies write.
 /// </summary>

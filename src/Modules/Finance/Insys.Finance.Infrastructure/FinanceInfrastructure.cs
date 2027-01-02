@@ -76,6 +76,7 @@ public static class FinanceInfrastructure
         services.AddScoped<PostingService>();
         services.AddScoped<EventPoster>();
         services.AddSingleton<ILedgerBalances, LedgerBalances>();
+        services.AddSingleton<IExchangeRates, ExchangeRates>();
 
         services.AddIntegrationEventHandler<InvoiceIssued, PostingPolicies, FinanceDbContext>(schema, "InvoiceIssued");
         services.AddIntegrationEventHandler<CreditNoteIssued, PostingPolicies, FinanceDbContext>(schema, "CreditNoteIssued");

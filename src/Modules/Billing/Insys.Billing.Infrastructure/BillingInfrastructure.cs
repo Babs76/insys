@@ -73,6 +73,13 @@ public static class BillingInfrastructure
         services.AddIntegrationEventHandler<PaymentReceived, Receipting, BillingDbContext>(schema);
         services.AddIntegrationEventHandler<PaymentAllocated, Receipting, BillingDbContext>(schema);
         services.AddIntegrationEventHandler<PaymentReversed, Receipting, BillingDbContext>(schema);
+        // GEN-010 (OQ-228 slice 2, OQ-242): followers' payables on co-insured General policies the tenant leads, from its own invoices and credit
+        // notes and from Distribution's commission.
+        services.AddScoped<ICoInsurerPayables, CoInsurerPayableRepository>();
+        services.AddIntegrationEventHandler<Contracts.InvoiceIssued, CoInsurerPayables, BillingDbContext>(schema);
+        services.AddIntegrationEventHandler<Contracts.CreditNoteIssued, CoInsurerPayables, BillingDbContext>(schema);
+        services.AddIntegrationEventHandler<Distribution.Contracts.CommissionAccrued, CoInsurerPayables, BillingDbContext>(schema);
+        services.AddIntegrationEventHandler<Distribution.Contracts.CommissionClawedBack, CoInsurerPayables, BillingDbContext>(schema);
         services.AddIntegrationEventHandler<PaymentSucceeded, BillingPolicies, BillingDbContext>(schema, "PaymentSucceeded");
         services.AddIntegrationEventHandler<PaymentInitiated, BillingPolicies, BillingDbContext>(schema, "PaymentInitiated");
         services.AddIntegrationEventHandler<PaymentFailed, BillingPolicies, BillingDbContext>(schema, "PaymentFailed"); // DE-008

@@ -43,7 +43,7 @@ public sealed class BillingTests
         var account = BillingAccount.OpenAccount(Guid.CreateVersion7(), Guid.CreateVersion7(), "ZAR", "DEBIT_ORDER", null, Now);
         var schedule = account.CreateSchedule("GENERAL", Guid.CreateVersion7(), "MOTOR-v1", Monthly, Start, null, instalment).Value;
         var due = account.DueInstalments(Start).Select(d => d.Instalment).ToList();
-        var invoice = Invoice.IssueInvoice(Guid.CreateVersion7(), "INV-", account, schedule, due, "DEBIT_ORDER", Start, Now).Value;
+        var invoice = Invoice.IssueInvoice(Guid.CreateVersion7(), TestNumbers.Instance, account, schedule, due, "DEBIT_ORDER", Start, Now).Done().Value;
         return (account, invoice);
     }
 
@@ -51,8 +51,8 @@ public sealed class BillingTests
     {
         var account = BillingAccount.OpenAccount(Guid.CreateVersion7(), Guid.CreateVersion7(), "ZAR", "DEBIT_ORDER", null, Now);
         var schedule = account.CreateSchedule("GENERAL", Guid.CreateVersion7(), "MOTOR-v1", Monthly, Start, null, instalment).Value;
-        return Invoice.IssueInvoice(Guid.CreateVersion7(), "INV-", account, schedule, account.DueInstalments(Start).Select(d => d.Instalment).ToList(), "DEBIT_ORDER", Start, Now,
-            tax: new InvoiceTax("VAT", rate)).Value;
+        return Invoice.IssueInvoice(Guid.CreateVersion7(), TestNumbers.Instance, account, schedule, account.DueInstalments(Start).Select(d => d.Instalment).ToList(), "DEBIT_ORDER", Start, Now,
+            tax: new InvoiceTax("VAT", rate)).Done().Value;
     }
 
     [Fact]
@@ -83,9 +83,9 @@ public sealed class BillingTests
     {
         var invoice = Taxed(100m); // tax 13.04
         var reason = new AdjustmentReason("ERROR", false);
-        var first = invoice.RaiseCreditNote(Guid.CreateVersion7(), "CN-", 33.33m, reason, Guid.CreateVersion7(), Start, Now).Value;
-        var second = invoice.RaiseCreditNote(Guid.CreateVersion7(), "CN-", 33.33m, reason, Guid.CreateVersion7(), Start, Now).Value;
-        var last = invoice.RaiseCreditNote(Guid.CreateVersion7(), "CN-", 33.34m, reason, Guid.CreateVersion7(), Start, Now).Value;
+        var first = invoice.RaiseCreditNote(Guid.CreateVersion7(), TestNumbers.Instance, 33.33m, reason, Guid.CreateVersion7(), Start, Now).Done().Value;
+        var second = invoice.RaiseCreditNote(Guid.CreateVersion7(), TestNumbers.Instance, 33.33m, reason, Guid.CreateVersion7(), Start, Now).Done().Value;
+        var last = invoice.RaiseCreditNote(Guid.CreateVersion7(), TestNumbers.Instance, 33.34m, reason, Guid.CreateVersion7(), Start, Now).Done().Value;
         (first.TaxAmount, first.NetAmount).ShouldBe((4.35m, 28.98m));
         second.TaxAmount.ShouldBe(4.35m);
         last.TaxAmount.ShouldBe(4.34m);
@@ -211,16 +211,38 @@ public sealed class BillingTests
     {
         var (_, invoice) = Issued(300m);
 
-        var credit = invoice.RaiseCreditNote(Guid.CreateVersion7(), "CN-", 100m, new AdjustmentReason("GOODWILL", false), Guid.CreateVersion7(), Start, Now).Value;
+        var credit = invoice.RaiseCreditNote(Guid.CreateVersion7(), TestNumbers.Instance, 100m, new AdjustmentReason("GOODWILL", false), Guid.CreateVersion7(), Start, Now).Done().Value;
 
         credit.DocumentType.ShouldBe(DocumentType.CreditNote);
         credit.ReversesInvoiceId.ShouldBe(invoice.Id);
         invoice.TotalAmount.ShouldBe(300m);
         invoice.Outstanding.ShouldBe(200m);
-        invoice.RaiseCreditNote(Guid.CreateVersion7(), "CN-", 200.01m, new AdjustmentReason("GOODWILL", false), Guid.CreateVersion7(), Start, Now).Error!.Code
+        invoice.RaiseCreditNote(Guid.CreateVersion7(), TestNumbers.Instance, 200.01m, new AdjustmentReason("GOODWILL", false), Guid.CreateVersion7(), Start, Now).Done().Error!.Code
             .ShouldBe(BillingErrorCodes.CreditExceedsInvoice);
-        invoice.RaiseCreditNote(Guid.CreateVersion7(), "CN-", 200m, new AdjustmentReason("GOODWILL", false), Guid.CreateVersion7(), Start, Now).IsSuccess.ShouldBeTrue();
+        invoice.RaiseCreditNote(Guid.CreateVersion7(), TestNumbers.Instance, 200m, new AdjustmentReason("GOODWILL", false), Guid.CreateVersion7(), Start, Now).Done().IsSuccess.ShouldBeTrue();
         invoice.Status.ShouldBe(InvoiceStatus.Credited);
+    }
+
+    [Fact]
+    public void ARefusedInvoiceCreditNoteOrDecision_TakesNoNumber_SoTheSequenceHasNoGap_X5_BIL002_BIL004()
+    {
+        var numbers = new TestNumbers();
+        var account = BillingAccount.OpenAccount(Guid.CreateVersion7(), Guid.CreateVersion7(), "ZAR", "DEBIT_ORDER", null, Now);
+        var schedule = account.CreateSchedule("GENERAL", Guid.CreateVersion7(), "MOTOR-v1", Monthly, Start, null, 300m).Value;
+        Invoice.IssueInvoice(Guid.CreateVersion7(), numbers, account, schedule, [], "DEBIT_ORDER", Start, Now).Done().IsFailure.ShouldBeTrue();
+        numbers.Taken.ShouldBe(0);
+
+        var invoice = Invoice.IssueInvoice(Guid.CreateVersion7(), numbers, account, schedule, account.DueInstalments(Start).Select(d => d.Instalment).ToList(), "DEBIT_ORDER",
+            Start, Now).Done().Value;
+        invoice.RaiseCreditNote(Guid.CreateVersion7(), numbers, 300.01m, new AdjustmentReason("GOODWILL", false), Guid.CreateVersion7(), Start, Now).Done().IsFailure.ShouldBeTrue();
+        var request = invoice.RequestCreditNote(Guid.CreateVersion7(), 100m, new AdjustmentReason("WRITE_OFF", true), Guid.CreateVersion7(), Now).Value;
+        invoice.DecideCreditNote(request.Id, false, Guid.CreateVersion7(), request.SubjectHash, Guid.CreateVersion7(), "REJECTED", Guid.CreateVersion7(), numbers, Start, Now)
+            .Done().IsSuccess.ShouldBeTrue();
+        numbers.Taken.ShouldBe(1, "only the invoice issued took a number");
+
+        var credit = invoice.RaiseCreditNote(Guid.CreateVersion7(), numbers, 100m, new AdjustmentReason("GOODWILL", false), Guid.CreateVersion7(), Start, Now).Done().Value;
+        (invoice.InvoiceNumber, credit.InvoiceNumber).ShouldBe(($"INV-{Start.Year}-000001", $"CRN-{Start.Year}-000001"), "each document type has its own sequence");
+        invoice.DomainEvents.OfType<InvoiceIssued>().Single().InvoiceNumber.ShouldBe(invoice.InvoiceNumber);
     }
 
     [Fact]
@@ -242,10 +264,10 @@ public sealed class BillingTests
         var due = account.DueInstalments(Start.AddDays(1)).Select(d => d.Instalment).ToList();
 
         // The daily run missed the due date: the premium is still due from its own date, so the next run finds it overdue.
-        Invoice.IssueInvoice(Guid.CreateVersion7(), "INV-", account, schedule, due, "DEBIT_ORDER", Start.AddDays(1), Now).Value.DueDate.ShouldBe(Start);
+        Invoice.IssueInvoice(Guid.CreateVersion7(), TestNumbers.Instance, account, schedule, due, "DEBIT_ORDER", Start.AddDays(1), Now).Done().Value.DueDate.ShouldBe(Start);
 
         // A backdated policy billed for the first time: its back premiums are due from the day they are invoiced.
-        Invoice.IssueInvoice(Guid.CreateVersion7(), "INV-", account, schedule, due, "DEBIT_ORDER", Start.AddDays(1), Now, dueNoEarlierThan: Start.AddDays(1)).Value
+        Invoice.IssueInvoice(Guid.CreateVersion7(), TestNumbers.Instance, account, schedule, due, "DEBIT_ORDER", Start.AddDays(1), Now, dueNoEarlierThan: Start.AddDays(1)).Done().Value
             .DueDate.ShouldBe(Start.AddDays(1));
     }
 

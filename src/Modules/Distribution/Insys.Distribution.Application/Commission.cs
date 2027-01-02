@@ -486,6 +486,14 @@ public sealed class CommissionPolicies(IDistributionRepository repository, IDist
             return;
         }
 
+        // GEN-010 (Ade, 2 January 2027): commission follows the billed basis, so it is on the invoice as billed (100% when the tenant leads a
+        // co-insured policy, its own share when it follows); when it follows, it pays commission only if the arrangement says so, as the lead
+        // normally pays the intermediary. TODO(spec): the arrangement in effect on the invoice's due date (OQ-242 item 4).
+        if (!await domain.PaysCommission(tenant.RequireTenantId(), issued.PolicyRef, issued.DueDate, cancellationToken))
+        {
+            return;
+        }
+
         // Commission is never skipped for want of configuration (Ade, 18 November 2026): a permission naming no plan parks, and a broker who earns none
         // has a plan at rate 0.
         var planCode = await codes.PlanCodeFor(intermediary, policy.ProductCode, issued.IssueDate, cancellationToken)

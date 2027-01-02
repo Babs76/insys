@@ -61,7 +61,13 @@ public sealed class GeneralDocumentPolicies(DocumentGenerator generator, ISellab
     /// <summary>The document types generated at issue. TODO(spec): the issuance document set is named in the process, not configured (OQ-059).</summary>
     public static readonly string[] IssueDocuments = ["POLICY_SCHEDULE", "CERTIFICATE"];
 
-    private static readonly string[] ListFields = ["coverages"];
+    /// <summary>
+    /// The policy wording (DOC-007: Ade, 2 January 2027, clauses print on the schedule, the certificate and the policy wording): generated at issue when
+    /// the product assigns a template for it, and not otherwise (OQ-244 item 8).
+    /// </summary>
+    public const string PolicyWording = "POLICY_WORDING";
+
+    private static readonly string[] ListFields = ["coverages", ClauseData.Field];
 
     public Task Handle(GeneralPolicyIssued issued, EventEnvelope envelope, CancellationToken cancellationToken) =>
         Generate(issued.ProductCode, issued.ProductVersion, IssueDocuments, issued.PolicyholderPartyId, GeneralDocuments.PolicyRefType, issued.PolicyId, new Dictionary<string, object?>
@@ -70,7 +76,12 @@ public sealed class GeneralDocumentPolicies(DocumentGenerator generator, ISellab
             ["period_start"] = issued.PeriodStart.ToString("yyyy-MM-dd"), ["period_end"] = issued.PeriodEnd.ToString("yyyy-MM-dd"),
             ["annual_premium"] = issued.AnnualPremium, ["currency"] = issued.Currency, ["sum_insured"] = issued.SumInsured,
             ["coverages"] = Lines(issued.Coverages),
-        }, cancellationToken);
+            [ClauseData.Field] = Clauses(issued.Clauses), [ClauseData.DateField] = issued.PeriodStart.ToString("yyyy-MM-dd"),
+        }, cancellationToken, [PolicyWording]);
+
+    /// <summary>DOC-007: the policy version's clauses, printed by a layout's CLAUSES block; an event from before clauses were sent has none.</summary>
+    private static List<Dictionary<string, object?>>? Clauses(IReadOnlyList<GeneralClause>? clauses) =>
+        clauses is null ? null : ClauseData.References(clauses.Select(c => (c.ClauseCode, c.Wording)));
 
     /// <summary>The policy's coverages, a schedule's repeating rows (DOC-005); an event from before they were sent has none, so a template that needs them parks.</summary>
     private static List<Dictionary<string, object?>>? Lines(IReadOnlyList<GeneralCoverageLine>? coverages) =>
@@ -83,15 +94,18 @@ public sealed class GeneralDocumentPolicies(DocumentGenerator generator, ISellab
                 ["policy_number"] = endorsed.PolicyNumber, ["endorsement_number"] = endorsed.EndorsementNumber, ["effective_date"] = endorsed.EffectiveDate.ToString("yyyy-MM-dd"),
                 ["annual_premium"] = endorsed.NewAnnualPremium, ["premium_delta"] = endorsed.PremiumDelta, ["currency"] = endorsed.Currency,
                 ["sum_insured"] = endorsed.NewSumInsured, ["coverages"] = Lines(endorsed.Coverages),
+                [ClauseData.Field] = Clauses(endorsed.Clauses), [ClauseData.DateField] = endorsed.EffectiveDate.ToString("yyyy-MM-dd"),
             }, cancellationToken);
 
+    /// <param name="optionalTypes">Document types generated only when the product assigns a template for them (the policy wording at issue).</param>
     private async Task Generate(string productCode, int productVersion, string[] documentTypes, Guid? recipientPartyId, string businessRefType, Guid businessRefId,
-        Dictionary<string, object?> fields, CancellationToken cancellationToken)
+        Dictionary<string, object?> fields, CancellationToken cancellationToken, string[]? optionalTypes = null)
     {
         // One template per document type, in the recipient's language by the chain (addendum §5).
         var assigned = await products.Templates(tenant.RequireTenantId(), productCode, businessDate.Today, cancellationToken);
         var chain = await languages.Chain(recipientPartyId, cancellationToken);
-        var templates = documentTypes.Select(type => DocumentLanguages.Pick(assigned, type, chain)).OfType<ProductTemplate>().ToList();
+        var templates = documentTypes.Concat((optionalTypes ?? []).Except(documentTypes, StringComparer.Ordinal))
+            .Select(type => DocumentLanguages.Pick(assigned, type, chain)).OfType<ProductTemplate>().ToList();
         var missing = documentTypes.Where(type => templates.All(t => t.DocumentType != type)).ToList();
         if (missing.Count > 0)
         {

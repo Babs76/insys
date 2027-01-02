@@ -62,6 +62,7 @@ A consumer that finds the tenant's configuration missing **parks** its delivery 
 | `GeneralRenewalInvited`, `ProviderPaymentRunReleased` | Documents | `DOCUMENT_TEMPLATE_NOT_IN_FORCE` <template code> | The template in force in the recipient's languages |
 | Any event that generates a document (the four rows above) | Documents | `DOCUMENT_CATEGORY_NOT_IN_FORCE` <category> | The document category named by the template's document type (`document.ref_document_categories`), for example `CERTIFICATE` or `RENEWAL_NOTICE` |
 | As above | Documents | `DOCUMENT_TEMPLATE_FIELD_UNAVAILABLE` <template>:<language> | A template version whose merge fields are ones the event gives (`document.cfg_document_templates`) |
+| As above | Documents | `CLAUSE_WORDING_NOT_IN_FORCE` <clause> or <clause>:<language> | A clause library version in force on the policy version's date, with wording in the document's language (`document.cfg_clause_library`, DOC-007) |
 | `ArrearsDetected`, `InvoiceSettled` (Life) | Life | `GRACE_RULE_NOT_IN_FORCE` <premium frequency> | A Life grace period rule for the frequency (`life.cfg_grace_period_rules`) |
 | `InvoiceIssued` | Commission | `COMMISSION_PLAN_NOT_IN_FORCE` <plan code> | The plan named in the intermediary's product permission, in force on the invoice's date (`commission.cfg_commission_plans`) |
 | `AccountingPeriodClosed` (final) | Compliance | `RETURN_MAPPING_INVALID` <return code> | A return definition whose field mapping is an object naming accounts and metrics in force (`reporting.cfg_regulatory_return_definitions`) |
@@ -85,7 +86,7 @@ A platform-wide row (published by the operator) retries only the parks it can re
 Anything else a consumer fails on is still a failure: retried with back-off, then dead-lettered, while later events for its record wait behind it. Outbox lag is not part of readiness, so a stuck event does not take the instance out of service.
 
 Two waits outside this list, which do the same for work that isn't an event delivery:
-- **A notification** whose provider or template was withdrawn after it was queued stays `Queued`, with `waitingFor` and `waitingItem` (`GET /api/v1/communications/notifications?status=Queued`). It is tried when configuration is published in the tenant, or every 15 minutes, and uses no attempt.
+- **A notification** whose provider or template was withdrawn after it was queued stays `Queued`, with `waitingFor` and `waitingItem` (`GET /api/v1/communications/notifications?status=Queued`). It is tried when configuration is published in the tenant, or every 15 minutes, and uses no attempt. A notice to a staff user (X2) waits the same way with `waitingFor` `USER_EMAIL_NOT_AVAILABLE` while Identity resolves no email address for the account (unknown in the tenant, not active, or no address): give the account an address, or enable it, and it is sent at the next try (OQ-240).
 - **A webhook delivery** whose signing key can't be resolved stays `Pending`, with an error starting `SIGNING_KEY_NOT_AVAILABLE`. Fix the key reference (`Integration:Secrets:<ref>`, from OpenBao), then `POST /api/v1/integration/webhooks/{id}/retry`, or wait up to 15 minutes. It spends none of the partner's attempts.
 
 ### Replaying deliveries dead-lettered for missing configuration
