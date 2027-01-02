@@ -60,13 +60,19 @@ public sealed class DewKmsOptions
     public TimeSpan MaxDelay { get; set; } = TimeSpan.FromSeconds(5);
 }
 
-/// <summary>The two DEW KMS operations envelope encryption needs, behind a seam so the retry policy is testable.</summary>
+/// <summary>The DEW KMS operations envelope encryption and signing need, behind a seam so the retry policy is testable.</summary>
 public interface IDewKmsApi
 {
     /// <summary>A new 256-bit data key: (plaintext, ciphertext), both hexadecimal as DEW returns them.</summary>
     Task<(string PlainTextHex, string CipherTextHex)> CreateDatakey(string masterKeyId, CancellationToken cancellationToken);
 
     Task<string> DecryptDatakey(string masterKeyId, string cipherTextHex, int plaintextBytes, CancellationToken cancellationToken);
+
+    /// <summary>The public key of an asymmetric key (SIGN_VERIFY), as DEW returns it (get-publickey).</summary>
+    Task<string> PublicKey(string keyId, CancellationToken cancellationToken);
+
+    /// <summary>Signs a digest (message_type DIGEST) inside DEW: the Base64 digest in, the Base64 signature out.</summary>
+    Task<string> SignDigest(string keyId, string digestBase64, string signingAlgorithm, CancellationToken cancellationToken);
 }
 
 /// <summary>The DEW KMS API through Huawei's .NET SDK (HuaweiCloud.SDK.Kms, Apache-2.0).</summary>
@@ -111,10 +117,23 @@ public sealed class DewKmsApi : IDewKmsApi
         });
         return response.DataKey;
     }
+
+    public async Task<string> PublicKey(string keyId, CancellationToken cancellationToken) =>
+        (await _client.Value.ShowPublicKeyAsync(new ShowPublicKeyRequest { Body = new OperateKeyRequestBody { KeyId = keyId } })).PublicKey;
+
+    public async Task<string> SignDigest(string keyId, string digestBase64, string signingAlgorithm, CancellationToken cancellationToken) =>
+        (await _client.Value.SignAsync(new SignRequest
+        {
+            Body = new SignRequestBody
+            {
+                KeyId = keyId, Message = digestBase64, MessageType = SignRequestBody.MessageTypeEnum.DIGEST,
+                SigningAlgorithm = SignRequestBody.SigningAlgorithmEnum.FromValue(signingAlgorithm),
+            },
+        })).Signature;
 }
 
 /// <summary>
-/// DEW KMS for envelope encryption (Kms:Provider "dew"; ADR-018). DEW is rate-limited per account, so
+/// DEW KMS for envelope encryption and document signing (Kms:Provider "dew"; ADR-018, ADR-029). DEW is rate-limited per account, so
 /// the data key ring calls this rarely. A throttled (429) or failed (5xx, timeout, lost connection) call is retried with
 /// exponential back-off, as Huawei's DEW best practice recommends: 200 ms doubled per attempt, at most six attempts,
 /// each wait capped at 5 seconds and jittered so instances do not retry together.
@@ -138,6 +157,25 @@ public sealed class DewKeyManagementService(IDewKmsApi api, IOptions<DewKmsOptio
     public async Task<byte[]> DecryptDataKey(byte[] ciphertext, CancellationToken cancellationToken) =>
         Convert.FromHexString(await WithRetry(() => api.DecryptDatakey(options.Value.MasterKeyId, Convert.ToHexString(ciphertext), DataKeyBytes, cancellationToken),
             "DecryptDatakey", cancellationToken));
+
+    /// <summary>The public key of a DEW key created with key_usage SIGN_VERIFY (RSA or EC), named by its key ID (DOC-005, ADR-029).</summary>
+    public async Task<byte[]> SigningPublicKey(string keyRef, CancellationToken cancellationToken) =>
+        PublicKeys.FromPemOrBase64(await WithRetry(() => api.PublicKey(Named(keyRef), cancellationToken), "ShowPublicKey", cancellationToken));
+
+    /// <summary>DEW signs the digest (message_type DIGEST): RSASSA_PKCS1_V1_5_SHA_256 or ECDSA_SHA_256. Only the digest is sent; the key stays in DEW.</summary>
+    public async Task<byte[]> SignDigest(string keyRef, byte[] sha256Digest, SigningScheme scheme, CancellationToken cancellationToken) =>
+        Convert.FromBase64String(await WithRetry(() => api.SignDigest(Named(keyRef), Convert.ToBase64String(sha256Digest), SigningAlgorithm(scheme), cancellationToken),
+            "Sign", cancellationToken));
+
+    /// <summary>DEW's name for the scheme (SignRequestBody.SigningAlgorithmEnum).</summary>
+    public static string SigningAlgorithm(SigningScheme scheme) => scheme switch
+    {
+        SigningScheme.RsaPkcs1Sha256 => "RSASSA_PKCS1_V1_5_SHA_256",
+        _ => "ECDSA_SHA_256",
+    };
+
+    private static string Named(string keyRef) =>
+        string.IsNullOrWhiteSpace(keyRef) ? throw new SigningKeyUnavailableException(keyRef, "no reference") : keyRef;
 
     private async Task<T> WithRetry<T>(Func<Task<T>> call, string operation, CancellationToken cancellationToken)
     {

@@ -75,6 +75,12 @@ public static class PrerequisiteCodes
     public const string ClauseWordingNotInForce = "CLAUSE_WORDING_NOT_IN_FORCE";
 
     /// <summary>
+    /// Item: the document type ("PRO_FORMA_INVOICE"): the type is signed (DOC-005), and the tenant has no signing credential in force (or its key can't sign
+    /// under it), so the document is not issued unsigned; an approved credential, or a setting that no longer signs the type, retries it.
+    /// </summary>
+    public const string DocumentSigningNotInForce = "DOCUMENT_SIGNING_NOT_IN_FORCE";
+
+    /// <summary>
     /// Item: the premium frequency for Life (life.cfg_grace_period_rules), or product and frequency for General ("GEN-MOTOR:MONTHLY"): no grace rule in force,
     /// so arrears can't be recorded.
     /// </summary>

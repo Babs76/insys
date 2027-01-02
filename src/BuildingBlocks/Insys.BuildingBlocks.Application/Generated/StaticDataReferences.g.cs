@@ -61,6 +61,7 @@ public static class StaticDataReferences
         ["communication.cfg_notification_types"] = ["communication.ref_channels", "party.cfg_consent_purposes"],
         ["document.cfg_clause_library"] = ["product.cfg_product_definitions_and_versions"],
         ["document.cfg_delivery_channel_settings"] = ["integration.mst_partner_register"],
+        ["document.cfg_document_signing"] = ["document.ref_document_categories"],
         ["document.cfg_document_templates"] = ["document.ref_document_categories", "document.ref_merge_field_dictionary", "refdata.ref_languages"],
         ["document.cfg_retention_schedules"] = ["document.ref_document_categories", "refdata.ref_countries"],
         ["document.ref_document_categories"] = ["iam.cfg_roles_and_permission_sets", "reporting.ref_data_classification_scheme"],

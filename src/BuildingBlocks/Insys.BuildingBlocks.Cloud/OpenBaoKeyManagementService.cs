@@ -62,7 +62,7 @@ public sealed class OpenBaoKmsOptions
 }
 
 /// <summary>
-/// OpenBao Transit for envelope encryption (Kms:Provider "openbao" or "vault"; ADR-018, ADR-027). A data key's stored ciphertext is
+/// OpenBao Transit for envelope encryption and document signing (Kms:Provider "openbao" or "vault"; ADR-018, ADR-027, ADR-029). A data key's stored ciphertext is
 /// Transit's own text, with its key version, so a rotated Transit key still decrypts the data keys it protected. The token and the
 /// keys are never logged.
 /// </summary>
@@ -85,17 +85,50 @@ public sealed class OpenBaoKeyManagementService(HttpClient http, IOptions<OpenBa
         return Convert.FromBase64String(data.GetProperty("plaintext").GetString()!);
     }
 
-    private async Task<JsonElement> Post(string operation, object body, CancellationToken cancellationToken)
+    /// <summary>
+    /// The signing key's public key (DOC-005, ADR-029): a Transit key, such as rsa-2048 or ecdsa-p256, created non-exportable on the server and named by
+    /// <paramref name="keyRef"/>. Its latest version, which is the one Transit signs with.
+    /// </summary>
+    public async Task<byte[]> SigningPublicKey(string keyRef, CancellationToken cancellationToken)
+    {
+        var data = await Send(HttpMethod.Get, $"keys/{Uri.EscapeDataString(Named(keyRef))}", null, "keys", cancellationToken);
+        var latest = data.GetProperty("latest_version").GetInt32().ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return data.GetProperty("keys").TryGetProperty(latest, out var version) && version.ValueKind == JsonValueKind.Object
+            && version.TryGetProperty("public_key", out var pem) && pem.GetString() is { Length: > 0 } text
+                ? PublicKeys.FromPemOrBase64(text)
+                : throw new SigningKeyUnavailableException(keyRef, "it is not an asymmetric key");
+    }
+
+    /// <summary>Transit signs the digest itself (prehashed, SHA-256): PKCS #1 v1.5 for an RSA key, DER (asn1) for an ECDSA key. Only the digest is sent.</summary>
+    public async Task<byte[]> SignDigest(string keyRef, byte[] sha256Digest, SigningScheme scheme, CancellationToken cancellationToken)
+    {
+        object body = scheme == SigningScheme.RsaPkcs1Sha256
+            ? new { input = Convert.ToBase64String(sha256Digest), prehashed = true, signature_algorithm = "pkcs1v15" }
+            : new { input = Convert.ToBase64String(sha256Digest), prehashed = true, marshaling_algorithm = "asn1" };
+        var data = await Send(HttpMethod.Post, $"sign/{Uri.EscapeDataString(Named(keyRef))}/sha2-256", body, "sign", cancellationToken);
+        var signature = data.GetProperty("signature").GetString() ?? "";
+        // "vault:v<version>:<base64>"
+        var last = signature.LastIndexOf(':');
+        return last > 0 ? Convert.FromBase64String(signature[(last + 1)..]) : throw new SigningKeyUnavailableException(keyRef, "Transit's answer had no signature");
+    }
+
+    private static string Named(string keyRef) =>
+        string.IsNullOrWhiteSpace(keyRef) ? throw new SigningKeyUnavailableException(keyRef, "no reference") : keyRef;
+
+    private Task<JsonElement> Post(string operation, object body, CancellationToken cancellationToken) =>
+        Send(HttpMethod.Post, $"{operation}/{Uri.EscapeDataString(options.Value.KeyName)}", body, operation, cancellationToken);
+
+    private async Task<JsonElement> Send(HttpMethod method, string path, object? body, string operation, CancellationToken cancellationToken)
     {
         var settings = options.Value;
-        var url = $"{settings.Address.TrimEnd('/')}/v1/{settings.Mount}/{operation}/{Uri.EscapeDataString(settings.KeyName)}";
+        var url = $"{settings.Address.TrimEnd('/')}/v1/{settings.Mount}/{path}";
         for (var attempt = 1; ; attempt++)
         {
             try
             {
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 timeout.CancelAfter(settings.RequestTimeout);
-                using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
+                using var request = new HttpRequestMessage(method, url) { Content = body is null ? null : JsonContent.Create(body) };
                 request.Headers.Add("X-Vault-Token", settings.Token);
                 using var response = await http.SendAsync(request, timeout.Token);
                 if (!response.IsSuccessStatusCode)

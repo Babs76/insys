@@ -147,6 +147,11 @@ public sealed class EnvelopeFieldProtectorTests
             Interlocked.Increment(ref Calls);
             return Task.FromResult(Convert.FromBase64String(FieldCipher.Decrypt(ciphertext, Master)));
         }
+
+        public Task<byte[]> SigningPublicKey(string keyRef, CancellationToken cancellationToken) => throw new NotSupportedException("Envelope encryption signs nothing.");
+
+        public Task<byte[]> SignDigest(string keyRef, byte[] sha256Digest, SigningScheme scheme, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("Envelope encryption signs nothing.");
     }
 
     private sealed class MemoryStore : IDataKeyStore
