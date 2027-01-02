@@ -190,6 +190,7 @@ public static class StaticDataReferences
         ["refdata.ref_time_zones"] = ["refdata.ref_countries"],
         ["reinsurance.cfg_bordereaux_layouts"] = ["reinsurance.cfg_treaty_definitions"],
         ["reinsurance.cfg_cession_rules"] = ["product.cfg_product_definitions_and_versions", "reinsurance.cfg_treaty_definitions"],
+        ["reinsurance.cfg_treaty_layers"] = ["refdata.ref_currencies", "reinsurance.cfg_treaty_definitions"],
         ["reinsurance.mst_facultative_arrangements"] = ["reinsurance.mst_reinsurer_register"],
         ["reinsurance.mst_reinsurer_register"] = ["refdata.ref_countries"],
         ["reporting.cfg_compliance_register_entries"] = ["refdata.ref_countries"],

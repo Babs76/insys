@@ -104,8 +104,13 @@ public sealed class ReinsuranceTests
         proportional.SettleRecovery(69_500m, Start, Now).IsSuccess.ShouldBeTrue();
         (proportional.Status, proportional.Difference).ShouldBe((RecoveryStatus.Settled, -500m));
 
-        ReinsuranceRecovery.Excess(Guid.CreateVersion7(), claim with { Paid = 400_000m }, Excess).Value.Recoverable.ShouldBe(150_000m);
-        ReinsuranceRecovery.Excess(Guid.CreateVersion7(), claim, Excess).Error!.Code.ShouldBe(ReinsuranceErrorCodes.NothingRecoverable);
+        var layer = new TreatyLayer("XL-2026-L1", 1, 250_000m, 1_000_000m, null, 0m, "ZAR");
+        var row = LayerRecovery.Start(Guid.CreateVersion7(), "XL-2026", 1, layer, "CLAIM:GEN-00000001", Start);
+        row.Allocate(150_000m, Now);
+        ReinsuranceRecovery.Occurrence(Guid.CreateVersion7(), claim with { Paid = 400_000m }, Excess, row.OccurrenceKey, [(row, row.ToIdentify)]).Value.Recoverable
+            .ShouldBe(150_000m);
+        ReinsuranceRecovery.Occurrence(Guid.CreateVersion7(), claim, Excess, row.OccurrenceKey, [(row, row.ToIdentify)]).Error!.Code
+            .ShouldBe(ReinsuranceErrorCodes.NothingRecoverable, "the first recovery identified all of it");
     }
 
     [Fact]

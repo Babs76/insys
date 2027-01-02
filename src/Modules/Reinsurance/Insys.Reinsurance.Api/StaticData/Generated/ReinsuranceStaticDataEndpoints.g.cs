@@ -45,7 +45,8 @@ public static class ReinsuranceStaticDataEndpoints
         api.MapStaticEntity<ReinsuranceDbContext, BordereauxLayouts, BordereauxLayoutsInput>(ReinsuranceStaticData.Descriptors[0], Tag);
         api.MapStaticEntity<ReinsuranceDbContext, CessionRules, CessionRulesInput>(ReinsuranceStaticData.Descriptors[1], Tag);
         api.MapStaticEntity<ReinsuranceDbContext, TreatyDefinitions, TreatyDefinitionsInput>(ReinsuranceStaticData.Descriptors[2], Tag);
-        api.MapStaticEntity<ReinsuranceDbContext, FacultativeArrangements, FacultativeArrangementsInput>(ReinsuranceStaticData.Descriptors[3], Tag);
-        api.MapStaticEntity<ReinsuranceDbContext, ReinsurerRegister, ReinsurerRegisterInput>(ReinsuranceStaticData.Descriptors[4], Tag);
+        api.MapStaticEntity<ReinsuranceDbContext, TreatyLayers, TreatyLayersInput>(ReinsuranceStaticData.Descriptors[3], Tag);
+        api.MapStaticEntity<ReinsuranceDbContext, FacultativeArrangements, FacultativeArrangementsInput>(ReinsuranceStaticData.Descriptors[4], Tag);
+        api.MapStaticEntity<ReinsuranceDbContext, ReinsurerRegister, ReinsurerRegisterInput>(ReinsuranceStaticData.Descriptors[5], Tag);
     }
 }

@@ -254,8 +254,20 @@ public sealed record GeneralPremiumOffsetFromClaim(Guid PolicyId, Guid ClaimId, 
 
 [IntegrationEvent("general.GeneralClaimSettled")]
 /// <param name="Amount">The gross the claim paid; with <paramref name="PremiumOffset"/> (OQ-137), the payee received the gross less it.</param>
-public sealed record GeneralClaimSettled(Guid ClaimId, string ClaimNumber, decimal Amount, string Currency, DateOnly PaidOn, Guid? PolicyId = null, decimal PremiumOffset = 0m)
+/// <param name="LossDate">The claim's loss date (REI-005: which treaty period and version the loss falls in); null on an event before V0179.</param>
+/// <param name="EventCode">The claim's event (general.mst_catastrophe_event_register) when it was paid; claims sharing one are one occurrence (REI-005).</param>
+/// <param name="ReserveType">The reserve type the settlement was paid under (claims.ref_reserve_types); an EXPENSE one is a loss adjustment expense (REI-010).</param>
+/// <param name="ProductCode">The claim's product, as its policy's.</param>
+public sealed record GeneralClaimSettled(Guid ClaimId, string ClaimNumber, decimal Amount, string Currency, DateOnly PaidOn, Guid? PolicyId = null, decimal PremiumOffset = 0m,
+    DateOnly? LossDate = null, string? EventCode = null, string? ReserveType = null, string? ProductCode = null)
     : IIntegrationEvent;
+
+/// <summary>
+/// REI-005: a claim's event code was set, changed or cleared after notification (Ade's decisions record of 2 January 2027), audited in General. Reinsurance
+/// recalculates the occurrences it left and joined. <paramref name="ClaimNumber"/> is null before the claim is registered.
+/// </summary>
+[IntegrationEvent("general.GeneralClaimEventChanged")]
+public sealed record GeneralClaimEventChanged(Guid ClaimId, string? ClaimNumber, Guid PolicyId, string? PreviousEventCode, string? EventCode) : IIntegrationEvent;
 
 [IntegrationEvent("general.GeneralClaimClosed")]
 public sealed record GeneralClaimClosed(Guid ClaimId, string ClaimNumber) : IIntegrationEvent;

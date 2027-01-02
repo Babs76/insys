@@ -78,6 +78,10 @@ public sealed record SettlementRequestBody(Guid PayeePartyId, Guid BankAccountId
     [property: BuildingBlocks.Domain.CodeList(CodeLists.ClaimDecisionReasons, "code")] string DecisionCode, string Rationale,
     [property: BuildingBlocks.Domain.CodeList(CodeLists.ClaimApprovalCategories, "category_code")] string? ApprovalCategory = null);
 
+/// <param name="EventCode">The event (general.mst_catastrophe_event_register) the loss belongs to; null clears it.</param>
+/// <param name="Reason">Why it is set or changed; kept in the audit trail.</param>
+public sealed record ClaimEventRequest([property: BuildingBlocks.Domain.CodeList(CodeLists.CatastropheEvents, "event_code")] string? EventCode, string Reason);
+
 public sealed record DeclineRequest([property: BuildingBlocks.Domain.CodeList(CodeLists.ClaimDecisionReasons, "code")] string DecisionCode, string Rationale);
 
 public sealed record EstimateRequest(Guid RepairerPartyId, decimal Amount);
@@ -376,6 +380,17 @@ public sealed class GeneralModule : IModule
             .Produces<ClaimView>(StatusCodes.Status200OK)
             .TakesIfMatch()
             .WithName("GeneralClaimClose").WithSummary("Close a claim").RequirePermission(GeneralPermissions.ClaimUpdate);
+        // REI-005 (Ade's decisions record of 2 January 2027): the claim's event code, set at notification or later, audited.
+        general.MapPost("/claims/{id:guid}/event", async (Guid id, ClaimEventRequest r, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new SetClaimEvent(id, r.EventCode, r.Reason), ct)).ToHttp(Results.Ok))
+            .Produces<ClaimView>(StatusCodes.Status200OK)
+            .TakesIfMatch()
+            .WithName("GeneralSetClaimEvent")
+            .WithSummary("Set, change or clear a claim's event code, with a reason (audited): claims sharing an event are one occurrence for excess of loss reinsurance (REI-005)")
+            .WithDescription("The event is one in force in the catastrophe event register whose dates include the claim's loss date. Allowed in any status.")
+            .WithEventualEffects("Reinsurance recalculates the excess of loss recoveries of the occurrence the claim left and the one it joined, from the GeneralClaimEventChanged event "
+                + "(GET /reinsurance/layer-recoveries).")
+            .RequirePermission(GeneralPermissions.ClaimUpdate);
         // CLM-011 (OQ-232 slice 4): reopening needs a second person's approval; the claim stays closed or declined until it is granted.
         general.MapPost("/claims/{id:guid}/reopen", async (Guid id, IDispatcher d, CancellationToken ct) => (await d.Send(new ChangeClaim(id, ClaimAction.Reopen), ct)).ToHttp(Results.Ok))
             .Produces<ClaimView>(StatusCodes.Status200OK)

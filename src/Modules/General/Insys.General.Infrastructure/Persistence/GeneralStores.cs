@@ -496,6 +496,12 @@ internal sealed class GeneralCodes(GeneralDbContext db) : IGeneralCodes
         _ => InForce<SalvageDisposalMethods>(day).AnyAsync(r => r.Code == code, cancellationToken),
     };
 
+    public async Task<(DateOnly From, DateOnly To)?> CatastropheEventDates(string eventCode, DateOnly day, CancellationToken cancellationToken) =>
+        await InForce<CatastropheEventRegister>(day).Where(r => r.EventCode == eventCode).OrderByDescending(r => r.Version)
+            .Select(r => new { r.DateFrom, r.DateTo }).FirstOrDefaultAsync(cancellationToken) is { } e
+            ? (e.DateFrom, e.DateTo)
+            : null;
+
     public async Task<bool> OnPanel(Guid partyId, string line, bool repairer, DateOnly day, CancellationToken cancellationToken)
     {
         var party = partyId.ToString();
@@ -665,7 +671,9 @@ internal sealed class GeneralEventMapper : IDomainEventMapper
         Domain.Claims.GeneralPremiumOffsetFromClaim e => new Contracts.GeneralPremiumOffsetFromClaim(e.PolicyId, e.ClaimId, e.ClaimNumber, e.Amount, e.Currency),
         GeneralPolicyArrearsCleared e => new Contracts.GeneralPolicyArrearsCleared(e.PolicyId, e.PolicyNumber),
         GeneralPolicyLapsedUnpaid e => new Contracts.GeneralPolicyLapsedUnpaid(e.PolicyId, e.PolicyNumber, e.CancelledFrom, e.ClaimDeclineReason),
-        GeneralClaimSettled e => new Contracts.GeneralClaimSettled(e.ClaimId, e.ClaimNumber, e.Amount, e.Currency, e.PaidOn, e.PolicyId, e.PremiumOffset),
+        GeneralClaimSettled e => new Contracts.GeneralClaimSettled(e.ClaimId, e.ClaimNumber, e.Amount, e.Currency, e.PaidOn, e.PolicyId, e.PremiumOffset, e.LossDate,
+            e.EventCode, e.ReserveType, e.ProductCode),
+        GeneralClaimEventChanged e => new Contracts.GeneralClaimEventChanged(e.ClaimId, e.ClaimNumber, e.PolicyId, e.PreviousEventCode, e.EventCode),
         GeneralClaimClosed e => new Contracts.GeneralClaimClosed(e.ClaimId, e.ClaimNumber),
         LossAssessed e => new Contracts.LossAssessed(e.AssessmentId, e.ClaimId, e.AssessedAmount, e.ExcessApplied),
         RecoveryRecorded e => new Contracts.RecoveryRecorded(e.RecoveryCaseId, e.ClaimId, e.ClaimNumber, e.RecoveryType, e.Amount, e.Currency, e.ReserveType),

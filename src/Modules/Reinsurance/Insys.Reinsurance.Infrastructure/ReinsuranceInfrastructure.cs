@@ -54,6 +54,9 @@ public static class ReinsuranceInfrastructure
         services.AddIntegrationEventHandler<LifePolicyIssued, ReinsurancePolicies, ReinsuranceDbContext>(schema, "LifePolicyIssued");
         services.AddIntegrationEventHandler<GeneralClaimSettled, ReinsurancePolicies, ReinsuranceDbContext>(schema, "GeneralClaimSettled");
         services.AddIntegrationEventHandler<LifeClaimSettled, ReinsurancePolicies, ReinsuranceDbContext>(schema, "LifeClaimSettled");
+        // REI-005, REI-010 (OQ-231 slice 2): an occurrence is recalculated when a claim's event code changes or salvage and subrogation are recovered.
+        services.AddIntegrationEventHandler<GeneralClaimEventChanged, ReinsurancePolicies, ReinsuranceDbContext>(schema, "GeneralClaimEventChanged");
+        services.AddIntegrationEventHandler<RecoveryRecorded, ReinsurancePolicies, ReinsuranceDbContext>(schema, "RecoveryRecorded");
         // Onboarding readiness (addenda/onboarding-readiness.md §2): the configuration this module owns.
         BuildingBlocks.Infrastructure.Readiness.ReadinessRegistration.AddStaticReadiness(services, Persistence.ReinsuranceDbContext.SchemaName, ReinsuranceStaticData.Descriptors,
             new BuildingBlocks.Infrastructure.Readiness.StaticCheck("REINSURANCE", "TREATIES", "reinsurance.cfg_treaty_definitions", "Treaties and cession rules, or no reinsurance recorded with a reason"),
