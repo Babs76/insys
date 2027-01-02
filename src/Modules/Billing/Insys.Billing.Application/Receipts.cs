@@ -140,8 +140,6 @@ public sealed class Receipting(IReceiptRepository receipts, IBillingRepository b
     IIntegrationEventHandler<PaymentAllocated>,
     IIntegrationEventHandler<PaymentReversed>
 {
-    public const string DocumentType = "RECEIPT";
-
     public async Task Handle(PaymentReceived received, EventEnvelope envelope, CancellationToken cancellationToken)
     {
         if (await receipts.ReceiptOfPayment(received.PaymentId, cancellationToken) is not null)
@@ -159,10 +157,10 @@ public sealed class Receipting(IReceiptRepository receipts, IBillingRepository b
         var (product, node) = invoice is not null ? (invoice.ProductCode, invoice.OrgNodeCode) : scopes.Count == 1 ? scopes[0] : (null, null);
         var payer = received.CounterpartyPartyId ?? account?.PayerPartyId;
         var today = businessDate.Today;
-        var receipt = Receipt.Issue(Guid.CreateVersion7(), await codes.NumberPrefix(DocumentType, today, cancellationToken), new ReceivedPayment(received.PaymentId,
+        var receipt = await Receipt.Issue(Guid.CreateVersion7(), billing, new ReceivedPayment(received.PaymentId,
                 received.PaymentRef, received.Purpose, received.MethodCode, received.ProviderCode, payer, account?.Id, received.BusinessRefType, received.BusinessRefId,
                 received.Amount, received.Currency, received.ValueDate, received.Narration, product, node),
-            today, today, clock.UtcNow);
+            today, today, clock.UtcNow, cancellationToken);
         if (receipt.IsFailure)
         {
             throw new InvalidOperationException($"Payment {received.PaymentRef} could not be receipted: {receipt.Error.Code}.");
@@ -205,7 +203,7 @@ public sealed class Receipting(IReceiptRepository receipts, IBillingRepository b
         }
 
         var today = businessDate.Today;
-        var reversal = receipt.Reverse(Guid.CreateVersion7(), await codes.NumberPrefix(DocumentType, today, cancellationToken), reversed.Reason, today);
+        var reversal = await receipt.Reverse(Guid.CreateVersion7(), billing, reversed.Reason, today, cancellationToken);
         if (reversal.IsFailure)
         {
             throw new InvalidOperationException($"Receipt {receipt.ReceiptNumber} could not be reversed: {reversal.Error.Code}.");

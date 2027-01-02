@@ -190,7 +190,6 @@ public sealed class GeneralPolicyBilling(IBillingRepository billing, IBillingCod
         var reason = await codes.AdjustmentReason(cancelled.ReasonCode, businessDate.Today, cancellationToken)
             ?? await codes.AdjustmentReason("CANCELLATION", businessDate.Today, cancellationToken)
             ?? throw new PrerequisiteMissingException(PrerequisiteCodes.AdjustmentReasonNotInForce, "CANCELLATION");
-        var prefix = await codes.NumberPrefix("CREDIT_NOTE", businessDate.Today, cancellationToken);
         var remaining = cancelled.RefundAmount;
         foreach (var invoice in (await billing.Invoices(account.Id, cancellationToken))
                      .Where(i => i.PolicyRef == cancelled.PolicyId && i.DocumentType == DocumentType.Invoice && i.Status != InvoiceStatus.Credited)
@@ -202,7 +201,7 @@ public sealed class GeneralPolicyBilling(IBillingRepository billing, IBillingCod
                 continue;
             }
 
-            var credit = invoice.RaiseCreditNote(Guid.CreateVersion7(), prefix, amount, reason, Guid.Empty, businessDate.Today, clock.UtcNow);
+            var credit = await invoice.RaiseCreditNote(Guid.CreateVersion7(), billing, amount, reason, Guid.Empty, businessDate.Today, clock.UtcNow, cancellationToken);
             if (credit.IsSuccess)
             {
                 billing.Add(credit.Value);

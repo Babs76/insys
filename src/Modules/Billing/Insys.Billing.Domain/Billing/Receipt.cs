@@ -149,11 +149,12 @@ public sealed class Receipt : AggregateRoot<Guid>
     public IReadOnlyList<ReceiptAllocation> Allocations => _allocations;
 
     /// <summary>
-    /// Issues the receipt of a payment received (BIL-005), numbered with the scheme's prefix and dated <paramref name="receiptDate"/>, which must
+    /// Issues the receipt of a payment received (BIL-005), numbered in the receipts' unbroken sequence (X5) and dated <paramref name="receiptDate"/>, which must
     /// be the tenant's business date: a receipt is never back-dated, nor dated ahead (BIL-012). Without a narration, one is made from the purpose
     /// and the payment's reference. The payer, when known, is notified.
     /// </summary>
-    public static Result<Receipt> Issue(Guid id, string prefix, ReceivedPayment payment, DateOnly receiptDate, DateOnly businessDate, DateTimeOffset now)
+    public static async Task<Result<Receipt>> Issue(Guid id, IDocumentNumbers numbers, ReceivedPayment payment, DateOnly receiptDate, DateOnly businessDate, DateTimeOffset now,
+        CancellationToken cancellationToken = default)
     {
         if (receiptDate != businessDate)
         {
@@ -166,7 +167,8 @@ public sealed class Receipt : AggregateRoot<Guid>
             return Error.Validation(ErrorCodes.ValidationFailed, "A receipt is for a positive amount to two decimal places.");
         }
 
-        var receipt = New(id, prefix, ReceiptKind.Receipt, payment, receiptDate);
+        // X5: the number is taken once nothing can refuse the receipt.
+        var receipt = New(id, await numbers.Take(NumberedDocumentTypes.Receipt, receiptDate, cancellationToken), ReceiptKind.Receipt, payment, receiptDate);
         // TODO(spec): BIL-005 names no default narration; one is made from the purpose and the payment's reference (OQ-233 item 1.4).
         receipt.Narration = string.IsNullOrWhiteSpace(payment.Narration)
             ? Guard.MaxLength($"{PurposeName(payment.Purpose)} payment {payment.PaymentRef}", 200)
@@ -200,18 +202,20 @@ public sealed class Receipt : AggregateRoot<Guid>
     /// BIL-012: the payment was reversed, so its receipt is reversed by a reversal receipt of its own, numbered and dated the business date,
     /// repeating the allocations it reverses. The receipt itself is never changed (FIN-002); a corrected receipt is a new payment's.
     /// </summary>
-    public Result<Receipt> Reverse(Guid id, string prefix, string reason, DateOnly businessDate)
+    public async Task<Result<Receipt>> Reverse(Guid id, IDocumentNumbers numbers, string reason, DateOnly businessDate, CancellationToken cancellationToken = default)
     {
         if (Kind != ReceiptKind.Receipt)
         {
             return Error.Conflict(ErrorCodes.InvalidStateTransition, $"{ReceiptNumber} is a reversal; only a receipt is reversed.");
         }
 
-        var reversal = New(id, prefix, ReceiptKind.Reversal, new ReceivedPayment(PaymentId, PaymentRef, Purpose, MethodCode, CollectingProviderCode, PayerPartyId,
+        var why = Guard.MaxLength(Guard.NotNullOrWhiteSpace(reason).Trim(), 500);
+        // X5: a reversal is a receipt, numbered in the receipts' sequence, once nothing can refuse it.
+        var reversal = New(id, await numbers.Take(NumberedDocumentTypes.Receipt, businessDate, cancellationToken), ReceiptKind.Reversal, new ReceivedPayment(PaymentId, PaymentRef, Purpose, MethodCode, CollectingProviderCode, PayerPartyId,
             BillingAccountId, BusinessRefType, BusinessRefId, Amount, Currency, ValueDate, null, ProductCode, OrgNodeCode), businessDate);
         reversal.Narration = Guard.MaxLength($"Reversal of {ReceiptNumber}", 200);
         reversal.ReversesReceiptId = Id;
-        reversal.ReversalReason = Guard.MaxLength(Guard.NotNullOrWhiteSpace(reason).Trim(), 500);
+        reversal.ReversalReason = why;
         foreach (var allocation in _allocations)
         {
             reversal._allocations.Add(ReceiptAllocation.Create(reversal.Id, allocation.AllocationId, allocation.InvoiceId, allocation.InvoiceNumber, allocation.SourceDomain,
@@ -221,10 +225,10 @@ public sealed class Receipt : AggregateRoot<Guid>
         return reversal;
     }
 
-    private static Receipt New(Guid id, string prefix, ReceiptKind kind, ReceivedPayment payment, DateOnly receiptDate) => new()
+    private static Receipt New(Guid id, string number, ReceiptKind kind, ReceivedPayment payment, DateOnly receiptDate) => new()
     {
         Id = Guard.NotEmpty(id),
-        ReceiptNumber = prefix.Length <= 8 ? References.Of(prefix, id, prefix.Length + 12) : References.Of("", id, 15),
+        ReceiptNumber = Guard.MaxLength(Guard.NotNullOrWhiteSpace(number), 20),
         Kind = kind,
         ReceiptDate = receiptDate,
         PaymentId = payment.PaymentId,
