@@ -57,6 +57,18 @@ internal sealed class ClaimApprovalCategories([FromKeyedServices(ClaimsFramework
             """, r => r.GetString(0), cancellationToken, ("t", tenantId), ("code", categoryCode), ("day", day)) is not null;
 }
 
+/// <summary>REI-010: a reserve type's category in force (claims.ref_reserve_types), the tenant's own version.</summary>
+internal sealed class ClaimReserveTypes([FromKeyedServices(ClaimsFrameworkDbContext.SchemaName)] NpgsqlDataSource dataSource) : IClaimReserveTypes
+{
+    public Task<string?> Category(Guid tenantId, string reserveType, DateOnly day, CancellationToken cancellationToken) =>
+        TenantReads.First(dataSource, tenantId, """
+            SELECT category FROM claims.ref_reserve_types
+            WHERE tenant_id = @t AND code = @code AND record_status IN ('APPROVED', 'ACTIVE', 'DEPRECATED') AND effective_from <= @day
+              AND (effective_to IS NULL OR effective_to > @day)
+            ORDER BY version DESC LIMIT 1
+            """, r => r.GetString(0), cancellationToken, ("t", tenantId), ("code", reserveType), ("day", day));
+}
+
 /// <summary>The claims of policies a fraud indicator referred (Wave 4, F015): counted once per claim.</summary>
 internal sealed class ClaimFraudReferrals([FromKeyedServices(ClaimsFrameworkDbContext.SchemaName)] NpgsqlDataSource dataSource) : IClaimFraudReferrals
 {

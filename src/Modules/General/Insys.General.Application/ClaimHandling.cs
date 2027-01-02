@@ -45,6 +45,21 @@ public sealed record NotifyLoss(Guid PolicyId, Guid? RiskObjectId, [property: Co
     [property: CodeList(CodeLists.Perils, "peril_code")] string PerilCode, [property: CodeList(CodeLists.CatastropheEvents, "event_code")] string? CatEventCode,
     string? Description) : ICommand<ClaimView>;
 
+/// <summary>
+/// Command SetClaimEvent (REI-005; Ade's decisions record of 2 January 2027): the claim's event code set after notification, changed, or cleared (null),
+/// with the reason, audited. Claims sharing an event code are one occurrence for excess of loss reinsurance; a claim with none is its own.
+/// </summary>
+public sealed record SetClaimEvent(Guid ClaimId, [property: CodeList(CodeLists.CatastropheEvents, "event_code")] string? EventCode, string Reason) : ICommand<ClaimView>;
+
+public sealed class SetClaimEventValidator : AbstractValidator<SetClaimEvent>
+{
+    public SetClaimEventValidator()
+    {
+        RuleFor(c => c.EventCode).MaximumLength(15);
+        RuleFor(c => c.Reason).NotEmpty().MaximumLength(500);
+    }
+}
+
 /// <summary>Command RegisterClaim: the cover is validated (GEN-006) and the Claims Framework allocates the claim number (CLM-005).</summary>
 public sealed record RegisterClaim(Guid ClaimId) : ICommand<ClaimView>;
 
@@ -221,6 +236,11 @@ internal sealed class NotifyLossHandler(IGeneralRepository general, IGeneralCode
             {
                 return Error.Validation(GeneralErrorCodes.CodeNotInForce, $"{code} is not a {kind} code in force.");
             }
+        }
+
+        if (command.CatEventCode is { } eventCode && await ClaimEvents.Check(codes, eventCode, command.LossDate, businessDate.Today, cancellationToken) is { IsFailure: true } outside)
+        {
+            return outside.Error;
         }
 
         // Only a peril of the policy's product line, and a cause of that peril (Ade, 28 October 2026; the list BR-093 gives the portal).
@@ -450,6 +470,54 @@ internal sealed class ChangeClaimHandler(IGeneralRepository general, IExecutionC
 
         audit.Record(new AuditEntry("GENERAL", "RequestReopenClaim", nameof(GeneralClaim), claim.Id.ToString(), new Dictionary<string, string?> { ["status"] = claim.Status.ToString() }));
         var result = claim.RequestReopen(user.Value, clock.UtcNow);
+        return result.IsFailure ? result.Error : ClaimView.From(claim);
+    }
+}
+
+/// <summary>
+/// REI-005: an event code names an event in force in the catastrophe event register whose dates include the claim's loss date.
+/// TODO(spec): the event's peril isn't compared with the claim's, since one event (a storm) may cause losses under several perils (OQ-243 item 1).
+/// </summary>
+internal static class ClaimEvents
+{
+    public static async Task<Result> Check(IGeneralCodes codes, string eventCode, DateOnly lossDate, DateOnly today, CancellationToken cancellationToken)
+    {
+        if (await codes.CatastropheEventDates(eventCode, today, cancellationToken) is not { } dates)
+        {
+            return Error.Validation(GeneralErrorCodes.CodeNotInForce, $"{eventCode} is not a {GeneralCode.CatastropheEvent} code in force.");
+        }
+
+        return lossDate < dates.From || lossDate > dates.To
+            ? Error.Validation(ErrorCodes.ValidationFailed, $"The loss date {lossDate:yyyy-MM-dd} is outside event {eventCode}'s dates, {dates.From:yyyy-MM-dd} to {dates.To:yyyy-MM-dd}.")
+            : Result.Success();
+    }
+}
+
+internal sealed class SetClaimEventHandler(IGeneralRepository general, IGeneralCodes codes, IBusinessDate businessDate, IClock clock, IAuditTrail audit)
+    : ICommandHandler<SetClaimEvent, ClaimView>
+{
+    public async Task<Result<ClaimView>> Handle(SetClaimEvent command, CancellationToken cancellationToken)
+    {
+        if (await general.Claim(command.ClaimId, cancellationToken) is not { } claim)
+        {
+            return Error.NotFound(ErrorCodes.NotFound, "The claim was not found.");
+        }
+
+        var eventCode = string.IsNullOrWhiteSpace(command.EventCode) ? null : command.EventCode;
+        if (eventCode is not null && await ClaimEvents.Check(codes, eventCode, claim.LossDate, businessDate.Today, cancellationToken) is { IsFailure: true } refused)
+        {
+            return refused.Error;
+        }
+
+        if (eventCode != claim.CatEventCode)
+        {
+            audit.Record(new AuditEntry("GENERAL", "SetClaimEvent", nameof(GeneralClaim), claim.Id.ToString(), new Dictionary<string, string?>
+            {
+                ["from"] = claim.CatEventCode, ["to"] = eventCode, ["reason"] = command.Reason,
+            }));
+        }
+
+        var result = claim.ChangeEvent(eventCode, clock.UtcNow);
         return result.IsFailure ? result.Error : ClaimView.From(claim);
     }
 }

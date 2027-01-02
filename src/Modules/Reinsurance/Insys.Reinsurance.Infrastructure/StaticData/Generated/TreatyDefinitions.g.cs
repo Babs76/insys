@@ -54,6 +54,12 @@ public sealed class TreatyDefinitions : StaticRecord<TreatyDefinitionsInput>
 
     public JsonElement Participants { get; set; }
 
+    public bool? DeductFacultative { get; set; }
+
+    public bool? DeductSalvageSubrogation { get; set; }
+
+    public bool? IncludeLossAdjustmentExpenses { get; set; }
+
     public override void ApplyFields(TreatyDefinitionsInput input, IFieldProtector protector)
     {
         TreatyCode = input.TreatyCode!;
@@ -63,6 +69,9 @@ public sealed class TreatyDefinitions : StaticRecord<TreatyDefinitionsInput>
         PeriodFrom = input.PeriodFrom.GetValueOrDefault();
         PeriodTo = input.PeriodTo.GetValueOrDefault();
         Participants = input.Participants.GetValueOrDefault();
+        DeductFacultative = input.DeductFacultative;
+        DeductSalvageSubrogation = input.DeductSalvageSubrogation;
+        IncludeLossAdjustmentExpenses = input.IncludeLossAdjustmentExpenses;
     }
 }
 
@@ -90,6 +99,12 @@ public sealed record TreatyDefinitionsInput : StaticRecordInput
 
     [Insys.BuildingBlocks.Domain.RequiredField]
     public JsonElement? Participants { get; init; }
+
+    public bool? DeductFacultative { get; init; }
+
+    public bool? DeductSalvageSubrogation { get; init; }
+
+    public bool? IncludeLossAdjustmentExpenses { get; init; }
 
     protected override void ValidateFields(StaticFieldErrors errors)
     {

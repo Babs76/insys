@@ -280,6 +280,9 @@ public interface IGeneralCodes
 
     Task<bool> Exists(GeneralCode kind, string code, DateOnly day, CancellationToken cancellationToken);
 
+    /// <summary>REI-005: the dates of an event in force in the catastrophe event register (date_from, date_to), or null.</summary>
+    Task<(DateOnly From, DateOnly To)?> CatastropheEventDates(string eventCode, DateOnly day, CancellationToken cancellationToken);
+
     /// <summary>An assessor (or repairer) on an active approved panel for the line (GEN-007).</summary>
     Task<bool> OnPanel(Guid partyId, string line, bool repairer, DateOnly day, CancellationToken cancellationToken);
 }

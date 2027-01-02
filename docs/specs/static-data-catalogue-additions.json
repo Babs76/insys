@@ -2082,6 +2082,69 @@
      "sample": "Sample Insurer Ltd, 1 Sample Street"
     }
    ]
+  },
+  {
+   "layer": "Enterprise Services",
+   "module": "Reinsurance",
+   "subModule": "Treaty administration",
+   "entity": "Treaty layers",
+   "table": "reinsurance.cfg_treaty_layers",
+   "class": "CFG",
+   "scope": "T",
+   "tier": 1,
+   "proposedOwner": "Product Actuary",
+   "provenance": "A-001 design note (h); Ade's decisions record of 2 January 2027 (Reinsurance slice 2); OQ-231",
+   "basis": "REI-005, REI-006",
+   "fields": [
+    {
+     "name": "treaty",
+     "logicalType": "Ref Treaty",
+     "mandatory": true,
+     "sample": "XL-PROP-2027"
+    },
+    {
+     "name": "treaty_version",
+     "logicalType": "Integer",
+     "mandatory": true,
+     "sample": "1"
+    },
+    {
+     "name": "layer_no",
+     "logicalType": "Integer",
+     "mandatory": true,
+     "sample": "1"
+    },
+    {
+     "name": "retention",
+     "logicalType": "Money",
+     "mandatory": true,
+     "sample": "1000000.00"
+    },
+    {
+     "name": "occurrence_limit",
+     "logicalType": "Money",
+     "mandatory": true,
+     "sample": "4000000.00"
+    },
+    {
+     "name": "aggregate_limit",
+     "logicalType": "Money",
+     "mandatory": false,
+     "sample": "8000000.00"
+    },
+    {
+     "name": "aggregate_deductible",
+     "logicalType": "Money",
+     "mandatory": true,
+     "sample": "0.00"
+    },
+    {
+     "name": "currency",
+     "logicalType": "Ref Currency",
+     "mandatory": true,
+     "sample": "ZAR"
+    }
+   ]
   }
  ]
 }

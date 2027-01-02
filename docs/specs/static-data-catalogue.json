@@ -6729,6 +6729,12 @@
      "sample": "CAT-2027-003"
     },
     {
+     "name": "name",
+     "logicalType": "String(200)",
+     "mandatory": false,
+     "sample": "November hailstorm"
+    },
+    {
      "name": "peril",
      "logicalType": "Ref Peril",
      "mandatory": true,
@@ -9143,6 +9149,24 @@
      "logicalType": "List<reinsurer:share>",
      "mandatory": true,
      "sample": "RI-00012: 60%"
+    },
+    {
+     "name": "deduct_facultative",
+     "logicalType": "Boolean",
+     "mandatory": false,
+     "sample": "true"
+    },
+    {
+     "name": "deduct_salvage_subrogation",
+     "logicalType": "Boolean",
+     "mandatory": false,
+     "sample": "true"
+    },
+    {
+     "name": "include_loss_adjustment_expenses",
+     "logicalType": "Boolean",
+     "mandatory": false,
+     "sample": "false"
     }
    ]
   },

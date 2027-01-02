@@ -321,6 +321,7 @@ public static class GeneralStaticData
             entity.Property(x => x.DateFrom).HasColumnName("date_from");
             entity.Property(x => x.DateTo).HasColumnName("date_to");
             entity.Property(x => x.Area).HasColumnName("area");
+            entity.Property(x => x.Name).HasColumnName("name").HasMaxLength(200);
         });
         modelBuilder.Entity<RepairerAndAssessorPanels>(entity =>
         {

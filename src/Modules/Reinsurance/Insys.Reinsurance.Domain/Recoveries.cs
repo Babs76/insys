@@ -61,6 +61,7 @@ public sealed record RecoverySettled(Guid RecoveryId, string ClaimNumber, string
 public sealed class ReinsuranceRecovery : AggregateRoot<Guid>
 {
     private readonly List<RecoveryParticipant> _participants = [];
+    private readonly List<RecoveryLayer> _layers = [];
 
     public static readonly StateMachine<RecoveryStatus, RecoveryTrigger> Lifecycle = new StateMachine<RecoveryStatus, RecoveryTrigger>()
         .Allow(RecoveryStatus.Identified, RecoveryTrigger.BillRecovery, RecoveryStatus.Billed)
@@ -104,6 +105,12 @@ public sealed class ReinsuranceRecovery : AggregateRoot<Guid>
     /// <summary>REI-004: each participant's part of the recoverable, the lead first; empty when its cession was calculated before REI-004 and its shares are unknown.</summary>
     public IReadOnlyList<RecoveryParticipant> Participants => _participants;
 
+    /// <summary>REI-005: the occurrence an excess of loss recovery is for (<see cref="ExcessOfLoss.OccurrenceKey"/>); null for a proportional one.</summary>
+    public string? OccurrenceKey { get; private set; }
+
+    /// <summary>REI-005: an excess of loss recovery's part from each layer of its occurrence; empty for a proportional one.</summary>
+    public IReadOnlyList<RecoveryLayer> Layers => _layers;
+
     /// <summary>What the reinsurer settled less what was recoverable; zero when reconciled, null until settled.</summary>
     public decimal? Difference => SettledAmount - Recoverable;
 
@@ -124,19 +131,31 @@ public sealed class ReinsuranceRecovery : AggregateRoot<Guid>
     }
 
     /// <summary>
-    /// Command IdentifyRecovery under an excess of loss treaty: what the claim paid above the retention (OQ-063 item 1). REI-004: split across the treaty
-    /// version's participants, which total exactly 100%.
+    /// Command IdentifyRecovery under an excess of loss treaty (REI-005): what the occurrence's layers have become recoverable for and not yet identified,
+    /// on the claim whose change made it so, with each layer's part. REI-004: split across the treaty version's participants, which total exactly 100%.
     /// </summary>
-    public static Result<ReinsuranceRecovery> Excess(Guid id, SettledClaim claim, TreatyTerms treaty)
+    public static Result<ReinsuranceRecovery> Occurrence(Guid id, SettledClaim claim, TreatyTerms treaty, string occurrenceKey,
+        IReadOnlyList<(LayerRecovery Layer, decimal Amount)> layers)
     {
-        var recoverable = TreatyMath.ExcessRecoverable(treaty, claim.Paid);
-        if (recoverable.IsFailure)
+        var participants = Domain.Participants.Checked(treaty.TreatyCode, treaty.Participants);
+        if (participants.IsFailure)
         {
-            return recoverable.Error;
+            return participants.Error;
         }
 
-        var participants = Domain.Participants.Checked(treaty.TreatyCode, treaty.Participants);
-        return participants.IsFailure ? participants.Error : Identify(id, claim, treaty.TreatyCode, null, recoverable.Value, participants.Value);
+        var parts = layers.Where(l => l.Amount > 0).ToList();
+        var recovery = Identify(id, claim, treaty.TreatyCode, null, parts.Sum(l => l.Amount), participants.Value);
+        if (recovery.IsSuccess)
+        {
+            recovery.Value.OccurrenceKey = Guard.MaxLength(occurrenceKey, 40);
+            foreach (var (layer, amount) in parts)
+            {
+                recovery.Value._layers.Add(RecoveryLayer.For(recovery.Value.Id, layer, amount));
+                layer.Identify(amount);
+            }
+        }
+
+        return recovery;
     }
 
     private static Result<ReinsuranceRecovery> Identify(Guid id, SettledClaim claim, string treatyCode, Guid? cessionId, decimal recoverable,

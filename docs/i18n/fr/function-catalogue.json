@@ -1278,6 +1278,11 @@
       "fr": "Objets de risque",
       "status": "draft-ai"
     },
+    "function:GENERAL_SET_CLAIM_EVENT": {
+      "en": "Set claim event",
+      "fr": "Définir l'événement du sinistre",
+      "status": "draft-ai"
+    },
     "function:GENERAL_SUBMIT_ENDORSEMENT": {
       "en": "Submit endorsement",
       "fr": "Soumettre l'avenant",
@@ -2621,6 +2626,11 @@
     "function:REINSURANCE_EVENT_PROCESSING": {
       "en": "Event processing",
       "fr": "Traitement des événements",
+      "status": "draft-ai"
+    },
+    "function:REINSURANCE_LAYERS": {
+      "en": "Layers",
+      "fr": "Tranches de réassurance",
       "status": "draft-ai"
     },
     "function:REINSURANCE_PREPARE_BORDEREAU": {

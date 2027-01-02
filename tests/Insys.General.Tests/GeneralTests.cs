@@ -444,6 +444,32 @@ public sealed class GeneralTests
     }
 
     [Fact]
+    public void AClaimsEventCode_IsSetAtNotificationOrLater_OrCleared_AndTheChangeIsPublished_AndThePaymentCarriesIt_REI005()
+    {
+        var policy = Policy();
+        var claim = GeneralClaim.NotifyLoss(Guid.CreateVersion7(), policy.Id, Vehicle, "OWN_DAMAGE", Today, "COLLISION", "ACC", "STORM-1", null, Today, Now).Value;
+        claim.CatEventCode.ShouldBe("STORM-1");
+        claim.RegisterClaim(policy, "GEN-E1", Now).IsSuccess.ShouldBeTrue();
+
+        claim.ChangeEvent("STORM-1", Now).IsSuccess.ShouldBeTrue();
+        claim.DomainEvents.OfType<GeneralClaimEventChanged>().ShouldBeEmpty("an unchanged code changes nothing");
+        claim.ChangeEvent("HAIL-2", Now).IsSuccess.ShouldBeTrue();
+        claim.ChangeEvent(null, Now).IsSuccess.ShouldBeTrue();
+        claim.DomainEvents.OfType<GeneralClaimEventChanged>().Select(e => (e.ClaimNumber, e.PreviousEventCode, e.EventCode))
+            .ShouldBe([("GEN-E1", "STORM-1", "HAIL-2"), ("GEN-E1", "HAIL-2", (string?)null)]);
+        claim.CatEventCode.ShouldBeNull();
+
+        claim.ChangeEvent("HAIL-2", Now);
+        claim.AppointAssessor(Guid.CreateVersion7(), Now);
+        claim.RequestSettlement(new SettlementRequest(40_000m, 5_000m, Guid.CreateVersion7(), Guid.CreateVersion7(), "bank-hash", "INDEMNITY", "SETTLE", "Repair quote"),
+            policy.Coverage(Vehicle, "OWN_DAMAGE")!, [], "ZAR", Guid.CreateVersion7(), Now).IsSuccess.ShouldBeTrue();
+        claim.DecideSettlement(true, Guid.CreateVersion7(), Guid.CreateVersion7(), claim.SettlementSubjectHash, Now).IsSuccess.ShouldBeTrue();
+        claim.SettleClaim(Today, Now).IsSuccess.ShouldBeTrue();
+        claim.DomainEvents.OfType<GeneralClaimSettled>().Single().ShouldSatisfyAllConditions(e => e.EventCode.ShouldBe("HAIL-2"), e => e.LossDate.ShouldBe(Today),
+            e => e.ReserveType.ShouldBe("INDEMNITY"));
+    }
+
+    [Fact]
     public void Claim_IsRegisteredOnlyWithValidCover_GEN006()
     {
         var policy = Policy();

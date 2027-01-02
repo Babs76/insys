@@ -28339,6 +28339,104 @@
         ]
       }
     },
+    "/api/v1/general/claims/{id}/event": {
+      "post": {
+        "tags": [
+          "General"
+        ],
+        "summary": "Set, change or clear a claim\u0027s event code, with a reason (audited): claims sharing an event are one occurrence for excess of loss reinsurance (REI-005)",
+        "description": "The event is one in force in the catastrophe event register whose dates include the claim\u0027s loss date. Allowed in any status. Completes asynchronously (GAP-027): Reinsurance recalculates the excess of loss recoveries of the occurrence the claim left and the one it joined, from the GeneralClaimEventChanged event (GET /reinsurance/layer-recoveries).",
+        "operationId": "GeneralSetClaimEvent",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag from the last GET (row_version, DBA-011). Missing gives 428; stale gives 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeneralClaimEventRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneralClaimView"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem428"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "general_claim.update",
+        "x-function": [
+          "GENERAL_SET_CLAIM_EVENT"
+        ],
+        "x-eventual-effects": "Reinsurance recalculates the excess of loss recoveries of the occurrence the claim left and the one it joined, from the GeneralClaimEventChanged event (GET /reinsurance/layer-recoveries)."
+      }
+    },
     "/api/v1/general/claims/{id}/reopen": {
       "post": {
         "tags": [
@@ -45569,6 +45667,165 @@
         ]
       }
     },
+    "/api/v1/reinsurance/layer-recoveries": {
+      "get": {
+        "tags": [
+          "Reinsurance"
+        ],
+        "summary": "What each occurrence recovers from each excess of loss layer, with its ultimate net loss and basis (REI-005, REI-006, REI-010), oldest first",
+        "description": "By treaty (and version) and occurrence (EVENT:code for the claims sharing an event, CLAIM:number for a claim with none), as a cursor page. Recalculated when a claim\u0027s payment, event code, or salvage and subrogation change; overRecovered shows what a recalculation left identified beyond what is recoverable.",
+        "operationId": "ReinsuranceListLayerRecoveries",
+        "parameters": [
+          {
+            "name": "treatyCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "treatyVersion",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          {
+            "name": "occurrenceKey",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfReinsuranceLayerRecoveryView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "ri_recovery.read",
+        "x-function": [
+          "REINSURANCE_LAYERS"
+        ]
+      }
+    },
+    "/api/v1/reinsurance/treaties/{treatyCode}/layers": {
+      "get": {
+        "tags": [
+          "Reinsurance"
+        ],
+        "summary": "A treaty version\u0027s layers and the capacity each has left after recoveries (REI-009); the version in force today when none is given",
+        "operationId": "ReinsuranceGetTreatyLayers",
+        "parameters": [
+          {
+            "name": "treatyCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "treatyVersion",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReinsuranceLayerCapacityView"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "ri_recovery.read",
+        "x-function": [
+          "REINSURANCE_LAYERS"
+        ]
+      }
+    },
     "/api/v1/reinsurance/bordereaux": {
       "post": {
         "tags": [
@@ -54943,6 +55200,7 @@
                 "DuplicateCandidate",
                 "EligibilityDecision",
                 "Endpoint",
+                "ExcessLossClaim",
                 "FinancialMovement",
                 "FraudCase",
                 "Function",
@@ -54959,6 +55217,7 @@
                 "ImportBatch",
                 "Invoice",
                 "Journal",
+                "LayerRecovery",
                 "LifeClaim",
                 "LifePolicy",
                 "LifePolicyLoan",
@@ -55209,6 +55468,7 @@
                 "cfg_tenant_function_availabili",
                 "cfg_tenant_product_availabilit",
                 "cfg_treaty_definitions",
+                "cfg_treaty_layers",
                 "cfg_utilisation_rules",
                 "cfg_validation_rule_sets",
                 "cfg_valuation_extract_layouts",
@@ -55454,6 +55714,7 @@
                 "DuplicateCandidate",
                 "EligibilityDecision",
                 "Endpoint",
+                "ExcessLossClaim",
                 "FinancialMovement",
                 "FraudCase",
                 "Function",
@@ -55470,6 +55731,7 @@
                 "ImportBatch",
                 "Invoice",
                 "Journal",
+                "LayerRecovery",
                 "LifeClaim",
                 "LifePolicy",
                 "LifePolicyLoan",
@@ -55720,6 +55982,7 @@
                 "cfg_tenant_function_availabili",
                 "cfg_tenant_product_availabilit",
                 "cfg_treaty_definitions",
+                "cfg_treaty_layers",
                 "cfg_utilisation_rules",
                 "cfg_validation_rule_sets",
                 "cfg_valuation_extract_layouts",
@@ -65097,6 +65360,27 @@
           }
         }
       },
+      "CursorPageOfReinsuranceLayerRecoveryView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReinsuranceLayerRecoveryView"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CursorPageOfReinsuranceRecoveryView": {
         "required": [
           "items",
@@ -68263,6 +68547,26 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "GeneralClaimEventRequest": {
+        "required": [
+          "eventCode",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "eventCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "general.mst_catastrophe_event_register",
+            "x-code-list-column": "event_code"
+          },
+          "reason": {
+            "type": "string"
           }
         }
       },
@@ -90223,6 +90527,266 @@
           }
         }
       },
+      "ReinsuranceLayerCapacityView": {
+        "required": [
+          "treatyCode",
+          "treatyVersion",
+          "layerCode",
+          "layerNo",
+          "retention",
+          "occurrenceLimit",
+          "aggregateLimit",
+          "aggregateDeductible",
+          "currency",
+          "occurrences",
+          "layerLosses",
+          "deductibleUsed",
+          "recoverable",
+          "identified",
+          "remainingAggregate"
+        ],
+        "type": "object",
+        "properties": {
+          "treatyCode": {
+            "type": "string",
+            "x-code-list": "reinsurance.cfg_treaty_definitions",
+            "x-code-list-column": "treaty_code"
+          },
+          "treatyVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "layerCode": {
+            "type": "string",
+            "x-code-list": "reinsurance.cfg_treaty_layers",
+            "x-code-list-column": "code"
+          },
+          "layerNo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "retention": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "occurrenceLimit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "aggregateLimit": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "aggregateDeductible": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "occurrences": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "layerLosses": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "deductibleUsed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "recoverable": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "identified": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "remainingAggregate": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "ReinsuranceLayerRecoveryView": {
+        "required": [
+          "id",
+          "treatyCode",
+          "treatyVersion",
+          "layerCode",
+          "layerNo",
+          "occurrenceKey",
+          "eventCode",
+          "firstLossDate",
+          "currency",
+          "ultimateNetLoss",
+          "layerLoss",
+          "recoverable",
+          "identified",
+          "overRecovered",
+          "basis",
+          "calculatedAt",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "treatyCode": {
+            "type": "string",
+            "x-code-list": "reinsurance.cfg_treaty_definitions",
+            "x-code-list-column": "treaty_code"
+          },
+          "treatyVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "layerCode": {
+            "type": "string",
+            "x-code-list": "reinsurance.cfg_treaty_layers",
+            "x-code-list-column": "code"
+          },
+          "layerNo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "occurrenceKey": {
+            "type": "string"
+          },
+          "eventCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "general.mst_catastrophe_event_register",
+            "x-code-list-column": "event_code"
+          },
+          "firstLossDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "ultimateNetLoss": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "layerLoss": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "recoverable": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "identified": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "overRecovered": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/JsonElement"
+          },
+          "calculatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "ReinsurancePrepareBordereau": {
         "required": [
           "layoutCode",
@@ -90236,6 +90800,46 @@
             "x-code-list-column": "layout_code"
           },
           "periodCode": {
+            "type": "string"
+          }
+        }
+      },
+      "ReinsuranceRecoveryLayerView": {
+        "required": [
+          "layerCode",
+          "layerNo",
+          "layerRecoveryId",
+          "amount",
+          "currency"
+        ],
+        "type": "object",
+        "properties": {
+          "layerCode": {
+            "type": "string",
+            "x-code-list": "reinsurance.cfg_treaty_layers",
+            "x-code-list-column": "code"
+          },
+          "layerNo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "layerRecoveryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
             "type": "string"
           }
         }
@@ -90307,7 +90911,9 @@
           "settledOn",
           "difference",
           "rowVersion",
-          "participants"
+          "participants",
+          "occurrenceKey",
+          "layers"
         ],
         "type": "object",
         "properties": {
@@ -90412,6 +91018,18 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ReinsuranceRecoveryParticipantView"
+            }
+          },
+          "occurrenceKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "layers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReinsuranceRecoveryLayerView"
             }
           },
           "billedBy": {
