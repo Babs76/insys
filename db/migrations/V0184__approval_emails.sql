@@ -25,7 +25,7 @@
  * ============================================================================
  */
 -- =====================================================================
--- V0181: approval emails to approvers and requesters (WFL-007; OQ-232 slice 2; Ade's decisions record of 2 January 2027, row Slice 2 and X2).
+-- V0184: approval emails to approvers and requesters (WFL-007; OQ-232 slice 2; Ade's decisions record of 2 January 2027, row Slice 2 and X2).
 --  * communication.notification: a notice may be to a role's queue address (recipient_queue_role) instead of a party or a user; exactly one of the three.
 --    The address is read from communication.cfg_staff_queue_addresses when the notice is sent, and never kept on the notification.
 --  * communication.cfg_staff_queue_addresses: a role's queue address (a shared mailbox), used instead of the role's users for approval emails.
@@ -34,7 +34,7 @@
 --    always shows the approval. RLS forced; grants are the schema's (module_grants.sql).
 --  * workflow.cfg_requester_window: how many days the requester sees their decided approvals in my requests' default list (WFL-007; OQ-232 slice 3);
 --    30 when none is in force. CFG, scope T, Tier 2.
--- Numbered V0181 (V0174 to V0180 are on main or on branches merging first).
+-- Numbered V0184 (first numbered V0181; renumbered above V0183, the highest on main when it merged, as the migrator requires).
 -- =====================================================================
 ALTER TABLE communication.notification
   ADD COLUMN recipient_queue_role varchar(80),
