@@ -16413,6 +16413,92 @@
         ]
       }
     },
+    "/api/v1/billing/co-insurer-payables": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Followers\u0027 payable entries on co-insured General policies the tenant leads, oldest first, by co-insurer, policy and invoice (GEN-010)",
+        "description": "When the tenant leads a co-insured policy it bills 100% and owes each follower its share of the premium, less its share of the commission paid on it and less the arrangement\u0027s lead fee. Each entry records one movement of one follower\u0027s payable: PREMIUM (its share of an invoice\u0027s net premium, less the lead fee), PREMIUM_CREDIT (of a credit note, taken back), COMMISSION (its share of the commission accrued on the invoice, deducted) or COMMISSION_CLAWBACK (given back). amount is premiumShare less commissionShare less leadFee, each signed; a follower\u0027s payable is the sum of its entries\u0027 amounts. Entries are never changed. Only entries of invoices in your scope are listed (F103).",
+        "operationId": "BillingListCoInsurerPayables",
+        "parameters": [
+          {
+            "name": "coInsurerPartyId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "policyRef",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "invoiceId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfBillingCoInsurerPayableView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "invoice.read",
+        "x-function": [
+          "BILLING_INVOICES"
+        ]
+      }
+    },
     "/api/v1/billing/summary": {
       "get": {
         "tags": [
@@ -25333,7 +25419,7 @@
           "General"
         ],
         "summary": "Create a quote, or (fromQuoteId) the next version of one",
-        "description": "Rate it through Rating (POST /api/v1/rating/calculations with subjectType GENERAL_QUOTE and the quote\u0027s id); the recorded calculation is attached to the quote (PRD-008). A General product\u0027s line is its class code, or its family code when it has no class; panels, perils and approved lines are matched on it. coInsurance records the arrangement the quote is offered on (GEN-009): the shares total exactly 100%, no follower\u0027s share exceeds the lead\u0027s, and each co-insurer holds the CO_INSURER role (422 GENERAL_COINSURANCE_INVALID, GENERAL_COINSURANCE_NOT_100, GENERAL_COINSURANCE_ABOVE_LEAD, GENERAL_COINSURER_ROLE_MISSING). The premium is rated at 100%; ownShare gives the tenant\u0027s share (GEN-010). Completes asynchronously (GAP-027): The quote reads Rated (with its premium) once General handles Rating\u0027s PremiumCalculated for it, after the calculation is requested (POST /rating/calculations); read the quote again (BR-038). A new version of a quote priced as it is made (pricedOnCreation, a broker\u0027s portal quote) is priced the same way, with no request (BR-095).",
+        "description": "Rate it through Rating (POST /api/v1/rating/calculations with subjectType GENERAL_QUOTE and the quote\u0027s id); the recorded calculation is attached to the quote (PRD-008). A General product\u0027s line is its class code, or its family code when it has no class; panels, perils and approved lines are matched on it. coInsurance records the arrangement the quote is offered on (GEN-009): the shares total exactly 100%, no follower\u0027s share exceeds the lead\u0027s, and each co-insurer holds the CO_INSURER role (422 GENERAL_COINSURANCE_INVALID, GENERAL_COINSURANCE_NOT_100, GENERAL_COINSURANCE_ABOVE_LEAD, GENERAL_COINSURER_ROLE_MISSING). The premium is rated at 100%; ownShare gives the tenant\u0027s share (GEN-010). When the tenant leads it bills 100% and owes each follower its share less its share of commission and less leadFeePct (a per cent of the follower\u0027s share of premium, default 0); when it follows it bills its own share only, and pays commission on it only if commissionOnOwnShare (default false). A lead fee when following, or commissionOnOwnShare when leading, is 422 GENERAL_COINSURANCE_INVALID. Completes asynchronously (GAP-027): The quote reads Rated (with its premium) once General handles Rating\u0027s PremiumCalculated for it, after the calculation is requested (POST /rating/calculations); read the quote again (BR-038). A new version of a quote priced as it is made (pricedOnCreation, a broker\u0027s portal quote) is priced the same way, with no request (BR-095).",
         "operationId": "GeneralCreateQuote",
         "parameters": [
           {
@@ -54925,6 +55011,7 @@
                 "ClaimPaymentInstruction",
                 "ClaimRegistration",
                 "ClinicalReferral",
+                "CoInsurerPayable",
                 "CommissionEntitlement",
                 "CommissionRecovery",
                 "CommissionStatement",
@@ -55436,6 +55523,7 @@
                 "ClaimPaymentInstruction",
                 "ClaimRegistration",
                 "ClinicalReferral",
+                "CoInsurerPayable",
                 "CommissionEntitlement",
                 "CommissionRecovery",
                 "CommissionStatement",
@@ -59719,6 +59807,118 @@
           }
         }
       },
+      "BillingCoInsurerPayableView": {
+        "required": [
+          "id",
+          "coInsurerPartyId",
+          "sourceDomain",
+          "policyRef",
+          "invoiceId",
+          "entryType",
+          "sourceId",
+          "sharePct",
+          "leadFeePct",
+          "premiumShare",
+          "commissionShare",
+          "leadFee",
+          "amount",
+          "currency",
+          "entryDate"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "coInsurerPartyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceDomain": {
+            "enum": [
+              "GENERAL"
+            ],
+            "type": "string"
+          },
+          "policyRef": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invoiceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entryType": {
+            "enum": [
+              "PREMIUM",
+              "PREMIUM_CREDIT",
+              "COMMISSION",
+              "COMMISSION_CLAWBACK"
+            ],
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sharePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "leadFeePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "premiumShare": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "commissionShare": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "leadFee": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "entryDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
       "BillingCreateScheduleRequest": {
         "required": [
           "sourceDomain",
@@ -63365,6 +63565,27 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BillingAccountView"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CursorPageOfBillingCoInsurerPayableView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillingCoInsurerPayableView"
             }
           },
           "nextCursor": {
@@ -68767,6 +68988,19 @@
               "$ref": "#/components/schemas/GeneralCoInsurerShare"
             }
           },
+          "leadFeePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double",
+            "default": 0
+          },
+          "commissionOnOwnShare": {
+            "type": "boolean",
+            "default": false
+          },
           "leadSharePct": {
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
             "type": [
@@ -69984,6 +70218,19 @@
             "items": {
               "$ref": "#/components/schemas/GeneralCoInsurerShare"
             }
+          },
+          "leadFeePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double",
+            "default": 0
+          },
+          "commissionOnOwnShare": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

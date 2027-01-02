@@ -193,6 +193,7 @@ public sealed class GeneralDbContext(DbContextOptions<GeneralDbContext> options,
             version.Ignore(v => v.Terms);
             version.Property(v => v.OwnRole).HasConversion(new UpperCaseEnumConverter<CoInsuranceRole>()).HasMaxLength(10);
             version.Property(v => v.OwnSharePct).HasPrecision(7, 4);
+            version.Property(v => v.LeadFeePct).HasPrecision(7, 4); // V0178
             version.HasMany(v => v.CoInsurers).WithOne().HasForeignKey(c => new { c.TenantId, c.ArrangementId });
             version.Navigation(v => v.CoInsurers).UsePropertyAccessMode(PropertyAccessMode.Field);
         });

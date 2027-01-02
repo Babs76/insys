@@ -389,11 +389,14 @@ public sealed record OwnShareView(decimal SharePct, decimal? AnnualPremium, deci
 /// from the same day, the higher sequence. The first is the quote's, from the period start; each later one is a CO_INSURANCE endorsement's.
 /// </summary>
 /// <param name="EndorsementId">The CO_INSURANCE endorsement that made it; null for the arrangement the policy was issued or renewed with.</param>
+/// <param name="LeadFeePct">The lead fee, a per cent of each follower's share of premium deducted from its payable when the tenant leads; 0 otherwise.</param>
+/// <param name="CommissionOnOwnShare">When the tenant follows, whether it pays commission on its own share (GEN-010).</param>
 public sealed record PolicyCoInsuranceView(int Sequence, DateOnly EffectiveFrom, Guid? EndorsementId, CoInsuranceRole OwnRole, decimal OwnSharePct,
-    IReadOnlyList<CoInsurerShare> CoInsurers)
+    IReadOnlyList<CoInsurerShare> CoInsurers, decimal LeadFeePct = 0m, bool CommissionOnOwnShare = false)
 {
     public static IReadOnlyList<PolicyCoInsuranceView> Of(GeneralPolicy p) => p.CoInsuranceVersions.OrderBy(v => v.EffectiveFrom).ThenBy(v => v.Sequence)
-        .Select(v => new PolicyCoInsuranceView(v.Sequence, v.EffectiveFrom, v.EndorsementId, v.OwnRole, v.OwnSharePct, v.Terms.CoInsurers)).ToList();
+        .Select(v => new PolicyCoInsuranceView(v.Sequence, v.EffectiveFrom, v.EndorsementId, v.OwnRole, v.OwnSharePct, v.Terms.CoInsurers, v.LeadFeePct,
+            v.CommissionOnOwnShare)).ToList();
 }
 
 /// <param name="ValuationCurrency">The valuation's currency (BR-033): present whenever there is a valuation.</param>
