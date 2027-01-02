@@ -68,6 +68,8 @@ public sealed class ReinsuranceModule : IModule
 
     public void MapEndpoints(IEndpointRouteBuilder api)
     {
+        // A treaty version's deposit charge and premium adjustment are audited against the treaty definition (OQ-231 slice 4; GAP-029).
+        AuditTargetTypes.Register("TreatyDefinition");
         ReinsuranceStaticDataEndpoints.MapStaticData(api);
         var reinsurance = api.MapGroup("/reinsurance").WithTags(Name).ETagsFromRowVersion();
 
