@@ -49,6 +49,12 @@ public sealed class ReinsuranceDbContext(DbContextOptions<ReinsuranceDbContext> 
 
     public DbSet<LayerRecovery> LayerRecoveries => Set<LayerRecovery>();
 
+    public DbSet<TechnicalAccount> TechnicalAccounts => Set<TechnicalAccount>();
+
+    public DbSet<TechnicalAccountLine> AccountLines => Set<TechnicalAccountLine>();
+
+    public DbSet<SubjectPremiumEntry> SubjectPremiums => Set<SubjectPremiumEntry>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
         ReinsuranceStaticData.Configure(modelBuilder);
@@ -196,6 +202,69 @@ public sealed class ReinsuranceDbContext(DbContextOptions<ReinsuranceDbContext> 
             layer.Property(l => l.Recoverable).HasPrecision(18, 2);
             layer.Property(l => l.Identified).HasPrecision(18, 2);
             layer.Property(l => l.Basis).HasColumnType("jsonb");
+        });
+
+        // OQ-231 slice 4 (V0185): subject premium as written, and the technical accounts' lines and entries, are never changed (insert-only).
+        modelBuilder.Entity<SubjectPremiumEntry>(entry =>
+        {
+            entry.ToTable("subject_premium");
+            entry.HasKey(e => new { e.TenantId, e.Id });
+            entry.HasAuditColumns(updatable: false);
+            entry.Property(e => e.Kind).HasMaxLength(10);
+            entry.Property(e => e.SourceDomain).HasMaxLength(10);
+            entry.Property(e => e.ProductCode).HasMaxLength(15);
+            entry.Property(e => e.Amount).HasPrecision(18, 2);
+            entry.Property(e => e.Currency).HasColumnType("char(3)");
+        });
+
+        modelBuilder.Entity<TechnicalAccountLine>(line =>
+        {
+            line.ToTable("technical_account_line");
+            line.HasKey(l => new { l.TenantId, l.Id });
+            line.HasAuditColumns(updatable: false);
+            line.Property(l => l.TreatyCode).HasMaxLength(15);
+            line.Property(l => l.Reinsurer).HasMaxLength(Participants.RecordedReinsurerMaxLength);
+            line.Property(l => l.Currency).HasColumnType("char(3)");
+            line.Property(l => l.Kind).HasMaxLength(25);
+            line.Property(l => l.Amount).HasPrecision(18, 2);
+            line.Property(l => l.SourceType).HasMaxLength(20);
+            line.Property(l => l.ItemKey).HasMaxLength(60);
+            line.Property(l => l.LayerCode).HasMaxLength(120);
+            line.Property(l => l.Basis).HasColumnType("jsonb");
+        });
+
+        modelBuilder.Entity<TechnicalAccountEntry>(entry =>
+        {
+            entry.ToTable("technical_account_entry");
+            entry.HasKey(e => new { e.TenantId, e.Id });
+            entry.HasAuditColumns(updatable: false);
+        });
+
+        modelBuilder.Entity<TechnicalAccount>(account =>
+        {
+            account.ToTable("technical_account");
+            account.HasKey(a => new { a.TenantId, a.Id });
+            account.HasAuditColumns();
+            account.Ignore(a => a.DomainEvents);
+            account.Ignore(a => a.HasChanges);
+            account.Ignore(a => a.Totals);
+            account.Ignore(a => a.NoteKindToIssue);
+            account.Property(a => a.TreatyCode).HasMaxLength(15);
+            account.Property(a => a.Reinsurer).HasMaxLength(Participants.RecordedReinsurerMaxLength);
+            account.Property(a => a.Currency).HasColumnType("char(3)");
+            account.Property(a => a.PeriodCode).HasMaxLength(7);
+            account.Property(a => a.Status).HasConversion(new UpperCaseEnumConverter<TechnicalAccountStatus>()).HasMaxLength(20);
+            foreach (var amount in new[] { "CededPremium", "DepositPremium", "AdjustmentPremium", "ReinstatementPremium", "Recoveries", "RecoveriesReturned", "Balance" })
+            {
+                account.Property<decimal>(amount).HasPrecision(18, 2);
+            }
+
+            account.Property(a => a.NoteKind).HasMaxLength(6);
+            account.Property(a => a.NoteNumber).HasMaxLength(20);
+            account.Property(a => a.ReversalReason).HasMaxLength(TechnicalAccount.ReasonMaxLength);
+            account.Property(a => a.ReversalNoteNumber).HasMaxLength(20);
+            account.HasMany(a => a.Entries).WithOne().HasForeignKey(e => new { e.TenantId, e.AccountId });
+            account.Navigation(a => a.Entries).UsePropertyAccessMode(PropertyAccessMode.Field);
         });
 
         modelBuilder.Entity<Bordereau>(bordereau =>

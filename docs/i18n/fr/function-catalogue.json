@@ -2628,6 +2628,11 @@
       "fr": "Enregistrer une organisation",
       "status": "draft-ai"
     },
+    "function:REINSURANCE_ADJUST_LAYER_PREMIUM": {
+      "en": "Adjust layer premium",
+      "fr": "Ajuster la prime de la tranche",
+      "status": "draft-ai"
+    },
     "function:REINSURANCE_AGREE_BORDEREAU": {
       "en": "Agree bordereau",
       "fr": "Approuver le bordereau",
@@ -2646,6 +2651,21 @@
     "function:REINSURANCE_CESSIONS": {
       "en": "Cessions",
       "fr": "Cessions",
+      "status": "draft-ai"
+    },
+    "function:REINSURANCE_CHARGE_DEPOSIT_PREMIUM": {
+      "en": "Charge deposit premium",
+      "fr": "Facturer la prime de dépôt",
+      "status": "draft-ai"
+    },
+    "function:REINSURANCE_CLOSE_TECHNICAL_ACCOUNT": {
+      "en": "Close technical account",
+      "fr": "Clôturer le compte technique",
+      "status": "draft-ai"
+    },
+    "function:REINSURANCE_DECIDE_TECHNICAL_ACCOUNT": {
+      "en": "Decide technical account",
+      "fr": "Statuer sur le compte technique",
       "status": "draft-ai"
     },
     "function:REINSURANCE_EVENT_PROCESSING": {
@@ -2668,6 +2688,11 @@
       "fr": "Récupérations de réassurance",
       "status": "draft-ai"
     },
+    "function:REINSURANCE_REVERSE_TECHNICAL_ACCOUNT": {
+      "en": "Reverse technical account",
+      "fr": "Contrepasser le compte technique",
+      "status": "draft-ai"
+    },
     "function:REINSURANCE_SEND_BORDEREAU": {
       "en": "Send bordereau",
       "fr": "Envoyer le bordereau",
@@ -2676,6 +2701,11 @@
     "function:REINSURANCE_SETTLE_RECOVERY": {
       "en": "Settle recovery",
       "fr": "Régler la récupération de réassurance",
+      "status": "draft-ai"
+    },
+    "function:REINSURANCE_TECHNICAL_ACCOUNTS": {
+      "en": "Technical accounts",
+      "fr": "Comptes techniques",
       "status": "draft-ai"
     },
     "function:REJECT_ACCESS": {

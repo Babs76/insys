@@ -37,8 +37,9 @@ public sealed record NetLossTerms(bool DeductFacultative, bool DeductSalvageAndS
 /// <summary>REI-005, REI-006: one layer of an excess of loss treaty version (reinsurance.cfg_treaty_layers), its amounts in its currency.</summary>
 /// <param name="AggregateLimit">What the layer pays at most over the treaty period; null when the treaty sets no annual aggregate limit.</param>
 /// <param name="Reinstatements">REI-008: the layer's reinstatement terms; null until the tenant states them (A-3), and the layer then can't recover.</param>
+/// <param name="PremiumTerms">REI-011, REI-012: the layer's minimum and deposit premium; null until the tenant states them whole (A-3).</param>
 public sealed record TreatyLayer(string LayerCode, int LayerNo, decimal Retention, decimal OccurrenceLimit, decimal? AggregateLimit, decimal AggregateDeductible,
-    string Currency, ReinstatementTerms? Reinstatements = null);
+    string Currency, ReinstatementTerms? Reinstatements = null, LayerPremiumTerms? PremiumTerms = null);
 
 /// <summary>
 /// One claim of an occurrence, with the figures its net loss is calculated from: what it paid as indemnity and under expense reserve types, the salvage
@@ -482,8 +483,16 @@ public sealed class LayerRecovery : AggregateRoot<Guid>
             return false;
         }
 
+        var before = OverRecovered;
         (Recoverable, CalculatedAt) = (recoverable, now);
         MarkChanged();
+
+        // OQ-231 slice 4 (OQ-243 item 7): a change in what is over-recovered is returned, or recovered again, through the technical accounts.
+        if (OverRecovered != before)
+        {
+            Raise(new LayerOverRecoveryChanged(Id, TreatyCode, TreatyVersion, LayerCode, LayerNo, OccurrenceKey, OverRecovered - before, OverRecovered, Currency, now));
+        }
+
         return true;
     }
 

@@ -51,6 +51,10 @@ public static class ReinsuranceInfrastructure
         services.AddSingleton<IStaticRecordValidator, TreatyParticipantsValidator>();
         services.AddSingleton<IStaticRecordValidator, TreatyLayerReinstatementsValidator>();
         services.AddSingleton<IStaticRecordValidator, TreatyIndexationValidator>();
+        services.AddSingleton<IStaticRecordValidator, TreatyLayerPremiumValidator>();
+        // REI-016, REI-023 (OQ-231 slice 4): the technical accounts, numbered notes and subject premium.
+        services.AddScoped<ITechnicalAccountRepository, TechnicalAccountRepository>();
+        services.AddScoped<INoteNumbers, NoteNumbers>();
         services.AddIntegrationEventHandler<GeneralPolicyIssued, ReinsurancePolicies, ReinsuranceDbContext>(schema, "GeneralPolicyIssued");
         services.AddIntegrationEventHandler<GeneralPolicyEndorsed, ReinsurancePolicies, ReinsuranceDbContext>(schema, "GeneralPolicyEndorsed");
         services.AddIntegrationEventHandler<LifePolicyIssued, ReinsurancePolicies, ReinsuranceDbContext>(schema, "LifePolicyIssued");
@@ -59,6 +63,17 @@ public static class ReinsuranceInfrastructure
         // REI-005, REI-010 (OQ-231 slice 2): an occurrence is recalculated when a claim's event code changes or salvage and subrogation are recovered.
         services.AddIntegrationEventHandler<GeneralClaimEventChanged, ReinsurancePolicies, ReinsuranceDbContext>(schema, "GeneralClaimEventChanged");
         services.AddIntegrationEventHandler<RecoveryRecorded, ReinsurancePolicies, ReinsuranceDbContext>(schema, "RecoveryRecorded");
+        // REI-016 (OQ-231 slice 4): the technical accounts' lines come from Reinsurance's own events, as each source is ceded, billed or recalculated.
+        services.AddIntegrationEventHandler<Contracts.CessionCalculated, AccountLines, ReinsuranceDbContext>(schema, "CessionCalculated");
+        services.AddIntegrationEventHandler<Contracts.RecoveryBilled, AccountLines, ReinsuranceDbContext>(schema, "RecoveryBilled");
+        services.AddIntegrationEventHandler<Contracts.ReinstatementPremiumDue, AccountLines, ReinsuranceDbContext>(schema,
+            "ReinstatementPremiumDue");
+        services.AddIntegrationEventHandler<Contracts.LayerOverRecoveryChanged, AccountLines, ReinsuranceDbContext>(schema,
+            "LayerOverRecoveryChanged");
+        // Subject premium (Ade's decisions record of 2 January 2027, Reinsurance slice 4): from General's premium events.
+        services.AddIntegrationEventHandler<GeneralPolicyIssued, SubjectPremiums, ReinsuranceDbContext>(schema, "GeneralPolicyIssued");
+        services.AddIntegrationEventHandler<GeneralPolicyEndorsed, SubjectPremiums, ReinsuranceDbContext>(schema, "GeneralPolicyEndorsed");
+        services.AddIntegrationEventHandler<GeneralPolicyCancelled, SubjectPremiums, ReinsuranceDbContext>(schema, "GeneralPolicyCancelled");
         // Onboarding readiness (addenda/onboarding-readiness.md §2): the configuration this module owns.
         BuildingBlocks.Infrastructure.Readiness.ReadinessRegistration.AddStaticReadiness(services, Persistence.ReinsuranceDbContext.SchemaName, ReinsuranceStaticData.Descriptors,
             new BuildingBlocks.Infrastructure.Readiness.StaticCheck("REINSURANCE", "TREATIES", "reinsurance.cfg_treaty_definitions", "Treaties and cession rules, or no reinsurance recorded with a reason"),

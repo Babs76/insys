@@ -110,6 +110,10 @@ public static class ReinsuranceStaticData
             entity.Property(x => x.ReinstatementRates).HasColumnName("reinstatement_rates").HasColumnType("jsonb");
             entity.Property(x => x.ReinstatementProRataTime).HasColumnName("reinstatement_pro_rata_time");
             entity.Property(x => x.Premium).HasColumnName("premium").HasPrecision(18, 2);
+            entity.Property(x => x.DepositPremium).HasColumnName("deposit_premium").HasPrecision(18, 2);
+            entity.Property(x => x.MinimumPremium).HasColumnName("minimum_premium").HasPrecision(18, 2);
+            entity.Property(x => x.AdjustableRatePct).HasColumnName("adjustable_rate_pct").HasPrecision(9, 4);
+            entity.Property(x => x.DepositInstalments).HasColumnName("deposit_instalments").HasColumnType("jsonb");
         });
         modelBuilder.Entity<FacultativeArrangements>(entity =>
         {

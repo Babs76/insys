@@ -110,6 +110,13 @@ public static class PrerequisiteCodes
     /// </summary>
     public const string TreatyIndexValueMissing = "TREATY_INDEX_VALUE_MISSING";
 
+    /// <summary>
+    /// Item: the business reference and note ("RI_ACCOUNT:RCN-2027-000001"). A reversal of a posted record (a reinsurance technical account's note) finds
+    /// none of its journals to reverse, because the posting waits as a posting exception, or no open period covers the reversal's date; retried once it is
+    /// posted or the period is open (FIN-003).
+    /// </summary>
+    public const string PostingNotReversible = "POSTING_NOT_REVERSIBLE";
+
     /// <summary>Item: kind and code ("ELIGIBILITY:RS-REN"). A rule set asked for by a module (a renewal review) is not in force.</summary>
     public const string RuleSetNotInForce = "RULE_SET_NOT_IN_FORCE";
 

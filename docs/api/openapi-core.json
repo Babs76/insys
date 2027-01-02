@@ -43310,7 +43310,8 @@
               "MEDICAL_CLAIM",
               "COMMISSION",
               "CESSION",
-              "RI_RECOVERY"
+              "RI_RECOVERY",
+              "RI_ACCOUNT"
             ]
           },
           {
@@ -46256,6 +46257,824 @@
         "x-permission": "ri_recovery.read",
         "x-function": [
           "REINSURANCE_LAYERS"
+        ]
+      }
+    },
+    "/api/v1/reinsurance/technical-accounts": {
+      "get": {
+        "tags": [
+          "Reinsurance"
+        ],
+        "summary": "Technical accounts by treaty, participant, status and period, oldest first, as a cursor page (REI-016); lines are on the account",
+        "operationId": "ReinsuranceListTechnicalAccounts",
+        "parameters": [
+          {
+            "name": "treatyCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reinsurer",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ReinsuranceTechnicalAccountStatus"
+            }
+          },
+          {
+            "name": "periodCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfReinsuranceTechnicalAccountView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "ri_account.read",
+        "x-function": [
+          "REINSURANCE_TECHNICAL_ACCOUNTS"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Reinsurance"
+        ],
+        "summary": "Request the close of a treaty\u0027s account with a participant for an ended period (yyyy-MM, yyyy-Qn, yyyy-Hn or yyyy), for a second person to decide",
+        "description": "The account holds every open line of the treaty, participant and currency dated on or before the period\u0027s end; periods close in order, one waiting at a time. Nothing is noted or posted until a second person approves it.",
+        "operationId": "ReinsuranceCloseTechnicalAccount",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique key for this operation. A retry with the same key returns the original response.",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReinsuranceCloseTechnicalAccount"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReinsuranceTechnicalAccountView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "ri_account.create",
+        "x-function": [
+          "REINSURANCE_CLOSE_TECHNICAL_ACCOUNT"
+        ]
+      }
+    },
+    "/api/v1/reinsurance/technical-accounts/{id}": {
+      "get": {
+        "tags": [
+          "Reinsurance"
+        ],
+        "summary": "A technical account with its lines, totals by kind, balance and note (REI-016, REI-023)",
+        "operationId": "ReinsuranceGetTechnicalAccount",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReinsuranceTechnicalAccountView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "ri_account.read",
+        "x-function": [
+          "REINSURANCE_TECHNICAL_ACCOUNTS"
+        ]
+      }
+    },
+    "/api/v1/reinsurance/technical-accounts/{id}/decide": {
+      "post": {
+        "tags": [
+          "Reinsurance"
+        ],
+        "summary": "A second person approves or rejects a waiting close (issuing the debit or credit note, posted to Finance) or reversal (SRS-002, REI-023)",
+        "description": "Approving a close issues a debit note when the participant owes the tenant (balance below 0), otherwise a credit note, numbered without gaps per note type and year. Approving a reversal issues a note of the other kind and frees the lines for a new account. The requester can\u0027t decide.",
+        "operationId": "ReinsuranceDecideTechnicalAccount",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag from the last GET (row_version, DBA-011). Missing gives 428; stale gives 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReinsuranceDecideTechnicalAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReinsuranceTechnicalAccountView"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem428"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "ri_account.approve",
+        "x-function": [
+          "REINSURANCE_DECIDE_TECHNICAL_ACCOUNT"
+        ]
+      }
+    },
+    "/api/v1/reinsurance/technical-accounts/{id}/reverse": {
+      "post": {
+        "tags": [
+          "Reinsurance"
+        ],
+        "summary": "Request a closed account\u0027s reversal, with a reason, for a second person to approve (FIN-003); a closed account is never changed",
+        "operationId": "ReinsuranceReverseTechnicalAccount",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag from the last GET (row_version, DBA-011). Missing gives 428; stale gives 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReinsuranceReverseTechnicalAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReinsuranceTechnicalAccountView"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem428"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "ri_account.create",
+        "x-function": [
+          "REINSURANCE_REVERSE_TECHNICAL_ACCOUNT"
+        ]
+      }
+    },
+    "/api/v1/reinsurance/technical-account-lines": {
+      "get": {
+        "tags": [
+          "Reinsurance"
+        ],
+        "summary": "Technical account lines by treaty and participant, open ones only when asked, oldest first (REI-016)",
+        "description": "Each line is a participant\u0027s part of one source, signed from the participant\u0027s side: above 0 is due to the reinsurer, below 0 due from it.",
+        "operationId": "ReinsuranceListTechnicalAccountLines",
+        "parameters": [
+          {
+            "name": "treatyCode",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reinsurer",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "openOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfReinsuranceAccountLineView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "ri_account.read",
+        "x-function": [
+          "REINSURANCE_TECHNICAL_ACCOUNTS"
+        ]
+      }
+    },
+    "/api/v1/reinsurance/treaties/{treatyCode}/subject-premium": {
+      "get": {
+        "tags": [
+          "Reinsurance"
+        ],
+        "summary": "An excess of loss treaty version\u0027s subject premium (gross net premium income): written, less returns and inuring reinsurance (REI-012)",
+        "operationId": "ReinsuranceGetSubjectPremium",
+        "parameters": [
+          {
+            "name": "treatyCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "treatyVersion",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReinsuranceSubjectPremiumView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "ri_account.read",
+        "x-function": [
+          "REINSURANCE_TECHNICAL_ACCOUNTS"
+        ]
+      }
+    },
+    "/api/v1/reinsurance/treaties/{treatyCode}/layer-premiums": {
+      "get": {
+        "tags": [
+          "Reinsurance"
+        ],
+        "summary": "Each layer\u0027s minimum and deposit premium, its instalments due against charged, and its adjustment (REI-011, REI-012)",
+        "operationId": "ReinsuranceGetLayerPremiums",
+        "parameters": [
+          {
+            "name": "treatyCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "treatyVersion",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReinsuranceLayerPremiumView"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "ri_account.read",
+        "x-function": [
+          "REINSURANCE_TECHNICAL_ACCOUNTS"
+        ]
+      }
+    },
+    "/api/v1/reinsurance/treaties/{treatyCode}/deposit-premium": {
+      "post": {
+        "tags": [
+          "Reinsurance"
+        ],
+        "summary": "Charge each layer\u0027s deposit instalments due by today, not yet charged, to the participants\u0027 accounts by their shares (REI-011)",
+        "operationId": "ReinsuranceChargeDepositPremium",
+        "parameters": [
+          {
+            "name": "treatyCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique key for this operation. A retry with the same key returns the original response.",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReinsuranceTreatyVersionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReinsuranceAccountLineView"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "ri_account.create",
+        "x-function": [
+          "REINSURANCE_CHARGE_DEPOSIT_PREMIUM"
+        ]
+      }
+    },
+    "/api/v1/reinsurance/treaties/{treatyCode}/adjustment-premium": {
+      "post": {
+        "tags": [
+          "Reinsurance"
+        ],
+        "summary": "After the treaty period, adjust each layer\u0027s premium to its rate on subject premium, at least its minimum, less what was charged (REI-012)",
+        "description": "Charged (above 0) or credited (below 0) to each participant by its share; a later adjustment charges only the difference.",
+        "operationId": "ReinsuranceAdjustLayerPremium",
+        "parameters": [
+          {
+            "name": "treatyCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique key for this operation. A retry with the same key returns the original response.",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReinsuranceTreatyVersionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReinsuranceAccountLineView"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "ri_account.create",
+        "x-function": [
+          "REINSURANCE_ADJUST_LAYER_PREMIUM"
         ]
       }
     },
@@ -55715,6 +56534,7 @@
                 "StaticDataChange",
                 "Target",
                 "TaxReturn",
+                "TechnicalAccount",
                 "Tenant",
                 "TenantAdministratorRequest",
                 "TenantGovernanceSettings",
@@ -56236,6 +57056,7 @@
                 "StaticDataChange",
                 "Target",
                 "TaxReturn",
+                "TechnicalAccount",
                 "Tenant",
                 "TenantAdministratorRequest",
                 "TenantGovernanceSettings",
@@ -66385,6 +67206,27 @@
           }
         }
       },
+      "CursorPageOfReinsuranceAccountLineView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReinsuranceAccountLineView"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CursorPageOfReinsuranceBordereauView": {
         "required": [
           "items",
@@ -66459,6 +67301,27 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ReinsuranceRecoveryView"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CursorPageOfReinsuranceTechnicalAccountView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReinsuranceTechnicalAccountView"
             }
           },
           "nextCursor": {
@@ -83186,6 +84049,7 @@
               "FACULTATIVE_ARRANGEMENT_NOT_IN_FORCE",
               "TREATY_NOT_APPLICABLE",
               "TREATY_INDEX_VALUE_MISSING",
+              "POSTING_NOT_REVERSIBLE",
               "RULE_SET_NOT_IN_FORCE",
               "KEYCLOAK_UNAVAILABLE",
               "KEYCLOAK_USER_CONFLICT",
@@ -91561,6 +92425,115 @@
           }
         }
       },
+      "ReinsuranceAccountLineView": {
+        "required": [
+          "id",
+          "treatyCode",
+          "treatyVersion",
+          "reinsurer",
+          "currency",
+          "entryDate",
+          "kind",
+          "amount",
+          "sourceType",
+          "sourceId",
+          "itemKey",
+          "layerCode",
+          "basis",
+          "accountId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "treatyCode": {
+            "type": "string",
+            "x-code-list": "reinsurance.cfg_treaty_definitions",
+            "x-code-list-column": "treaty_code"
+          },
+          "treatyVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "reinsurer": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "entryDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "kind": {
+            "enum": [
+              "CEDED_PREMIUM",
+              "DEPOSIT_PREMIUM",
+              "ADJUSTMENT_PREMIUM",
+              "REINSTATEMENT_PREMIUM",
+              "RECOVERY",
+              "RECOVERY_RETURNED"
+            ],
+            "type": "string"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "sourceType": {
+            "enum": [
+              "CESSION",
+              "RI_RECOVERY",
+              "LAYER_RECOVERY",
+              "TREATY_LAYER"
+            ],
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemKey": {
+            "type": "string"
+          },
+          "layerCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "reinsurance.cfg_treaty_layers",
+            "x-code-list-column": "code"
+          },
+          "basis": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "accountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "ReinsuranceBordereauStatus": {
         "enum": [
           "Prepared",
@@ -91839,6 +92812,94 @@
           }
         }
       },
+      "ReinsuranceCloseTechnicalAccount": {
+        "required": [
+          "treatyCode",
+          "reinsurer",
+          "currency",
+          "periodCode"
+        ],
+        "type": "object",
+        "properties": {
+          "treatyCode": {
+            "type": "string",
+            "x-code-list": "reinsurance.cfg_treaty_definitions",
+            "x-code-list-column": "treaty_code"
+          },
+          "reinsurer": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "periodCode": {
+            "type": "string"
+          }
+        }
+      },
+      "ReinsuranceDecideTechnicalAccountRequest": {
+        "required": [
+          "approve"
+        ],
+        "type": "object",
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ReinsuranceDepositInstalmentView": {
+        "required": [
+          "no",
+          "dueDate",
+          "pct",
+          "amount",
+          "charged",
+          "chargedAmount"
+        ],
+        "type": "object",
+        "properties": {
+          "no": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "pct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "charged": {
+            "type": "boolean"
+          },
+          "chargedAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "ReinsuranceLayerCapacityView": {
         "required": [
           "treatyCode",
@@ -92053,6 +93114,91 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "ReinsuranceLayerPremiumView": {
+        "required": [
+          "layerCode",
+          "layerNo",
+          "currency",
+          "depositPremium",
+          "minimumPremium",
+          "adjustableRatePct",
+          "instalments",
+          "depositCharged",
+          "adjustmentCharged",
+          "adjusted"
+        ],
+        "type": "object",
+        "properties": {
+          "layerCode": {
+            "type": "string",
+            "x-code-list": "reinsurance.cfg_treaty_layers",
+            "x-code-list-column": "code"
+          },
+          "layerNo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "depositPremium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "minimumPremium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "adjustableRatePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "instalments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReinsuranceDepositInstalmentView"
+            }
+          },
+          "depositCharged": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "adjustmentCharged": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "adjusted": {
+            "type": "boolean"
           }
         }
       },
@@ -92558,6 +93704,17 @@
           }
         }
       },
+      "ReinsuranceReverseTechnicalAccountRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
       "ReinsuranceSettleRecoveryRequest": {
         "required": [
           "amount",
@@ -92576,6 +93733,326 @@
           "settledOn": {
             "type": "string",
             "format": "date"
+          }
+        }
+      },
+      "ReinsuranceSubjectPremiumView": {
+        "required": [
+          "treatyCode",
+          "treatyVersion",
+          "periodFrom",
+          "periodTo",
+          "currency",
+          "written",
+          "returned",
+          "inuring",
+          "subjectPremium",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "treatyCode": {
+            "type": "string",
+            "x-code-list": "reinsurance.cfg_treaty_definitions",
+            "x-code-list-column": "treaty_code"
+          },
+          "treatyVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "periodFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodTo": {
+            "type": "string",
+            "format": "date"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "written": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "returned": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "inuring": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "subjectPremium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "entries": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ReinsuranceTechnicalAccountStatus": {
+        "enum": [
+          "PendingClose",
+          "Closed",
+          "Rejected",
+          "ReversalPending",
+          "Reversed"
+        ]
+      },
+      "ReinsuranceTechnicalAccountView": {
+        "required": [
+          "id",
+          "treatyCode",
+          "reinsurer",
+          "currency",
+          "periodCode",
+          "periodFrom",
+          "periodTo",
+          "status",
+          "cededPremium",
+          "depositPremium",
+          "adjustmentPremium",
+          "reinstatementPremium",
+          "recoveries",
+          "recoveriesReturned",
+          "balance",
+          "requestedBy",
+          "requestedAt",
+          "decidedBy",
+          "decidedAt",
+          "noteKind",
+          "noteNumber",
+          "noteDate",
+          "reversalReason",
+          "reversalRequestedBy",
+          "reversedBy",
+          "reversalNoteNumber",
+          "reversalDate",
+          "rowVersion",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "treatyCode": {
+            "type": "string",
+            "x-code-list": "reinsurance.cfg_treaty_definitions",
+            "x-code-list-column": "treaty_code"
+          },
+          "reinsurer": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "periodCode": {
+            "type": "string"
+          },
+          "periodFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "periodTo": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReinsuranceTechnicalAccountStatus"
+          },
+          "cededPremium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "depositPremium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "adjustmentPremium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "reinstatementPremium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "recoveries": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "recoveriesReturned": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "balance": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "requestedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "noteKind": {
+            "enum": [
+              "DEBIT",
+              "CREDIT",
+              null
+            ],
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "noteNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "noteDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "reversalReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reversalRequestedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reversedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reversalNoteNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reversalDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReinsuranceAccountLineView"
+            }
+          }
+        }
+      },
+      "ReinsuranceTreatyVersionRequest": {
+        "required": [
+          "treatyVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "treatyVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

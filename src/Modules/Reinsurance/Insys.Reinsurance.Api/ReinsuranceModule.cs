@@ -41,6 +41,15 @@ namespace Insys.Reinsurance.Api;
 
 public sealed record SettleRecoveryRequest(decimal Amount, DateOnly SettledOn);
 
+/// <summary>A second person's decision on what waits on a technical account: its close, or its reversal.</summary>
+public sealed record DecideTechnicalAccountRequest(bool Approve);
+
+/// <summary>Why a closed technical account is reversed, at most 500 characters.</summary>
+public sealed record ReverseTechnicalAccountRequest(string Reason);
+
+/// <summary>The treaty version whose layers' premium is charged or adjusted.</summary>
+public sealed record TreatyVersionRequest(int TreatyVersion);
+
 /// <summary>
 /// The Reinsurance module (§17): cessions under treaties and facultative arrangements, reproducible from the versions
 /// they name (REI-002) and linked to their policies (REI-001); recoveries on settled claims, billed and settled
@@ -126,6 +135,90 @@ public sealed class ReinsuranceModule : IModule
                 + "reinstatement, at most the annual aggregate limit; null when nothing limits it), what remains of it, the cover reinstated so far, and the reinstatement "
                 + "premium due on its recoveries.")
             .RequirePermission(ReinsurancePermissions.RecoveryRead);
+
+        // REI-011, REI-012, REI-016, REI-023 (OQ-231 slice 4): technical accounts per treaty, participant and period, closed by a second person into notes.
+        reinsurance.MapGet("/technical-accounts", async (string? treatyCode, string? reinsurer, TechnicalAccountStatus? status, string? periodCode, string? cursor,
+                int? limit, IDispatcher d, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListTechnicalAccounts(treatyCode, reinsurer, status, periodCode, after, size), ct), a => a.Id))
+            .Produces<CursorPage<TechnicalAccountView>>(StatusCodes.Status200OK)
+            .WithName("ReinsuranceListTechnicalAccounts")
+            .WithSummary("Technical accounts by treaty, participant, status and period, oldest first, as a cursor page (REI-016); lines are on the account")
+            .RequirePermission(ReinsurancePermissions.AccountRead);
+
+        reinsurance.MapGet("/technical-accounts/{id:guid}", async (Guid id, IDispatcher d, CancellationToken ct) =>
+                (await d.Query(new GetTechnicalAccount(id), ct)).ToHttp(Results.Ok))
+            .Produces<TechnicalAccountView>(StatusCodes.Status200OK)
+            .WithName("ReinsuranceGetTechnicalAccount")
+            .WithSummary("A technical account with its lines, totals by kind, balance and note (REI-016, REI-023)")
+            .RequirePermission(ReinsurancePermissions.AccountRead);
+
+        reinsurance.MapPost("/technical-accounts", async (CloseTechnicalAccount r, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(r, ct)).ToHttp(view => Results.Created($"/api/v1/reinsurance/technical-accounts/{view.Id}", view)))
+            .Produces<TechnicalAccountView>(StatusCodes.Status201Created)
+            .WithName("ReinsuranceCloseTechnicalAccount")
+            .WithSummary("Request the close of a treaty's account with a participant for an ended period (yyyy-MM, yyyy-Qn, yyyy-Hn or yyyy), for a second person to decide")
+            .WithDescription("The account holds every open line of the treaty, participant and currency dated on or before the period's end; periods close in order, one "
+                + "waiting at a time. Nothing is noted or posted until a second person approves it.")
+            .RequirePermission(ReinsurancePermissions.AccountCreate)
+            .RequireIdempotencyKey();
+
+        reinsurance.MapPost("/technical-accounts/{id:guid}/decide", async (Guid id, DecideTechnicalAccountRequest r, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new DecideTechnicalAccount(id, r.Approve), ct)).ToHttp(Results.Ok))
+            .Produces<TechnicalAccountView>(StatusCodes.Status200OK)
+            .TakesIfMatch()
+            .WithName("ReinsuranceDecideTechnicalAccount")
+            .WithSummary("A second person approves or rejects a waiting close (issuing the debit or credit note, posted to Finance) or reversal (SRS-002, REI-023)")
+            .WithDescription("Approving a close issues a debit note when the participant owes the tenant (balance below 0), otherwise a credit note, numbered without "
+                + "gaps per note type and year. Approving a reversal issues a note of the other kind and frees the lines for a new account. The requester can't decide.")
+            .RequirePermission(ReinsurancePermissions.AccountApprove);
+
+        reinsurance.MapPost("/technical-accounts/{id:guid}/reverse", async (Guid id, ReverseTechnicalAccountRequest r, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new ReverseTechnicalAccount(id, r.Reason), ct)).ToHttp(Results.Ok))
+            .Produces<TechnicalAccountView>(StatusCodes.Status200OK)
+            .TakesIfMatch()
+            .WithName("ReinsuranceReverseTechnicalAccount")
+            .WithSummary("Request a closed account's reversal, with a reason, for a second person to approve (FIN-003); a closed account is never changed")
+            .RequirePermission(ReinsurancePermissions.AccountCreate);
+
+        reinsurance.MapGet("/technical-account-lines", async (string? treatyCode, string? reinsurer, bool? openOnly, string? cursor, int? limit, IDispatcher d,
+                CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListTechnicalAccountLines(treatyCode, reinsurer, openOnly ?? false, after, size), ct), l => l.Id))
+            .Produces<CursorPage<AccountLineView>>(StatusCodes.Status200OK)
+            .WithName("ReinsuranceListTechnicalAccountLines")
+            .WithSummary("Technical account lines by treaty and participant, open ones only when asked, oldest first (REI-016)")
+            .WithDescription("Each line is a participant's part of one source, signed from the participant's side: above 0 is due to the reinsurer, below 0 due from it.")
+            .RequirePermission(ReinsurancePermissions.AccountRead);
+
+        reinsurance.MapGet("/treaties/{treatyCode}/subject-premium", async (string treatyCode, int? treatyVersion, IDispatcher d, CancellationToken ct) =>
+                (await d.Query(new GetSubjectPremium(treatyCode, treatyVersion), ct)).ToHttp(Results.Ok))
+            .Produces<SubjectPremiumView>(StatusCodes.Status200OK)
+            .WithName("ReinsuranceGetSubjectPremium")
+            .WithSummary("An excess of loss treaty version's subject premium (gross net premium income): written, less returns and inuring reinsurance (REI-012)")
+            .RequirePermission(ReinsurancePermissions.AccountRead);
+
+        reinsurance.MapGet("/treaties/{treatyCode}/layer-premiums", async (string treatyCode, int? treatyVersion, IDispatcher d, CancellationToken ct) =>
+                (await d.Query(new GetLayerPremiums(treatyCode, treatyVersion), ct)).ToHttp(Results.Ok))
+            .Produces<IReadOnlyList<LayerPremiumView>>(StatusCodes.Status200OK)
+            .WithName("ReinsuranceGetLayerPremiums")
+            .WithSummary("Each layer's minimum and deposit premium, its instalments due against charged, and its adjustment (REI-011, REI-012)")
+            .RequirePermission(ReinsurancePermissions.AccountRead);
+
+        reinsurance.MapPost("/treaties/{treatyCode}/deposit-premium", async (string treatyCode, TreatyVersionRequest r, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new ChargeDepositPremium(treatyCode, r.TreatyVersion), ct)).ToHttp(Results.Ok))
+            .Produces<IReadOnlyList<AccountLineView>>(StatusCodes.Status200OK)
+            .WithName("ReinsuranceChargeDepositPremium")
+            .WithSummary("Charge each layer's deposit instalments due by today, not yet charged, to the participants' accounts by their shares (REI-011)")
+            .RequirePermission(ReinsurancePermissions.AccountCreate)
+            .RequireIdempotencyKey();
+
+        reinsurance.MapPost("/treaties/{treatyCode}/adjustment-premium", async (string treatyCode, TreatyVersionRequest r, IDispatcher d, CancellationToken ct) =>
+                (await d.Send(new AdjustLayerPremium(treatyCode, r.TreatyVersion), ct)).ToHttp(Results.Ok))
+            .Produces<IReadOnlyList<AccountLineView>>(StatusCodes.Status200OK)
+            .WithName("ReinsuranceAdjustLayerPremium")
+            .WithSummary("After the treaty period, adjust each layer's premium to its rate on subject premium, at least its minimum, less what was charged (REI-012)")
+            .WithDescription("Charged (above 0) or credited (below 0) to each participant by its share; a later adjustment charges only the difference.")
+            .RequirePermission(ReinsurancePermissions.AccountCreate)
+            .RequireIdempotencyKey();
 
         reinsurance.MapPost("/bordereaux", async (PrepareBordereau r, IDispatcher d, CancellationToken ct) =>
                 (await d.Send(r, ct)).ToHttp(view => Results.Created($"/api/v1/reinsurance/bordereaux/{view.Id}", view)))

@@ -233985,7 +233985,7 @@
           "Reinsurance static data"
         ],
         "summary": "Create a tenant Treaty layers draft",
-        "description": "Creates version 1 of a new code, or the next version of an existing one. The caller is the maker. Rules (422 with field errors otherwise): reinstatementsUnlimited is true or false; reinstatements is the number (0 to 100) when not unlimited, empty when unlimited; reinstatementRates is a list of percentages of the layer\u0027s premium (0 to 1000, four decimals), one per reinstatement in order, or at least one when unlimited, the last applying to every later reinstatement; reinstatementProRataTime and premium are stated when the layer has reinstatements (REI-008).",
+        "description": "Creates version 1 of a new code, or the next version of an existing one. The caller is the maker. Rules (422 with field errors otherwise): reinstatementsUnlimited is true or false; reinstatements is the number (0 to 100) when not unlimited, empty when unlimited; reinstatementRates is a list of percentages of the layer\u0027s premium (0 to 1000, four decimals), one per reinstatement in order, or at least one when unlimited, the last applying to every later reinstatement; reinstatementProRataTime and premium are stated when the layer has reinstatements (REI-008). depositPremium and minimumPremium (amounts of at least 0), adjustableRatePct (0 to 1000, four decimals) and depositInstalments (a list of {\u0022dueDate\u0022: yyyy-MM-dd, \u0022pct\u0022} in order of due date, the percentages totalling 100) are stated together, or none of them (REI-011, REI-012).",
         "operationId": "CreateReinsuranceTreatyLayersDraft",
         "parameters": [
           {
@@ -234270,7 +234270,7 @@
           "Reinsurance static data"
         ],
         "summary": "Edit a tenant Treaty layers draft",
-        "description": "Only the maker edits a draft; approved versions are immutable (SDM-002). Rules (422 with field errors otherwise): reinstatementsUnlimited is true or false; reinstatements is the number (0 to 100) when not unlimited, empty when unlimited; reinstatementRates is a list of percentages of the layer\u0027s premium (0 to 1000, four decimals), one per reinstatement in order, or at least one when unlimited, the last applying to every later reinstatement; reinstatementProRataTime and premium are stated when the layer has reinstatements (REI-008).",
+        "description": "Only the maker edits a draft; approved versions are immutable (SDM-002). Rules (422 with field errors otherwise): reinstatementsUnlimited is true or false; reinstatements is the number (0 to 100) when not unlimited, empty when unlimited; reinstatementRates is a list of percentages of the layer\u0027s premium (0 to 1000, four decimals), one per reinstatement in order, or at least one when unlimited, the last applying to every later reinstatement; reinstatementProRataTime and premium are stated when the layer has reinstatements (REI-008). depositPremium and minimumPremium (amounts of at least 0), adjustableRatePct (0 to 1000, four decimals) and depositInstalments (a list of {\u0022dueDate\u0022: yyyy-MM-dd, \u0022pct\u0022} in order of due date, the percentages totalling 100) are stated together, or none of them (REI-011, REI-012).",
         "operationId": "EditReinsuranceTreatyLayersDraft",
         "parameters": [
           {
@@ -355237,6 +355237,43 @@
             ],
             "format": "double"
           },
+          "depositPremium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "minimumPremium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "adjustableRatePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "depositInstalments": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -355545,6 +355582,43 @@
               "string"
             ],
             "format": "double"
+          },
+          "depositPremium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "minimumPremium": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "adjustableRatePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "depositInstalments": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
           },
           "code": {
             "type": "string"
