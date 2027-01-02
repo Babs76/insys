@@ -37,10 +37,11 @@ namespace Insys.Billing.Application;
 // collection details, allocations and adjustments (§4).
 
 public sealed record PortalInvoiceView(Guid Id, string InvoiceNumber, [property: BuildingBlocks.Domain.OneOf("LIFE", "GENERAL", "HEALTH")] string SourceDomain, Guid PolicyRef, DateOnly IssueDate, DateOnly DueDate, string Currency,
-    decimal TotalAmount, decimal Outstanding, InvoiceStatus Status)
+    decimal TotalAmount, decimal Outstanding, InvoiceStatus Status, string? FiscalReference = null)
 {
+    /// <summary>INT-009: the fiscal reference shows on the invoice once the tax authority validated it.</summary>
     public static PortalInvoiceView From(Invoice i) => new(i.Id, i.InvoiceNumber, i.SourceDomain, i.PolicyRef, i.IssueDate, i.DueDate, i.Currency, i.TotalAmount,
-        i.Outstanding, i.Status);
+        i.Outstanding, i.Status, i.FiscalReference);
 }
 
 /// <param name="UnpaidOnly">BR-137: only invoices still to pay (issued, part paid or overdue).</param>

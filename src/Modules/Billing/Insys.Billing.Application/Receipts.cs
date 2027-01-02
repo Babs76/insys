@@ -55,7 +55,15 @@ public interface IReceiptRepository
     /// <summary>Receipts and reversals in the caller's scope, by ID after <paramref name="afterId"/>.</summary>
     Task<IReadOnlyList<Receipt>> Receipts(ReceiptSearch search, Guid? afterId, int limit, CancellationToken cancellationToken);
 
+    /// <summary>INT-009: the tax authority's validation of a receipt that needed fiscalisation, once it was validated.</summary>
+    Task<ReceiptFiscalisation?> FiscalisationOf(Guid receiptId, CancellationToken cancellationToken);
+
+    /// <summary>INT-009: the validations of these receipts, by receipt.</summary>
+    Task<IReadOnlyDictionary<Guid, ReceiptFiscalisation>> FiscalisationsOf(IReadOnlyCollection<Guid> receiptIds, CancellationToken cancellationToken);
+
     void Add(Receipt receipt);
+
+    void Add(ReceiptFiscalisation validation);
 }
 
 /// <summary>What a search of receipts filters on; each is optional.</summary>
@@ -77,19 +85,24 @@ public sealed record ReceiptAllocationView(Guid AllocationId, Guid InvoiceId, st
 /// <param name="ReversesReceiptId">For a reversal: the receipt it reverses.</param>
 /// <param name="ReversalReason">For a reversal: why the payment was reversed.</param>
 /// <param name="Allocations">What it was applied to, with the cover each invoice bills; a reversal repeats those it reverses.</param>
+/// <param name="FiscalStatus">INT-009: NOT_REQUIRED where the tenant's jurisdiction doesn't fiscalise receipts; PENDING until the tax authority validates it, when its payer isn't told yet; VALIDATED after.</param>
+/// <param name="FiscalReference">INT-009: the tax authority's reference, once it validated the receipt.</param>
 public sealed record ReceiptView(Guid Id, string ReceiptNumber, [property: OneOf("Receipt", "Reversal")] string Kind, DateOnly ReceiptDate, Guid PaymentId, string PaymentRef,
     [property: OneOf(PaymentPurposes.Premium, PaymentPurposes.Refund, PaymentPurposes.ClaimPayout, PaymentPurposes.Recovery, PaymentPurposes.Commission, PaymentPurposes.CaseRedress)] string Purpose,
     [property: CodeList("payment.ref_payment_methods", "method_code")] string? MethodCode,
     [property: CodeList("payment.mst_payment_provider_and_bank_register", "provider_code")] string? CollectingBank, Guid? PayerPartyId, Guid? BillingAccountId,
     [property: KnownValues(PaymentReferenceTypes.Invoice, "BILLING_ACCOUNT")] string? BusinessRefType, Guid? BusinessRefId, decimal Amount, string Currency, DateOnly ValueDate,
     string Narration, Guid? ReversedByReceiptId, Guid? ReversesReceiptId,
-    string? ReversalReason, IReadOnlyList<ReceiptAllocationView> Allocations)
+    string? ReversalReason, IReadOnlyList<ReceiptAllocationView> Allocations, [property: OneOf("NOT_REQUIRED", "PENDING", "VALIDATED")] string FiscalStatus = "NOT_REQUIRED",
+    [property: KnownValues(Integration.Contracts.FiscalConnectors.Stub)] string? FiscalConnectorCode = null, string? FiscalReference = null, DateTimeOffset? FiscalisedAt = null)
 {
-    public static ReceiptView From(Receipt r, Guid? reversedBy) => new(r.Id, r.ReceiptNumber, r.Kind.ToString(), r.ReceiptDate, r.PaymentId, r.PaymentRef, r.Purpose,
-        r.MethodCode, r.CollectingProviderCode, r.PayerPartyId, r.BillingAccountId, r.BusinessRefType, r.BusinessRefId, r.Amount, r.Currency, r.ValueDate, r.Narration,
-        reversedBy, r.ReversesReceiptId, r.ReversalReason,
+    public static ReceiptView From(Receipt r, Guid? reversedBy, ReceiptFiscalisation? fiscalisation = null) => new(r.Id, r.ReceiptNumber, r.Kind.ToString(), r.ReceiptDate, r.PaymentId,
+        r.PaymentRef, r.Purpose, r.MethodCode, r.CollectingProviderCode, r.PayerPartyId, r.BillingAccountId, r.BusinessRefType, r.BusinessRefId, r.Amount, r.Currency, r.ValueDate,
+        r.Narration, reversedBy, r.ReversesReceiptId, r.ReversalReason,
         r.Allocations.OrderBy(a => a.Id).Select(a => new ReceiptAllocationView(a.AllocationId, a.InvoiceId, a.InvoiceNumber, a.SourceDomain, a.PolicyRef, a.Amount,
-            a.Currency, a.CoverFrom, a.CoverTo)).ToList());
+            a.Currency, a.CoverFrom, a.CoverTo)).ToList(),
+        r.FiscalConnectorCode is null ? "NOT_REQUIRED" : fiscalisation is null ? "PENDING" : "VALIDATED", r.FiscalConnectorCode, fiscalisation?.FiscalReference,
+        fiscalisation?.FiscalisedAt);
 }
 
 /// <summary>Query GetReceipt (BIL-005): a receipt or reversal in the caller's scope.</summary>
@@ -114,7 +127,8 @@ internal sealed class GetReceiptHandler(IReceiptRepository receipts) : IQueryHan
         }
 
         var reversal = receipt.Kind == ReceiptKind.Receipt ? await receipts.ReversalOf(receipt.Id, cancellationToken) : null;
-        return ReceiptView.From(receipt, reversal?.Id);
+        var fiscalisation = receipt.FiscalConnectorCode is null ? null : await receipts.FiscalisationOf(receipt.Id, cancellationToken);
+        return ReceiptView.From(receipt, reversal?.Id, fiscalisation);
     }
 }
 
@@ -124,7 +138,8 @@ internal sealed class ListReceiptsHandler(IReceiptRepository receipts) : IQueryH
     {
         var found = await receipts.Receipts(query.Search, query.AfterId, query.Limit, cancellationToken);
         var reversals = await receipts.ReversalsOf(found.Where(r => r.Kind == ReceiptKind.Receipt).Select(r => r.Id).ToList(), cancellationToken);
-        return found.Select(r => ReceiptView.From(r, reversals.TryGetValue(r.Id, out var by) ? by : null)).ToList();
+        var fiscalisations = await receipts.FiscalisationsOf(found.Where(r => r.FiscalConnectorCode is not null).Select(r => r.Id).ToList(), cancellationToken);
+        return found.Select(r => ReceiptView.From(r, reversals.TryGetValue(r.Id, out var by) ? by : null, fiscalisations.GetValueOrDefault(r.Id))).ToList();
     }
 }
 
@@ -203,7 +218,7 @@ public sealed class Receipting(IReceiptRepository receipts, IBillingRepository b
         }
 
         var today = businessDate.Today;
-        var reversal = await receipt.Reverse(Guid.CreateVersion7(), billing, reversed.Reason, today, cancellationToken);
+        var reversal = await receipt.Reverse(Guid.CreateVersion7(), billing, reversed.Reason, today, cancellationToken, clock.UtcNow);
         if (reversal.IsFailure)
         {
             throw new InvalidOperationException($"Receipt {receipt.ReceiptNumber} could not be reversed: {reversal.Error.Code}.");

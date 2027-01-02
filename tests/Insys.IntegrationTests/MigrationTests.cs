@@ -82,7 +82,8 @@ public sealed class MigrationTests(DatabaseFixture fixture) : IClassFixture<Data
         // V0179: reinsurance.cfg_treaty_layers, xl_claim, layer_recovery and recovery_layer (REI-005, REI-006, REI-010).
         // V0182: billing.payer_credit, billing.payer_credit_movement and billing.cfg_credit_settings (BIL-006).
         // V0183: reinsurance.cfg_treaty_index_values and reinstatement_premium (REI-007, REI-008).
-        tables.ShouldBe(154 + 252 + 23 + 3 + 2 + 1 + 3 + 1 + 1 + 1 + 1 + 1 + 2 + 1 + 2 + 1 + 1 + 12 + 5 + 1 + 1 - 1 + 12 + 1 + 7 + 1 + 1 + 1 + 1 + 1 + 1 + 8 + 1 + 3 + 5 + 1 + 4 + 5 + 6 + 4 + 1 + 1 + 2 + 3 + 1 + 3 + 2 + 2 + 1 + 3 + 2 + 2 + 2 + 3 + 2 + 3 + 3 + 1 + 1 + 1 + 10 + 1 + 3 + 4 + 2 + 2 + 3 + 2 + 1 + 1 + 1 + 4 + 2 + 3);
+        // V0188: billing.cfg_fiscalisation_rules and receipt_fiscalisation (INT-009).
+        tables.ShouldBe(154 + 252 + 23 + 3 + 2 + 1 + 3 + 1 + 1 + 1 + 1 + 1 + 2 + 1 + 2 + 1 + 1 + 12 + 5 + 1 + 1 - 1 + 12 + 1 + 7 + 1 + 1 + 1 + 1 + 1 + 1 + 8 + 1 + 3 + 5 + 1 + 4 + 5 + 6 + 4 + 1 + 1 + 2 + 3 + 1 + 3 + 2 + 2 + 1 + 3 + 2 + 2 + 2 + 3 + 2 + 3 + 3 + 1 + 1 + 1 + 10 + 1 + 3 + 4 + 2 + 2 + 3 + 2 + 1 + 1 + 1 + 4 + 2 + 3 + 2);
     }
 
     [Fact]

@@ -204,9 +204,15 @@ public sealed class GeneralPolicyBilling(IBillingRepository billing, IBillingCod
             ?? await codes.AdjustmentReason("CANCELLATION", businessDate.Today, cancellationToken)
             ?? throw new PrerequisiteMissingException(PrerequisiteCodes.AdjustmentReasonNotInForce, "CANCELLATION");
         var remaining = refund;
-        foreach (var invoice in (await billing.Invoices(account.Id, cancellationToken))
-                     .Where(i => i.PolicyRef == cancelled.PolicyId && i.DocumentType == DocumentType.Invoice && i.Status != InvoiceStatus.Credited)
-                     .OrderByDescending(i => i.IssueDate).ThenByDescending(i => i.Id))
+        var invoices = (await billing.Invoices(account.Id, cancellationToken))
+            .Where(i => i.PolicyRef == cancelled.PolicyId && i.DocumentType == DocumentType.Invoice && i.Status != InvoiceStatus.Credited).ToList();
+        // INT-009: an invoice pending fiscalisation isn't final, so it isn't credited yet; the refund waits until the tax authority validated it (OQ-252).
+        if (invoices.FirstOrDefault(i => i.Status == InvoiceStatus.PendingFiscalisation) is { } pending)
+        {
+            throw new PrerequisiteMissingException(PrerequisiteCodes.FiscalisationPending, pending.InvoiceNumber);
+        }
+
+        foreach (var invoice in invoices.OrderByDescending(i => i.IssueDate).ThenByDescending(i => i.Id))
         {
             var amount = Math.Min(remaining, invoice.TotalAmount - invoice.Credited);
             if (amount <= 0)

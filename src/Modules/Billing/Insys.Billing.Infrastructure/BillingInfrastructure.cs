@@ -86,6 +86,10 @@ public static class BillingInfrastructure
         services.AddIntegrationEventHandler<Contracts.CreditNoteIssued, CoInsurerPayables, BillingDbContext>(schema);
         services.AddIntegrationEventHandler<Distribution.Contracts.CommissionAccrued, CoInsurerPayables, BillingDbContext>(schema);
         services.AddIntegrationEventHandler<Distribution.Contracts.CommissionClawedBack, CoInsurerPayables, BillingDbContext>(schema);
+        // INT-009 (OQ-233 slice 11, OQ-252): a document pending fiscalisation becomes final once Integration says the tax authority validated it. A rule naming
+        // the STUB connector is refused in Production.
+        services.AddIntegrationEventHandler<Integration.Contracts.DocumentFiscalised, Fiscalisation, BillingDbContext>(schema);
+        services.AddSingleton<BuildingBlocks.Infrastructure.StaticData.IStaticRecordValidator, FiscalisationRuleValidator>();
         services.AddIntegrationEventHandler<PaymentSucceeded, BillingPolicies, BillingDbContext>(schema, "PaymentSucceeded");
         services.AddIntegrationEventHandler<PaymentInitiated, BillingPolicies, BillingDbContext>(schema, "PaymentInitiated");
         services.AddIntegrationEventHandler<PaymentFailed, BillingPolicies, BillingDbContext>(schema, "PaymentFailed"); // DE-008

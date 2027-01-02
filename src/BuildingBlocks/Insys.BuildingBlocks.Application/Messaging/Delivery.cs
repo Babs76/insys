@@ -110,6 +110,27 @@ public static class PrerequisiteCodes
     /// </summary>
     public const string TreatyIndexValueMissing = "TREATY_INDEX_VALUE_MISSING";
 
+    /// <summary>
+    /// Item: connector and document number ("STUB:INV-2027-000001"). INT-009: the tax authority refused to validate a document sent for fiscalisation; the
+    /// document stays pending. Once the cause is put right (the authority's registration, the tenant's details), a retry sends it again.
+    /// </summary>
+    public const string FiscalisationRejected = "FISCALISATION_REJECTED";
+
+    /// <summary>Item: the connector code. INT-009: the connector could not reach the tax authority, or failed; the periodic retry sends the document again.</summary>
+    public const string FiscalConnectorUnavailable = "FISCAL_CONNECTOR_UNAVAILABLE";
+
+    /// <summary>
+    /// Item: the connector code. INT-009: a fiscalisation rule names a connector the platform doesn't have, or the STUB connector in Production, where it
+    /// is refused; a rule naming a connector that is available retries it.
+    /// </summary>
+    public const string FiscalConnectorNotConfigured = "FISCAL_CONNECTOR_NOT_CONFIGURED";
+
+    /// <summary>
+    /// Item: the invoice number. INT-009: a change would credit an invoice still pending fiscalisation (a cancellation's refund, say); it waits until the tax
+    /// authority validated the invoice, and the periodic retry applies it then.
+    /// </summary>
+    public const string FiscalisationPending = "FISCALISATION_PENDING";
+
     /// <summary>Item: kind and code ("ELIGIBILITY:RS-REN"). A rule set asked for by a module (a renewal review) is not in force.</summary>
     public const string RuleSetNotInForce = "RULE_SET_NOT_IN_FORCE";
 

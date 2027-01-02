@@ -55670,6 +55670,7 @@
                 "ProviderRecovery",
                 "ProviderStatement",
                 "Receipt",
+                "ReceiptFiscalisation",
                 "ReconciliationException",
                 "RecordHold",
                 "RecoveryCase",
@@ -55787,6 +55788,7 @@
                 "cfg_extension_and_condition_li",
                 "cfg_feature_entitlements",
                 "cfg_financial_underwriting_lim",
+                "cfg_fiscalisation_rules",
                 "cfg_fraud_indicator_definition",
                 "cfg_free_cover_limits",
                 "cfg_gl_export_layouts",
@@ -56188,6 +56190,7 @@
                 "ProviderRecovery",
                 "ProviderStatement",
                 "Receipt",
+                "ReceiptFiscalisation",
                 "ReconciliationException",
                 "RecordHold",
                 "RecoveryCase",
@@ -56305,6 +56308,7 @@
                 "cfg_extension_and_condition_li",
                 "cfg_feature_entitlements",
                 "cfg_financial_underwriting_lim",
+                "cfg_fiscalisation_rules",
                 "cfg_fraud_indicator_definition",
                 "cfg_free_cover_limits",
                 "cfg_gl_export_layouts",
@@ -60816,6 +60820,7 @@
       "BillingInvoiceStatus": {
         "enum": [
           "Draft",
+          "PendingFiscalisation",
           "Issued",
           "PartPaid",
           "Paid",
@@ -60963,6 +60968,28 @@
             "items": {
               "$ref": "#/components/schemas/BillingCreditNoteRequestView"
             }
+          },
+          "fiscalConnectorCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-known-values": [
+              "STUB"
+            ]
+          },
+          "fiscalReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fiscalisedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -61331,6 +61358,12 @@
           },
           "status": {
             "$ref": "#/components/schemas/BillingInvoiceStatus"
+          },
+          "fiscalReference": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -61608,6 +61641,37 @@
             "items": {
               "$ref": "#/components/schemas/BillingReceiptAllocationView"
             }
+          },
+          "fiscalStatus": {
+            "enum": [
+              "NOT_REQUIRED",
+              "PENDING",
+              "VALIDATED"
+            ],
+            "type": "string",
+            "default": "NOT_REQUIRED"
+          },
+          "fiscalConnectorCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-known-values": [
+              "STUB"
+            ]
+          },
+          "fiscalReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fiscalisedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -82945,6 +83009,10 @@
               "FACULTATIVE_ARRANGEMENT_NOT_IN_FORCE",
               "TREATY_NOT_APPLICABLE",
               "TREATY_INDEX_VALUE_MISSING",
+              "FISCALISATION_REJECTED",
+              "FISCAL_CONNECTOR_UNAVAILABLE",
+              "FISCAL_CONNECTOR_NOT_CONFIGURED",
+              "FISCALISATION_PENDING",
               "RULE_SET_NOT_IN_FORCE",
               "KEYCLOAK_UNAVAILABLE",
               "KEYCLOAK_USER_CONFLICT",

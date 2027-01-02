@@ -47,7 +47,7 @@ namespace Insys.Billing.Infrastructure.Persistence;
 /// in scope (its view then shows only that part); a refund only when all of them are. Outside it, a read finds nothing (404) and an action is refused (403 OUT_OF_SCOPE). Jobs and
 /// consumers are unrestricted.
 /// </summary>
-internal sealed class BillingRepository(BillingDbContext db, IExecutionContext execution) : IBillingRepository
+internal sealed class BillingRepository(BillingDbContext db, IExecutionContext execution, Tenancy.Contracts.ITenantFormatting locale, ITenantContext tenant) : IBillingRepository
 {
     public async Task<BillingAccount?> Account(Guid id, CancellationToken cancellationToken)
     {
@@ -191,6 +191,26 @@ internal sealed class BillingRepository(BillingDbContext db, IExecutionContext e
 
     public Task<string> Take(string documentType, DateOnly issueDate, CancellationToken cancellationToken) =>
         DocumentNumbers.Take(db, documentType, issueDate, cancellationToken);
+
+    /// <summary>
+    /// INT-009 (OQ-252): the tenant's fiscalisation rule in force on the issue date for its jurisdiction, the country of its locale defaults in force then,
+    /// and the document type, when it requires fiscalisation. TODO(spec): a tenant with no locale in force has no jurisdiction, so its documents are final
+    /// when issued; with two rules in force for the same jurisdiction and type, the first by code applies (OQ-252 items 1 and 2).
+    /// </summary>
+    public async Task<FiscalisationRule?> Fiscalisation(string documentType, DateOnly issueDate, CancellationToken cancellationToken)
+    {
+        if (await locale.Formatting(tenant.RequireTenantId(), issueDate, cancellationToken) is not { Country: { Length: > 0 } country })
+        {
+            return null;
+        }
+
+        var jurisdiction = country.Trim().ToUpperInvariant();
+        var rule = await db.Set<FiscalisationRules>().AsNoTracking()
+            .InForce(BillingStaticData.Descriptors.Single(d => d.EntityType == typeof(FiscalisationRules)).Lifecycle, issueDate)
+            .Where(r => r.JurisdictionCode == jurisdiction && r.DocumentType == documentType).OrderBy(r => r.Code)
+            .Select(r => new { r.FiscalisationRequired, r.ConnectorCode }).FirstOrDefaultAsync(cancellationToken);
+        return rule is { FiscalisationRequired: true, ConnectorCode: { Length: > 0 } connector } ? new FiscalisationRule(jurisdiction, connector) : null;
+    }
 }
 
 /// <summary>
@@ -398,13 +418,28 @@ internal sealed class PolicyArrearsQuery([FromKeyedServices(BillingDbContext.Sch
 
 internal sealed class BillingEventMapper : IDomainEventMapper
 {
+    private static Dictionary<string, string> ReceiptNoticeFields(ReceiptNoticeDue e)
+    {
+        var fields = new Dictionary<string, string>
+        {
+            ["receipt_number"] = e.ReceiptNumber, ["receipt_date"] = e.ReceiptDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            ["amount"] = e.Amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), ["currency"] = e.Currency, ["payment_ref"] = e.PaymentRef,
+        };
+        if (e.FiscalReference is { } reference)
+        {
+            fields["fiscal_reference"] = reference;
+        }
+
+        return fields;
+    }
+
     public IIntegrationEvent? Map(IDomainEvent domainEvent) => domainEvent switch
     {
         Domain.Billing.BillingAccountOpened e => new Contracts.BillingAccountOpened(e.AccountId, e.AccountNumber, e.PayerPartyId, e.Currency),
         Domain.Billing.InvoiceIssued e => new Contracts.InvoiceIssued(e.InvoiceId, e.InvoiceNumber, e.BillingAccountId, e.PayerPartyId, e.PaymentMethod, e.SourceDomain, e.PolicyRef, e.ProductVersionRef,
-            e.IssueDate, e.DueDate, e.Currency, e.NetAmount, e.TaxAmount, e.TotalAmount, e.TaxCode),
+            e.IssueDate, e.DueDate, e.Currency, e.NetAmount, e.TaxAmount, e.TotalAmount, e.TaxCode, e.FiscalReference),
         Domain.Billing.CreditNoteIssued e => new Contracts.CreditNoteIssued(e.CreditNoteId, e.CreditNoteNumber, e.InvoiceId, e.BillingAccountId, e.SourceDomain,
-            e.PolicyRef, e.IssueDate, e.Currency, e.TotalAmount, e.ReasonCode, e.TaxAmount, e.TaxCode, e.InvoiceOutstanding),
+            e.PolicyRef, e.IssueDate, e.Currency, e.TotalAmount, e.ReasonCode, e.TaxAmount, e.TaxCode, e.InvoiceOutstanding, e.FiscalReference),
         // DE-010: a credit note whose reason requires approval asks Workflow for a CREDIT_NOTE approval.
         CreditNoteApprovalRequested e => new BuildingBlocks.Contracts.Approvals.ApprovalRequested(BillingApprovals.CreditNoteBusinessRefType, e.RequestId,
             BillingApprovals.CreditNoteApprovalType, e.RequestedBy, e.Amount, e.Currency, $"Credit note for {e.InvoiceNumber} ({e.ReasonCode})", e.SubjectHash),
@@ -421,13 +456,13 @@ internal sealed class BillingEventMapper : IDomainEventMapper
         Domain.Billing.ArrearsDetected e => new Contracts.ArrearsDetected(e.AccountId, e.BucketCode, e.DaysOverdue, e.AmountOverdue, e.Currency, e.AccountNumber,
             e.PayerPartyId, e.NextAction, e.ProductCode, e.OrgNodeCode, e.DetectedOn, e.OverdueInvoices),
         Domain.Billing.RefundApproved e => new Contracts.RefundApproved(e.RefundId, e.BillingAccountId, e.PayerPartyId, e.BankAccountId, e.Amount, e.Currency),
-        // BIL-005 (OQ-233): the payer is told of the receipt through Communications; business references only, never the narration.
+        // BIL-005 (OQ-233): the payer is told of the receipt through Communications; business references only, never the narration. INT-009: a fiscalised
+        // receipt's notice also carries its fiscal reference, as merge field fiscal_reference.
         ReceiptNoticeDue e => new Communications.Contracts.NotificationRequested(Communications.Contracts.NotificationTypes.ReceiptNotice, e.PayerPartyId, "BILLING_RECEIPT",
-            e.ReceiptId, new Dictionary<string, string>
-            {
-                ["receipt_number"] = e.ReceiptNumber, ["receipt_date"] = e.ReceiptDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-                ["amount"] = e.Amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), ["currency"] = e.Currency, ["payment_ref"] = e.PaymentRef,
-            }, e.ProductCode, e.OrgNodeCode),
+            e.ReceiptId, ReceiptNoticeFields(e), e.ProductCode, e.OrgNodeCode),
+        // INT-009: a document that needs fiscalisation is sent to the tax authority through Integration.
+        Domain.Billing.FiscalisationRequested e => new Integration.Contracts.FiscalisationRequested(Application.Fiscalisation.Requester, e.DocumentType, e.DocumentId, e.DocumentNumber,
+            e.Jurisdiction, e.ConnectorCode, e.IssueDate, e.Currency, e.NetAmount, e.TaxAmount, e.TotalAmount, e.TaxCode, e.CorrectsDocumentId),
         Domain.Billing.CoInsurerPayableRecorded e => new Contracts.CoInsurerPayableRecorded(e.EntryId, e.CoInsurerPartyId, e.SourceDomain, e.PolicyRef, e.InvoiceId,
             CoInsurerPayableEntries.Code(e.EntryType), e.SourceId, e.SharePct, e.LeadFeePct, e.PremiumShare, e.CommissionShare, e.LeadFee, e.Amount, e.Currency, e.EntryDate),
         RefundRequested e => new BuildingBlocks.Contracts.Approvals.ApprovalRequested(BillingApprovals.RefundBusinessRefType, e.RefundId, BillingApprovals.RefundApprovalType,
@@ -499,6 +534,16 @@ internal sealed class ReceiptRepository(BillingDbContext db, IExecutionContext e
     }
 
     public void Add(Receipt receipt) => db.Receipts.Add(receipt);
+
+    public Task<ReceiptFiscalisation?> FiscalisationOf(Guid receiptId, CancellationToken cancellationToken) =>
+        db.Set<ReceiptFiscalisation>().AsNoTracking().SingleOrDefaultAsync(f => f.ReceiptId == receiptId, cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, ReceiptFiscalisation>> FiscalisationsOf(IReadOnlyCollection<Guid> receiptIds, CancellationToken cancellationToken) =>
+        receiptIds.Count == 0
+            ? new Dictionary<Guid, ReceiptFiscalisation>()
+            : await db.Set<ReceiptFiscalisation>().AsNoTracking().Where(f => receiptIds.Contains(f.ReceiptId)).ToDictionaryAsync(f => f.ReceiptId, cancellationToken);
+
+    public void Add(ReceiptFiscalisation validation) => db.Set<ReceiptFiscalisation>().Add(validation);
 }
 
 /// <summary>Payers' credits (BIL-006), checked against the caller's scope by the record the payment paid, as receipts are (F103); consumers are unrestricted.</summary>

@@ -44,6 +44,7 @@ public static class StaticDataFields
         ["billing.cfg_arrears_ageing_buckets"] = ["bucketCode", "daysFrom", "daysTo", "action"],
         ["billing.cfg_credit_settings"] = ["settingCode", "autoAllocateCredit"],
         ["billing.cfg_document_numbering_schemes"] = ["documentType", "prefix", "sequenceLength", "resetRule", "exampleOutput"],
+        ["billing.cfg_fiscalisation_rules"] = ["jurisdictionCode", "documentType", "fiscalisationRequired", "connectorCode"],
         ["billing.ref_adjustment_and_reversal_reason_codes"] = ["label", "requiresApproval", "accountingImpact"],
         ["billing.ref_billing_frequencies"] = ["label", "periodsPerYear", "modalFactor"],
         ["billing.ref_collection_methods"] = ["methodCode", "paymentMethod", "leadTime", "label"],

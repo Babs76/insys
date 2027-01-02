@@ -48,7 +48,7 @@ public sealed class EnvironmentInfoTests(DatabaseFixture fixture) : IClassFixtur
         DocumentedSchema.ResponseProblems(view, "core", "PlatformGetEnvironment").ShouldBeEmpty();
         (view.GetProperty("environment").GetString(), view.GetProperty("nonProduction").GetBoolean()).ShouldBe(("Testing", true));
         view.GetProperty("stubs").EnumerateArray().Select(s => s.GetProperty("area").GetString()).ShouldBe(
-            ["EMAIL", "GENERAL_LEDGER", "IDENTITY_VERIFICATION", "PAYMENTS", "PUSH", "REGULATOR", "REINSURER", "SCREENING", "SMS", "WHATSAPP"]);
+            ["EMAIL", "FISCALISATION", "GENERAL_LEDGER", "IDENTITY_VERIFICATION", "PAYMENTS", "PUSH", "REGULATOR", "REINSURER", "SCREENING", "SMS", "WHATSAPP"]);
     }
 
     [Fact]

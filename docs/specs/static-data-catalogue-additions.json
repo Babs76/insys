@@ -2286,6 +2286,45 @@
      "sample": "false"
     }
    ]
+  },
+  {
+   "layer": "Shared Insurance Services",
+   "module": "Billing and Premium Receivables",
+   "subModule": "Invoice and debit-note generation",
+   "entity": "Fiscalisation rules",
+   "table": "billing.cfg_fiscalisation_rules",
+   "class": "CFG",
+   "scope": "T",
+   "tier": 1,
+   "proposedOwner": "Finance Officer",
+   "provenance": "A-001 design note (e); Ade's decisions record of 2 January 2027 (Slice 11, fiscalisation); OQ-233; OQ-252",
+   "basis": "INT-009",
+   "fields": [
+    {
+     "name": "jurisdiction_code",
+     "logicalType": "String(2)",
+     "mandatory": true,
+     "sample": "ZA"
+    },
+    {
+     "name": "document_type",
+     "logicalType": "Enum{Invoice,Credit note,Receipt}",
+     "mandatory": true,
+     "sample": "INVOICE"
+    },
+    {
+     "name": "fiscalisation_required",
+     "logicalType": "Boolean",
+     "mandatory": true,
+     "sample": "true"
+    },
+    {
+     "name": "connector_code",
+     "logicalType": "String(15)",
+     "mandatory": false,
+     "sample": "STUB"
+    }
+   ]
   }
  ]
 }

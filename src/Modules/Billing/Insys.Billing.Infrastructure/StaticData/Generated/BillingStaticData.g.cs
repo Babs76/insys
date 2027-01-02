@@ -34,7 +34,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insys.Billing.Infrastructure.StaticData;
 
-/// <summary>The 7 static data tables owned by the Billing module.</summary>
+/// <summary>The 8 static data tables owned by the Billing module.</summary>
 public static class BillingStaticData
 {
     public static readonly IReadOnlyList<StaticDataDescriptor> Descriptors =
@@ -43,6 +43,7 @@ public static class BillingStaticData
         new("billing", "cfg_arrears_ageing_buckets", "cfg_arrears_ageing_buckets", "Arrears ageing buckets", "billing", "arrears-ageing-buckets", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(ArrearsAgeingBuckets), typeof(ArrearsAgeingBucketsInput), "Billing and Premium Receivables"),
         new("billing", "cfg_credit_settings", "cfg_credit_settings", "Credit settings", "billing", "credit-settings", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(CreditSettings), typeof(CreditSettingsInput), "Billing and Premium Receivables"),
         new("billing", "cfg_document_numbering_schemes", "cfg_document_numbering_schemes", "Document numbering schemes", "billing", "document-numbering-schemes", StaticScope.T, 2, StaticLifecycle.Configuration, typeof(DocumentNumberingSchemes), typeof(DocumentNumberingSchemesInput), "Billing and Premium Receivables"),
+        new("billing", "cfg_fiscalisation_rules", "cfg_fiscalisation_rules", "Fiscalisation rules", "billing", "fiscalisation-rules", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(FiscalisationRules), typeof(FiscalisationRulesInput), "Billing and Premium Receivables"),
         new("billing", "ref_adjustment_and_reversal_reason_codes", "ref_adjustment_and_reversal_reason_codes", "Adjustment and reversal reason codes", "billing", "adjustment-and-reversal-reason-codes", StaticScope.T, 2, StaticLifecycle.Reference, typeof(AdjustmentAndReversalReasonCodes), typeof(AdjustmentAndReversalReasonCodesInput), "Billing and Premium Receivables"),
         new("billing", "ref_billing_frequencies", "ref_billing_frequencies", "Billing frequencies", "billing", "billing-frequencies", StaticScope.GT, 2, StaticLifecycle.Reference, typeof(BillingFrequencies), typeof(BillingFrequenciesInput), "Billing and Premium Receivables"),
         new("billing", "ref_collection_methods", "ref_collection_methods", "Collection methods", "billing", "collection-methods", StaticScope.GT, 2, StaticLifecycle.Reference, typeof(CollectionMethods), typeof(CollectionMethodsInput), "Billing and Premium Receivables"),
@@ -84,6 +85,15 @@ public static class BillingStaticData
             entity.Property(x => x.SequenceLength).HasColumnName("sequence_length");
             entity.Property(x => x.ResetRule).HasColumnName("reset_rule").HasMaxLength(40);
             entity.Property(x => x.ExampleOutput).HasColumnName("example_output").HasMaxLength(200);
+        });
+        modelBuilder.Entity<FiscalisationRules>(entity =>
+        {
+            entity.ToTable("cfg_fiscalisation_rules", "billing");
+            StaticModel.ConfigureCommon(entity);
+            entity.Property(x => x.JurisdictionCode).HasColumnName("jurisdiction_code").HasMaxLength(2);
+            entity.Property(x => x.DocumentType).HasColumnName("document_type").HasMaxLength(12);
+            entity.Property(x => x.FiscalisationRequired).HasColumnName("fiscalisation_required");
+            entity.Property(x => x.ConnectorCode).HasColumnName("connector_code").HasMaxLength(15);
         });
         modelBuilder.Entity<AdjustmentAndReversalReasonCodes>(entity =>
         {

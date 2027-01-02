@@ -84,7 +84,11 @@ internal sealed class StubPartnerAdapters([FromKeyedServices(IntegrationDbContex
         CancellationToken cancellationToken) =>
         Call(tenantId, regulator, "regulator.SubmitReturn", cancellationToken);
 
-    private async Task<PartnerCallResult> Call(Guid tenantId, string partnerCode, string operation, CancellationToken cancellationToken)
+    private Task<PartnerCallResult> Call(Guid tenantId, string partnerCode, string operation, CancellationToken cancellationToken) =>
+        Record(tenantId, partnerCode, operation, "ACCEPTED", 202, cancellationToken);
+
+    /// <summary>Records a stub call in integration.external_call_log, on Integration's own connection, with its outcome; codes and references only.</summary>
+    internal async Task<PartnerCallResult> Record(Guid tenantId, string partnerCode, string operation, string status, int httpStatus, CancellationToken cancellationToken)
     {
         var started = Stopwatch.GetTimestamp();
         var reference = $"STUB-{Guid.CreateVersion7():N}"[..20];
@@ -93,7 +97,7 @@ internal sealed class StubPartnerAdapters([FromKeyedServices(IntegrationDbContex
         await TenantSession.SetTenant(connection, transaction, tenantId, cancellationToken);
         await using var command = new NpgsqlCommand("""
             INSERT INTO integration.external_call_log (tenant_id, id, created_at, created_by, partner_code, operation, request_id, status, http_status, latency_ms, called_at)
-            VALUES (@t, @id, @now, 'stub-adapter', @partner, @operation, @request, 'ACCEPTED', 202, @latency, @now)
+            VALUES (@t, @id, @now, 'stub-adapter', @partner, @operation, @request, @status, @http, @latency, @now)
             """, connection, transaction);
         command.Parameters.AddWithValue("t", tenantId);
         command.Parameters.AddWithValue("id", Guid.CreateVersion7());
@@ -102,9 +106,11 @@ internal sealed class StubPartnerAdapters([FromKeyedServices(IntegrationDbContex
         command.Parameters.AddWithValue("operation", operation);
         command.Parameters.AddWithValue("request", reference);
         command.Parameters.AddWithValue("latency", (int)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+        command.Parameters.AddWithValue("status", status);
+        command.Parameters.AddWithValue("http", (short)httpStatus);
         await command.ExecuteNonQueryAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return new PartnerCallResult(true, reference, null);
+        return new PartnerCallResult(status == "ACCEPTED", reference, null);
     }
 }
 
