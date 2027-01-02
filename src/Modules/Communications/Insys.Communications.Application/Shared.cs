@@ -154,6 +154,8 @@ public static partial class MergeFields
         [NotificationTypes.ApprovalRequested] = ApprovalNoticeFields.All,
         [NotificationTypes.ApprovalLevelDecided] = ApprovalNoticeFields.All,
         [NotificationTypes.ApprovalDecided] = ApprovalNoticeFields.All,
+        [NotificationTypes.CoInsurerLossNotice] = ["claim_number", "policy_number", "loss_date", "share_pct", "reserve", "reserve_share", "currency"],
+        [NotificationTypes.CoInsurerClaimPaid] = ["claim_number", "policy_number", "loss_date", "share_pct", "amount_paid", "amount_owed", "paid_on", "currency"],
     };
 
     /// <summary>Whether the type is one the platform triggers (a service notice); any other is a tenant's marketing type.</summary>

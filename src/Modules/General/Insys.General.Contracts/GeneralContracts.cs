@@ -264,8 +264,13 @@ public sealed record GeneralPremiumOffsetFromClaim(Guid PolicyId, Guid ClaimId, 
 /// <param name="EventCode">The claim's event (general.mst_catastrophe_event_register) when it was paid; claims sharing one are one occurrence (REI-005).</param>
 /// <param name="ReserveType">The reserve type the settlement was paid under (claims.ref_reserve_types); an EXPENSE one is a loss adjustment expense (REI-010).</param>
 /// <param name="ProductCode">The claim's product, as its policy's.</param>
+/// <param name="PaymentId">
+/// The payment that settled it (the Claims Framework's movement, ClaimPaymentCompleted.MovementId): each settlement of a reopened claim is its own
+/// (GEN-011, OQ-228 slice 3: each co-insurer's share of it is recorded once); null on an event before V0189.
+/// </param>
+/// <param name="OrgNodeCode">The claim's organisation node (F103), for the scope of what is recorded from it.</param>
 public sealed record GeneralClaimSettled(Guid ClaimId, string ClaimNumber, decimal Amount, string Currency, DateOnly PaidOn, Guid? PolicyId = null, decimal PremiumOffset = 0m,
-    DateOnly? LossDate = null, string? EventCode = null, string? ReserveType = null, string? ProductCode = null)
+    DateOnly? LossDate = null, string? EventCode = null, string? ReserveType = null, string? ProductCode = null, Guid? PaymentId = null, string? OrgNodeCode = null)
     : IIntegrationEvent;
 
 /// <summary>
@@ -282,8 +287,12 @@ public sealed record GeneralClaimClosed(Guid ClaimId, string ClaimNumber) : IInt
 public sealed record LossAssessed(Guid AssessmentId, Guid ClaimId, decimal AssessedAmount, decimal ExcessApplied) : IIntegrationEvent;
 
 /// <summary>Money recovered on a claim: the Claims Framework records it as a financial movement (CLM-004).</summary>
+/// <param name="PolicyId">The claim's policy, and <paramref name="LossDate"/> its loss date: Billing takes each co-insurer's share of the recovery by the
+/// arrangement in effect on it (GEN-011, OQ-228 slice 3). Null on an event before V0189.</param>
+/// <param name="ProductCode">The claim's product and <paramref name="OrgNodeCode"/> its organisation node (F103).</param>
 [IntegrationEvent("general.RecoveryRecorded")]
-public sealed record RecoveryRecorded(Guid RecoveryCaseId, Guid ClaimId, string ClaimNumber, string RecoveryType, decimal Amount, string Currency, string ReserveType)
+public sealed record RecoveryRecorded(Guid RecoveryCaseId, Guid ClaimId, string ClaimNumber, string RecoveryType, decimal Amount, string Currency, string ReserveType,
+    Guid? PolicyId = null, DateOnly? LossDate = null, string? ProductCode = null, string? OrgNodeCode = null)
     : IIntegrationEvent;
 
 /// <summary>The claim was declined, with its decision code (CLM-003); the policyholder is told (communications §6.3).</summary>

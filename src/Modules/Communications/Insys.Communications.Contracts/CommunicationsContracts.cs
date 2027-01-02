@@ -155,6 +155,25 @@ public static class NotificationTypes
 
     /// <summary>WFL-007 (OQ-232 slice 2): the approval was granted or rejected; the requester is told.</summary>
     public const string ApprovalDecided = "APPROVAL_DECIDED";
+
+    /// <summary>
+    /// GEN-011 (Ade's decisions record of 2 January 2027, row "228 slice 3"): a claim on a co-insured General policy the tenant leads was registered;
+    /// each follower is told, so it can reserve: the claim, its loss date, the policy, its share, the reserve at 100% and its share of it. General
+    /// requests it at registration. Sent only if the tenant configures it (<see cref="SentOnlyIfConfigured"/>).
+    /// </summary>
+    public const string CoInsurerLossNotice = "CO_INSURER_LOSS_NOTICE";
+
+    /// <summary>
+    /// GEN-011 (Ade's decisions record of 2 January 2027, row "228 slice 3"): the claim was paid; each follower is told what was paid at 100% and the
+    /// amount it owes, its share, as Billing invoices it. General requests it at payment. Sent only if the tenant configures it.
+    /// </summary>
+    public const string CoInsurerClaimPaid = "CO_INSURER_CLAIM_PAID";
+
+    /// <summary>
+    /// The notices a tenant turns off by not configuring them (GEN-011; Ade's decisions record of 2 January 2027: "the tenant can turn either off by not
+    /// configuring its template"): one whose type, channel provider or template isn't in force is dropped, never parked.
+    /// </summary>
+    public static readonly IReadOnlyList<string> SentOnlyIfConfigured = [CoInsurerLossNotice, CoInsurerClaimPaid];
 }
 
 /// <summary>

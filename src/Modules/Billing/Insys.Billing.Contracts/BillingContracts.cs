@@ -75,6 +75,48 @@ public sealed record BillingAccountOpened(Guid AccountId, string AccountNumber, 
 public sealed record InvoiceIssued(Guid InvoiceId, string InvoiceNumber, Guid BillingAccountId, Guid PayerPartyId, string PaymentMethod, string SourceDomain, Guid PolicyRef,
     string ProductVersionRef, DateOnly IssueDate, DateOnly DueDate, string Currency, decimal NetAmount, decimal TaxAmount, decimal TotalAmount, string? TaxCode = null) : IIntegrationEvent;
 
+/// <summary>
+/// GEN-011 (OQ-228 slice 3): what a co-insurer's share of a General claim is, by the tenant's role in the arrangement on the loss date (decision A-1).
+/// </summary>
+public static class CoInsurerClaimShareDirections
+{
+    /// <summary>The tenant leads: a follower owes its share of what the claim paid, less its share of what was recovered.</summary>
+    public const string Receivable = "RECEIVABLE";
+
+    /// <summary>The tenant follows: it owes the lead its own share of what the claim paid, less its own share of what was recovered.</summary>
+    public const string Payable = "PAYABLE";
+}
+
+/// <summary>The kinds of entry of a co-insurer's share of a General claim (GEN-011; <see cref="CoInsurerClaimShareRecorded"/>).</summary>
+public static class CoInsurerClaimShareEntryTypes
+{
+    public const string ClaimPayment = "CLAIM_PAYMENT";
+    public const string Recovery = "RECOVERY";
+}
+
+/// <summary>
+/// GEN-011 (OQ-228 slice 3): Billing's references for what it invoices a follower of a co-insured General policy the tenant leads: its share of a claim
+/// payment is one invoice to the follower's party with this source domain, and the entry (billing.co_insurer_claim_share) as its policyRef, as Health's
+/// recoveries and commission clawbacks are invoiced. Ten characters at most: billing.premium_schedule.source_domain is varchar(10).
+/// </summary>
+public static class CoInsurerClaimReferences
+{
+    public const string SourceDomain = "GEN_COINS";
+}
+
+/// <summary>
+/// GEN-011 (Ade's decisions record of 2 January 2027; OQ-228 slice 3, OQ-253): an entry of a co-insurer's share of a claim on a co-insured General
+/// policy was recorded, by the arrangement in effect on the loss date. RECEIVABLE when the tenant leads: a follower's share of a claim payment (invoiced
+/// to it: <paramref name="InvoiceId"/>) or of a recovery (negative). PAYABLE when it follows: its own share owed to the lead. What is owed is the sum of
+/// the amounts. For the co-insurer statements (GEN-013) and Finance.
+/// </summary>
+/// <param name="SourceId">What caused the entry: the claim payment (the Claims Framework's movement) or the recovery (General's recovery case).</param>
+/// <param name="AmountAt100">The claim payment (gross) or the recovery at 100%.</param>
+[IntegrationEvent("billing.CoInsurerClaimShareRecorded")]
+public sealed record CoInsurerClaimShareRecorded(Guid EntryId, Guid CoInsurerPartyId, string Direction, string EntryType, string SourceDomain, Guid PolicyRef, Guid ClaimRef,
+    string ClaimNumber, DateOnly LossDate, Guid SourceId, decimal SharePct, decimal AmountAt100, decimal Amount, string Currency, DateOnly EntryDate, Guid? InvoiceId)
+    : IIntegrationEvent;
+
 /// <summary>The kinds of entry of a co-insurer's payable (GEN-010; <see cref="CoInsurerPayableRecorded"/>).</summary>
 public static class CoInsurerPayableEntryTypes
 {

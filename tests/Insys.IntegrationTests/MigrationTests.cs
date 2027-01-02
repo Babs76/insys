@@ -83,7 +83,8 @@ public sealed class MigrationTests(DatabaseFixture fixture) : IClassFixture<Data
         // V0184: communication.cfg_staff_queue_addresses and communication.staff_email_preference (WFL-007, OQ-232 slice 2), workflow.cfg_requester_window (slice 3).
         // V0182: billing.payer_credit, billing.payer_credit_movement and billing.cfg_credit_settings (BIL-006).
         // V0183: reinsurance.cfg_treaty_index_values and reinstatement_premium (REI-007, REI-008).
-        tables.ShouldBe(154 + 252 + 23 + 3 + 2 + 1 + 3 + 1 + 1 + 1 + 1 + 1 + 2 + 1 + 2 + 1 + 1 + 12 + 5 + 1 + 1 - 1 + 12 + 1 + 7 + 1 + 1 + 1 + 1 + 1 + 1 + 8 + 1 + 3 + 5 + 1 + 4 + 5 + 6 + 4 + 1 + 1 + 2 + 3 + 1 + 3 + 2 + 2 + 1 + 3 + 2 + 2 + 2 + 3 + 2 + 3 + 3 + 1 + 1 + 1 + 10 + 1 + 3 + 4 + 2 + 2 + 3 + 2 + 1 + 1 + 1 + 4 + 2 + 3 + 3);
+        // V0189: billing.co_insurer_claim_share (GEN-011).
+        tables.ShouldBe(154 + 252 + 23 + 3 + 2 + 1 + 3 + 1 + 1 + 1 + 1 + 1 + 2 + 1 + 2 + 1 + 1 + 12 + 5 + 1 + 1 - 1 + 12 + 1 + 7 + 1 + 1 + 1 + 1 + 1 + 1 + 8 + 1 + 3 + 5 + 1 + 4 + 5 + 6 + 4 + 1 + 1 + 2 + 3 + 1 + 3 + 2 + 2 + 1 + 3 + 2 + 2 + 2 + 3 + 2 + 3 + 3 + 1 + 1 + 1 + 10 + 1 + 3 + 4 + 2 + 2 + 3 + 2 + 1 + 1 + 1 + 4 + 2 + 3 + 3 + 1);
     }
 
     [Fact]

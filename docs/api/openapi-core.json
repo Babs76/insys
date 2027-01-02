@@ -16835,6 +16835,100 @@
         ]
       }
     },
+    "/api/v1/billing/co-insurer-claim-shares": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Co-insurers\u0027 shares of General claims on co-insured policies, oldest first, by co-insurer, policy, claim and direction (GEN-011)",
+        "description": "A General claim on a co-insured policy is paid and recovered at 100%; each co-insurer\u0027s share of each payment and recovery is an entry, by the arrangement in effect on the claim\u0027s loss date. RECEIVABLE when the tenant leads: a follower owes its share of each claim payment (CLAIM_PAYMENT, invoiced to it: invoiceId, an invoice with sourceDomain GEN_COINS whose policyRef is the entry\u0027s ID), less its share of each recovery (RECOVERY, negative). PAYABLE when the tenant follows: it owes the lead its own share of each payment, less its own share of each recovery; nothing is invoiced. What is owed on a claim is the sum of its entries\u0027 amounts. Each share is to the cent, half away from zero, and the lead keeps the remainder. Entries are never changed. Only entries of claims in your scope are listed (F103).",
+        "operationId": "BillingListCoInsurerClaimShares",
+        "parameters": [
+          {
+            "name": "coInsurerPartyId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "policyRef",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "claimRef",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "description": "RECEIVABLE or PAYABLE",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfBillingCoInsurerClaimShareView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "invoice.read",
+        "x-function": [
+          "BILLING_INVOICES"
+        ]
+      }
+    },
     "/api/v1/billing/summary": {
       "get": {
         "tags": [
@@ -55615,6 +55709,7 @@
                 "ClaimPaymentInstruction",
                 "ClaimRegistration",
                 "ClinicalReferral",
+                "CoInsurerClaimShare",
                 "CoInsurerPayable",
                 "CommissionEntitlement",
                 "CommissionRecovery",
@@ -56136,6 +56231,7 @@
                 "ClaimPaymentInstruction",
                 "ClaimRegistration",
                 "ClinicalReferral",
+                "CoInsurerClaimShare",
                 "CoInsurerPayable",
                 "CommissionEntitlement",
                 "CommissionRecovery",
@@ -60588,6 +60684,114 @@
           }
         }
       },
+      "BillingCoInsurerClaimShareView": {
+        "required": [
+          "id",
+          "coInsurerPartyId",
+          "direction",
+          "entryType",
+          "sourceDomain",
+          "policyRef",
+          "claimRef",
+          "claimNumber",
+          "lossDate",
+          "sourceId",
+          "sharePct",
+          "amountAt100",
+          "amount",
+          "currency",
+          "entryDate",
+          "invoiceId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "coInsurerPartyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "direction": {
+            "enum": [
+              "RECEIVABLE",
+              "PAYABLE"
+            ],
+            "type": "string"
+          },
+          "entryType": {
+            "enum": [
+              "CLAIM_PAYMENT",
+              "RECOVERY"
+            ],
+            "type": "string"
+          },
+          "sourceDomain": {
+            "enum": [
+              "GENERAL"
+            ],
+            "type": "string"
+          },
+          "policyRef": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "claimRef": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "claimNumber": {
+            "type": "string"
+          },
+          "lossDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sharePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "amountAt100": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "entryDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "invoiceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "BillingCoInsurerPayableView": {
         "required": [
           "id",
@@ -64632,6 +64836,27 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BillingAccountView"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CursorPageOfBillingCoInsurerClaimShareView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillingCoInsurerClaimShareView"
             }
           },
           "nextCursor": {
@@ -69623,6 +69848,130 @@
           }
         }
       },
+      "GeneralClaimCoInsuranceFigures": {
+        "required": [
+          "reserve",
+          "paid",
+          "recovered",
+          "net"
+        ],
+        "type": "object",
+        "properties": {
+          "reserve": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "paid": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "recovered": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "net": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "GeneralClaimCoInsuranceView": {
+        "required": [
+          "sequence",
+          "effectiveFrom",
+          "ownRole",
+          "ownSharePct",
+          "currency",
+          "atHundred",
+          "shares"
+        ],
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "ownRole": {
+            "$ref": "#/components/schemas/GeneralCoInsuranceRole"
+          },
+          "ownSharePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "atHundred": {
+            "$ref": "#/components/schemas/GeneralClaimCoInsuranceFigures"
+          },
+          "shares": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeneralClaimCoInsurerShareView"
+            }
+          }
+        }
+      },
+      "GeneralClaimCoInsurerShareView": {
+        "required": [
+          "partyId",
+          "role",
+          "sharePct",
+          "figures"
+        ],
+        "type": "object",
+        "properties": {
+          "partyId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "role": {
+            "$ref": "#/components/schemas/GeneralCoInsuranceRole"
+          },
+          "sharePct": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "figures": {
+            "$ref": "#/components/schemas/GeneralClaimCoInsuranceFigures"
+          }
+        }
+      },
       "GeneralClaimEventRequest": {
         "required": [
           "eventCode",
@@ -69905,6 +70254,7 @@
           "outcome",
           "reopen",
           "figures",
+          "coInsurance",
           "latestRejection"
         ],
         "type": "object",
@@ -70071,6 +70421,16 @@
               },
               {
                 "$ref": "#/components/schemas/GeneralClaimFiguresView"
+              }
+            ]
+          },
+          "coInsurance": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GeneralClaimCoInsuranceView"
               }
             ]
           }

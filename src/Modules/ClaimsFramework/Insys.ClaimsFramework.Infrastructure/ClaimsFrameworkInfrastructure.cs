@@ -77,6 +77,7 @@ public static class ClaimsFrameworkInfrastructure
         services.AddSingleton<IClaimApprovalCategories, Persistence.ClaimApprovalCategories>();
         services.AddSingleton<IClaimReserveTypes, Persistence.ClaimReserveTypes>();
         services.AddSingleton<IClaimFraudReferrals, Persistence.ClaimFraudReferrals>(); // Wave 4, F015
+        services.AddSingleton<IClaimOutstandingReserves, Persistence.ClaimOutstandingReserves>(); // GEN-011, OQ-228 slice 3
         services.AddSingleton<BuildingBlocks.Infrastructure.StaticData.IStaticRecordValidator, Persistence.FraudIndicatorValidator>();
         // Onboarding readiness (addenda/onboarding-readiness.md §2): the configuration this module owns.
         BuildingBlocks.Infrastructure.Readiness.ReadinessRegistration.AddStaticReadiness(services, Persistence.ClaimsFrameworkDbContext.SchemaName, ClaimsFrameworkStaticData.Descriptors,

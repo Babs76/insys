@@ -215,8 +215,9 @@ public enum RecoveryTrigger
 }
 
 /// <summary>Money recovered: recorded as a claim financial movement by the Claims Framework (CLM-004).</summary>
+/// <param name="PolicyId">The claim's policy and <paramref name="LossDate"/> its loss date, for each co-insurer's share of it (GEN-011).</param>
 public sealed record RecoveryRecorded(Guid RecoveryCaseId, Guid ClaimId, string ClaimNumber, string RecoveryType, decimal Amount, string Currency, string ReserveType,
-    DateTimeOffset OccurredAt) : IDomainEvent;
+    DateTimeOffset OccurredAt, Guid? PolicyId = null, DateOnly? LossDate = null, string? ProductCode = null, string? OrgNodeCode = null) : IDomainEvent;
 
 /// <summary>Entity SalvageItem (general.salvage_item).</summary>
 public sealed class SalvageItem : Entity<Guid>, ITenantScoped
@@ -323,8 +324,11 @@ public sealed class RecoveryCase : AggregateRoot<Guid>
         return Result.Success();
     }
 
-    /// <summary>Command RecordRecovery: recorded as a claim financial movement by the Claims Framework (CLM-004).</summary>
-    public Result RecordRecovery(decimal amount, string claimNumber, string currency, string reserveType, DateTimeOffset now)
+    /// <summary>
+    /// Command RecordRecovery: recorded as a claim financial movement by the Claims Framework (CLM-004). The claim, when given, names its policy, loss
+    /// date and scope, so each co-insurer's share of the recovery is taken by the arrangement in effect on the loss date (GEN-011).
+    /// </summary>
+    public Result RecordRecovery(decimal amount, string claimNumber, string currency, string reserveType, DateTimeOffset now, GeneralClaim? claim = null)
     {
         if (amount <= 0 || decimal.Round(amount, 2) != amount)
         {
@@ -335,7 +339,8 @@ public sealed class RecoveryCase : AggregateRoot<Guid>
         if (result.IsSuccess)
         {
             RecoveredAmount = amount;
-            Raise(new RecoveryRecorded(Id, ClaimId, claimNumber, RecoveryType, amount, currency, reserveType, now));
+            Raise(new RecoveryRecorded(Id, ClaimId, claimNumber, RecoveryType, amount, currency, reserveType, now, claim?.PolicyId, claim?.LossDate, claim?.ProductCode,
+                claim?.OrgNodeCode));
         }
 
         return result;

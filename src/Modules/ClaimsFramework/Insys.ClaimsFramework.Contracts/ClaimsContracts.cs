@@ -179,6 +179,16 @@ public interface IClaimReserveTypes
     Task<string?> Category(Guid tenantId, string reserveType, DateOnly day, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Public query interface (GEN-011; OQ-228 slice 3): a claim's outstanding reserve at 100%, every reserve type together: reserves set or changed less
+/// payments made (claims.claim_financial_movement), so a claim module shows each co-insurer's share of it. Read on the Claims Framework's own
+/// connection, in the tenant; 0 for a claim with no movement.
+/// </summary>
+public interface IClaimOutstandingReserves
+{
+    Task<decimal> Outstanding(Guid tenantId, string claimNumber, CancellationToken cancellationToken);
+}
+
 public interface IClaimDecisionReasons
 {
     /// <summary>The reason in force on the day, or null.</summary>

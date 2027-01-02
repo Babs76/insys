@@ -33,7 +33,9 @@ namespace Insys.General.Domain.Policies;
 // Slice 2 (GEN-010, decision A-1; Ade, 2 January 2027): Billing bills 100% when the tenant leads and records each follower's payable (its share
 // less its share of commission and the lead fee); it bills the tenant's own share only when it follows. Distribution's commission follows the billed
 // basis, and when the tenant follows it is paid only if the arrangement says so (CommissionOnOwnShare). OQ-242.
-// TODO(spec): claims at 100% with each co-insurer's share, followers' shares of paid claims recoverable and invoiced, loss notices (GEN-011).
+// Slice 3 (GEN-011; Ade, 2 January 2027): claims are kept at 100% with each share by the arrangement on the loss date (Claims.ClaimShares); leading,
+// each follower's share of a payment, less its share of recoveries, is owed and invoiced to it (Billing), and it is told at registration and at
+// payment; following, the tenant owes the lead its own share. OQ-253.
 // Reinsurance cedes only the tenant's share (GEN-012) from the arrangement on the issue and endorsement events (slice 4; OQ-229).
 // TODO(spec): co-insurer statements per co-insurer and period (GEN-013).
 

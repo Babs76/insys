@@ -54,7 +54,8 @@ public sealed record NotificationRequest(string TypeCode, Guid RecipientPartyId,
 /// no party preferences and is never marketing. Its address is not needed to queue it: the sending job asks Identity for it, and waits while it has none.
 /// A user who turned a type's emails off (OQ-232 slice 2) gets none of it: nothing is queued. A notice to a role's queue address is sent by email in the
 /// queue's language, the tenant default, then English; nobody turns it off. An approval email the tenant hasn't configured to send (its type, an email
-/// provider or a template) is not queued, and doesn't park: the inbox shows the approval. The sending job sends it; nothing is sent here.
+/// provider or a template) is not queued, and doesn't park: the inbox shows the approval. Nor is a co-insurer's loss notice the tenant hasn't
+/// configured (<see cref="NotificationTypes.SentOnlyIfConfigured"/>, GEN-011). The sending job sends it; nothing is sent here.
 /// </summary>
 public sealed class NotificationQueue(INotificationRepository notifications, ICommunicationCodes codes, IPartyLanguage languages, ILanguageSettings settings,
     IPartyConsent consent, Identity.Contracts.IUserEmailAddresses users, ITenantContext tenant, IBusinessDate businessDate, IClock clock)
@@ -88,7 +89,10 @@ public sealed class NotificationQueue(INotificationRepository notifications, ICo
 
         // OQ-232 slice 2 (TODO(spec), OQ-246 item 2.8): the approval emails are optional beside the inbox. One the tenant hasn't configured to send (its type,
         // an email provider or a template in force) is not queued, rather than parking a delivery for every approval while a tenant sets up.
-        var optional = (request.RecipientUserId is not null || request.RecipientQueueRole is not null) && StaffEmailChoices.UserMayTurnOff.Contains(request.TypeCode);
+        // GEN-011 (Ade's decisions record of 2 January 2027, row "228 slice 3"): the co-insurers' loss notices are turned off by not configuring them, so one
+        // not configured is dropped, not parked (OQ-253 item 6).
+        var optional = ((request.RecipientUserId is not null || request.RecipientQueueRole is not null) && StaffEmailChoices.UserMayTurnOff.Contains(request.TypeCode))
+                       || NotificationTypes.SentOnlyIfConfigured.Contains(request.TypeCode);
         try
         {
             return await Queue(request, requestKey, cancellationToken);

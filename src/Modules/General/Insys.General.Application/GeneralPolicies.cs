@@ -154,12 +154,21 @@ public sealed class GeneralPolicies(IGeneralRepository general, IGeneralCodes co
     public Task Handle(ApprovalRejected rejected, EventEnvelope envelope, CancellationToken cancellationToken) =>
         Decide(rejected.BusinessRefType, rejected.BusinessRefId, approved: false, rejected.ApprovalId, rejected.CheckerId, rejected.SubjectHash, cancellationToken);
 
-    /// <summary>ClaimPaymentCompleted → SettleClaim.</summary>
+    /// <summary>
+    /// ClaimPaymentCompleted → SettleClaim. GEN-011 (Ade's decisions record of 2 January 2027, row "228 slice 3"): on a co-insured policy the tenant
+    /// leads on the loss date, each follower is told what was paid at 100% and the amount it owes.
+    /// </summary>
     public async Task Handle(ClaimPaymentCompleted completed, EventEnvelope envelope, CancellationToken cancellationToken)
     {
         if (completed.Domain == "GENERAL" && await general.ClaimByNumber(completed.ClaimNumber, cancellationToken) is { } claim)
         {
-            claim.SettleClaim(completed.PaidOn, clock.UtcNow);
+            var settled = claim.Status == Domain.Claims.ClaimStatus.Settled;
+            claim.SettleClaim(completed.PaidOn, clock.UtcNow, completed.MovementId);
+            if (!settled && claim.Status == Domain.Claims.ClaimStatus.Settled && await general.Policy(claim.PolicyId, cancellationToken) is { } policy
+                && policy.CoInsuranceOn(claim.LossDate) is { } arrangement)
+            {
+                claim.NoticeCoInsurersOfPayment(arrangement.Terms, policy.PolicyNumber, claim.SettlementAmount!.Value, completed.PaidOn, clock.UtcNow);
+            }
         }
     }
 

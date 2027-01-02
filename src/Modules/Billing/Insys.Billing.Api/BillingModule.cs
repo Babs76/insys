@@ -322,6 +322,29 @@ public sealed class BillingModule : IModule
                 + "payable is the sum of its entries' amounts. Entries are never changed. Only entries of invoices in your scope are listed (F103).")
             .RequirePermission(BillingPermissions.InvoiceRead);
 
+        // GEN-011 (OQ-228 slice 3, OQ-253): co-insurers' shares of General claims on co-insured policies; insert-only, so no ETag.
+        api.MapGroup("/billing").WithTags(Name).MapGet("/co-insurer-claim-shares", async (Guid? coInsurerPartyId, Guid? policyRef, Guid? claimRef,
+                [System.ComponentModel.Description("RECEIVABLE or PAYABLE")] string? direction, string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
+                direction is not (null or CoInsurerClaimShareDirections.Receivable or CoInsurerClaimShareDirections.Payable)
+                    ? Problems.For(BuildingBlocks.Domain.ErrorCodes.ValidationFailed, "direction is RECEIVABLE or PAYABLE.", StatusCodes.Status422UnprocessableEntity)
+                    : await Page(cursor, limit, (after, size) => dispatcher.Query(new ListCoInsurerClaimShares(new CoInsurerClaimShareSearch(coInsurerPartyId, policyRef, claimRef,
+                        direction switch
+                        {
+                            CoInsurerClaimShareDirections.Receivable => CoInsurerClaimShareDirection.Receivable,
+                            CoInsurerClaimShareDirections.Payable => CoInsurerClaimShareDirection.Payable,
+                            _ => null,
+                        }), after, size), ct), e => e.Id))
+            .Produces<CursorPage<CoInsurerClaimShareView>>(StatusCodes.Status200OK)
+            .WithName("BillingListCoInsurerClaimShares")
+            .WithSummary("Co-insurers' shares of General claims on co-insured policies, oldest first, by co-insurer, policy, claim and direction (GEN-011)")
+            .WithDescription("A General claim on a co-insured policy is paid and recovered at 100%; each co-insurer's share of each payment and recovery is an entry, "
+                + "by the arrangement in effect on the claim's loss date. RECEIVABLE when the tenant leads: a follower owes its share of each claim payment "
+                + "(CLAIM_PAYMENT, invoiced to it: invoiceId, an invoice with sourceDomain GEN_COINS whose policyRef is the entry's ID), less its share of each "
+                + "recovery (RECOVERY, negative). PAYABLE when the tenant follows: it owes the lead its own share of each payment, less its own share of each "
+                + "recovery; nothing is invoiced. What is owed on a claim is the sum of its entries' amounts. Each share is to the cent, half away from zero, and "
+                + "the lead keeps the remainder. Entries are never changed. Only entries of claims in your scope are listed (F103).")
+            .RequirePermission(BillingPermissions.InvoiceRead);
+
         api.MapGroup("/billing").WithTags(Name).MapGet("/summary", async (IDispatcher dispatcher, CancellationToken ct) =>
                 (await dispatcher.Query(new BillingSummaryQuery(), ct)).ToHttp(Results.Ok))
             .Produces<BuildingBlocks.Application.DashboardSummary>(StatusCodes.Status200OK)

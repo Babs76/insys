@@ -95,7 +95,8 @@ public sealed record SettlementCondition(Guid PolicyId, bool HoldForArrears, dec
 /// <param name="Amount">The gross the claim paid (OQ-137): what a payee received plus <paramref name="PremiumOffset"/>.</param>
 /// <param name="EventCode">REI-005: the claim's event (cat_event_code) when it was paid; claims sharing one are one occurrence.</param>
 public sealed record GeneralClaimSettled(Guid ClaimId, string ClaimNumber, Guid PolicyId, decimal Amount, string Currency, DateOnly PaidOn, DateTimeOffset OccurredAt,
-    decimal PremiumOffset = 0m, DateOnly? LossDate = null, string? EventCode = null, string? ReserveType = null, string? ProductCode = null)
+    decimal PremiumOffset = 0m, DateOnly? LossDate = null, string? EventCode = null, string? ReserveType = null, string? ProductCode = null, Guid? PaymentId = null,
+    string? OrgNodeCode = null)
     : IDomainEvent;
 
 /// <summary>REI-005: the claim's event code was set, changed or cleared after notification (audited); <paramref name="ClaimNumber"/> is null before registration.</summary>
@@ -660,8 +661,11 @@ public sealed class GeneralClaim : AggregateRoot<Guid>
         return result;
     }
 
-    /// <summary>Command SettleClaim (transition "Payment completed"), from the Claims Framework's ClaimPaymentCompleted.</summary>
-    public Result SettleClaim(DateOnly paidOn, DateTimeOffset now)
+    /// <summary>
+    /// Command SettleClaim (transition "Payment completed"), from the Claims Framework's ClaimPaymentCompleted; <paramref name="paymentId"/> is its
+    /// movement, so each settlement of a reopened claim is told apart (GEN-011).
+    /// </summary>
+    public Result SettleClaim(DateOnly paidOn, DateTimeOffset now, Guid? paymentId = null)
     {
         if (Status == ClaimStatus.Settled)
         {
@@ -673,10 +677,43 @@ public sealed class GeneralClaim : AggregateRoot<Guid>
         {
             SettledToDate += SettlementAmount!.Value;
             Raise(new GeneralClaimSettled(Id, ClaimNumber!, PolicyId, SettlementAmount!.Value, SettlementCurrency!, paidOn, now, PremiumOffset, LossDate, CatEventCode,
-                SettlementReserveType, ProductCode));
+                SettlementReserveType, ProductCode, paymentId, OrgNodeCode));
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// GEN-011 (Ade's decisions record of 2 January 2027, row "228 slice 3"): at registration, each follower of the arrangement in effect on the loss date
+    /// is told of the loss, so it can reserve, with the reserve at 100% and its share of it. Only when the tenant leads (OQ-253 item 5). Returns how many
+    /// notices are due. Whether a notice is sent is the tenant's: one whose template isn't configured is dropped (Communications).
+    /// </summary>
+    public int NoticeCoInsurersOfLoss(CoInsuranceTerms? arrangement, string policyNumber, decimal reserve, string currency, DateTimeOffset now)
+    {
+        var followers = CoInsurerNotices.Followers(arrangement);
+        foreach (var follower in followers)
+        {
+            Raise(new CoInsurerLossNoticeDue(Id, ClaimNumber!, policyNumber, LossDate, follower.PartyId, follower.SharePct, reserve, CoInsuranceTerms.ShareOf(reserve, follower.SharePct),
+                currency, ProductCode, OrgNodeCode, now));
+        }
+
+        return followers.Count;
+    }
+
+    /// <summary>
+    /// GEN-011 (Ade's decisions record of 2 January 2027, row "228 slice 3"): at payment, each follower of the arrangement in effect on the loss date is
+    /// told what was paid at 100% and the amount it owes, its share of the payment, as Billing invoices it. Only when the tenant leads (OQ-253 item 5).
+    /// </summary>
+    public int NoticeCoInsurersOfPayment(CoInsuranceTerms? arrangement, string policyNumber, decimal paid, DateOnly paidOn, DateTimeOffset now)
+    {
+        var followers = CoInsurerNotices.Followers(arrangement);
+        foreach (var follower in followers)
+        {
+            Raise(new CoInsurerClaimPaidNoticeDue(Id, ClaimNumber!, policyNumber, LossDate, follower.PartyId, follower.SharePct, paid, CoInsuranceTerms.ShareOf(paid, follower.SharePct),
+                SettlementCurrency ?? "", paidOn, ProductCode, OrgNodeCode, now));
+        }
+
+        return followers.Count;
     }
 
     /// <summary>

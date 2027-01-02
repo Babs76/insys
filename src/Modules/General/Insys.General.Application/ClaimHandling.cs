@@ -278,7 +278,8 @@ internal sealed class NotifyLossHandler(IGeneralRepository general, IGeneralCode
     }
 }
 
-internal sealed class RegisterClaimHandler(IGeneralRepository general, IClaimRegistry registry, IBusinessDate businessDate, IClock clock, IAuditTrail audit) : ICommandHandler<RegisterClaim, ClaimView>
+internal sealed class RegisterClaimHandler(IGeneralRepository general, IClaimRegistry registry, IClaimOutstandingReserves reserves, ITenantContext tenant, IBusinessDate businessDate,
+    IClock clock, IAuditTrail audit) : ICommandHandler<RegisterClaim, ClaimView>
 {
     public async Task<Result<ClaimView>> Handle(RegisterClaim command, CancellationToken cancellationToken)
     {
@@ -318,7 +319,21 @@ internal sealed class RegisterClaimHandler(IGeneralRepository general, IClaimReg
 
         audit.Record(new AuditEntry("GENERAL", "RegisterClaim", nameof(GeneralClaim), claim.Id.ToString(), new Dictionary<string, string?> { ["claim"] = registered.ClaimNumber }));
         var result = claim.RegisterClaim(policy, registered.ClaimNumber!, clock.UtcNow);
-        return result.IsFailure ? result.Error : ClaimView.From(claim);
+        if (result.IsFailure)
+        {
+            return result.Error;
+        }
+
+        // GEN-011 (Ade's decisions record of 2 January 2027, row "228 slice 3"): each follower is told of the loss at registration, so it can reserve, by
+        // the arrangement in effect on the loss date. TODO(spec): the reserve is what is outstanding at registration, which a General claim registers
+        // without, so normally 0 (OQ-253 item 4).
+        if (policy.CoInsuranceOn(claim.LossDate) is { } arrangement && CoInsurerNotices.Followers(arrangement.Terms).Count > 0)
+        {
+            var reserve = await reserves.Outstanding(tenant.RequireTenantId(), registered.ClaimNumber!, cancellationToken);
+            claim.NoticeCoInsurersOfLoss(arrangement.Terms, policy.PolicyNumber, reserve, policy.Currency, clock.UtcNow);
+        }
+
+        return ClaimView.From(claim);
     }
 }
 
@@ -544,7 +559,7 @@ internal sealed class SetClaimEventHandler(IGeneralRepository general, IGeneralC
 }
 
 internal sealed class GetClaimHandler(IGeneralRepository general, Workflow.Contracts.IApprovalHistory history, IGeneralCodes codes, ISellableProducts products,
-    Billing.Contracts.IPolicyArrears arrears, ITenantContext tenant, IBusinessDate businessDate) : IQueryHandler<GetClaim, ClaimView>
+    Billing.Contracts.IPolicyArrears arrears, IClaimOutstandingReserves reserves, ITenantContext tenant, IBusinessDate businessDate) : IQueryHandler<GetClaim, ClaimView>
 {
     public async Task<Result<ClaimView>> Handle(GetClaim query, CancellationToken cancellationToken)
     {
@@ -554,12 +569,26 @@ internal sealed class GetClaimHandler(IGeneralRepository general, Workflow.Contr
         }
 
         var view = ClaimView.From(claim);
+        var policy = await general.Policy(claim.PolicyId, cancellationToken);
         return view with
         {
             LatestRejection = await history.Latest(Contracts.GeneralApprovals.SettlementBusinessRefType, claim.Id, cancellationToken),
             Reopen = view.Reopen! with { LatestRejection = await history.Latest(Contracts.GeneralApprovals.ReopenBusinessRefType, claim.Id, cancellationToken) },
-            Figures = await general.Policy(claim.PolicyId, cancellationToken) is { } policy ? await Figures(claim, policy, cancellationToken) : null,
+            Figures = policy is not null ? await Figures(claim, policy, cancellationToken) : null,
+            CoInsurance = policy?.CoInsuranceOn(claim.LossDate) is { } arrangement ? await CoInsurance(claim, policy, arrangement, cancellationToken) : null,
         };
+    }
+
+    /// <summary>
+    /// GEN-011 (OQ-228 slice 3): the claim's reserve, payments and recoveries at 100%, with each participant's share by the arrangement in effect on the
+    /// loss date. The reserve outstanding is the Claims Framework's (every reserve type), what was paid is the gross of the claim's settlements, and what
+    /// was recovered is the sum of its recoveries.
+    /// </summary>
+    private async Task<ClaimCoInsuranceView> CoInsurance(GeneralClaim claim, GeneralPolicy policy, PolicyCoInsurance arrangement, CancellationToken cancellationToken)
+    {
+        var reserve = claim.ClaimNumber is { } number ? await reserves.Outstanding(tenant.RequireTenantId(), number, cancellationToken) : 0m;
+        var recovered = await general.RecoveredOnClaim(claim.Id, cancellationToken);
+        return ClaimCoInsuranceView.Of(arrangement, policy.Currency, reserve, claim.SettledToDate, recovered);
     }
 
     /// <summary>
@@ -794,7 +823,7 @@ internal sealed class RecordRecoveryHandler(IGeneralRepository general, IClock c
         }
 
         audit.Record(new AuditEntry("GENERAL", "RecordRecovery", nameof(RecoveryCase), recovery.Id.ToString()));
-        var result = recovery.RecordRecovery(command.Amount, loaded.Value.Claim.ClaimNumber!, loaded.Value.Policy.Currency, reserveType, clock.UtcNow);
+        var result = recovery.RecordRecovery(command.Amount, loaded.Value.Claim.ClaimNumber!, loaded.Value.Policy.Currency, reserveType, clock.UtcNow, loaded.Value.Claim);
         return result.IsFailure ? result.Error : RecoveryView.From(recovery);
     }
 }

@@ -143,6 +143,9 @@ internal sealed class GeneralRepository(GeneralDbContext db, IExecutionContext e
     public async Task<RecoveryCase?> Recovery(Guid id, CancellationToken cancellationToken) =>
         await InClaimScope(await db.Recoveries.Include(r => r.Salvage).SingleOrDefaultAsync(r => r.Id == id, cancellationToken), r => r.ClaimId, cancellationToken);
 
+    public async Task<decimal> RecoveredOnClaim(Guid claimId, CancellationToken cancellationToken) =>
+        await db.Recoveries.AsNoTracking().Where(r => r.ClaimId == claimId).SumAsync(r => r.RecoveredAmount, cancellationToken);
+
     public async Task<IReadOnlyList<Guid>> PoliciesToStart(DateOnly day, int limit, CancellationToken cancellationToken) =>
         await db.Policies.AsNoTracking().Where(p => p.Status == PolicyStatus.Issued && p.PeriodStart <= day && (p.CoverStartsOn == "ISSUE" || p.FirstPaidOn != null)).OrderBy(p => p.Id).Select(p => p.Id).Take(limit)
             .ToListAsync(cancellationToken);
@@ -541,6 +544,31 @@ internal static class DecisionRightsMerge
     }
 }
 
+/// <summary>
+/// The merge values of the co-insurers' loss notices (GEN-011): business references, the share in per cent and amounts, invariant, as every notice's
+/// (OQ-238 item 6 formats documents by their language, not notices' merge values).
+/// </summary>
+internal static class CoInsurerNoticeMerge
+{
+    public static string Amount(decimal amount) => amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+
+    public static Dictionary<string, string> Of(string claimNumber, string policyNumber, DateOnly lossDate, decimal sharePct, string currency, Dictionary<string, string> figures)
+    {
+        var merge = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["claim_number"] = claimNumber, ["policy_number"] = policyNumber,
+            ["loss_date"] = lossDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            ["share_pct"] = sharePct.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture), ["currency"] = currency,
+        };
+        foreach (var (field, value) in figures)
+        {
+            merge[field] = value;
+        }
+
+        return merge;
+    }
+}
+
 /// <summary>A version of a policy's co-insurance arrangement as General's contract carries it (GEN-009).</summary>
 internal static class CoInsuranceContract
 {
@@ -677,11 +705,24 @@ internal sealed class GeneralEventMapper : IDomainEventMapper
         GeneralPolicyArrearsCleared e => new Contracts.GeneralPolicyArrearsCleared(e.PolicyId, e.PolicyNumber),
         GeneralPolicyLapsedUnpaid e => new Contracts.GeneralPolicyLapsedUnpaid(e.PolicyId, e.PolicyNumber, e.CancelledFrom, e.ClaimDeclineReason),
         GeneralClaimSettled e => new Contracts.GeneralClaimSettled(e.ClaimId, e.ClaimNumber, e.Amount, e.Currency, e.PaidOn, e.PolicyId, e.PremiumOffset, e.LossDate,
-            e.EventCode, e.ReserveType, e.ProductCode),
+            e.EventCode, e.ReserveType, e.ProductCode, e.PaymentId, e.OrgNodeCode),
         GeneralClaimEventChanged e => new Contracts.GeneralClaimEventChanged(e.ClaimId, e.ClaimNumber, e.PolicyId, e.PreviousEventCode, e.EventCode),
         GeneralClaimClosed e => new Contracts.GeneralClaimClosed(e.ClaimId, e.ClaimNumber),
         LossAssessed e => new Contracts.LossAssessed(e.AssessmentId, e.ClaimId, e.AssessedAmount, e.ExcessApplied),
-        RecoveryRecorded e => new Contracts.RecoveryRecorded(e.RecoveryCaseId, e.ClaimId, e.ClaimNumber, e.RecoveryType, e.Amount, e.Currency, e.ReserveType),
+        // GEN-011 (Ade's decisions record of 2 January 2027, row "228 slice 3"): each follower's loss notice at registration and at payment.
+        CoInsurerLossNoticeDue e => new Communications.Contracts.NotificationRequested(Communications.Contracts.NotificationTypes.CoInsurerLossNotice, e.CoInsurerPartyId,
+            "GENERAL_CLAIM", e.ClaimId, CoInsurerNoticeMerge.Of(e.ClaimNumber, e.PolicyNumber, e.LossDate, e.SharePct, e.Currency, new()
+            {
+                ["reserve"] = CoInsurerNoticeMerge.Amount(e.Reserve), ["reserve_share"] = CoInsurerNoticeMerge.Amount(e.ReserveShare),
+            }), e.ProductCode, e.OrgNodeCode),
+        CoInsurerClaimPaidNoticeDue e => new Communications.Contracts.NotificationRequested(Communications.Contracts.NotificationTypes.CoInsurerClaimPaid, e.CoInsurerPartyId,
+            "GENERAL_CLAIM", e.ClaimId, CoInsurerNoticeMerge.Of(e.ClaimNumber, e.PolicyNumber, e.LossDate, e.SharePct, e.Currency, new()
+            {
+                ["amount_paid"] = CoInsurerNoticeMerge.Amount(e.AmountPaid), ["amount_owed"] = CoInsurerNoticeMerge.Amount(e.AmountOwed),
+                ["paid_on"] = e.PaidOn.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            }), e.ProductCode, e.OrgNodeCode),
+        RecoveryRecorded e => new Contracts.RecoveryRecorded(e.RecoveryCaseId, e.ClaimId, e.ClaimNumber, e.RecoveryType, e.Amount, e.Currency, e.ReserveType, e.PolicyId,
+            e.LossDate, e.ProductCode, e.OrgNodeCode),
         _ => null,
     };
 }

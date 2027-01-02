@@ -428,6 +428,9 @@ internal sealed class BillingEventMapper : IDomainEventMapper
                 ["receipt_number"] = e.ReceiptNumber, ["receipt_date"] = e.ReceiptDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
                 ["amount"] = e.Amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), ["currency"] = e.Currency, ["payment_ref"] = e.PaymentRef,
             }, e.ProductCode, e.OrgNodeCode),
+        Domain.Billing.CoInsurerClaimShareRecorded e => new Contracts.CoInsurerClaimShareRecorded(e.EntryId, e.CoInsurerPartyId, CoInsurerClaimShareCodes.Code(e.Direction),
+            CoInsurerClaimShareCodes.Code(e.EntryType), e.SourceDomain, e.PolicyRef, e.ClaimRef, e.ClaimNumber, e.LossDate, e.SourceId, e.SharePct, e.AmountAt100, e.Amount,
+            e.Currency, e.EntryDate, e.InvoiceId),
         Domain.Billing.CoInsurerPayableRecorded e => new Contracts.CoInsurerPayableRecorded(e.EntryId, e.CoInsurerPartyId, e.SourceDomain, e.PolicyRef, e.InvoiceId,
             CoInsurerPayableEntries.Code(e.EntryType), e.SourceId, e.SharePct, e.LeadFeePct, e.PremiumShare, e.CommissionShare, e.LeadFee, e.Amount, e.Currency, e.EntryDate),
         RefundRequested e => new BuildingBlocks.Contracts.Approvals.ApprovalRequested(BillingApprovals.RefundBusinessRefType, e.RefundId, BillingApprovals.RefundApprovalType,
@@ -613,4 +616,49 @@ internal sealed class CoInsurerPayableRepository(BillingDbContext db, IExecution
     }
 
     public void Add(CoInsurerPayable entry) => db.CoInsurerPayables.Add(entry);
+}
+
+/// <summary>Co-insurers' claim shares (GEN-011, V0189), checked against the caller's scope by the claim's product and node (F103); consumers are unrestricted.</summary>
+internal sealed class CoInsurerClaimShareRepository(BillingDbContext db, IExecutionContext execution) : ICoInsurerClaimShares
+{
+    public async Task<IReadOnlyList<CoInsurerClaimShare>> ForSource(CoInsurerClaimShareEntryType type, Guid sourceId, CancellationToken cancellationToken) =>
+        await db.CoInsurerClaimShares.Where(e => e.EntryType == type && e.SourceId == sourceId).OrderBy(e => e.Id).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<CoInsurerClaimShare>> List(CoInsurerClaimShareSearch search, Guid? afterId, int limit, CancellationToken cancellationToken)
+    {
+        var entries = db.CoInsurerClaimShares.AsNoTracking();
+        if (!execution.CurrentScope.IsUnrestricted)
+        {
+            entries = entries.InScope(execution.CurrentScope, e => e.ProductCode, e => e.OrgNodeCode);
+        }
+
+        if (search.CoInsurerPartyId is { } party)
+        {
+            entries = entries.Where(e => e.CoInsurerPartyId == party);
+        }
+
+        if (search.PolicyRef is { } policy)
+        {
+            entries = entries.Where(e => e.PolicyRef == policy);
+        }
+
+        if (search.ClaimRef is { } claim)
+        {
+            entries = entries.Where(e => e.ClaimRef == claim);
+        }
+
+        if (search.Direction is { } direction)
+        {
+            entries = entries.Where(e => e.Direction == direction);
+        }
+
+        if (afterId is { } after)
+        {
+            entries = entries.Where(e => e.Id.CompareTo(after) > 0);
+        }
+
+        return await entries.OrderBy(e => e.Id).Take(limit).ToListAsync(cancellationToken);
+    }
+
+    public void Add(CoInsurerClaimShare entry) => db.CoInsurerClaimShares.Add(entry);
 }

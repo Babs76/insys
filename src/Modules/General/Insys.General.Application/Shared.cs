@@ -93,6 +93,9 @@ public interface IGeneralRepository
 
     Task<RecoveryCase?> Recovery(Guid id, CancellationToken cancellationToken);
 
+    /// <summary>GEN-011: what the claim's recoveries recovered, in total (0 when none has).</summary>
+    Task<decimal> RecoveredOnClaim(Guid claimId, CancellationToken cancellationToken);
+
     /// <summary>For the daily jobs: issued policies whose period has started, policies in force whose period has ended, and issued quotes past validity.</summary>
     Task<IReadOnlyList<Guid>> PoliciesToStart(DateOnly day, int limit, CancellationToken cancellationToken);
 
@@ -540,7 +543,8 @@ public sealed record ClaimView(Guid Id, string? ClaimNumber, Guid PolicyId, Guid
     [property: OneOf(ClaimDecisionOutcomes.Approved, ClaimDecisionOutcomes.PartlyApproved, ClaimDecisionOutcomes.Declined), BuildingBlocks.Contracts.AlwaysPresent] string? Outcome = null,
     Workflow.Contracts.LatestRejection? LatestRejection = null, string? LossDescription = null, Guid? DecidedBy = null, DateTimeOffset? DecidedAt = null,
     ClaimPaymentSplitView? PaymentSplit = null, [property: BuildingBlocks.Contracts.AlwaysPresent] ClaimReopenView? Reopen = null,
-    [property: BuildingBlocks.Contracts.AlwaysPresent] ClaimFiguresView? Figures = null)
+    [property: BuildingBlocks.Contracts.AlwaysPresent] ClaimFiguresView? Figures = null,
+    [property: BuildingBlocks.Contracts.AlwaysPresent] ClaimCoInsuranceView? CoInsurance = null)
 {
     public static ClaimView From(GeneralClaim c) => new(c.Id, c.ClaimNumber, c.PolicyId, c.RiskObjectId, c.CoverageCode, c.LossDate, c.NotifiedAt, c.CauseCode, c.PerilCode,
         c.CatEventCode, c.Status, c.DecisionCode, c.DecisionRationale,
@@ -570,6 +574,39 @@ public sealed record ClaimReopenView(bool Pending, Guid? RequestedBy, DateTimeOf
 /// <param name="RemainingLimit">The lesser of <paramref name="CoverageLimit"/> less what the claim was already paid (OQ-232 item 13.1) and <paramref name="AggregateRemaining"/>: the most this claim can still be settled at.</param>
 public sealed record ClaimFiguresView(string Currency, ClaimPremiumPositionView PremiumPosition, decimal? CoverageLimit, decimal? AggregateLimit, decimal? AggregateRemaining,
     decimal? RemainingLimit);
+
+/// <summary>
+/// GEN-011 (OQ-228 slice 3): a claim on a co-insured policy, read on GET /general/claims/{id} only (null on every other response, and for a policy
+/// without an arrangement, GEN-014). Its figures are kept at 100% (<paramref name="AtHundred"/>); <paramref name="Shares"/> gives each participant's share
+/// of each, the tenant's first, by the arrangement version in effect on the loss date (<paramref name="EffectiveFrom"/>). Every participant but the lead
+/// has its share to the cent, half away from zero; the lead keeps what remains, so the shares add up to each figure. Amounts are in
+/// <paramref name="Currency"/>, the policy's.
+/// </summary>
+/// <param name="Sequence">The arrangement version in effect on the loss date, as the policy's coInsurance lists it.</param>
+public sealed record ClaimCoInsuranceView(int Sequence, DateOnly EffectiveFrom, CoInsuranceRole OwnRole, decimal OwnSharePct, string Currency, ClaimCoInsuranceFigures AtHundred,
+    IReadOnlyList<ClaimCoInsurerShareView> Shares)
+{
+    public static ClaimCoInsuranceView Of(PolicyCoInsurance arrangement, string currency, decimal reserve, decimal paid, decimal recovered)
+    {
+        var terms = arrangement.Terms;
+        var reserves = ClaimShares.Of(reserve, terms);
+        var payments = ClaimShares.Of(paid, terms);
+        var recoveries = ClaimShares.Of(recovered, terms);
+        return new(arrangement.Sequence, arrangement.EffectiveFrom, terms.OwnRole, terms.OwnSharePct, currency, new ClaimCoInsuranceFigures(reserve, paid, recovered, paid - recovered),
+            reserves.Select((r, i) => new ClaimCoInsurerShareView(r.PartyId, r.Role, r.SharePct,
+                new ClaimCoInsuranceFigures(r.Amount, payments[i].Amount, recoveries[i].Amount, payments[i].Amount - recoveries[i].Amount))).ToList());
+    }
+}
+
+/// <summary>GEN-011: a claim's figures, at 100% or at one participant's share.</summary>
+/// <param name="Reserve">The outstanding reserve, every reserve type together (the Claims Framework's reserves less payments).</param>
+/// <param name="Paid">What the claim's settlements paid, gross (with any premium deducted, OQ-137).</param>
+/// <param name="Recovered">What its recoveries recovered (salvage, subrogation).</param>
+/// <param name="Net">Paid less recovered: at a follower's share when the tenant leads, what the follower owes on the claim.</param>
+public sealed record ClaimCoInsuranceFigures(decimal Reserve, decimal Paid, decimal Recovered, decimal Net);
+
+/// <summary>GEN-011: one participant's share of a claim: the tenant (<paramref name="PartyId"/> null) or a co-insurer, its role and share, and its figures.</summary>
+public sealed record ClaimCoInsurerShareView(Guid? PartyId, CoInsuranceRole Role, decimal SharePct, ClaimCoInsuranceFigures Figures);
 
 /// <summary>CLM-013: the policy's premium position (Billing's IPolicyArrears): instalments past due whose invoice is unpaid, the oldest due date, and what remains unpaid.</summary>
 public sealed record ClaimPremiumPositionView(int OverdueInstalments, DateOnly? OldestDueDate, decimal Outstanding);

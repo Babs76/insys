@@ -51,6 +51,8 @@ public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options,
 
     public DbSet<CoInsurerPayable> CoInsurerPayables => Set<CoInsurerPayable>();
 
+    public DbSet<CoInsurerClaimShare> CoInsurerClaimShares => Set<CoInsurerClaimShare>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
         BillingStaticData.Configure(modelBuilder);
@@ -262,6 +264,29 @@ public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options,
         });
 
         // GEN-010 (V0178): co-insurers' payable entries, insert-only (no row version, no update columns).
+        // GEN-011 (V0189): co-insurers' claim shares, insert-only (no row version, no update columns).
+        modelBuilder.Entity<CoInsurerClaimShare>(entry =>
+        {
+            entry.ToTable("co_insurer_claim_share");
+            entry.HasKey(e => new { e.TenantId, e.Id });
+            // The follower's invoice is issued in the same transaction, so EF inserts it first.
+            entry.HasOne<Invoice>().WithMany().HasForeignKey(e => new { e.TenantId, e.InvoiceId }).IsRequired(false);
+            entry.HasAuditColumns(updatable: false);
+            entry.Ignore(e => e.DomainEvents);
+            entry.Ignore(e => e.HasChanges);
+            entry.Ignore(e => e.RowVersion);
+            entry.Property(e => e.Direction).HasConversion(new UpperCaseEnumConverter<CoInsurerClaimShareDirection>()).HasMaxLength(12);
+            entry.Property(e => e.EntryType).HasConversion(new UpperCaseEnumConverter<CoInsurerClaimShareEntryType>()).HasMaxLength(15);
+            entry.Property(e => e.SourceDomain).HasMaxLength(10);
+            entry.Property(e => e.ClaimNumber).HasMaxLength(25);
+            entry.Property(e => e.SharePct).HasPrecision(7, 4);
+            entry.Property(e => e.AmountAt100).HasColumnName("amount_at_100").HasPrecision(18, 2);
+            entry.Property(e => e.Amount).HasPrecision(18, 2);
+            entry.Property(e => e.Currency).HasColumnType("char(3)");
+            entry.Property(e => e.ProductCode).HasMaxLength(15);
+            entry.Property(e => e.OrgNodeCode).HasMaxLength(15);
+        });
+
         modelBuilder.Entity<CoInsurerPayable>(entry =>
         {
             entry.ToTable("co_insurer_payable");

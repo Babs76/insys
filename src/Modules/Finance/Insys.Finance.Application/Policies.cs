@@ -93,7 +93,10 @@ public sealed class PostingPolicies(EventPoster poster, IBusinessDate businessDa
     {
         // A Health recovery and, likewise, a commission clawback (OQ-062, Ade 24 November 2026) are debts owed back, not premium due.
         // TODO(spec): whether a clawback invoice posts to a commission receivable instead (put to Ade, 24 November 2026).
-        if (e.SourceDomain == Health.Contracts.HealthReferences.RecoverySourceDomain || e.SourceDomain == Distribution.Contracts.DistributionReferences.ClawbackSourceDomain)
+        // GEN-011 (OQ-228 slice 3): a follower's share of a claim payment is a co-insurer's debt, not premium; not posted yet, for want of the accounts
+        // (OQ-253 item 9, as OQ-242 item 7).
+        if (e.SourceDomain == Health.Contracts.HealthReferences.RecoverySourceDomain || e.SourceDomain == Distribution.Contracts.DistributionReferences.ClawbackSourceDomain
+            || e.SourceDomain == Billing.Contracts.CoInsurerClaimReferences.SourceDomain)
         {
             return;
         }

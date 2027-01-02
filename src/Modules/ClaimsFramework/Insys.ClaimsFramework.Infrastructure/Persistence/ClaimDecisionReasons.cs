@@ -79,3 +79,13 @@ internal sealed class ClaimFraudReferrals([FromKeyedServices(ClaimsFrameworkDbCo
             WHERE r.tenant_id = @t AND r.domain = @domain AND r.policy_ref = ANY(@policies) AND h.referred
             """, r => (object)(int)r.GetInt64(0), cancellationToken, ("t", tenantId), ("domain", domain), ("policies", policyRefs.ToArray())) is int count ? count : 0;
 }
+
+/// <summary>GEN-011: a claim's outstanding reserve at 100%, every reserve type together: reserves less payments.</summary>
+internal sealed class ClaimOutstandingReserves([FromKeyedServices(ClaimsFrameworkDbContext.SchemaName)] NpgsqlDataSource dataSource) : IClaimOutstandingReserves
+{
+    public async Task<decimal> Outstanding(Guid tenantId, string claimNumber, CancellationToken cancellationToken) =>
+        await TenantReads.First(dataSource, tenantId, """
+            SELECT coalesce(sum(CASE movement_type WHEN 'RESERVE' THEN amount WHEN 'PAYMENT' THEN -amount ELSE 0 END), 0)
+            FROM claims.claim_financial_movement WHERE tenant_id = @t AND claim_number = @n
+            """, r => (object)r.GetDecimal(0), cancellationToken, ("t", tenantId), ("n", claimNumber)) is decimal outstanding ? outstanding : 0m;
+}

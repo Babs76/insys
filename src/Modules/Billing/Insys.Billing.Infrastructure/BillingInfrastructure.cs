@@ -86,6 +86,10 @@ public static class BillingInfrastructure
         services.AddIntegrationEventHandler<Contracts.CreditNoteIssued, CoInsurerPayables, BillingDbContext>(schema);
         services.AddIntegrationEventHandler<Distribution.Contracts.CommissionAccrued, CoInsurerPayables, BillingDbContext>(schema);
         services.AddIntegrationEventHandler<Distribution.Contracts.CommissionClawedBack, CoInsurerPayables, BillingDbContext>(schema);
+        // GEN-011 (OQ-228 slice 3, OQ-253): co-insurers' shares of General claims on co-insured policies, from General's settlements and recoveries.
+        services.AddScoped<ICoInsurerClaimShares, CoInsurerClaimShareRepository>();
+        services.AddIntegrationEventHandler<General.Contracts.GeneralClaimSettled, CoInsurerClaimShares, BillingDbContext>(schema);
+        services.AddIntegrationEventHandler<General.Contracts.RecoveryRecorded, CoInsurerClaimShares, BillingDbContext>(schema);
         services.AddIntegrationEventHandler<PaymentSucceeded, BillingPolicies, BillingDbContext>(schema, "PaymentSucceeded");
         services.AddIntegrationEventHandler<PaymentInitiated, BillingPolicies, BillingDbContext>(schema, "PaymentInitiated");
         services.AddIntegrationEventHandler<PaymentFailed, BillingPolicies, BillingDbContext>(schema, "PaymentFailed"); // DE-008
