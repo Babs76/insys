@@ -178,6 +178,12 @@ internal sealed class DocumentCatalogue(DocumentsDbContext db) : IDocumentCatalo
         return setting is null ? null : (setting.LogoRef, setting.LetterheadLines ?? []);
     }
 
+    public async Task<(bool Signed, bool VisibleSignature)?> Signing(string documentType, DateOnly day, CancellationToken cancellationToken)
+    {
+        var setting = await InForce<DocumentSigning>(day).Where(s => s.DocumentType == documentType).OrderBy(s => s.Code).FirstOrDefaultAsync(cancellationToken);
+        return setting is null ? null : (setting.Signed, setting.VisibleSignature);
+    }
+
     private IQueryable<T> InForce<T>(DateOnly day) where T : StaticRecord =>
         db.Set<T>().AsNoTracking().InForce(DocumentsStaticData.Descriptors.Single(d => d.EntityType == typeof(T)).Lifecycle, day);
 }

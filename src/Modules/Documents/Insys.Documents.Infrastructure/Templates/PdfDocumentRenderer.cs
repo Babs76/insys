@@ -25,6 +25,8 @@
  * ============================================================================
  */
 using System.Globalization;
+using System.Security.Cryptography.X509Certificates;
+using Insys.BuildingBlocks.Application.Security;
 using Insys.BuildingBlocks.Pdf;
 using Insys.Documents.Application;
 using Microsoft.Extensions.Logging;
@@ -38,9 +40,11 @@ namespace Insys.Documents.Infrastructure.Templates;
 /// page and margins, a header on each page (the logo at the left, the letterhead at the right, a line of text under them), the blocks in order (a
 /// table's header row again at the top of each page it runs onto, each clause's title and wording), and a footer on each page (a line of text, "Page n
 /// of m" in the document's language). Replaces the plain-text
-/// stand-in (OQ-056). It logs no content.
+/// stand-in (OQ-056). It logs no content. A signed document type's PDF is signed as it is saved (DOC-005; ADR-029, signing): an invisible PDF signature
+/// whose digest the tenant's key signs inside the key service, under the tenant's certificate; the renderer hands over a digest and gets a signature back,
+/// and never holds the private key. When the type shows it, the layout's SIGNATURE block says who signed it and when.
 /// </summary>
-internal sealed class PdfDocumentRenderer(ILogger<PdfDocumentRenderer> logger) : IDocumentRenderer
+internal sealed class PdfDocumentRenderer(ILogger<PdfDocumentRenderer> logger, IKeyManagementService keys) : IDocumentRenderer
 {
     public const string MimeType = "application/pdf";
 
@@ -55,7 +59,7 @@ internal sealed class PdfDocumentRenderer(ILogger<PdfDocumentRenderer> logger) :
     private static readonly XColor HeaderFill = XColor.FromArgb(0xE7, 0xE9, 0xEE);
     private static readonly XColor RuleColour = XColor.FromArgb(0xC8, 0xCC, 0xD4);
 
-    public (byte[] Content, string MimeType) Render(DocumentPlan plan)
+    public async Task<(byte[] Content, string MimeType)> Render(DocumentPlan plan, DocumentSignature? signature, CancellationToken cancellationToken)
     {
         PdfFonts.Register();
         using var document = new PdfDocument();
@@ -122,10 +126,21 @@ internal sealed class PdfDocumentRenderer(ILogger<PdfDocumentRenderer> logger) :
 
                     break;
                 case "SIGNATURE":
-                    // TODO(spec): signing fills this block (OQ-235 slice 4); until then it keeps its space, with its label under a line.
+                    // The block keeps its space, with its label under a line; a signed type that shows it says above the line who signed it and when (DOC-005).
                     pages.Y += 6;
                     pages.Keep(SignatureHeight);
                     pages.Y += SignatureHeight - small.GetHeight() - 4;
+                    if (signature?.VisibleText is { Length: > 0 } signedBy)
+                    {
+                        var lines = PdfText.Wrap(pages.Graphics, signedBy, small, Math.Min(width, 220));
+                        var top = pages.Y - 4 - lines.Count * small.GetHeight();
+                        for (var i = 0; i < lines.Count; i++)
+                        {
+                            pages.Graphics.DrawString(lines[i], small, XBrushes.Black, new XRect(pages.Left, top + i * small.GetHeight(), Math.Min(width, 220), small.GetHeight()),
+                                XStringFormats.TopLeft);
+                        }
+                    }
+
                     pages.Graphics.DrawLine(new XPen(RuleColour, 0.75), pages.Left, pages.Y, pages.Left + Math.Min(width, 220), pages.Y);
                     pages.Y += 2;
                     if (!string.IsNullOrEmpty(block.Text))
@@ -140,7 +155,17 @@ internal sealed class PdfDocumentRenderer(ILogger<PdfDocumentRenderer> logger) :
 
         pages.Finish();
         using var stream = new MemoryStream();
-        document.Save(stream, false);
+        if (signature is null)
+        {
+            document.Save(stream, false);
+            return (stream.ToArray(), MimeType);
+        }
+
+        // The certificate is public only (Tenancy refuses one with a private key); the key stays in the key service.
+        using var certificate = X509CertificateLoader.LoadCertificate(signature.Certificate);
+        var signer = new KeyServicePdfSigner(certificate, (digest, algorithm, ct) => keys.SignDigest(signature.KeyRef, digest,
+            algorithm == PdfSignatureAlgorithm.RsaPkcs1Sha256 ? SigningScheme.RsaPkcs1Sha256 : SigningScheme.EcdsaSha256, ct), signature.SigningTime, cancellationToken);
+        await KeyServicePdfSigner.Sign(document, signer, new PdfSignatureDetails(signature.Reason, Product), stream);
         return (stream.ToArray(), MimeType);
     }
 

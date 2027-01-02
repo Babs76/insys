@@ -63414,6 +63414,335 @@
         ]
       }
     },
+    "/api/v1/tenancy/tenants/{id}/signing-credentials": {
+      "get": {
+        "tags": [
+          "Tenancy"
+        ],
+        "summary": "A tenant\u0027s signing credentials: each key reference and certificate, its status, and the one in force",
+        "description": "DOC-005: signed document types are signed with the credential in force, the latest approved, not withdrawn, whose certificate is valid. Only the public certificate\u0027s facts are shown; the private key never leaves the key service. The tenant\u0027s version, for If-Match, is GetTenant\u0027s ETag.",
+        "operationId": "ListSigningCredentials",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TenancySigningCredentialView"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "tenant.read",
+        "x-function": [
+          "TENANT_SIGNING_CREDENTIALS"
+        ]
+      },
+      "post": {
+        "tags": [
+          "Tenancy"
+        ],
+        "summary": "Load a tenant\u0027s signing certificate for its key in the key service; a second platform operator approves it",
+        "description": "DOC-005, BIL-010 (A-001 design note (i)): the certificate is the tenant\u0027s own, issued by the authority it chooses for the public key of its signing key, which the platform operator created in the key service, not exportable. Refused with SIGNING_CERTIFICATE_INVALID when it isn\u0027t a certificate, carries a private key, isn\u0027t valid now, or its key usage rules out signing; with SIGNING_KEY_MISMATCH when the key service has no key at keyRef or the certificate isn\u0027t for it. One waits for approval at a time. The ETag is the tenant\u0027s new version.",
+        "operationId": "LoadSigningCredential",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag from the last GET (row_version, DBA-011). Missing gives 428; stale gives 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique key for this operation. A retry with the same key returns the original response.",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenancySigningCredentialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedId"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem428"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          }
+        },
+        "x-permission": "tenant.update",
+        "x-function": [
+          "LOAD_SIGNING_CREDENTIAL"
+        ]
+      }
+    },
+    "/api/v1/tenancy/tenants/{id}/signing-credentials/{credentialId}/approve": {
+      "post": {
+        "tags": [
+          "Tenancy"
+        ],
+        "summary": "Approve a loaded signing credential, as a second platform operator (SRS-002): the one who loaded it cannot",
+        "description": "From its approval it is the credential in force, until a later one is approved or it is withdrawn or expires. Documents parked for want of a signing credential (DOCUMENT_SIGNING_NOT_IN_FORCE) are generated at their next retry.",
+        "operationId": "ApproveSigningCredential",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "credentialId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag from the last GET (row_version, DBA-011). Missing gives 428; stale gives 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem428"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "tenant.update",
+        "x-function": [
+          "APPROVE_SIGNING_CREDENTIAL"
+        ]
+      }
+    },
+    "/api/v1/tenancy/tenants/{id}/signing-credentials/{credentialId}/withdraw": {
+      "post": {
+        "tags": [
+          "Tenancy"
+        ],
+        "summary": "Withdraw a signing credential, with a reason: signed document types then park until another is in force",
+        "operationId": "WithdrawSigningCredential",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "credentialId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The ETag from the last GET (row_version, DBA-011). Missing gives 428; stale gives 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenancyWithdrawSigningCredentialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem412"
+          },
+          "428": {
+            "$ref": "#/components/responses/Problem428"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "tenant.update",
+        "x-function": [
+          "WITHDRAW_SIGNING_CREDENTIAL"
+        ]
+      }
+    },
     "/api/v1/identity/static/authentication-and-session-policies/global/{code}/versions": {
       "get": {
         "tags": [
@@ -100025,6 +100354,125 @@
           }
         }
       },
+      "TenancySigningCredentialRequest": {
+        "required": [
+          "keyRef",
+          "certificate"
+        ],
+        "type": "object",
+        "properties": {
+          "keyRef": {
+            "type": "string"
+          },
+          "certificate": {
+            "type": "string"
+          }
+        }
+      },
+      "TenancySigningCredentialView": {
+        "required": [
+          "id",
+          "keyRef",
+          "subject",
+          "issuer",
+          "serialNumber",
+          "thumbprintSha256",
+          "notBefore",
+          "notAfter",
+          "status",
+          "loadedBy",
+          "loadedAt",
+          "approvedBy",
+          "approvedAt",
+          "withdrawnBy",
+          "withdrawnAt",
+          "withdrawalReason",
+          "inForce"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "keyRef": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "serialNumber": {
+            "type": "string"
+          },
+          "thumbprintSha256": {
+            "type": "string"
+          },
+          "notBefore": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notAfter": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "WITHDRAWN"
+            ],
+            "type": "string"
+          },
+          "loadedBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "loadedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approvedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "approvedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "withdrawnBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "withdrawnAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "withdrawalReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "inForce": {
+            "type": "boolean"
+          }
+        }
+      },
       "TenancySmokeRunRequest": {
         "required": [
           "runReference",
@@ -100279,6 +100727,17 @@
           "sample": {
             "type": "boolean",
             "default": false
+          }
+        }
+      },
+      "TenancyWithdrawSigningCredentialRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
           }
         }
       },

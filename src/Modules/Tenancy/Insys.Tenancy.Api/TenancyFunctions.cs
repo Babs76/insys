@@ -50,6 +50,14 @@ internal static class TenancyFunctions
         .Action("CHANGE_ISOLATION_PROFILE", "TENANTS", "ChangeIsolationProfile", privileged: true)
             .Functions,
 
+        // DOC-005 (A-001 design note (i), row "Signing"): the tenant's signing key reference and certificate, loaded by one operator and approved by another.
+        .. new FunctionMap([Audiences.Platform], null)
+        .Screen("TENANT_SIGNING_CREDENTIALS", "TENANTS", "Tenant lifecycle", "tenancy/tenants/signing-credentials", "ListSigningCredentials")
+        .Action("LOAD_SIGNING_CREDENTIAL", "TENANT_SIGNING_CREDENTIALS", "LoadSigningCredential")
+        .Action("APPROVE_SIGNING_CREDENTIAL", "TENANT_SIGNING_CREDENTIALS", "ApproveSigningCredential")
+        .Action("WITHDRAW_SIGNING_CREDENTIAL", "TENANT_SIGNING_CREDENTIALS", "WithdrawSigningCredential")
+            .Functions,
+
         // BR-012: a tenant's staff read their own tenant's onboarding readiness.
         .. new FunctionMap([Audiences.Staff], null)
         .Screen("TENANT_ONBOARDING_READINESS", "CONFIG_TENANCY", "Tenant Management", "tenancy/readiness", "GetOwnTenantReadiness")

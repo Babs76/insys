@@ -262,6 +262,7 @@ public sealed class Tenant : AggregateRoot<Guid>
 
     private readonly List<OnboardingCase> _onboardingCases = [];
     private readonly List<StatusChange> _statusChanges = [];
+    private readonly List<SigningCredential> _signingCredentials = [];
 
     private Tenant()
     {
@@ -291,6 +292,9 @@ public sealed class Tenant : AggregateRoot<Guid>
 
     public IReadOnlyList<StatusChange> StatusChanges => _statusChanges;
 
+    /// <summary>The tenant's signing credentials, loaded, approved and withdrawn (DOC-005): the key reference and certificate, never a private key.</summary>
+    public IReadOnlyList<SigningCredential> SigningCredentials => _signingCredentials;
+
     /// <summary>Command RegisterTenant: the tenant starts onboarding (TEN-008).</summary>
     public static Result<Tenant> RegisterTenant(Guid tenantId, string tenantCode, string legalName, IsolationProfile profile, string timeZone, DateTimeOffset now, bool sample = false)
     {
@@ -314,6 +318,45 @@ public sealed class Tenant : AggregateRoot<Guid>
         tenant._onboardingCases.Add(OnboardingCase.Start(tenantId, now));
         tenant.MarkChanged();
         return tenant;
+    }
+
+    /// <summary>
+    /// Command LoadSigningCredential (DOC-005; A-001 design note (i)): a platform operator loads the certificate the tenant's authority issued for its key in
+    /// the key service. It waits for a second operator's approval; one waits at a time.
+    /// </summary>
+    public Result<Guid> LoadSigningCredential(string keyRef, SigningCertificate certificate, Guid by, DateTimeOffset now)
+    {
+        if (_signingCredentials.Any(c => c.Status == SigningCredentialStatus.Pending))
+        {
+            return Error.Conflict(ErrorCodes.InvalidStateTransition, "Another signing credential is waiting for approval; approve or withdraw it first.");
+        }
+
+        var credential = SigningCredential.Load(Id, keyRef, certificate, by, now);
+        _signingCredentials.Add(credential);
+        MarkChanged();
+        return credential.Id;
+    }
+
+    /// <summary>Command ApproveSigningCredential: a second platform operator approves it (SRS-002); from then it is the one in force, until a later one is.</summary>
+    public Result ApproveSigningCredential(Guid credentialId, Guid by, DateTimeOffset now) => OnSigningCredential(credentialId, c => c.Approve(by, now));
+
+    /// <summary>Command WithdrawSigningCredential: a platform operator withdraws it, with a reason; signed types then park until another is in force.</summary>
+    public Result WithdrawSigningCredential(Guid credentialId, string reason, Guid by, DateTimeOffset now) => OnSigningCredential(credentialId, c => c.Withdraw(by, reason, now));
+
+    private Result OnSigningCredential(Guid credentialId, Func<SigningCredential, Result> change)
+    {
+        if (_signingCredentials.SingleOrDefault(c => c.Id == credentialId) is not { } credential)
+        {
+            return Error.NotFound(ErrorCodes.NotFound, "The signing credential was not found.");
+        }
+
+        var changed = change(credential);
+        if (changed.IsSuccess)
+        {
+            MarkChanged();
+        }
+
+        return changed;
     }
 
     public Result RecordSmokeRun(string runReference, DateOnly runDate, string outcome, string ranBy, Guid by, DateTimeOffset now) =>
@@ -469,4 +512,12 @@ public static class TenancyErrorCodes
 
     [ErrorCode(422, "error.tenancy.attestation_not_allowed")]
     public const string AttestationNotAllowed = "ATTESTATION_NOT_ALLOWED";
+
+    [ErrorCode(422, "error.tenancy.signing_certificate_invalid", Means = "The signing certificate can't be used: it isn't an X.509 certificate, it carries a private key, or it is expired or not yet valid.",
+        Remedy = "Load the certificate alone (PEM or Base64 DER, no private key), as the tenant's certificate authority issued it, while it is valid.")]
+    public const string SigningCertificateInvalid = "SIGNING_CERTIFICATE_INVALID";
+
+    [ErrorCode(422, "error.tenancy.signing_key_mismatch", Means = "The key service has no signing key at that reference, or the certificate was not issued for it.",
+        Remedy = "Name the tenant's signing key as the key service knows it, and load the certificate its authority issued for that key's public key.")]
+    public const string SigningKeyMismatch = "SIGNING_KEY_MISMATCH";
 }

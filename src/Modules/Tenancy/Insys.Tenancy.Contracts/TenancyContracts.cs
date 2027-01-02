@@ -150,3 +150,18 @@ public static class OrganisationNodes
     public static string? Root(IReadOnlyList<OrganisationNode> nodes) =>
         nodes.Where(n => n.Parent is null).OrderBy(n => n.NodeCode, StringComparer.Ordinal).Select(n => n.NodeCode).FirstOrDefault();
 }
+
+/// <summary>
+/// A tenant's signing credential in force (DOC-005; A-001 design note (i), row "Signing"): the reference of its signing key in the key service and the
+/// certificate (DER, public only) its chosen authority issued for that key, with the signer's name as the certificate gives it.
+/// </summary>
+public sealed record TenantSigningCredential(Guid Id, string KeyRef, byte[] Certificate, string SignerName);
+
+/// <summary>
+/// Public query interface: the tenant's signing credential in force at an instant (tenant.signing_credential), or null: the latest approved, not withdrawn,
+/// whose certificate is valid then. Read on the Tenancy module's own connection, in the tenant.
+/// </summary>
+public interface ITenantSigningCredentials
+{
+    Task<TenantSigningCredential?> InForce(Guid tenantId, DateTimeOffset at, CancellationToken cancellationToken);
+}

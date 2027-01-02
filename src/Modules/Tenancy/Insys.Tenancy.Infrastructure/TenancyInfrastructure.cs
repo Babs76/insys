@@ -55,6 +55,7 @@ public static class TenancyInfrastructure
         services.AddHealthChecks().AddCheck<TenantTimeZonesHealthCheck>("tenant-time-zones");
         services.AddSingleton<IOrganisationStructure, OrganisationStructureQuery>();
         services.AddSingleton<ITenantProfiles, TenantProfiles>();
+        services.AddSingleton<ITenantSigningCredentials, TenantSigningCredentialsQuery>(); // DOC-005: the signing credential in force, for Documents
         services.AddSingleton<BuildingBlocks.Application.Context.ISampleTenants, SampleTenants>();
         services.AddSingleton<TenantFunctionSettingsQuery>();
         services.AddSingleton<ITenantFunctionSettings>(sp => sp.GetRequiredService<TenantFunctionSettingsQuery>());

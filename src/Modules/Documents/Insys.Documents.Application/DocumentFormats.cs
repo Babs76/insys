@@ -38,8 +38,9 @@ namespace Insys.Documents.Application;
 /// as English.
 /// </summary>
 /// <param name="Page">"Page {0} of {1}": the page and the page count.</param>
+/// <param name="SignedBy">"Digitally signed by {0} on {1}": a signed document's visible signature block (DOC-005), the signer and the business date.</param>
 public sealed partial record DocumentFormat(string Language, string DecimalSeparator, string GroupSeparator, string DatePattern, IReadOnlyList<string> Months,
-    IReadOnlyList<string> MonthsAbbreviated, string Yes, string No, string Page)
+    IReadOnlyList<string> MonthsAbbreviated, string Yes, string No, string Page, string SignedBy)
 {
     private NumberFormatInfo? _numbers;
     private DateTimeFormatInfo? _dates;
@@ -74,6 +75,9 @@ public sealed partial record DocumentFormat(string Language, string DecimalSepar
 
     public string PageOf(int page, int pages) => string.Format(CultureInfo.InvariantCulture, Page, page, pages);
 
+    /// <summary>A signed document's visible block (DOC-005): who signed it, as its certificate names them, and the business date it was signed on.</summary>
+    public string SignedByOn(string signer, DateOnly date) => string.Format(CultureInfo.InvariantCulture, SignedBy, signer, Date(date));
+
     /// <summary>
     /// A merge value as text: a number as <see cref="Number"/>, a string that is a business date (yyyy-MM-dd) as <see cref="Date"/>, any other string as it
     /// is, true and false as Yes and No, null as empty. TODO(spec): a date and time, or a number sent as a string, is printed as sent (OQ-244 item 9).
@@ -96,7 +100,8 @@ public static class DocumentFormats
 {
     public static readonly DocumentFormat English = new("en", ".", ",", "d MMM yyyy",
         ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
-        ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], "Yes", "No", "Page {0} of {1}");
+        ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], "Yes", "No", "Page {0} of {1}",
+        "Digitally signed by {0} on {1}");
 
     private static readonly Lazy<IReadOnlyDictionary<string, DocumentFormat>> Files = new(Load);
 
@@ -129,7 +134,7 @@ public static class DocumentFormats
 
             var language = Text("language");
             formats[language] = new DocumentFormat(language, Text("decimalSeparator"), Text("groupSeparator"), Text("datePattern"), Twelve("months"), Twelve("monthsAbbreviated"),
-                Text("yes"), Text("no"), Text("page"));
+                Text("yes"), Text("no"), Text("page"), Text("signedBy"));
         }
 
         return formats;

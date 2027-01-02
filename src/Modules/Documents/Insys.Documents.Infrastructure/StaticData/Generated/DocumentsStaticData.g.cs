@@ -34,13 +34,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insys.Documents.Infrastructure.StaticData;
 
-/// <summary>The 8 static data tables owned by the Documents module.</summary>
+/// <summary>The 9 static data tables owned by the Documents module.</summary>
 public static class DocumentsStaticData
 {
     public static readonly IReadOnlyList<StaticDataDescriptor> Descriptors =
     [
         new("document", "cfg_clause_library", "cfg_clause_library", "Clause library", "documents", "clause-library", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(ClauseLibrary), typeof(ClauseLibraryInput), "Document and Content Management"),
         new("document", "cfg_delivery_channel_settings", "cfg_delivery_channel_settings", "Delivery channel settings", "documents", "delivery-channel-settings", StaticScope.T, 2, StaticLifecycle.Configuration, typeof(DeliveryChannelSettings), typeof(DeliveryChannelSettingsInput), "Document and Content Management"),
+        new("document", "cfg_document_signing", "cfg_document_signing", "Document signing", "documents", "document-signing", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(DocumentSigning), typeof(DocumentSigningInput), "Document and Content Management"),
         new("document", "cfg_document_templates", "cfg_document_templates", "Document templates", "documents", "document-templates", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(DocumentTemplates), typeof(DocumentTemplatesInput), "Document and Content Management"),
         new("document", "cfg_letterhead_settings", "cfg_letterhead_settings", "Letterhead settings", "documents", "letterhead-settings", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(LetterheadSettings), typeof(LetterheadSettingsInput), "Document and Content Management"),
         new("document", "cfg_retention_schedules", "cfg_retention_schedules", "Retention schedules", "documents", "retention-schedules", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(RetentionSchedules), typeof(RetentionSchedulesInput), "Document and Content Management"),
@@ -70,6 +71,14 @@ public static class DocumentsStaticData
             entity.Property(x => x.Provider).HasColumnName("provider").HasMaxLength(80);
             entity.Property(x => x.SenderIdentity).HasColumnName("sender_identity").HasMaxLength(120);
             entity.Property(x => x.FallbackChannel).HasColumnName("fallback_channel").HasMaxLength(40);
+        });
+        modelBuilder.Entity<DocumentSigning>(entity =>
+        {
+            entity.ToTable("cfg_document_signing", "document");
+            StaticModel.ConfigureCommon(entity);
+            entity.Property(x => x.DocumentType).HasColumnName("document_type").HasMaxLength(80);
+            entity.Property(x => x.Signed).HasColumnName("signed");
+            entity.Property(x => x.VisibleSignature).HasColumnName("visible_signature");
         });
         modelBuilder.Entity<DocumentTemplates>(entity =>
         {
