@@ -60,6 +60,13 @@ public sealed record CancelRefundRequest(string PaymentRef, string Reason);
 
 public sealed record RefundRequestBody(decimal Amount, [property: BuildingBlocks.Domain.CodeList(BillingCodeLists.AdjustmentReasons, "code")] string ReasonCode, Guid BankAccountId);
 
+/// <summary>BIL-006: <paramref name="Amount"/>, when not given, is as much as both the credit and the invoice allow.</summary>
+public sealed record AllocatePayerCreditRequest(Guid InvoiceId, decimal? Amount);
+
+/// <summary>BIL-006: a refund of part of a payer's credit, to the payer's verified bank account in the credit's currency.</summary>
+public sealed record RefundPayerCreditRequest(decimal Amount, [property: BuildingBlocks.Domain.CodeList(BillingCodeLists.AdjustmentReasons, "code")] string ReasonCode,
+    Guid BankAccountId);
+
 /// <summary>The Billing module: accounts, premium schedules, invoices and credit notes, arrears and refunds (BIL-001 to BIL-004).</summary>
 public sealed class BillingModule : IModule
 {
@@ -251,6 +258,68 @@ public sealed class BillingModule : IModule
             .Produces<ReceiptView>(StatusCodes.Status200OK)
             .WithName("BillingGetReceipt")
             .WithSummary("Get a receipt or a receipt's reversal, with its allocations and the cover each pays for (BIL-005)")
+            .RequirePermission(BillingPermissions.InvoiceRead);
+
+        // BIL-006 (OQ-233 slice 2): payers' credits are insert-only records with no row version, so no ETag; a change is a movement, created with an Idempotency-Key.
+        var credits = api.MapGroup("/billing/payer-credits").WithTags(Name);
+        credits.MapGet("/", async (Guid? payerPartyId, Guid? accountId, Guid? paymentId, string? currency, bool? open, string? cursor, int? limit, IDispatcher dispatcher,
+                CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => dispatcher.Query(new ListPayerCredits(new PayerCreditSearch(payerPartyId, accountId, paymentId, currency, open), after,
+                    size), ct), c => c.Id))
+            .Produces<CursorPage<PayerCreditView>>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
+            .WithName("BillingListPayerCredits")
+            .WithSummary("Payers' credits, oldest first, by payer, source account, payment, currency and whether they still hold something (BIL-006)")
+            .WithDescription("What a received payment left over once allocated is a credit on the payer of the account it paid, across all their billing accounts, in "
+                + "the payment's currency; it never expires. accountId is the account a credit came from (sourceBillingAccountId). open true lists credits "
+                + "with a balance, false those with none. Each credit carries its history (movements). Only credits of records in your scope are listed (F103); "
+                + "one from a payment of no single product and node is listed to callers without a scope limit.")
+            .RequirePermission(BillingPermissions.PayerCreditRead);
+
+        credits.MapGet("/{id:guid}", async (Guid id, IDispatcher dispatcher, CancellationToken ct) => (await dispatcher.Query(new GetPayerCredit(id), ct)).ToHttp(Results.Ok))
+            .Produces<PayerCreditView>(StatusCodes.Status200OK)
+            .WithName("BillingGetPayerCredit")
+            .WithSummary("Get a payer's credit, its balance and its history: allocations, refunds and reversals (BIL-006)")
+            .RequirePermission(BillingPermissions.PayerCreditRead);
+
+        credits.MapPost("/{id:guid}/allocations", async (Guid id, AllocatePayerCreditRequest r, IDispatcher dispatcher, CancellationToken ct) =>
+                (await dispatcher.Send(new AllocatePayerCredit(id, r.InvoiceId, r.Amount), ct)).ToHttp(view => Results.Created($"/api/v1/billing/payer-credits/{view.Id}", view)))
+            .Produces<PayerCreditView>(StatusCodes.Status201Created)
+            .WithName("BillingAllocatePayerCredit")
+            .WithSummary("Allocate part of a payer's credit to one of the payer's invoices, on any of their accounts (BIL-006)")
+            .WithDescription("Only an invoice of the credit's payer that still asks for something, in the credit's currency: a credit never pays another currency "
+                + "(CURRENCY_MISMATCH). Without an amount, as much as both the credit and the invoice allow. More than the credit's balance is PAYER_CREDIT_EXCEEDED, "
+                + "more than the invoice asks for CREDIT_EXCEEDS_INVOICE. The invoice takes it as it takes a payment's allocation (settled in full, it reads Paid). "
+                + "The response is the credit, with the allocation as its newest movement.")
+            .RequirePermission(BillingPermissions.PayerCreditAllocate)
+            .RequireIdempotencyKey();
+
+        credits.MapPost("/{id:guid}/refunds", async (Guid id, RefundPayerCreditRequest r, IDispatcher dispatcher, CancellationToken ct) =>
+                (await dispatcher.Send(new RefundPayerCredit(id, r.Amount, r.ReasonCode, r.BankAccountId), ct)).ToHttp(view => Results.Created($"/api/v1/billing/refunds/{view.Id}", view)))
+            .Produces<RefundView>(StatusCodes.Status201Created)
+            .WithName("BillingRefundPayerCredit")
+            .WithSummary("Refund part of a payer's credit; a second person approves it in Workflow before any payment (BIL-006, SRS-002)")
+            .WithDescription("A refund of the account the credit came from, in the credit's currency, to the payer's own verified, current bank account in that "
+                + "currency (else REFUND_ACCOUNT_NOT_PAYABLE); at most the credit's balance (else PAYER_CREDIT_EXCEEDED). Only a caller covering the whole "
+                + "account asks for it, as any refund. The amount is held on the credit from now (a Refund movement), so it can't also be allocated.")
+            .WithEventualEffects("the REFUND approval appears in Workflow (businessRefType REFUND_REQUEST, the refund's id). Once a second person grants it, "
+                + "Payments pays it out in a released payout batch and the refund reads Paid; the amount stays taken from the credit. Rejected, expired or "
+                + "withdrawn, or cancelled after a failed payout, the refund's amount comes back to the credit (a RefundReturned movement).")
+            .RequirePermission(BillingPermissions.RefundCreate)
+            .RequireIdempotencyKey();
+        // GEN-010 (OQ-228 slice 2, OQ-242): followers' payable entries on co-insured General policies the tenant leads; insert-only, so no ETag.
+        api.MapGroup("/billing").WithTags(Name).MapGet("/co-insurer-payables", async (Guid? coInsurerPartyId, Guid? policyRef, Guid? invoiceId, string? cursor, int? limit,
+                IDispatcher dispatcher, CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => dispatcher.Query(new ListCoInsurerPayables(new CoInsurerPayableSearch(coInsurerPartyId, policyRef, invoiceId), after, size), ct),
+                    e => e.Id))
+            .Produces<CursorPage<CoInsurerPayableView>>(StatusCodes.Status200OK)
+            .WithName("BillingListCoInsurerPayables")
+            .WithSummary("Followers' payable entries on co-insured General policies the tenant leads, oldest first, by co-insurer, policy and invoice (GEN-010)")
+            .WithDescription("When the tenant leads a co-insured policy it bills 100% and owes each follower its share of the premium, less its share of the "
+                + "commission paid on it and less the arrangement's lead fee. Each entry records one movement of one follower's payable: PREMIUM (its share of an "
+                + "invoice's net premium, less the lead fee), PREMIUM_CREDIT (of a credit note, taken back), COMMISSION (its share of the commission accrued on "
+                + "the invoice, deducted) or COMMISSION_CLAWBACK (given back). amount is premiumShare less commissionShare less leadFee, each signed; a follower's "
+                + "payable is the sum of its entries' amounts. Entries are never changed. Only entries of invoices in your scope are listed (F103).")
             .RequirePermission(BillingPermissions.InvoiceRead);
 
         api.MapGroup("/billing").WithTags(Name).MapGet("/summary", async (IDispatcher dispatcher, CancellationToken ct) =>

@@ -99,7 +99,12 @@ public sealed class OftzaSeedTests(DatabaseFixture fixture) : IClassFixture<Data
             SELECT count(*) FROM reporting.cfg_report_catalogue_and_access_rules WHERE tenant_id = @t AND (labels ->> 'fr') IS NOT NULL AND (labels ->> 'en') IS NULL
             """, ("t", seed.TenantId));
         reportNames.ShouldBe(OftzaSeed.ReportCatalogue.Count, "every report name has a French label, and no English one beside its name");
-        SampleTranslations.Keys.Count.ShouldBe(9 + OftzaSeed.ReportCatalogue.Count, "the file covers the nine General code names and every report");
+        SampleTranslations.Keys.Count.ShouldBe(9 + 2 + OftzaSeed.ReportCatalogue.Count, "the file covers the nine General code names, the two Sales roles and every report");
+        // OQ-230 item 10 (OQ-245 item 6): the two Sales roles carry their French names; English shows the template's name, as for every role.
+        (await fixture.Database.ScalarAsOwner<string>("""
+            SELECT string_agg(code || '=' || (labels ->> 'fr') || '/' || coalesce(labels ->> 'en', '-'), ', ' ORDER BY code)
+              FROM iam.cfg_roles_and_permission_sets WHERE tenant_id = @t AND code LIKE 'SALES\_%' AND record_status IN ('PUBLISHED', 'EFFECTIVE', 'ACTIVE')
+            """, ("t", seed.TenantId))).ShouldBe("SALES_MANAGER=Responsable commercial/-, SALES_OFFICER=Chargé de clientèle commerciale/-");
         (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM tenant.cfg_locale_defaults WHERE tenant_id = @t", ("t", seed.TenantId))).ShouldBe(1L);
 
         (await fixture.Database.ScalarAsOwner<long>("SELECT count(*) FROM iam.user_account WHERE tenant_id = @t AND username LIKE 'oftza-%'", ("t", seed.TenantId))).ShouldBeGreaterThan(15L, "a persona per role template");

@@ -34,13 +34,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insys.Billing.Infrastructure.StaticData;
 
-/// <summary>The 6 static data tables owned by the Billing module.</summary>
+/// <summary>The 7 static data tables owned by the Billing module.</summary>
 public static class BillingStaticData
 {
     public static readonly IReadOnlyList<StaticDataDescriptor> Descriptors =
     [
         new("billing", "cfg_allocation_rules", "cfg_allocation_rules", "Allocation rules", "billing", "allocation-rules", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(AllocationRules), typeof(AllocationRulesInput), "Billing and Premium Receivables"),
         new("billing", "cfg_arrears_ageing_buckets", "cfg_arrears_ageing_buckets", "Arrears ageing buckets", "billing", "arrears-ageing-buckets", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(ArrearsAgeingBuckets), typeof(ArrearsAgeingBucketsInput), "Billing and Premium Receivables"),
+        new("billing", "cfg_credit_settings", "cfg_credit_settings", "Credit settings", "billing", "credit-settings", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(CreditSettings), typeof(CreditSettingsInput), "Billing and Premium Receivables"),
         new("billing", "cfg_document_numbering_schemes", "cfg_document_numbering_schemes", "Document numbering schemes", "billing", "document-numbering-schemes", StaticScope.T, 2, StaticLifecycle.Configuration, typeof(DocumentNumberingSchemes), typeof(DocumentNumberingSchemesInput), "Billing and Premium Receivables"),
         new("billing", "ref_adjustment_and_reversal_reason_codes", "ref_adjustment_and_reversal_reason_codes", "Adjustment and reversal reason codes", "billing", "adjustment-and-reversal-reason-codes", StaticScope.T, 2, StaticLifecycle.Reference, typeof(AdjustmentAndReversalReasonCodes), typeof(AdjustmentAndReversalReasonCodesInput), "Billing and Premium Receivables"),
         new("billing", "ref_billing_frequencies", "ref_billing_frequencies", "Billing frequencies", "billing", "billing-frequencies", StaticScope.GT, 2, StaticLifecycle.Reference, typeof(BillingFrequencies), typeof(BillingFrequenciesInput), "Billing and Premium Receivables"),
@@ -66,6 +67,13 @@ public static class BillingStaticData
             entity.Property(x => x.DaysFrom).HasColumnName("days_from");
             entity.Property(x => x.DaysTo).HasColumnName("days_to");
             entity.Property(x => x.Action).HasColumnName("action").HasMaxLength(40);
+        });
+        modelBuilder.Entity<CreditSettings>(entity =>
+        {
+            entity.ToTable("cfg_credit_settings", "billing");
+            StaticModel.ConfigureCommon(entity);
+            entity.Property(x => x.SettingCode).HasColumnName("setting_code").HasMaxLength(15);
+            entity.Property(x => x.AutoAllocateCredit).HasColumnName("auto_allocate_credit");
         });
         modelBuilder.Entity<DocumentNumberingSchemes>(entity =>
         {

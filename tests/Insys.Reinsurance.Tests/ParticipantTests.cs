@@ -88,8 +88,9 @@ public sealed class ParticipantTests
         Cession.CalculateCession(Guid.CreateVersion7(), risk, QuotaShare([new("RE-1", 60m)]), Rule, null, Now).Error!.Code
             .ShouldBe(ReinsuranceErrorCodes.TreatyNotSupported);
         Cession.CalculateCession(Guid.CreateVersion7(), risk, QuotaShare([]), Rule, null, Now).Error!.Code.ShouldBe(ReinsuranceErrorCodes.TreatyNotSupported);
-        ReinsuranceRecovery.Excess(Guid.CreateVersion7(), Claim(400_000m),
-                new TreatyTerms("XL-2027", 1, TreatyTypes.ExcessOfLoss, "250000", 1_000_000m, new(2027, 1, 1), new(2027, 12, 31), [new("RE-1", 50m)]))
+        ReinsuranceRecovery.Occurrence(Guid.CreateVersion7(), Claim(400_000m),
+                new TreatyTerms("XL-2027", 1, TreatyTypes.ExcessOfLoss, "250000", 1_000_000m, new(2027, 1, 1), new(2027, 12, 31), [new("RE-1", 50m)]), "CLAIM:C-1",
+                [(Layer(150_000m), 150_000m)])
             .Error!.Code.ShouldBe(ReinsuranceErrorCodes.TreatyNotSupported);
     }
 
@@ -142,7 +143,7 @@ public sealed class ParticipantTests
     {
         var excess = new TreatyTerms("XL-2027", 1, TreatyTypes.ExcessOfLoss, "250000", 1_000_000m, new(2027, 1, 1), new(2027, 12, 31),
             [new("RE-1", 70m), new("RE-2", 30m)]);
-        var recovery = ReinsuranceRecovery.Excess(Guid.CreateVersion7(), Claim(400_000m), excess).Value;
+        var recovery = ReinsuranceRecovery.Occurrence(Guid.CreateVersion7(), Claim(400_000m), excess, "CLAIM:C-1", [(Layer(150_000m), 150_000m)]).Value;
         recovery.Participants.Select(p => (p.Reinsurer, p.Recoverable)).ShouldBe([("RE-1", 105_000m), ("RE-2", 45_000m)]);
         excess.LeadReinsurer.ShouldBe("RE-1");
     }
@@ -164,5 +165,14 @@ public sealed class ParticipantTests
             QuotaShare([new("RE-1", 50m), new("RE-3", 50m)]), Rule, first, Now).Value;
         second.Participants.Select(p => (p.Reinsurer, p.CededPremium)).ShouldBe([("RE-1", 5_250m), ("RE-3", 5_250m)]);
         first.Participants.Select(p => (p.Reinsurer, p.CededPremium)).ShouldBe([("RE-1", 5_040m), ("RE-2", 3_360m)]);
+    }
+
+    /// <summary>An occurrence's recovery from one layer, with what is recoverable.</summary>
+    private static LayerRecovery Layer(decimal recoverable)
+    {
+        var row = LayerRecovery.Start(Guid.CreateVersion7(), "XL-2027", 1, new TreatyLayer("XL-2027-L1", 1, 250_000m, 1_000_000m, null, 0m, "ZAR"), "CLAIM:C-1",
+            new DateOnly(2027, 3, 1));
+        row.Allocate(recoverable, DateTimeOffset.UnixEpoch);
+        return row;
     }
 }

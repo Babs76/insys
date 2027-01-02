@@ -32,9 +32,14 @@ using Npgsql;
 namespace Insys.General.Infrastructure.Persistence;
 
 /// <summary>Who sold a General policy, for commission (OQ-062 item 2), on General's own connection.</summary>
-internal sealed class GeneralPolicyDistribution([FromKeyedServices(GeneralDbContext.SchemaName)] NpgsqlDataSource dataSource) : IPolicyDistribution
+internal sealed class GeneralPolicyDistribution([FromKeyedServices(GeneralDbContext.SchemaName)] NpgsqlDataSource dataSource, Contracts.IGeneralCoInsurance coInsurance)
+    : IPolicyDistribution
 {
     public string SourceDomain => "GENERAL";
+
+    /// <summary>GEN-010 (Ade, 2 January 2027): when the tenant follows, commission on its own share only if the arrangement in effect on the day says so.</summary>
+    public async Task<bool> PaysCommission(Guid tenantId, Guid policyRef, DateOnly day, CancellationToken cancellationToken) =>
+        Contracts.GeneralCoInsurance.PaysCommission(await coInsurance.InEffect(tenantId, policyRef, day, cancellationToken));
 
     public async Task<PolicyDistribution?> For(Guid tenantId, Guid policyRef, CancellationToken cancellationToken)
     {

@@ -165,7 +165,9 @@ public sealed record PaymentView(Guid Id, string PaymentRef, string Direction, [
     [property: System.ComponentModel.Description("BIL-005: what a received payment is for, as given when it was recorded; shown on its receipt. Null for a payout or when none was given.")]
     string? Narration = null,
     [property: System.ComponentModel.Description("PAY-006: the reversal waiting for a second person's PAYMENT_REVERSAL approval; null when none waits.")]
-    ReversalRequestView? ReversalRequest = null)
+    ReversalRequestView? ReversalRequest = null,
+    [property: System.ComponentModel.Description("BIL-006: what the received payment left over once allocated, held by Billing as credit on the payer (GET /billing/payer-credits?paymentId=); 0 when none.")]
+    decimal CreditedAmount = 0)
 {
     public static PaymentView From(Payment p) => new(p.Id, p.PaymentRef, p.Direction.ToString(), p.Purpose, p.MethodCode, p.ProviderCode, p.Amount, p.Currency,
         p.Status, p.ExternalRef, p.IdempotencyKey, p.ValueDate, p.BusinessRefType, p.BusinessRefId, p.PayoutBatchId,
@@ -173,7 +175,7 @@ public sealed record PaymentView(Guid Id, string PaymentRef, string Direction, [
         p.Allocations.Select(a => new AllocationView(a.Id, a.InvoiceId, a.Amount, a.Currency, a.AllocatedAt, a.ReversedById, a.AllocationRule)).ToList(),
         p.ResolutionRequestedBy is { } by ? new ResolutionRequestView(by, p.ResolutionRequestedAt!.Value, p.ResolutionEvidence!) : null,
         p.InitiatedAt, p.CounterpartyPartyId, p.BankAccountId, p.FailureReason, p.RowVersion, p.HeldReason, p.Narration,
-        p.ReversalRequestedBy is { } reverser ? new ReversalRequestView(reverser, p.ReversalRequestedAt!.Value, p.ReversalReason!) : null);
+        p.ReversalRequestedBy is { } reverser ? new ReversalRequestView(reverser, p.ReversalRequestedAt!.Value, p.ReversalReason!) : null, p.CreditedAmount);
 }
 
 /// <summary>PAY-006: a payment's reversal, waiting for a second person's approval (PAYMENT_REVERSAL in the Workflow inbox).</summary>
@@ -564,7 +566,7 @@ internal static class Allocation
             return Error.Conflict(ErrorCodes.InvalidStateTransition, $"Payment {payment.PaymentRef} is {payment.Status}; only a received payment that succeeded is allocated.");
         }
 
-        var remaining = payment.Amount - payment.Allocated;
+        var remaining = payment.Unallocated;
         if (remaining <= 0 || payment.BusinessRefId is not { } refId)
         {
             return Result.Success();
@@ -578,7 +580,14 @@ internal static class Allocation
         }
 
         var plan = await planner.Plan(tenant.RequireTenantId(), account, invoice, remaining, payment.Currency, businessDate.Today, cancellationToken);
-        return plan.Count == 0 ? Result.Success() : payment.AllocatePayment(plan.Select(p => (p.InvoiceId, p.Amount)).ToList(), Rule, clock.UtcNow);
+        if (plan.Count > 0 && payment.AllocatePayment(plan.Select(p => (p.InvoiceId, p.Amount)).ToList(), Rule, clock.UtcNow) is { IsFailure: true } refused)
+        {
+            return refused;
+        }
+
+        // BIL-006 (OQ-233 slice 2): what is left over is an overpayment, held by Billing as credit on the payer.
+        payment.HoldExcessAsCredit(clock.UtcNow);
+        return Result.Success();
     }
 }
 

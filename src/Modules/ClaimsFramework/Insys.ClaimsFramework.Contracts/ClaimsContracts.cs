@@ -169,6 +169,16 @@ public interface IClaimApprovalCategories
     Task<bool> InForce(Guid tenantId, string categoryCode, DateOnly day, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Public query interface: a reserve type's category in force (claims.ref_reserve_types: INDEMNITY, EXPENSE or RECOVERY), so Reinsurance tells a loss
+/// adjustment expense from indemnity (REI-010). Read on the Claims Framework's own connection.
+/// </summary>
+public interface IClaimReserveTypes
+{
+    /// <summary>The category of the reserve type in force for the tenant on the day, or null.</summary>
+    Task<string?> Category(Guid tenantId, string reserveType, DateOnly day, CancellationToken cancellationToken);
+}
+
 public interface IClaimDecisionReasons
 {
     /// <summary>The reason in force on the day, or null.</summary>

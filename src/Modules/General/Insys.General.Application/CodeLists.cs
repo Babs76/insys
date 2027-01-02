@@ -34,6 +34,9 @@ public static class CodeLists
 {
     public const string BillingFrequencies = "billing.ref_billing_frequencies";
 
+    /// <summary>A clause's code is its clause library row's clause_code (DOC-007); the library is in Documents, for every line.</summary>
+    public const string Clauses = "document.cfg_clause_library";
+
     /// <summary>A coverage's code is its row's code in Product Factory's coverage and benefit library; its label is the row's name (front-end request, 18 November 2026).</summary>
     public const string Coverages = "product.cfg_coverage_and_benefit_library";
     public const string CollectionMethods = "billing.ref_collection_methods";

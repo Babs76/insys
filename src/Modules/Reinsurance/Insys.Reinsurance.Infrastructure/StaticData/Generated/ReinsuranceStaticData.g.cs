@@ -34,7 +34,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insys.Reinsurance.Infrastructure.StaticData;
 
-/// <summary>The 5 static data tables owned by the Reinsurance module.</summary>
+/// <summary>The 7 static data tables owned by the Reinsurance module.</summary>
 public static class ReinsuranceStaticData
 {
     public static readonly IReadOnlyList<StaticDataDescriptor> Descriptors =
@@ -42,6 +42,8 @@ public static class ReinsuranceStaticData
         new("reinsurance", "cfg_bordereaux_layouts", "cfg_bordereaux_layouts", "Bordereaux layouts", "reinsurance", "bordereaux-layouts", StaticScope.T, 2, StaticLifecycle.Configuration, typeof(BordereauxLayouts), typeof(BordereauxLayoutsInput), "Reinsurance"),
         new("reinsurance", "cfg_cession_rules", "cfg_cession_rules", "Cession rules", "reinsurance", "cession-rules", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(CessionRules), typeof(CessionRulesInput), "Reinsurance"),
         new("reinsurance", "cfg_treaty_definitions", "cfg_treaty_definitions", "Treaty definitions", "reinsurance", "treaty-definitions", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(TreatyDefinitions), typeof(TreatyDefinitionsInput), "Reinsurance"),
+        new("reinsurance", "cfg_treaty_index_values", "cfg_treaty_index_values", "Treaty index values", "reinsurance", "treaty-index-values", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(TreatyIndexValues), typeof(TreatyIndexValuesInput), "Reinsurance"),
+        new("reinsurance", "cfg_treaty_layers", "cfg_treaty_layers", "Treaty layers", "reinsurance", "treaty-layers", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(TreatyLayers), typeof(TreatyLayersInput), "Reinsurance"),
         new("reinsurance", "mst_facultative_arrangements", "mst_facultative_arrangements", "Facultative arrangements", "reinsurance", "facultative-arrangements", StaticScope.T, 1, StaticLifecycle.Reference, typeof(FacultativeArrangements), typeof(FacultativeArrangementsInput), "Reinsurance"),
         new("reinsurance", "mst_reinsurer_register", "mst_reinsurer_register", "Reinsurer register", "reinsurance", "reinsurer-register", StaticScope.T, 1, StaticLifecycle.Reference, typeof(ReinsurerRegister), typeof(ReinsurerRegisterInput), "Reinsurance"),
     ];
@@ -77,6 +79,37 @@ public static class ReinsuranceStaticData
             entity.Property(x => x.PeriodFrom).HasColumnName("period_from");
             entity.Property(x => x.PeriodTo).HasColumnName("period_to");
             entity.Property(x => x.Participants).HasColumnName("participants").HasColumnType("jsonb");
+            entity.Property(x => x.DeductFacultative).HasColumnName("deduct_facultative");
+            entity.Property(x => x.DeductSalvageSubrogation).HasColumnName("deduct_salvage_subrogation");
+            entity.Property(x => x.IncludeLossAdjustmentExpenses).HasColumnName("include_loss_adjustment_expenses");
+            entity.Property(x => x.IndexCode).HasColumnName("index_code").HasMaxLength(15);
+            entity.Property(x => x.IndexFranchisePct).HasColumnName("index_franchise_pct").HasPrecision(7, 4);
+        });
+        modelBuilder.Entity<TreatyIndexValues>(entity =>
+        {
+            entity.ToTable("cfg_treaty_index_values", "reinsurance");
+            StaticModel.ConfigureCommon(entity);
+            entity.Property(x => x.IndexCode).HasColumnName("index_code").HasMaxLength(15);
+            entity.Property(x => x.ValueDate).HasColumnName("value_date");
+            entity.Property(x => x.IndexValue).HasColumnName("index_value").HasPrecision(18, 6);
+        });
+        modelBuilder.Entity<TreatyLayers>(entity =>
+        {
+            entity.ToTable("cfg_treaty_layers", "reinsurance");
+            StaticModel.ConfigureCommon(entity);
+            entity.Property(x => x.Treaty).HasColumnName("treaty").HasMaxLength(15);
+            entity.Property(x => x.TreatyVersion).HasColumnName("treaty_version");
+            entity.Property(x => x.LayerNo).HasColumnName("layer_no");
+            entity.Property(x => x.Retention).HasColumnName("retention").HasPrecision(18, 2);
+            entity.Property(x => x.OccurrenceLimit).HasColumnName("occurrence_limit").HasPrecision(18, 2);
+            entity.Property(x => x.AggregateLimit).HasColumnName("aggregate_limit").HasPrecision(18, 2);
+            entity.Property(x => x.AggregateDeductible).HasColumnName("aggregate_deductible").HasPrecision(18, 2);
+            entity.Property(x => x.Currency).HasColumnName("currency").HasMaxLength(3);
+            entity.Property(x => x.Reinstatements).HasColumnName("reinstatements");
+            entity.Property(x => x.ReinstatementsUnlimited).HasColumnName("reinstatements_unlimited");
+            entity.Property(x => x.ReinstatementRates).HasColumnName("reinstatement_rates").HasColumnType("jsonb");
+            entity.Property(x => x.ReinstatementProRataTime).HasColumnName("reinstatement_pro_rata_time");
+            entity.Property(x => x.Premium).HasColumnName("premium").HasPrecision(18, 2);
         });
         modelBuilder.Entity<FacultativeArrangements>(entity =>
         {

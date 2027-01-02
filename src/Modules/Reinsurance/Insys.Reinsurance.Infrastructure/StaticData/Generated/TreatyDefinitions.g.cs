@@ -54,6 +54,16 @@ public sealed class TreatyDefinitions : StaticRecord<TreatyDefinitionsInput>
 
     public JsonElement Participants { get; set; }
 
+    public bool? DeductFacultative { get; set; }
+
+    public bool? DeductSalvageSubrogation { get; set; }
+
+    public bool? IncludeLossAdjustmentExpenses { get; set; }
+
+    public string? IndexCode { get; set; }
+
+    public decimal? IndexFranchisePct { get; set; }
+
     public override void ApplyFields(TreatyDefinitionsInput input, IFieldProtector protector)
     {
         TreatyCode = input.TreatyCode!;
@@ -63,6 +73,11 @@ public sealed class TreatyDefinitions : StaticRecord<TreatyDefinitionsInput>
         PeriodFrom = input.PeriodFrom.GetValueOrDefault();
         PeriodTo = input.PeriodTo.GetValueOrDefault();
         Participants = input.Participants.GetValueOrDefault();
+        DeductFacultative = input.DeductFacultative;
+        DeductSalvageSubrogation = input.DeductSalvageSubrogation;
+        IncludeLossAdjustmentExpenses = input.IncludeLossAdjustmentExpenses;
+        IndexCode = input.IndexCode;
+        IndexFranchisePct = input.IndexFranchisePct;
     }
 }
 
@@ -91,6 +106,16 @@ public sealed record TreatyDefinitionsInput : StaticRecordInput
     [Insys.BuildingBlocks.Domain.RequiredField]
     public JsonElement? Participants { get; init; }
 
+    public bool? DeductFacultative { get; init; }
+
+    public bool? DeductSalvageSubrogation { get; init; }
+
+    public bool? IncludeLossAdjustmentExpenses { get; init; }
+
+    public string? IndexCode { get; init; }
+
+    public decimal? IndexFranchisePct { get; init; }
+
     protected override void ValidateFields(StaticFieldErrors errors)
     {
         errors.Required("treatyCode", TreatyCode);
@@ -104,5 +129,6 @@ public sealed record TreatyDefinitionsInput : StaticRecordInput
         errors.Required("periodFrom", PeriodFrom);
         errors.Required("periodTo", PeriodTo);
         errors.Required("participants", Participants);
+        errors.MaxLength("indexCode", IndexCode, 15);
     }
 }

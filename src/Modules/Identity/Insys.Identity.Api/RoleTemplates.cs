@@ -151,6 +151,28 @@ public static class RoleTemplates
     public static readonly string[] ReportsPendingTemplates = [];
 
     /// <summary>
+    /// OQ-230 item 10 (Ade, 2 January 2027): the Sales functions only the sales manager holds (OQ-245 item 1). Reassigning prospects and opportunities
+    /// to officers and teams (SAL-003), setting and amending targets (SAL-007), and defining segments and running campaigns (SAL-009, SAL-010). The
+    /// officer keeps those screens, read only.
+    /// </summary>
+    public static readonly string[] SalesManagerOnly =
+    [
+        "SALES_PROSPECT_ASSIGN", "SALES_OPPORTUNITY_ASSIGN", "SALES_TARGET_CREATE", "SALES_TARGET_UPDATE", "SALES_SEGMENT_CREATE", "SALES_SEGMENT_UPDATE",
+        "SALES_CAMPAIGN_CREATE", "SALES_CAMPAIGN_LAUNCH", "SALES_CAMPAIGN_CANCEL",
+    ];
+
+    /// <summary>
+    /// What a sales template needs of Party to record a prospect (SAL-001; OQ-245 item 3): find and register the person or organisation, give it the
+    /// PROSPECT role, keep its contact details, and record its marketing consent (SAL-010, SAL-012). Not the whole PARTIES sub-domain: no bank accounts,
+    /// imports, exports, due diligence or deaths.
+    /// </summary>
+    private static readonly string[] ProspectParties =
+    [
+        "PARTIES", "PARTY_SEARCH_PARTIES", "PARTY_REGISTER_PARTY", "PARTY_ASSIGN_ROLE", "PARTY_UPDATE_INDIVIDUAL", "PARTY_UPDATE_ORGANISATION", "PARTY_ADD_ADDRESS",
+        "PARTY_ADD_CONTACT_POINT", "PARTY_CONSENTS", "PARTY_GRANT_CONSENT", "PARTY_WITHDRAW_CONSENT",
+    ];
+
+    /// <summary>
     /// Due diligence: evidence and deciding are split (addenda/role-templates.md, signed off by Ade, 21 November 2026). The
     /// screen and recording checks go with onboarding (the underwriters and the membership administrator capture the
     /// evidence, as does the compliance officer); reviewing hits, completing periodic reviews, overriding the risk class, FIC
@@ -189,7 +211,8 @@ public static class RoleTemplates
     [
         "CONFIG_ANALYTICS", "CONFIG_AUDIT", "CONFIG_BILLING", "CONFIG_CLAIMS_FRAMEWORK", "CONFIG_COMMUNICATIONS", "CONFIG_COMPLIANCE", "CONFIG_DISTRIBUTION",
         "CONFIG_DOCUMENTS", "CONFIG_FINANCE", "CONFIG_GENERAL", "CONFIG_HEALTH", "CONFIG_IDENTITY", "CONFIG_INTEGRATION", "CONFIG_LIFE", "CONFIG_PARTY",
-        "CONFIG_PAYMENTS", "CONFIG_PRODUCT_FACTORY", "CONFIG_RATING", "CONFIG_REINSURANCE", "CONFIG_RULES", "CONFIG_STATIC_DATA", "CONFIG_TENANCY", "CONFIG_WORKFLOW",
+        "CONFIG_PAYMENTS", "CONFIG_PRODUCT_FACTORY", "CONFIG_RATING", "CONFIG_REINSURANCE", "CONFIG_RULES", "CONFIG_SALES", "CONFIG_STATIC_DATA", "CONFIG_TENANCY",
+        "CONFIG_WORKFLOW", // CONFIG_SALES: Sales' baseline too (OQ-245 item 8)
     ];
 
     public static readonly IReadOnlyList<RoleTemplate> All =
@@ -242,6 +265,13 @@ public static class RoleTemplates
                 "PAYMENT_REVERSAL"]), // PAY-006 (OQ-233)
         new("DISTRIBUTION_ADMINISTRATOR", "Distribution administrator", "STAFF", "Intermediaries, commission and their configuration",
             ["INTERMEDIARIES", "COMMISSION", "CONFIG_DISTRIBUTION"], Extra: Approving, Approves: ["STATIC_DATA_T1", "STATIC_DATA_T2"]), // DE-001
+        // OQ-230 item 10 (Ade, 2 January 2027): the Sales templates (OQ-245). Sales raises no Workflow approval; its configuration is maker-checker static data.
+        new("SALES_OFFICER", "Sales officer", "STAFF",
+            "Prospects, opportunities through the pipeline, their quote links and lost reasons, and tenders; reads targets, segments and campaigns; does not reassign, set targets or run campaigns",
+            ["SALES"], Excluded: SalesManagerOnly, Extra: ProspectParties),
+        new("SALES_MANAGER", "Sales manager", "STAFF",
+            "Everything a sales officer does; reassigns prospects and opportunities, sets targets, defines segments, runs campaigns, keeps Sales configuration under maker-checker and runs the Sales reports",
+            ["SALES", "CONFIG_SALES"], Extra: [.. ProspectParties, .. Approving, .. Reporting], Approves: ["STATIC_DATA_T1", "STATIC_DATA_T2"]),
         new("REINSURANCE_OFFICER", "Reinsurance officer", "STAFF", "Treaties, cessions and bordereaux", ["REINSURANCE", "CONFIG_REINSURANCE"],
             Extra: Approving, Approves: ["STATIC_DATA_T1", "STATIC_DATA_T2"]), // DE-001
         new("COMPLIANCE_OFFICER", "Compliance officer", "STAFF",

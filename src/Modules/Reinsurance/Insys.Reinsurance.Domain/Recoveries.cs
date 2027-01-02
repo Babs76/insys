@@ -61,6 +61,8 @@ public sealed record RecoverySettled(Guid RecoveryId, string ClaimNumber, string
 public sealed class ReinsuranceRecovery : AggregateRoot<Guid>
 {
     private readonly List<RecoveryParticipant> _participants = [];
+    private readonly List<RecoveryLayer> _layers = [];
+    private readonly List<ReinstatementPremium> _reinstatements = [];
 
     public static readonly StateMachine<RecoveryStatus, RecoveryTrigger> Lifecycle = new StateMachine<RecoveryStatus, RecoveryTrigger>()
         .Allow(RecoveryStatus.Identified, RecoveryTrigger.BillRecovery, RecoveryStatus.Billed)
@@ -104,6 +106,15 @@ public sealed class ReinsuranceRecovery : AggregateRoot<Guid>
     /// <summary>REI-004: each participant's part of the recoverable, the lead first; empty when its cession was calculated before REI-004 and its shares are unknown.</summary>
     public IReadOnlyList<RecoveryParticipant> Participants => _participants;
 
+    /// <summary>REI-005: the occurrence an excess of loss recovery is for (<see cref="ExcessOfLoss.OccurrenceKey"/>); null for a proportional one.</summary>
+    public string? OccurrenceKey { get; private set; }
+
+    /// <summary>REI-005: an excess of loss recovery's part from each layer of its occurrence; empty for a proportional one.</summary>
+    public IReadOnlyList<RecoveryLayer> Layers => _layers;
+
+    /// <summary>REI-008: the reinstatement premium due for each reinstatement the recovery used, per layer; empty for a proportional one.</summary>
+    public IReadOnlyList<ReinstatementPremium> Reinstatements => _reinstatements;
+
     /// <summary>What the reinsurer settled less what was recoverable; zero when reconciled, null until settled.</summary>
     public decimal? Difference => SettledAmount - Recoverable;
 
@@ -124,19 +135,60 @@ public sealed class ReinsuranceRecovery : AggregateRoot<Guid>
     }
 
     /// <summary>
-    /// Command IdentifyRecovery under an excess of loss treaty: what the claim paid above the retention (OQ-063 item 1). REI-004: split across the treaty
-    /// version's participants, which total exactly 100%.
+    /// Command IdentifyRecovery under an excess of loss treaty (REI-005): what the occurrence's layers have become recoverable for and not yet identified,
+    /// on the claim whose change made it so, with each layer's part. REI-004: split across the treaty version's participants, which total exactly 100%.
     /// </summary>
-    public static Result<ReinsuranceRecovery> Excess(Guid id, SettledClaim claim, TreatyTerms treaty)
+    public static Result<ReinsuranceRecovery> Occurrence(Guid id, SettledClaim claim, TreatyTerms treaty, string occurrenceKey,
+        IReadOnlyList<(LayerRecovery Layer, decimal Amount)> layers)
     {
-        var recoverable = TreatyMath.ExcessRecoverable(treaty, claim.Paid);
-        if (recoverable.IsFailure)
+        var participants = Domain.Participants.Checked(treaty.TreatyCode, treaty.Participants);
+        if (participants.IsFailure)
         {
-            return recoverable.Error;
+            return participants.Error;
         }
 
-        var participants = Domain.Participants.Checked(treaty.TreatyCode, treaty.Participants);
-        return participants.IsFailure ? participants.Error : Identify(id, claim, treaty.TreatyCode, null, recoverable.Value, participants.Value);
+        var parts = layers.Where(l => l.Amount > 0).ToList();
+        var recovery = Identify(id, claim, treaty.TreatyCode, null, parts.Sum(l => l.Amount), participants.Value);
+        if (recovery.IsSuccess)
+        {
+            recovery.Value.OccurrenceKey = Guard.MaxLength(occurrenceKey, 40);
+            foreach (var (layer, amount) in parts)
+            {
+                recovery.Value._layers.Add(RecoveryLayer.For(recovery.Value.Id, layer, amount));
+                layer.Identify(amount);
+            }
+        }
+
+        return recovery;
+    }
+
+    /// <summary>
+    /// REI-008: the reinstatement premium the recovery's use of each layer's cover makes due, each reinstatement's line recorded with it and never
+    /// changed; <see cref="ReinstatementPremiumDue"/> is raised when any is above zero, for the technical accounts of slice 4 (REI-011, REI-023).
+    /// </summary>
+    public void ReinstatementsDue(IReadOnlyList<(LayerRecovery Layer, TreatyLayer Terms, IReadOnlyList<ReinstatementLine> Lines)> due, DateTimeOffset now)
+    {
+        if (OccurrenceKey is not { } occurrence)
+        {
+            throw new InvalidOperationException("Reinstatement premium is due only on an excess of loss recovery.");
+        }
+
+        var added = new List<ReinstatementPremium>();
+        foreach (var (layer, terms, lines) in due)
+        {
+            added.AddRange(lines.Select(line => ReinstatementPremium.For(Id, layer, terms, line)));
+        }
+
+        _reinstatements.AddRange(added);
+        var total = added.Sum(r => r.Premium);
+        if (total > 0)
+        {
+            Raise(new ReinstatementPremiumDue(Id, ClaimNumber, TreatyCode, added[0].TreatyVersion, occurrence, total, Currency,
+                added.OrderBy(r => r.LayerNo).ThenBy(r => r.ReinstatementNo)
+                    .Select(r => new ReinstatementPremiumDueLine(r.LayerCode, r.LayerNo, r.ReinstatementNo, r.AmountReinstated, r.RatePct, r.Premium)).ToList(), now));
+        }
+
+        MarkChanged();
     }
 
     private static Result<ReinsuranceRecovery> Identify(Guid id, SettledClaim claim, string treatyCode, Guid? cessionId, decimal recoverable,

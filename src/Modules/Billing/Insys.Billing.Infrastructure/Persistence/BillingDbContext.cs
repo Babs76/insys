@@ -47,6 +47,10 @@ public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options,
 
     public DbSet<Receipt> Receipts => Set<Receipt>();
 
+    public DbSet<PayerCredit> PayerCredits => Set<PayerCredit>();
+
+    public DbSet<CoInsurerPayable> CoInsurerPayables => Set<CoInsurerPayable>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
         BillingStaticData.Configure(modelBuilder);
@@ -216,6 +220,67 @@ public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options,
             allocation.Property(a => a.SourceDomain).HasMaxLength(10);
             allocation.Property(a => a.Amount).HasPrecision(18, 2);
             allocation.Property(a => a.Currency).HasColumnType("char(3)");
+        });
+
+        // BIL-006 (V0182): payers' credits and their movements, insert-only (no row version, no update columns).
+        modelBuilder.Entity<PayerCredit>(credit =>
+        {
+            credit.ToTable("payer_credit");
+            credit.HasKey(c => new { c.TenantId, c.Id });
+            credit.HasAuditColumns(updatable: false);
+            credit.Ignore(c => c.DomainEvents);
+            credit.Ignore(c => c.HasChanges);
+            credit.Ignore(c => c.RowVersion);
+            credit.Ignore(c => c.Balance);
+            credit.Ignore(c => c.Reversed);
+            credit.Ignore(c => c.RefundHeld);
+            credit.Ignore(c => c.StandingAllocations);
+            credit.Property(c => c.SourceBillingAccountId).HasColumnName("source_billing_account_id");
+            credit.Property(c => c.PaymentRef).HasMaxLength(25);
+            credit.Property(c => c.Amount).HasPrecision(18, 2);
+            credit.Property(c => c.Currency).HasColumnType("char(3)");
+            credit.Property(c => c.ProductCode).HasMaxLength(15);
+            credit.Property(c => c.OrgNodeCode).HasMaxLength(15);
+            credit.HasMany(c => c.Movements).WithOne().HasForeignKey(m => new { m.TenantId, m.CreditId });
+            credit.Navigation(c => c.Movements).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        modelBuilder.Entity<PayerCreditMovement>(movement =>
+        {
+            movement.ToTable("payer_credit_movement");
+            movement.HasKey(m => new { m.TenantId, m.Id });
+            movement.HasAuditColumns(updatable: false);
+            movement.Ignore(m => m.Signed);
+            movement.Property(m => m.Kind).HasConversion(new UpperCaseEnumConverter<PayerCreditMovementKind>()).HasMaxLength(20);
+            movement.Property(m => m.Amount).HasPrecision(18, 2);
+            movement.Property(m => m.Currency).HasColumnType("char(3)");
+            movement.Property(m => m.InvoiceNumber).HasMaxLength(20);
+            movement.Property(m => m.Reason).HasMaxLength(500);
+
+            // So the refund request is inserted before the movement that holds its amount (fk_payer_credit_movement_refund).
+            movement.HasOne<RefundRequest>().WithMany().HasForeignKey(m => new { m.TenantId, m.RefundRequestId });
+        });
+
+        // GEN-010 (V0178): co-insurers' payable entries, insert-only (no row version, no update columns).
+        modelBuilder.Entity<CoInsurerPayable>(entry =>
+        {
+            entry.ToTable("co_insurer_payable");
+            entry.HasKey(e => new { e.TenantId, e.Id });
+            entry.HasAuditColumns(updatable: false);
+            entry.Ignore(e => e.DomainEvents);
+            entry.Ignore(e => e.HasChanges);
+            entry.Ignore(e => e.RowVersion);
+            entry.Property(e => e.SourceDomain).HasMaxLength(10);
+            entry.Property(e => e.EntryType).HasConversion(new UpperCaseEnumConverter<CoInsurerPayableEntryType>()).HasMaxLength(20);
+            entry.Property(e => e.SharePct).HasPrecision(7, 4);
+            entry.Property(e => e.LeadFeePct).HasPrecision(7, 4);
+            entry.Property(e => e.PremiumShare).HasPrecision(18, 2);
+            entry.Property(e => e.CommissionShare).HasPrecision(18, 2);
+            entry.Property(e => e.LeadFee).HasPrecision(18, 2);
+            entry.Property(e => e.Amount).HasPrecision(18, 2);
+            entry.Property(e => e.Currency).HasColumnType("char(3)");
+            entry.Property(e => e.ProductCode).HasMaxLength(15);
+            entry.Property(e => e.OrgNodeCode).HasMaxLength(15);
         });
 
         modelBuilder.Entity<RefundRequest>(refund =>

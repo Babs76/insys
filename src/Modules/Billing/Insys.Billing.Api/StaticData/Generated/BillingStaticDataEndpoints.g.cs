@@ -44,9 +44,10 @@ public static class BillingStaticDataEndpoints
     {
         api.MapStaticEntity<BillingDbContext, AllocationRules, AllocationRulesInput>(BillingStaticData.Descriptors[0], Tag);
         api.MapStaticEntity<BillingDbContext, ArrearsAgeingBuckets, ArrearsAgeingBucketsInput>(BillingStaticData.Descriptors[1], Tag);
-        api.MapStaticEntity<BillingDbContext, DocumentNumberingSchemes, DocumentNumberingSchemesInput>(BillingStaticData.Descriptors[2], Tag);
-        api.MapStaticEntity<BillingDbContext, AdjustmentAndReversalReasonCodes, AdjustmentAndReversalReasonCodesInput>(BillingStaticData.Descriptors[3], Tag);
-        api.MapStaticEntity<BillingDbContext, BillingFrequencies, BillingFrequenciesInput>(BillingStaticData.Descriptors[4], Tag);
-        api.MapStaticEntity<BillingDbContext, CollectionMethods, CollectionMethodsInput>(BillingStaticData.Descriptors[5], Tag);
+        api.MapStaticEntity<BillingDbContext, CreditSettings, CreditSettingsInput>(BillingStaticData.Descriptors[2], Tag);
+        api.MapStaticEntity<BillingDbContext, DocumentNumberingSchemes, DocumentNumberingSchemesInput>(BillingStaticData.Descriptors[3], Tag);
+        api.MapStaticEntity<BillingDbContext, AdjustmentAndReversalReasonCodes, AdjustmentAndReversalReasonCodesInput>(BillingStaticData.Descriptors[4], Tag);
+        api.MapStaticEntity<BillingDbContext, BillingFrequencies, BillingFrequenciesInput>(BillingStaticData.Descriptors[5], Tag);
+        api.MapStaticEntity<BillingDbContext, CollectionMethods, CollectionMethodsInput>(BillingStaticData.Descriptors[6], Tag);
     }
 }

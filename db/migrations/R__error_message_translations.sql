@@ -78,6 +78,7 @@ INSERT INTO release_error_translations (code, label_key, language, text) VALUES
   ('error.billing.approval_subject_changed:fr', 'error.billing.approval_subject_changed', 'fr', 'La demande est en conflit avec l''état actuel.'),
   ('error.billing.bank_account_not_payable:fr', 'error.billing.bank_account_not_payable', 'fr', 'La demande n''est pas valide.'),
   ('error.billing.code_not_in_force:fr', 'error.billing.code_not_in_force', 'fr', 'La demande n''est pas valide.'),
+  ('error.billing.credit_balance_exceeded:fr', 'error.billing.credit_balance_exceeded', 'fr', 'Le montant dépasse le solde du crédit du payeur restant à affecter ou à rembourser.'),
   ('error.billing.credit_exceeds_invoice:fr', 'error.billing.credit_exceeds_invoice', 'fr', 'La demande n''est pas valide.'),
   ('error.billing.invoice_immutable:fr', 'error.billing.invoice_immutable', 'fr', 'La demande est en conflit avec l''état actuel.'),
   ('error.billing.no_ageing_bucket:fr', 'error.billing.no_ageing_bucket', 'fr', 'La demande n''est pas valide.'),

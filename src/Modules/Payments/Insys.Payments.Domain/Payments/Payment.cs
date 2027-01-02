@@ -85,6 +85,10 @@ public sealed record PaymentInitiated(Guid PaymentId, string PaymentRef, Directi
 
 public sealed record PaymentAllocated(Guid PaymentId, Guid AllocationId, Guid InvoiceId, decimal Amount, string Currency, DateTimeOffset OccurredAt) : IDomainEvent;
 
+/// <summary>BIL-006: what a received payment left over once allocated, for Billing to hold as credit on the payer.</summary>
+public sealed record PaymentOverpaid(Guid PaymentId, string PaymentRef, string Purpose, decimal Amount, string Currency, Guid? CounterpartyPartyId, string BusinessRefType,
+    Guid BusinessRefId, DateTimeOffset OccurredAt) : IDomainEvent;
+
 /// <summary>DE-045: a payout waiting for a batch was put in one; Workflow closes the "build a payout batch" task of the record it pays.</summary>
 public sealed record PaymentBatched(Guid PaymentId, Guid BatchId, string Purpose, string Currency, string? BusinessRefType, Guid? BusinessRefId, DateTimeOffset OccurredAt)
     : IDomainEvent;
@@ -298,6 +302,12 @@ public sealed class Payment : AggregateRoot<Guid>
 
     public decimal Allocated => _allocations.Where(a => a.ReversedById is null && a.AllocationRule != ReversalRule).Sum(a => a.Amount);
 
+    /// <summary>BIL-006 (OQ-233 slice 2): what the received payment left over once allocated, handed to Billing as the payer's credit; never allocated here again.</summary>
+    public decimal CreditedAmount { get; private set; }
+
+    /// <summary>What is neither allocated nor held as the payer's credit.</summary>
+    public decimal Unallocated => Amount - Allocated - CreditedAmount;
+
     public bool IsFinal => Status is PaymentStatus.Succeeded or PaymentStatus.Failed or PaymentStatus.Reversed;
 
     /// <summary>Command InitiatePayment. The caller checks the idempotency key first; the database refuses a second payment with it.</summary>
@@ -490,7 +500,7 @@ public sealed class Payment : AggregateRoot<Guid>
         MarkChanged();
     }
 
-    /// <summary>Command AllocatePayment: a received payment applied to invoices, never above the amount received (BIL-003).</summary>
+    /// <summary>Command AllocatePayment: a received payment applied to invoices, never above the amount received less what is held as the payer's credit (BIL-003, BIL-006).</summary>
     public Result AllocatePayment(IReadOnlyList<(Guid InvoiceId, decimal Amount)> plan, string rule, DateTimeOffset now)
     {
         if (Direction != Direction.In || Status != PaymentStatus.Succeeded)
@@ -498,7 +508,7 @@ public sealed class Payment : AggregateRoot<Guid>
             return Error.Conflict(ErrorCodes.InvalidStateTransition, "Only a received payment that succeeded is allocated.");
         }
 
-        if (plan.Any(p => p.Amount <= 0) || Allocated + plan.Sum(p => p.Amount) > Amount)
+        if (plan.Any(p => p.Amount <= 0) || Allocated + CreditedAmount + plan.Sum(p => p.Amount) > Amount)
         {
             return Error.Validation(PaymentErrorCodes.OverAllocated, $"Allocations cannot exceed the {Amount} {Currency} received.");
         }
@@ -512,6 +522,26 @@ public sealed class Payment : AggregateRoot<Guid>
 
         MarkChanged();
         return Result.Success();
+    }
+
+    /// <summary>
+    /// BIL-006 (A-001 design note (e), decision A-2; OQ-233 slice 2): once a received payment is allocated, what it left over is an overpayment, held by
+    /// Billing as a credit on the payer (<see cref="PaymentOverpaid"/>). Only for a payment Billing allocates (one paying an invoice or a billing account),
+    /// once: the amount handed over is never allocated here again. Returns the amount handed over, 0 when there is none.
+    /// </summary>
+    public decimal HoldExcessAsCredit(DateTimeOffset now)
+    {
+        var excess = Unallocated;
+        if (Direction != Direction.In || Status != PaymentStatus.Succeeded || excess <= 0 || BusinessRefId is null
+            || BusinessRefType is not ("INVOICE" or "BILLING_ACCOUNT"))
+        {
+            return 0;
+        }
+
+        CreditedAmount += excess;
+        Raise(new PaymentOverpaid(Id, PaymentRef, Purpose, excess, Currency, CounterpartyPartyId, BusinessRefType, BusinessRefId.Value, now));
+        MarkChanged();
+        return excess;
     }
 
     /// <summary>

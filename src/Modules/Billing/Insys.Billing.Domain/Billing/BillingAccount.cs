@@ -597,6 +597,11 @@ public static class BillingErrorCodes
     [ErrorCode(422, "error.billing.credit_exceeds_invoice")]
     public const string CreditExceedsInvoice = "CREDIT_EXCEEDS_INVOICE";
 
+    /// <summary>BIL-006 (OQ-233 slice 2): an allocation or refund of a payer's credit for more than it has left.</summary>
+    [ErrorCode(422, "error.billing.credit_balance_exceeded", Means = "The amount is more than the payer's credit has left to allocate or refund.",
+        Remedy = "Read the credit again and use at most its balance.")]
+    public const string CreditBalanceExceeded = "PAYER_CREDIT_EXCEEDED";
+
     [ErrorCode(422, "error.billing.code_not_in_force")]
     public const string CodeNotInForce = "BILLING_CODE_NOT_IN_FORCE";
 }

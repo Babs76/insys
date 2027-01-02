@@ -44,6 +44,12 @@ public static class BillingPermissions
 
     /// <summary>DE-008: cancel a refund whose payout failed; its money stays with the account as credit.</summary>
     public const string RefundCancel = "refund.cancel";
+
+    /// <summary>BIL-006 (OQ-233 slice 2): read payers' credits and their history.</summary>
+    public const string PayerCreditRead = "payer_credit.read";
+
+    /// <summary>BIL-006: allocate a payer's credit to one of their invoices.</summary>
+    public const string PayerCreditAllocate = "payer_credit.allocate";
 }
 
 public static class BillingApprovals
@@ -68,6 +74,28 @@ public sealed record BillingAccountOpened(Guid AccountId, string AccountNumber, 
 [IntegrationEvent("billing.InvoiceIssued")]
 public sealed record InvoiceIssued(Guid InvoiceId, string InvoiceNumber, Guid BillingAccountId, Guid PayerPartyId, string PaymentMethod, string SourceDomain, Guid PolicyRef,
     string ProductVersionRef, DateOnly IssueDate, DateOnly DueDate, string Currency, decimal NetAmount, decimal TaxAmount, decimal TotalAmount, string? TaxCode = null) : IIntegrationEvent;
+
+/// <summary>The kinds of entry of a co-insurer's payable (GEN-010; <see cref="CoInsurerPayableRecorded"/>).</summary>
+public static class CoInsurerPayableEntryTypes
+{
+    public const string Premium = "PREMIUM";
+    public const string PremiumCredit = "PREMIUM_CREDIT";
+    public const string Commission = "COMMISSION";
+    public const string CommissionClawback = "COMMISSION_CLAWBACK";
+}
+
+/// <summary>
+/// GEN-010, decision A-1 (Ade, 2 January 2027): the tenant leads a co-insured General policy, bills 100%, and an entry of a follower's payable was
+/// recorded: its share of an invoice's premium less the lead fee (PREMIUM), of a credit note (PREMIUM_CREDIT), of the commission accrued on the
+/// invoice (COMMISSION) or of its clawback (COMMISSION_CLAWBACK). <paramref name="Amount"/> is the entry's effect on what the tenant owes the
+/// follower: <paramref name="PremiumShare"/> less <paramref name="CommissionShare"/> less <paramref name="LeadFee"/>, each signed. For the co-insurer
+/// statements (GEN-013) and Finance.
+/// </summary>
+/// <param name="SourceId">The document that caused the entry: the invoice, the credit note, the commission entitlement or the clawback.</param>
+[IntegrationEvent("billing.CoInsurerPayableRecorded")]
+public sealed record CoInsurerPayableRecorded(Guid EntryId, Guid CoInsurerPartyId, string SourceDomain, Guid PolicyRef, Guid InvoiceId, string EntryType, Guid SourceId,
+    decimal SharePct, decimal LeadFeePct, decimal PremiumShare, decimal CommissionShare, decimal LeadFee, decimal Amount, string Currency, DateOnly EntryDate)
+    : IIntegrationEvent;
 
 /// <summary>
 /// A credit note corrects an issued invoice (BIL-004); the invoice itself never changes. <paramref name="InvoiceOutstanding"/> is what the invoice

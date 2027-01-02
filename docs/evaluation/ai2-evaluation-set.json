@@ -546,6 +546,14 @@
       "fieldsInError": 0
     },
     {
+      "id": "R-PAYER_CREDIT_EXCEEDED",
+      "code": "PAYER_CREDIT_EXCEEDED",
+      "retryable": false,
+      "means": "The amount is more than the payer\u0027s credit has left to allocate or refund.",
+      "remedy": "Read the credit again and use at most its balance.",
+      "fieldsInError": 0
+    },
+    {
       "id": "R-PORTAL_MFA_REQUIRED",
       "code": "PORTAL_MFA_REQUIRED",
       "retryable": false,

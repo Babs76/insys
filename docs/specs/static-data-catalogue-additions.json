@@ -723,7 +723,7 @@
    "tier": 2,
    "proposedOwner": "Compliance Officer",
    "provenance": "Nigeria blocker (country readiness survey, 1 November 2026)",
-   "basis": "docs/reports/2026-11-01-country-readiness-survey.md \u00a73",
+   "basis": "docs/reports/2026-11-01-country-readiness-survey.md §3",
    "fields": [
     {
      "name": "route_code",
@@ -2080,6 +2080,210 @@
      "logicalType": "List<String>",
      "mandatory": false,
      "sample": "Sample Insurer Ltd, 1 Sample Street"
+    }
+   ]
+  },
+  {
+   "layer": "Enterprise Services",
+   "module": "Reinsurance",
+   "subModule": "Treaty administration",
+   "entity": "Treaty layers",
+   "table": "reinsurance.cfg_treaty_layers",
+   "class": "CFG",
+   "scope": "T",
+   "tier": 1,
+   "proposedOwner": "Product Actuary",
+   "provenance": "A-001 design note (h); Ade's decisions record of 2 January 2027 (Reinsurance slice 2); OQ-231",
+   "basis": "REI-005, REI-006",
+   "fields": [
+    {
+     "name": "treaty",
+     "logicalType": "Ref Treaty",
+     "mandatory": true,
+     "sample": "XL-PROP-2027"
+    },
+    {
+     "name": "treaty_version",
+     "logicalType": "Integer",
+     "mandatory": true,
+     "sample": "1"
+    },
+    {
+     "name": "layer_no",
+     "logicalType": "Integer",
+     "mandatory": true,
+     "sample": "1"
+    },
+    {
+     "name": "retention",
+     "logicalType": "Money",
+     "mandatory": true,
+     "sample": "1000000.00"
+    },
+    {
+     "name": "occurrence_limit",
+     "logicalType": "Money",
+     "mandatory": true,
+     "sample": "4000000.00"
+    },
+    {
+     "name": "aggregate_limit",
+     "logicalType": "Money",
+     "mandatory": false,
+     "sample": "8000000.00"
+    },
+    {
+     "name": "aggregate_deductible",
+     "logicalType": "Money",
+     "mandatory": true,
+     "sample": "0.00"
+    },
+    {
+     "name": "currency",
+     "logicalType": "Ref Currency",
+     "mandatory": true,
+     "sample": "ZAR"
+    },
+    {
+     "name": "reinstatements",
+     "logicalType": "Integer",
+     "mandatory": false,
+     "sample": "2"
+    },
+    {
+     "name": "reinstatements_unlimited",
+     "logicalType": "Boolean",
+     "mandatory": false,
+     "sample": "false"
+    },
+    {
+     "name": "reinstatement_rates",
+     "logicalType": "List<Percent>",
+     "mandatory": false,
+     "sample": "[100, 50]"
+    },
+    {
+     "name": "reinstatement_pro_rata_time",
+     "logicalType": "Boolean",
+     "mandatory": false,
+     "sample": "true"
+    },
+    {
+     "name": "premium",
+     "logicalType": "Money",
+     "mandatory": false,
+     "sample": "250000.00"
+    }
+   ]
+  },
+  {
+   "layer": "Shared Insurance Services",
+   "module": "Document and Content Management",
+   "subModule": "Template management and versioning",
+   "entity": "Clause library",
+   "table": "document.cfg_clause_library",
+   "class": "CFG",
+   "scope": "T",
+   "tier": 1,
+   "proposedOwner": "Underwriter",
+   "provenance": "A-001 design note (i); OQ-235 slice 3 (Ade, 2 January 2027: every line, in Documents, with General's table retired)",
+   "basis": "DOC-007",
+   "fields": [
+    {
+     "name": "clause_code",
+     "logicalType": "Code(20)",
+     "mandatory": true,
+     "sample": "CL-TRACKER"
+    },
+    {
+     "name": "title",
+     "logicalType": "String(100)",
+     "mandatory": true,
+     "sample": "Tracking device warranty"
+    },
+    {
+     "name": "wordings",
+     "logicalType": "Json",
+     "mandatory": true,
+     "sample": "{\"en\": {\"title\": \"Tracking device warranty\", \"text\": \"The vehicle is fitted with a working tracking device.\"}}"
+    },
+    {
+     "name": "products",
+     "logicalType": "List<Ref Product>",
+     "mandatory": true,
+     "sample": "GEN-MOTOR-PV"
+    },
+    {
+     "name": "mandatory_products",
+     "logicalType": "List<Ref Product>",
+     "mandatory": false,
+     "sample": "GEN-MOTOR-PV"
+    },
+    {
+     "name": "manuscript",
+     "logicalType": "Boolean",
+     "mandatory": true,
+     "sample": "false"
+    }
+   ]
+  },
+  {
+   "layer": "Enterprise Services",
+   "module": "Reinsurance",
+   "subModule": "Treaty administration",
+   "entity": "Treaty index values",
+   "table": "reinsurance.cfg_treaty_index_values",
+   "class": "CFG",
+   "scope": "T",
+   "tier": 1,
+   "proposedOwner": "Product Actuary",
+   "provenance": "A-001 design note (h); Ade's decisions record of 2 January 2027 (Reinsurance slice 3); OQ-231",
+   "basis": "REI-007",
+   "fields": [
+    {
+     "name": "index_code",
+     "logicalType": "String(15)",
+     "mandatory": true,
+     "sample": "CPI"
+    },
+    {
+     "name": "value_date",
+     "logicalType": "Date",
+     "mandatory": true,
+     "sample": "2027-01-01"
+    },
+    {
+     "name": "index_value",
+     "logicalType": "Decimal(18,6)",
+     "mandatory": true,
+     "sample": "112.400000"
+    }
+   ]
+  },
+  {
+   "layer": "Shared Insurance Services",
+   "module": "Billing and Premium Receivables",
+   "subModule": "Payment allocation",
+   "entity": "Credit settings",
+   "table": "billing.cfg_credit_settings",
+   "class": "CFG",
+   "scope": "T",
+   "tier": 1,
+   "proposedOwner": "Finance Officer",
+   "provenance": "A-001 design note (e), decision A-2; OQ-233 slice 2 (Ade, 2 January 2027: a Billing tenant setting)",
+   "basis": "BIL-006",
+   "fields": [
+    {
+     "name": "setting_code",
+     "logicalType": "String(15)",
+     "mandatory": true,
+     "sample": "DEFAULT"
+    },
+    {
+     "name": "auto_allocate_credit",
+     "logicalType": "Boolean",
+     "mandatory": true,
+     "sample": "false"
     }
    ]
   },

@@ -77,7 +77,9 @@ public static class TestTokens
             // Valid at the given time and at the real time, whichever the host checks a token against.
             NotBefore = (now < DateTime.UtcNow ? now : DateTime.UtcNow).AddMinutes(-5),
             IssuedAt = now,
-            Expires = (now > DateTime.UtcNow ? now : DateTime.UtcNow).AddMinutes(30),
+            // Two hours, not Keycloak's thirty minutes: the sample tenant's seed runs one client for about 35 minutes in CI and
+            // would otherwise fail part-way with 401. No test relies on a test token expiring.
+            Expires = (now > DateTime.UtcNow ? now : DateTime.UtcNow).AddHours(2),
             SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(SigningKey)), SecurityAlgorithms.HmacSha256),
         });
     }

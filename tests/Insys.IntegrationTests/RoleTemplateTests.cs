@@ -363,7 +363,7 @@ public sealed class RoleTemplateTests(DatabaseFixture fixture) : IClassFixture<D
         var catalogue = await Catalogue();
         var changing = RoleTemplates.All.Where(t => RoleTemplates.Expand(t, catalogue).Any(f => RoleTemplates.ChangesStaticData(f.Code))).ToList();
         changing.Select(t => t.Code).ShouldBe(["TENANT_ADMIN", "PRODUCT_MANAGER", "CLAIMS_MANAGER", "LINE_CONFIGURATION_MANAGER", "FINANCE_OFFICER", "FINANCE_MANAGER",
-            "DISTRIBUTION_ADMINISTRATOR", "REINSURANCE_OFFICER", "COMPLIANCE_OFFICER", "INTEGRATION_ADMINISTRATOR", "PLATFORM_STATIC_DATA_STEWARD"], ignoreOrder: true);
+            "DISTRIBUTION_ADMINISTRATOR", "SALES_MANAGER", "REINSURANCE_OFFICER", "COMPLIANCE_OFFICER", "INTEGRATION_ADMINISTRATOR", "PLATFORM_STATIC_DATA_STEWARD"], ignoreOrder: true);
         changing.Where(t => !Codes(t.Code, catalogue).Contains(RoleTemplates.ChangeRequestsScreen)).Select(t => t.Code).ShouldBeEmpty();
     }
 

@@ -314,9 +314,16 @@ public sealed class GeneralEndorsement : AggregateRoot<Guid>
         return Result.Success();
     }
 
-    /// <summary>Command DraftEndorsement: effective within the policy period (GEN-003), with at least one change.</summary>
+    /// <summary>
+    /// The clauses the endorsement adds and removes from its effective date (DOC-007: a policy's clauses change only by endorsement, effective-dated).
+    /// It is rated like any cover change: rating may read which clauses the policy has, though a clause carries no premium of its own (Ade).
+    /// </summary>
+    public ClauseChanges? ClauseChanges { get; private set; }
+
+    /// <summary>Command DraftEndorsement: effective within the policy period (GEN-003), with at least one change of the cover or of its clauses.</summary>
+    /// <param name="clauseChanges">The clauses it adds (checked against the library by the caller) and removes; a mandatory clause is never removed.</param>
     public static Result<GeneralEndorsement> DraftEndorsement(Guid id, string number, GeneralPolicy policy, EndorsementType type, DateOnly effectiveDate,
-        IReadOnlyList<EndorsementChange> changes, Guid requestedBy)
+        IReadOnlyList<EndorsementChange> changes, Guid requestedBy, ClauseChanges? clauseChanges = null)
     {
         if (policy.Status is not (PolicyStatus.Issued or PolicyStatus.InForce))
         {
@@ -329,15 +336,28 @@ public sealed class GeneralEndorsement : AggregateRoot<Guid>
                 $"{effectiveDate:yyyy-MM-dd} is outside the policy period {policy.PeriodStart:yyyy-MM-dd} to {policy.PeriodEnd:yyyy-MM-dd} (GEN-003).");
         }
 
-        if (changes.Count == 0)
+        if (changes.Count == 0 && clauseChanges is null or { IsEmpty: true })
         {
             return Error.Validation(ErrorCodes.ValidationFailed, "An endorsement changes something.");
+        }
+
+        if (clauseChanges is { IsEmpty: false })
+        {
+            var clauses = policy.ClausesOn(effectiveDate);
+            var remove = clauseChanges.Remove ?? [];
+            if (remove.Any(code => clauses.All(c => c.Code != code)) || clauses.Any(c => c.Source == ClauseSources.Mandatory && remove.Contains(c.Code, StringComparer.Ordinal))
+                || (clauseChanges.Add ?? []).Any(a => remove.Contains(a.Code, StringComparer.Ordinal)))
+            {
+                return Error.Validation(ErrorCodes.ValidationFailed,
+                    $"An endorsement removes only clauses policy {policy.PolicyNumber} has on {effectiveDate:yyyy-MM-dd}, never a mandatory one, and doesn't add a clause it removes.");
+            }
         }
 
         var endorsement = new GeneralEndorsement
         {
             Id = Guard.NotEmpty(id), EndorsementNumber = Guard.MaxLength(number, 20), PolicyId = policy.Id, EndorsementType = Guard.MaxLength(type.Code, 15),
             EffectiveDate = effectiveDate, _changes = changes.ToList(), RequestedBy = requestedBy, Status = EndorsementStatus.Draft, Currency = policy.Currency,
+            ClauseChanges = clauseChanges is { IsEmpty: false } ? clauseChanges : null,
         };
         endorsement.MarkChanged();
         return endorsement;

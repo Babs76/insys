@@ -958,6 +958,11 @@
       "fr": "La demande est en conflit avec l'état actuel.",
       "status": "draft-ai"
     },
+    "PAYER_CREDIT_EXCEEDED": {
+      "en": "The amount is more than the payer's credit has left to allocate or refund.",
+      "fr": "Le montant dépasse le solde du crédit du payeur restant à affecter ou à rembourser.",
+      "status": "draft-ai"
+    },
     "PAYMENT_CODE_NOT_IN_FORCE": {
       "en": null,
       "fr": "La demande n'est pas valide.",

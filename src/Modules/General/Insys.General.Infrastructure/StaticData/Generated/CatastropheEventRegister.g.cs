@@ -49,6 +49,8 @@ public sealed class CatastropheEventRegister : StaticRecord<CatastropheEventRegi
 
     public string[] Area { get; set; } = [];
 
+    public string? Name { get; set; }
+
     public override void ApplyFields(CatastropheEventRegisterInput input, IFieldProtector protector)
     {
         EventCode = input.EventCode!;
@@ -56,6 +58,7 @@ public sealed class CatastropheEventRegister : StaticRecord<CatastropheEventRegi
         DateFrom = input.DateFrom.GetValueOrDefault();
         DateTo = input.DateTo.GetValueOrDefault();
         Area = input.Area!;
+        Name = input.Name;
     }
 }
 
@@ -77,6 +80,8 @@ public sealed record CatastropheEventRegisterInput : StaticRecordInput
     [Insys.BuildingBlocks.Domain.RequiredField]
     public string[]? Area { get; init; }
 
+    public string? Name { get; init; }
+
     protected override void ValidateFields(StaticFieldErrors errors)
     {
         errors.Required("eventCode", EventCode);
@@ -86,5 +91,6 @@ public sealed record CatastropheEventRegisterInput : StaticRecordInput
         errors.Required("dateFrom", DateFrom);
         errors.Required("dateTo", DateTo);
         errors.Required("area", Area);
+        errors.MaxLength("name", Name, 200);
     }
 }

@@ -104,6 +104,12 @@ public interface IBillingCodes
     Task<IReadOnlyList<AgeingBucket>> AgeingBuckets(DateOnly day, CancellationToken cancellationToken);
 
     Task<AdjustmentReason?> AdjustmentReason(string code, DateOnly day, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// BIL-006 (OQ-233 slice 2): whether the tenant's credit setting in force (billing.cfg_credit_settings) allocates payers' credit to their oldest amounts
+    /// due automatically; false without one, so credit is then allocated only on request.
+    /// </summary>
+    Task<bool> AutoAllocateCredit(DateOnly day, CancellationToken cancellationToken);
 }
 
 public sealed record InstalmentView(Guid Id, DateOnly DueDate, decimal Amount, InstalmentStatus Status, Guid? InvoiceId);
@@ -225,11 +231,12 @@ public sealed record CreditNoteOutcome(InvoiceView? CreditNote, CreditNoteReques
 /// <param name="FailedPaymentRef">DE-008: the last failed payout's reference, which a retry or cancellation must be given, typed; with why it failed.</param>
 /// <param name="RetryPending">DE-008: a PAYOUT_RETRY approval is waiting.</param>
 /// <param name="CancelReason">DE-008: why the refund was cancelled after its payout failed.</param>
+/// <param name="PayerCreditId">BIL-006: the payer's credit this refund pays out; null for a refund of an account asked for directly.</param>
 public sealed record RefundView(Guid Id, Guid BillingAccountId, decimal Amount, string Currency, [property: CodeList(BillingCodeLists.AdjustmentReasons, "code")] string ReasonCode,
     RefundStatus Status, Guid? PaymentId, Guid? RequestedBy, Guid? DecidedBy, Guid? BankAccountId, LatestRejection? LatestRejection = null, Guid? ApprovalId = null,
     long RowVersion = 0, int PayoutAttempt = 1, Guid? FailedPaymentId = null, string? FailedPaymentRef = null, string? FailureReason = null, bool RetryPending = false,
     Guid? RetryRequestedBy = null, Guid? RetryBankAccountId = null, Guid? RetryDecidedBy = null, Guid? RetryApprovalId = null, string? CancelReason = null,
-    Guid? CancelledBy = null);
+    Guid? CancelledBy = null, Guid? PayerCreditId = null);
 
 public sealed record OpenAccount(Guid PayerPartyId, string Currency, string CollectionMethod, string? MandateRef) : ICommand<AccountView>;
 
@@ -700,7 +707,8 @@ internal sealed class RetryRefundPayoutHandler(IBillingRepository billing, IBank
 /// posted to the ledger only when its payout succeeds (REFUND_PAID), and Billing keeps no separate credit balance, so nothing has to be put back:
 /// the payer's money stays with the account as credit. Payments is told the payout is abandoned (PayoutAbandoned).
 /// </summary>
-internal sealed class CancelRefundHandler(IBillingRepository billing, IExecutionContext execution, IClock clock, IAuditTrail audit) : ICommandHandler<CancelRefund, RefundView>
+internal sealed class CancelRefundHandler(IBillingRepository billing, IPayerCreditRepository credits, IBusinessDate businessDate, IExecutionContext execution, IClock clock,
+    IAuditTrail audit) : ICommandHandler<CancelRefund, RefundView>
 {
     public async Task<Result<RefundView>> Handle(CancelRefund command, CancellationToken cancellationToken)
     {
@@ -721,6 +729,8 @@ internal sealed class CancelRefundHandler(IBillingRepository billing, IExecution
             return result.Error;
         }
 
+        // BIL-006: a refund of a payer's credit that will not be paid gives its amount back to the credit.
+        await CreditRefunds.Return(refund, credits, $"Refund cancelled: {command.Reason}", businessDate.Today, cancellationToken);
         audit.Record(new AuditEntry("BILLING", "CancelRefund", nameof(RefundRequest), refund.Id.ToString(),
             new Dictionary<string, string?> { ["failedPayment"] = refund.FailedPaymentRef }));
         return Views.From(refund);
@@ -796,7 +806,7 @@ internal static class Views
 {
     public static RefundView From(RefundRequest r) => new(r.Id, r.BillingAccountId, r.Amount, r.Currency, r.ReasonCode, r.Status, r.PaymentId, r.RequestedBy,
         r.DecidedBy, r.BankAccountId, null, r.ApprovalId, r.RowVersion, r.PayoutAttempt, r.FailedPaymentId, r.FailedPaymentRef, r.FailureReason, r.RetryPending,
-        r.RetryRequestedBy, r.RetryBankAccountId, r.RetryDecidedBy, r.RetryApprovalId, r.CancelReason, r.CancelledBy);
+        r.RetryRequestedBy, r.RetryBankAccountId, r.RetryDecidedBy, r.RetryApprovalId, r.CancelReason, r.CancelledBy, r.PayerCreditId);
 }
 
 /// <summary>
@@ -834,7 +844,7 @@ public sealed class PremiumOffsets(IBillingRepository billing, IClock clock, Mic
 /// decision on a refund, a refund's payout retry (DE-008) and a credit note request (DE-010); a succeeded refund payment
 /// marks the refund paid, a failed one marks its payout failed (DE-008).
 /// </summary>
-public sealed class BillingPolicies(IBillingRepository billing, IBusinessDate businessDate, IClock clock) :
+public sealed class BillingPolicies(IBillingRepository billing, IPayerCreditRepository credits, IBusinessDate businessDate, IClock clock) :
     IIntegrationEventHandler<PaymentAllocated>,
     IIntegrationEventHandler<PaymentReversed>,
     IIntegrationEventHandler<PaymentSucceeded>,
@@ -939,10 +949,7 @@ public sealed class BillingPolicies(IBillingRepository billing, IBusinessDate bu
                 await billing.Refund(rejected.BusinessRefId, cancellationToken) is { } refund
                     ? refund.DecideRetry(false, rejected.CheckerId, rejected.SubjectHash, rejected.ApprovalId, clock.UtcNow)
                     : Result.Success(),
-            (BillingApprovals.RefundBusinessRefType, _) =>
-                await billing.Refund(rejected.BusinessRefId, cancellationToken) is { } refund
-                    ? refund.Decide(false, rejected.CheckerId, rejected.SubjectHash, clock.UtcNow)
-                    : Result.Success(),
+            (BillingApprovals.RefundBusinessRefType, _) => await RejectRefund(rejected, cancellationToken),
             (BillingApprovals.CreditNoteBusinessRefType, _) => await DecideCreditNote(rejected.BusinessRefId, false, rejected.CheckerId, rejected.SubjectHash,
                 rejected.ApprovalId, rejected.Ending, cancellationToken),
             _ => Result.Success(),
@@ -952,6 +959,23 @@ public sealed class BillingPolicies(IBillingRepository billing, IBusinessDate bu
         {
             throw new PrerequisiteMissingException(PrerequisiteCodes.ApprovalEndingNotApplied, $"{rejected.ApprovalType}:{rejected.ApprovalId}");
         }
+    }
+
+    /// <summary>The refund is rejected for good; a refund of a payer's credit gives its amount back to the credit (BIL-006).</summary>
+    private async Task<Result> RejectRefund(ApprovalRejected rejected, CancellationToken cancellationToken)
+    {
+        if (await billing.Refund(rejected.BusinessRefId, cancellationToken) is not { } refund)
+        {
+            return Result.Success();
+        }
+
+        var decided = refund.Decide(false, rejected.CheckerId, rejected.SubjectHash, clock.UtcNow);
+        if (decided.IsSuccess && refund.Status == RefundStatus.Rejected)
+        {
+            await CreditRefunds.Return(refund, credits, $"Refund not approved ({rejected.Ending.ToLowerInvariant()})", businessDate.Today, cancellationToken);
+        }
+
+        return decided;
     }
 
     /// <summary>DE-010: the credit note request's decision, on its invoice; a credit note issued is added as its own document.</summary>

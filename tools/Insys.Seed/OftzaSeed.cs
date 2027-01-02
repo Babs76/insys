@@ -77,7 +77,9 @@ public sealed partial class OftzaSeed(SeedContext context)
         // decided 1 December 2026).
         string[] all = ["OPERATIONS_ANALYST", "FINANCE_MANAGER", "COMPLIANCE_OFFICER", "AUDITOR", DemoMaker, DemoChecker],
             finance = ["FINANCE_MANAGER", "COMPLIANCE_OFFICER", "AUDITOR", DemoMaker, DemoChecker],
-            operations = ["OPERATIONS_ANALYST", "COMPLIANCE_OFFICER", "AUDITOR", DemoMaker, DemoChecker];
+            operations = ["OPERATIONS_ANALYST", "COMPLIANCE_OFFICER", "AUDITOR", DemoMaker, DemoChecker],
+            // OQ-230 item 10 (Ade, 2 January 2027): the sales manager runs the Sales reports beside the operations roles (decision 9; OQ-245 item 4).
+            sales = [.. operations, "SALES_MANAGER"];
         return
         [
             ("RENEWALS", "Renewals and retention", true, all), ("CLAIMS_INCURRED", "Claims incurred by month", true, all),
@@ -105,13 +107,12 @@ public sealed partial class OftzaSeed(SeedContext context)
             ("JOURNALS", "Journals and posting exceptions", true, finance), ("RE_RECOVERIES", "Reinsurance recoveries on claims", true, finance),
             ("RE_CESSIONS", "Reinsurance cessions", true, finance), ("LOSS_RATIO", "Loss ratio by product and month", true, all),
             // Reports batch 1 (Ade, 29 December 2026, decision 11), export allowed: the claims registers the analyst's, money and the treaties finance's.
-            // Sales (decision 9): the sales and operations roles; no role template holds the Sales functions yet (OQ-224 item 5), so the analyst's for now.
-            // TODO(spec): a sales role, once one exists (OQ-230).
+            // Sales (decision 9): the sales and operations roles; the sales manager since its template (OQ-230 item 10).
             ("CLAIM_RESERVE_MOVES", "Reserve movement register", true, operations), ("GENERAL_CLAIM_TAT", "Claims turnaround by status", true, operations),
             ("GENERAL_CLAIM_STATUS", "Claims status register with history", true, operations), ("GENERAL_PROV_LOAD", "Service provider workload", true, operations),
             ("RE_RISK_PROFILE", "Treaty risk profile", true, finance), ("RE_FAC_OUTWARD", "Facultative outward premium register", true, finance),
             ("CASH_MOVEMENTS", "Payments and receipts combined", true, finance), ("INTERMEDIARY_COMM", "Commission per intermediary", true, finance),
-            ("SALES_PIPELINE", "Pipeline", true, operations), ("SALES_CONVERSION", "Conversion", true, operations),
+            ("SALES_PIPELINE", "Pipeline", true, sales), ("SALES_CONVERSION", "Conversion", true, sales),
         ];
     }
 

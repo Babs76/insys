@@ -604,6 +604,9 @@ public sealed class RefundRequest : AggregateRoot<Guid>
 
     public Guid PayerPartyId { get; private set; }
 
+    /// <summary>BIL-006: the payer's credit this refund pays out (billing.payer_credit), held on it from the request; null for a refund of an account asked for directly.</summary>
+    public Guid? PayerCreditId { get; private set; }
+
     /// <summary>The payer's bank account (party.bank_account) the refund is paid to, and the keyed hash of its number, as approved.</summary>
     public Guid? BankAccountId { get; private set; }
 
@@ -667,6 +670,29 @@ public sealed class RefundRequest : AggregateRoot<Guid>
             PayeeBankHash = bankHash,
         };
         refund.Raise(new RefundRequested(id, requestedBy, amount, account.Currency, reasonCode, refund.SubjectHash, now));
+        refund.MarkChanged();
+        return refund;
+    }
+
+    /// <summary>
+    /// BIL-006: a refund of a payer's credit, from the account it came from, in the credit's currency, to the payer's verified bank account. Approved by a
+    /// second person (REFUND) and paid out through Payments as any refund; the credit holds the amount meanwhile (PayerCredit.RequestRefund).
+    /// </summary>
+    internal static Result<RefundRequest> RequestCreditRefund(Guid id, BillingAccount account, Guid creditId, Guid payerPartyId, decimal amount, string currency,
+        string reasonCode, Guid bankAccountId, string bankHash, Guid requestedBy, DateTimeOffset now)
+    {
+        if (amount <= 0 || decimal.Round(amount, 2) != amount)
+        {
+            return Error.Validation(ErrorCodes.ValidationFailed, "A refund is a positive amount to two decimal places.");
+        }
+
+        var refund = new RefundRequest
+        {
+            Id = Guard.NotEmpty(id), BillingAccountId = account.Id, Amount = amount, Currency = currency, ReasonCode = reasonCode, Status = RefundStatus.Requested,
+            RequestedBy = requestedBy, PayerPartyId = payerPartyId, PayerCreditId = Guard.NotEmpty(creditId), BankAccountId = Guard.NotEmpty(bankAccountId),
+            PayeeBankHash = bankHash,
+        };
+        refund.Raise(new RefundRequested(id, requestedBy, amount, currency, reasonCode, refund.SubjectHash, now));
         refund.MarkChanged();
         return refund;
     }

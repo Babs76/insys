@@ -131,4 +131,10 @@ public interface IPolicyDistribution
     string SourceDomain { get; }
 
     Task<PolicyDistribution?> For(Guid tenantId, Guid policyRef, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Whether the tenant pays commission on what it bills for the policy on the day (GEN-010, decision A-1): a co-insured General policy the tenant
+    /// follows pays it only if its arrangement says so. True for every other policy.
+    /// </summary>
+    Task<bool> PaysCommission(Guid tenantId, Guid policyRef, DateOnly day, CancellationToken cancellationToken) => Task.FromResult(true);
 }

@@ -106,6 +106,27 @@ public sealed class ReinsuranceModule : IModule
             .WithSummary("Record what the reinsurer paid on a billed recovery; a difference stays visible for reconciliation (REI-003)")
             .RequirePermission(ReinsurancePermissions.RecoveryUpdate);
 
+        // REI-005, REI-006, REI-009 (OQ-231 slice 2): what occurrences recover from layers, and each layer's remaining capacity.
+        reinsurance.MapGet("/layer-recoveries", async (string? treatyCode, int? treatyVersion, string? occurrenceKey, string? cursor, int? limit, IDispatcher d,
+                CancellationToken ct) =>
+                await Page(cursor, limit, (after, size) => d.Query(new ListLayerRecoveries(treatyCode, treatyVersion, occurrenceKey, after, size), ct), r => r.Id))
+            .Produces<CursorPage<LayerRecoveryView>>(StatusCodes.Status200OK)
+            .WithName("ReinsuranceListLayerRecoveries")
+            .WithSummary("What each occurrence recovers from each excess of loss layer, with its ultimate net loss and basis (REI-005, REI-006, REI-010), oldest first")
+            .WithDescription("By treaty (and version) and occurrence (EVENT:code for the claims sharing an event, CLAIM:number for a claim with none), as a cursor page. "
+                + "Recalculated when a claim's payment, event code, or salvage and subrogation change; overRecovered shows what a recalculation left identified beyond what is recoverable.")
+            .RequirePermission(ReinsurancePermissions.RecoveryRead);
+
+        reinsurance.MapGet("/treaties/{treatyCode}/layers", async (string treatyCode, int? treatyVersion, IDispatcher d, CancellationToken ct) =>
+                (await d.Query(new GetTreatyLayers(treatyCode, treatyVersion), ct)).ToHttp(Results.Ok))
+            .Produces<IReadOnlyList<LayerCapacityView>>(StatusCodes.Status200OK)
+            .WithName("ReinsuranceGetTreatyLayers")
+            .WithSummary("A treaty version's layers and the capacity each has left after recoveries and reinstatements (REI-009, REI-008); the version in force today when none is given")
+            .WithDescription("Each layer's terms, with its reinstatement terms (REI-008), its capacity over the treaty period (the limit per occurrence once and again for each "
+                + "reinstatement, at most the annual aggregate limit; null when nothing limits it), what remains of it, the cover reinstated so far, and the reinstatement "
+                + "premium due on its recoveries.")
+            .RequirePermission(ReinsurancePermissions.RecoveryRead);
+
         reinsurance.MapPost("/bordereaux", async (PrepareBordereau r, IDispatcher d, CancellationToken ct) =>
                 (await d.Send(r, ct)).ToHttp(view => Results.Created($"/api/v1/reinsurance/bordereaux/{view.Id}", view)))
             .Produces<BordereauView>(StatusCodes.Status201Created)

@@ -36,8 +36,9 @@ namespace Insys.Documents.Application;
 /// <summary>
 /// A template's layout (A-001 design note (i), DOC-005): the platform's own format, held as the template's body (a TEMPLATE_CONTENT document that
 /// body_ref names). Page size and margins, a header (the tenant's logo and letterhead, a line of text) and a footer (a line of text, page numbers), then
-/// blocks drawn in order: headings, text with merge fields ({field}), label and value rows, tables with a row for each item of a list, and the clauses
-/// and signature blocks, which are placeholders until their slices (OQ-235 slices 3 and 4) fill them.
+/// blocks drawn in order: headings, text with merge fields ({field}), label and value rows, tables with a row for each item of a list, the clauses
+/// block (the policy version's clauses from the clause library, DOC-007, OQ-235 slice 3) and the signature block, a placeholder until signing (OQ-235
+/// slice 4) fills it. Values print in the document's language (OQ-238 item 6, <see cref="DocumentFormat"/>).
 /// </summary>
 public sealed record TemplateLayout(
     [property: JsonPropertyName("format")] string Format,
@@ -88,7 +89,8 @@ public sealed record LayoutFooter(
 
 /// <summary>
 /// One block. <see cref="Type"/> is HEADING or TEXT (with <see cref="Text"/>), FIELDS (with <see cref="Rows"/>), TABLE (with <see cref="Source"/>, a
-/// list field, and <see cref="Columns"/>, each naming a field of the list's items), CLAUSES or SIGNATURE. An optional block is drawn only when the data
+/// list field, and <see cref="Columns"/>, each naming a field of the list's items), CLAUSES (each clause the document's data names, its title and
+/// wording; <see cref="EmptyText"/> when there are none) or SIGNATURE. An optional block is drawn only when the data
 /// has every field it uses; its fields need not be among the template's merge fields (OQ-238).
 /// </summary>
 public sealed record LayoutBlock(
@@ -315,6 +317,9 @@ public static class TemplateLayouts
 
                 Text(errors, $"{at}.emptyText", block.EmptyText, 500);
                 break;
+            case "CLAUSES":
+                Text(errors, $"{at}.emptyText", block.EmptyText, 500);
+                break;
             case "SIGNATURE":
                 Text(errors, $"{at}.label", block.Label, 200);
                 break;
@@ -356,7 +361,7 @@ public static class TemplateLayouts
     {
         "HEADING" or "TEXT" => FieldsIn(block.Text),
         "FIELDS" => block.Rows?.SelectMany(r => FieldsIn(r.Value)) ?? [],
-        "TABLE" => FieldsIn(block.EmptyText),
+        "TABLE" or "CLAUSES" => FieldsIn(block.EmptyText),
         "SIGNATURE" => FieldsIn(block.Label),
         _ => [],
     };
@@ -404,9 +409,16 @@ public sealed record DocumentPlan(string Title, LayoutPage Page, PlannedHeader H
 
 public sealed record PlannedHeader(byte[]? Logo, IReadOnlyList<string> Letterhead, string? Text);
 
-public sealed record PlannedFooter(string? Text, bool PageNumbers);
+/// <param name="PageLabel">"Page {0} of {1}" in the document's language (OQ-238 item 6).</param>
+public sealed record PlannedFooter(string? Text, bool PageNumbers, string PageLabel = "Page {0} of {1}");
 
-/// <summary>A block with its values: Text for HEADING and TEXT; Rows (label, value) for FIELDS; Columns, Right and Cells for TABLE; Text (a label) for SIGNATURE.</summary>
+/// <summary>A clause as a document prints it (DOC-007): its title and its wording, in the document's language, in the version in force on the policy version's date.</summary>
+public sealed record PlannedClause(string Code, string Title, string Text);
+
+/// <summary>
+/// A block with its values: Text for HEADING and TEXT; Rows (label, value) for FIELDS; Columns, Right and Cells for TABLE; Rows (title, wording) for CLAUSES;
+/// Text (a label) for SIGNATURE.
+/// </summary>
 public sealed record PlannedBlock(string Type, string? Text = null, IReadOnlyList<(string Label, string Value)>? Rows = null, IReadOnlyList<string>? Columns = null,
     IReadOnlyList<bool>? Right = null, IReadOnlyList<IReadOnlyList<string>>? Cells = null);
 
@@ -420,8 +432,11 @@ public sealed record Letterhead(byte[]? Logo, IReadOnlyList<string> Lines)
 public static class TemplateMerge
 {
     /// <summary>The plan, or the missing fields (a list's as list[].field).</summary>
-    public static Result<DocumentPlan> Plan(TemplateDefinition template, TemplateLayout layout, Letterhead letterhead, IReadOnlyDictionary<string, JsonElement> data)
+    /// <param name="clauses">The clauses the CLAUSES block prints (DOC-007); null when the document names none, and the block then draws nothing.</param>
+    public static Result<DocumentPlan> Plan(TemplateDefinition template, TemplateLayout layout, Letterhead letterhead, IReadOnlyDictionary<string, JsonElement> data,
+        IReadOnlyList<PlannedClause>? clauses = null)
     {
+        var format = DocumentFormats.For(template.Language);
         var fields = TemplateLayouts.FieldsOf(layout);
         var missing = template.MergeFields.Concat(fields.Required).Distinct(StringComparer.Ordinal).Where(f => !data.ContainsKey(f)).ToList();
         foreach (var block in layout.Blocks.Where(b => !b.Optional && b.Type == "TABLE" && b.Source is not null && data.ContainsKey(b.Source)))
@@ -442,7 +457,7 @@ public static class TemplateMerge
                 continue;
             }
 
-            if (Planned(block, data) is { } planned)
+            if (Planned(block, data, format, clauses) is { } planned)
             {
                 blocks.Add(planned);
             }
@@ -451,8 +466,8 @@ public static class TemplateMerge
         var header = layout.HeaderOrDefault;
         var footer = layout.FooterOrDefault;
         return new DocumentPlan(TemplateLayouts.Humanise(template.DocumentType), layout.PageOrDefault,
-            new PlannedHeader(header.Logo ? letterhead.Logo : null, header.Letterhead ? letterhead.Lines : [], Merge(header.Text, data)),
-            new PlannedFooter(Merge(footer.Text, data), footer.PageNumbers), blocks);
+            new PlannedHeader(header.Logo ? letterhead.Logo : null, header.Letterhead ? letterhead.Lines : [], Merge(header.Text, data, format)),
+            new PlannedFooter(Merge(footer.Text, data, format), footer.PageNumbers, format.Page), blocks);
     }
 
     private static IEnumerable<string> TemplateLayoutsUses(LayoutBlock block)
@@ -474,23 +489,25 @@ public static class TemplateMerge
             .Distinct(StringComparer.Ordinal).ToList();
     }
 
-    private static PlannedBlock? Planned(LayoutBlock block, IReadOnlyDictionary<string, JsonElement> data) => block.Type switch
+    private static PlannedBlock? Planned(LayoutBlock block, IReadOnlyDictionary<string, JsonElement> data, DocumentFormat format, IReadOnlyList<PlannedClause>? clauses) => block.Type switch
     {
-        "HEADING" or "TEXT" => new PlannedBlock(block.Type, Merge(block.Text, data)),
-        "FIELDS" => new PlannedBlock("FIELDS", Rows: [.. (block.Rows ?? []).Select(r => (r.Label, Merge(r.Value, data) ?? ""))]),
-        "TABLE" => Table(block, data),
-        // TODO(spec): the clauses block is filled by the clause library (DOC-007, OQ-235 slice 3); until then it draws nothing.
-        "CLAUSES" => null,
+        "HEADING" or "TEXT" => new PlannedBlock(block.Type, Merge(block.Text, data, format)),
+        "FIELDS" => new PlannedBlock("FIELDS", Rows: [.. (block.Rows ?? []).Select(r => (r.Label, Merge(r.Value, data, format) ?? ""))]),
+        "TABLE" => Table(block, data, format),
+        // DOC-007: the policy version's clauses; a document that names none (a Life or Health document, OQ-244 item 10) draws nothing.
+        "CLAUSES" => clauses is null ? null
+            : clauses.Count == 0 ? (Merge(block.EmptyText, data, format) is { } none ? new PlannedBlock("TEXT", none) : null)
+            : new PlannedBlock("CLAUSES", Rows: [.. clauses.Select(c => (c.Title, c.Text))]),
         // TODO(spec): the signature block is filled by signing (DOC-005 second half, OQ-235 slice 4); until then it keeps its space, with its label.
-        "SIGNATURE" => new PlannedBlock("SIGNATURE", Merge(block.Label, data)),
+        "SIGNATURE" => new PlannedBlock("SIGNATURE", Merge(block.Label, data, format)),
         _ => null,
     };
 
-    private static PlannedBlock Table(LayoutBlock block, IReadOnlyDictionary<string, JsonElement> data)
+    private static PlannedBlock Table(LayoutBlock block, IReadOnlyDictionary<string, JsonElement> data, DocumentFormat format)
     {
         var columns = block.Columns ?? [];
-        var rows = data[block.Source!].EnumerateArray().Select(row => (IReadOnlyList<string>)[.. columns.Select(c => Value(row.GetProperty(c.Field)))]).ToList();
-        if (rows.Count == 0 && Merge(block.EmptyText, data) is { } empty)
+        var rows = data[block.Source!].EnumerateArray().Select(row => (IReadOnlyList<string>)[.. columns.Select(c => format.Value(row.GetProperty(c.Field)))]).ToList();
+        if (rows.Count == 0 && Merge(block.EmptyText, data, format) is { } empty)
         {
             return new PlannedBlock("TEXT", empty);
         }
@@ -498,24 +515,20 @@ public static class TemplateMerge
         return new PlannedBlock("TABLE", Columns: [.. columns.Select(c => c.Header)], Right: [.. columns.Select(c => c.Align == "RIGHT")], Cells: rows);
     }
 
-    /// <summary>A text with each {field} replaced by its value; a field the data hasn't is left as written (only an optional block's can be).</summary>
-    public static string? Merge(string? text, IReadOnlyDictionary<string, JsonElement> data) =>
-        text is null ? null : System.Text.RegularExpressions.Regex.Replace(text, @"\{([a-z][a-z0-9_.]{0,59})\}",
-            m => data.TryGetValue(m.Groups[1].Value, out var value) ? Value(value) : m.Value, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-
     /// <summary>
-    /// A value as text: a string as it is, a number as the owning module sent it, true and false as Yes and No, null as empty.
-    /// TODO(spec): formatting amounts and dates in the document's language is not specified (OQ-238).
+    /// A text with each {field} replaced by its value in the document's language (<see cref="DocumentFormat.Value"/>); a field the data hasn't is left as
+    /// written (only an optional block's can be).
     /// </summary>
-    public static string Value(JsonElement value) => value.ValueKind switch
-    {
-        JsonValueKind.String => value.GetString() ?? "",
-        JsonValueKind.Number => value.GetRawText(),
-        JsonValueKind.True => "Yes",
-        JsonValueKind.False => "No",
-        JsonValueKind.Null or JsonValueKind.Undefined => "",
-        _ => value.GetRawText(),
-    };
+    public static string? Merge(string? text, IReadOnlyDictionary<string, JsonElement> data, DocumentFormat format) =>
+        text is null ? null : System.Text.RegularExpressions.Regex.Replace(text, @"\{([a-z][a-z0-9_.]{0,59})\}",
+            m => data.TryGetValue(m.Groups[1].Value, out var value) ? format.Value(value) : m.Value, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    /// <summary>Whether the layout prints clauses (a CLAUSES block, DOC-007).</summary>
+    public static bool PrintsClauses(TemplateLayout layout) => layout.Blocks.Any(b => b.Type == "CLAUSES");
+
+    /// <summary>Two sample clauses for a preview of a layout that prints clauses (DOC-007), otherwise none.</summary>
+    public static IReadOnlyList<PlannedClause>? SampleClauses(TemplateLayout layout) =>
+        PrintsClauses(layout) ? [.. Enumerable.Range(1, 2).Select(n => new PlannedClause($"[clause {n}]", $"[clause {n} title]", $"[clause {n} wording]"))] : null;
 
     /// <summary>
     /// Sample data for a preview (DOC-005): each field the layout uses as [field], and each list as two items of [list.field]. Values the administrator

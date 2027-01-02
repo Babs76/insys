@@ -2728,6 +2728,129 @@ public sealed class GeneralProcessTests(PostgresServer server) : IAsyncLifetime
         (await Policy(policy)).GetProperty("annualPremium").GetDecimal().ShouldBe(adjusted, "the premium is unchanged");
     }
 
+    /// <summary>
+    /// DOC-007 (OQ-235 slice 3; Ade, 2 January 2027): a quote's clauses are clause library codes for its product, chosen by the underwriter, with the
+    /// product's mandatory clauses added by themselves; a referral's decision names library codes only (free text refused), a manuscript clause with the
+    /// wording its decider writes (audited); they are carried to the policy and printed on its policy wording in the library version in force on the
+    /// version's date; and an endorsement changes them from its effective date, never removing a mandatory one.
+    /// </summary>
+    [Fact]
+    public async Task Clauses_ComeFromTheLibrary_AReferralNamesCodesOrAManuscript_TheyPrintInTheWordingInForce_AndAnEndorsementChangesThemFromItsDate_DOC007()
+    {
+        var from = Today.AddDays(-30);
+        object Wording(string title, string? text) => JsonSerializer.SerializeToElement(new Dictionary<string, object> { ["en"] = text is null ? new { title } : new { title, text } });
+        async Task Clause(string code, int version, DateOnly start, DateOnly? end, object wording, bool mandatory = false, bool manuscript = false) =>
+            await _db.SeedStatic(Tenant, "document.cfg_clause_library", "EFFECTIVE", code, version, start, end, ("clause_code", code), ("title", code), ("wordings", wording),
+                ("products", new[] { Product }), ("mandatory_products", mandatory ? new[] { Product } : Array.Empty<string>()), ("manuscript", manuscript));
+        await Clause("CL-TRK", 1, from, Today.AddDays(10), Wording("Tracking device", "Tracker wording one."));
+        await Clause("CL-TRK", 2, Today.AddDays(10), null, Wording("Tracking device", "Tracker wording two."));
+        await Clause("CL-MAND", 1, from, null, Wording("Security", "Mandatory wording."), mandatory: true);
+        await Clause("CL-MAN", 1, from, null, Wording("Special condition", null), manuscript: true);
+        await Clause("CL-EXTRA", 1, from, null, Wording("Extra", "Extra wording."));
+        await Seed("general.ref_referral_reason_codes", "ACTIVE", "HIGH_VALUE", ("label", "High value"), ("target_queue", "UW"));
+        await Seed("general.ref_underwriting_decision_codes", "ACTIVE", "ACCEPT", ("label", "Accepted"), ("requires_terms", false));
+        await Seed("general.cfg_endorsement_types", "EFFECTIVE", "CL_CHANGE", ("premium_method", "PRO_RATA"), ("documents", new[] { "POLICY_WORDING" }), ("requires_underwriting", false));
+
+        // The policy wording prints the clauses (Ade: the schedule, the certificate and the policy wording); generated at issue as the product assigns it.
+        await _db.UserWithPermissions(Tenant, "doc-admin", [Insys.BuildingBlocks.Api.StaticData.StaticDataPermissions.Create, Insys.BuildingBlocks.Api.StaticData.StaticDataPermissions.Read]);
+        var saved = await _factory.ClientFor(Tenant, "doc-admin").Send(HttpMethod.Post, "/api/v1/documents/template-bodies", new
+        {
+            layout = new { format = "layout/1", blocks = new object[] { new { type = "HEADING", text = "Policy wording {policy_number}" }, new { type = "CLAUSES" } } },
+        }, idempotent: true);
+        saved.StatusCode.ShouldBe(HttpStatusCode.Created, await saved.Content.ReadAsStringAsync());
+        await Seed("document.ref_document_categories", "ACTIVE", "POLICY_WORDING", ("category_code", "POLICY_WORDING"), ("label", "Policy wording"), ("classification", "PERSONAL"),
+            ("domain", "ALL"), ("allowed_roles", Array.Empty<string>()));
+        await Seed("document.cfg_document_templates", "EFFECTIVE", "TPL-POLICY_WORDING", ("template_code", "TPL-POLICY_WORDING"), ("language", "en"), ("document_type", "POLICY_WORDING"),
+            ("body_ref", (await saved.Json()).GetProperty("bodyRef").GetString()!), ("merge_fields", new[] { "policy_number" }));
+        await AssignTemplate("POLICY_WORDING");
+        await AssignTemplate("CERTIFICATE");
+
+        // The underwriter's choice: library codes only, and a manuscript clause only through a referral; the mandatory clause is added by itself.
+        var vehicle = await Vehicle();
+        object Quote(params string[] clauses) => new
+        {
+            productCode = Product, proposerPartyId = Guid.CreateVersion7(), currency = "ZAR", periodStart = Today, periodEnd = Today.AddYears(1).AddDays(-1), clauses,
+            risks = new[] { new { riskObjectId = vehicle, sumInsured = 100_000m, coverages = new object[] { new { coverageCode = "OWN_DAMAGE", sumInsured = 100_000m, excessScheduleCode = "MOT-EXC" } } } },
+        };
+        await Created("/api/v1/general/quotes", Quote("Tracker to be fitted"), expectFailureCode: "GENERAL_CODE_NOT_IN_FORCE");
+        await Created("/api/v1/general/quotes", Quote("CL-MAN"), expectFailureCode: "VALIDATION_FAILED");
+        var quote = await Created("/api/v1/general/quotes", Quote("CL-TRK"));
+        List<(string?, string?)> Clauses(JsonElement view) =>
+            [.. view.GetProperty("clauses").EnumerateArray().Select(c => (c.GetProperty("code").GetString(), c.GetProperty("source").GetString()))];
+        Clauses(await (await _maker.GetAsync($"/api/v1/general/quotes/{quote}")).Json()).ShouldBe([("CL-TRK", "UNDERWRITER"), ("CL-MAND", "MANDATORY")]);
+
+        // Referred by hand; the decision names library codes only, and the manuscript clause carries the decider's wording.
+        await Rate(GeneralRatingSubjects.Quote, quote, 100_000m);
+        (await _maker.PostAsJsonAsync($"/api/v1/general/quotes/{quote}/refer", new { reasonCode = "HIGH_VALUE" })).StatusCode.ShouldBe(HttpStatusCode.OK);
+        async Task<HttpResponseMessage> DecideWith(object decision) => await _checker.PostAsJsonAsync($"/api/v1/general/quotes/{quote}/referral-decision", decision);
+        (await (await DecideWith(new { approved = true, decisionCode = "ACCEPT", specialConditions = new[] { "Fit a tracker within 14 days" } })).Code())
+            .ShouldBe("GENERAL_CODE_NOT_IN_FORCE", "free text is refused: a referral names library codes (Ade, 2 January 2027)");
+        (await (await DecideWith(new { approved = true, decisionCode = "ACCEPT", specialConditions = new[] { "CL-MAN" } })).Code()).ShouldBe("VALIDATION_FAILED");
+        var decided = await DecideWith(new
+        {
+            approved = true, decisionCode = "ACCEPT", specialConditions = new[] { "CL-MAN" }, manuscriptWordings = new Dictionary<string, string> { ["CL-MAN"] = "The decider's own words." },
+        });
+        decided.StatusCode.ShouldBe(HttpStatusCode.OK, await decided.Content.ReadAsStringAsync());
+        var referred = await decided.Json();
+        Clauses(referred).ShouldBe([("CL-TRK", "UNDERWRITER"), ("CL-MAND", "MANDATORY"), ("CL-MAN", "REFERRAL")]);
+        referred.GetProperty("clauses")[2].GetProperty("wording").GetString().ShouldBe("The decider's own words.");
+        var referral = referred.GetProperty("referrals").EnumerateArray().Single();
+        referral.GetProperty("specialConditions").EnumerateArray().Select(c => c.GetString()).ShouldBe(["CL-MAN"]);
+        referral.GetProperty("manuscriptWordings").GetProperty("CL-MAN").GetString().ShouldBe("The decider's own words.");
+
+        // Issued: the policy carries the quote's clauses from the start of its period, and its policy wording prints them in the wording in force on that day.
+        (await _maker.PostAsync($"/api/v1/general/quotes/{quote}/issue", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await _maker.PostAsync($"/api/v1/general/quotes/{quote}/accept", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var proposal = await Created("/api/v1/general/proposals", new { quoteId = quote, declarations = new { claims_last_3_years = 0 } });
+        (await _maker.PostAsync($"/api/v1/general/proposals/{proposal}/accept", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var policy = await Created("/api/v1/general/policies", new { quoteId = quote, billingFrequency = "MONTHLY", collectionMethod = "DEBIT_ORDER" });
+        await _factory.DrainOutbox();
+        (await _db.ScalarAsOwner<string>("SELECT details::text FROM audit.audit_event WHERE operation = 'DecideReferral' AND target_id = @q", ("q", quote.ToString())))!
+            .ShouldContain("The decider's own words.", Case.Sensitive, "the manuscript wording is audited with the decision");
+        Clauses(await Policy(policy)).ShouldBe([("CL-TRK", "UNDERWRITER"), ("CL-MAND", "MANDATORY"), ("CL-MAN", "REFERRAL")]);
+        async Task<string> PolicyWording(Guid businessRef)
+        {
+            var id = await _db.ScalarAsOwner<Guid>("SELECT id FROM document.document WHERE business_ref_id = @r AND category_code = 'POLICY_WORDING'", ("r", businessRef));
+            var content = await _maker.GetAsync($"/api/v1/documents/documents/{id}/content?purpose=Test");
+            content.StatusCode.ShouldBe(HttpStatusCode.OK);
+            using var pdf = UglyToad.PdfPig.PdfDocument.Open(await content.Content.ReadAsByteArrayAsync());
+            return string.Join(" ", pdf.GetPages().SelectMany(p => p.GetWords()).Select(w => w.Text));
+        }
+
+        var atIssue = await PolicyWording(policy);
+        atIssue.ShouldContain("Tracking device Tracker wording one.");
+        atIssue.ShouldContain("Security Mandatory wording.");
+        atIssue.ShouldContain("Special condition The decider's own words.");
+
+        // An endorsement changes them from its effective date: never removing a mandatory clause. It is rated like any change (a clause has no premium).
+        var effective = Today.AddDays(15);
+        await Created($"/api/v1/general/policies/{policy}/endorsements", new { endorsementType = "CL_CHANGE", effectiveDate = effective, changes = Array.Empty<object>(),
+            clauses = new { remove = new[] { "CL-MAND" } } }, expectFailureCode: "VALIDATION_FAILED");
+        await Created($"/api/v1/general/policies/{policy}/endorsements", new { endorsementType = "CL_CHANGE", effectiveDate = effective, changes = Array.Empty<object>(),
+            clauses = new { add = new[] { new { code = "Free text" } } } }, expectFailureCode: "GENERAL_CODE_NOT_IN_FORCE");
+        var endorsement = await Created($"/api/v1/general/policies/{policy}/endorsements", new
+        {
+            endorsementType = "CL_CHANGE", effectiveDate = effective, changes = Array.Empty<object>(), clauses = new { add = new[] { new { code = "CL-EXTRA" } }, remove = new[] { "CL-MAN" } },
+        });
+        await Rate(GeneralRatingSubjects.Endorsement, endorsement, 100_000m);
+        (await _maker.PostAsync($"/api/v1/general/endorsements/{endorsement}/submit", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        await _factory.DrainOutbox();
+        await Decide(GeneralApprovals.EndorsementBusinessRefType, endorsement, approve: true);
+
+        var endorsed = await Policy(policy);
+        Clauses(endorsed).ShouldBe([("CL-TRK", "UNDERWRITER"), ("CL-MAND", "MANDATORY"), ("CL-MAN", "REFERRAL")], "today, before the endorsement's date, the clauses are as issued");
+        var versions = endorsed.GetProperty("clauseVersions").EnumerateArray().ToList();
+        versions.Select(v => v.GetProperty("effectiveFrom").GetString()).ShouldBe([Today.ToString("yyyy-MM-dd"), effective.ToString("yyyy-MM-dd")]);
+        versions[1].GetProperty("endorsementId").GetGuid().ShouldBe(endorsement);
+        Clauses(versions[1]).ShouldBe([("CL-TRK", "UNDERWRITER"), ("CL-MAND", "MANDATORY"), ("CL-EXTRA", "ENDORSEMENT")]);
+
+        // The endorsement's policy wording: the set from its date, in the library version in force on it (the tracker's second wording).
+        var fromEndorsement = await PolicyWording(endorsement);
+        fromEndorsement.ShouldContain("Tracking device Tracker wording two.");
+        fromEndorsement.ShouldContain("Extra Extra wording.");
+        fromEndorsement.ShouldNotContain("The decider's own words.");
+    }
+
     private async Task<(Guid Policy, Guid Vehicle)> IssuedPolicy(string product = Product, DateOnly? start = null, string? riskZone = null, string? orgNodeCode = null,
         Guid? proposer = null, string? intermediaryCode = null, Func<Guid, object, Task>? beforeIssue = null)
     {

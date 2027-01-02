@@ -49,12 +49,27 @@ public static class AllocationBases
 
 /// <summary>
 /// A treaty version in force (reinsurance.cfg_treaty_definitions), with its participating reinsurers and their shares in the version's order (REI-004);
-/// empty when the version's participants can't be read. <see cref="LeadReinsurer"/> is the first participant.
+/// empty when the version's participants can't be read. <see cref="LeadReinsurer"/> is the first participant. <paramref name="NetLoss"/> is its net loss
+/// definition (REI-010), null until the treaty states all three flags. <paramref name="IndexCode"/> and <paramref name="IndexFranchisePct"/> are its
+/// stability clause (REI-007), both empty when it has none.
 /// </summary>
 public sealed record TreatyTerms(string TreatyCode, int Version, string Type, string Retention, decimal Capacity, DateOnly PeriodFrom, DateOnly PeriodTo,
-    IReadOnlyList<ParticipantShare> Participants)
+    IReadOnlyList<ParticipantShare> Participants, NetLossTerms? NetLoss = null, string? IndexCode = null, decimal? IndexFranchisePct = null)
 {
     public string? LeadReinsurer => Participants.Count > 0 ? Participants[0].Reinsurer : null;
+
+    /// <summary>REI-007: the treaty's stability clause; null when it names no index (or the clause is incomplete, <see cref="IndexationProblem"/>).</summary>
+    public TreatyIndexation? Indexation =>
+        IndexCode is { Length: > 0 } code && IndexFranchisePct is { } franchise ? new TreatyIndexation(code, franchise) : null;
+
+    /// <summary>REI-007: an index named without its franchise, or a franchise without its index; no platform default (A-3).</summary>
+    public string? IndexationProblem =>
+        (string.IsNullOrWhiteSpace(IndexCode), IndexFranchisePct is null) switch
+        {
+            (false, true) => "its stability clause names the index without a franchise percentage.",
+            (true, false) => "its stability clause gives a franchise percentage without naming the index.",
+            _ => null,
+        };
 }
 
 /// <summary>A cession rule version in force (reinsurance.cfg_cession_rules): the treaty for its products.</summary>
@@ -75,7 +90,8 @@ public sealed record CessionCalculated(Guid CessionId, string TreatyCode, string
 /// The treaty arithmetic (OQ-063 item 1, pending business sign-off). QUOTA_SHARE: the retention is the retained percent;
 /// the ceded sum insured is the rest, at most the capacity. SURPLUS: the retention is an amount; the ceded sum insured is
 /// what exceeds it, at most the capacity. The ceded premium takes the same share of the premium (SUM_INSURED and PREMIUM
-/// bases alike). PROBABLE_MAXIMUM_LOSS has no data and is refused. Amounts round half away from zero to cents.
+/// bases alike). PROBABLE_MAXIMUM_LOSS has no data and is refused. Amounts round half away from zero to cents. EXCESS_OF_LOSS recovers per occurrence and
+/// layer (<see cref="ExcessOfLoss"/>, REI-005).
 /// </summary>
 public static class TreatyMath
 {
@@ -111,18 +127,6 @@ public static class TreatyMath
         }
 
         return Math.Round(ceded / sumInsured, 6, MidpointRounding.AwayFromZero);
-    }
-
-    /// <summary>EXCESS_OF_LOSS, per claim: the paid amount above the retention, at most the capacity.</summary>
-    public static Result<decimal> ExcessRecoverable(TreatyTerms treaty, decimal paid)
-    {
-        if (treaty.Type != TreatyTypes.ExcessOfLoss
-            || !decimal.TryParse(treaty.Retention, NumberStyles.Number, CultureInfo.InvariantCulture, out var retention))
-        {
-            return Error.Validation(ReinsuranceErrorCodes.TreatyNotSupported, $"Treaty {treaty.TreatyCode} is not an excess of loss treaty with an amount retention.");
-        }
-
-        return Money(Math.Min(Math.Max(paid - retention, 0m), treaty.Capacity));
     }
 
     public static decimal Money(decimal amount) => Math.Round(amount, 2, MidpointRounding.AwayFromZero);

@@ -275,6 +275,9 @@ internal sealed class BillingCodes(BillingDbContext db, Rating.Contracts.IProduc
         await InForce<AdjustmentAndReversalReasonCodes>(day).Where(r => r.Code == code).Select(r => new AdjustmentReason(r.Code, r.RequiresApproval))
             .FirstOrDefaultAsync(cancellationToken);
 
+    public Task<bool> AutoAllocateCredit(DateOnly day, CancellationToken cancellationToken) =>
+        InForce<CreditSettings>(day).OrderBy(s => s.Code).Select(s => s.AutoAllocateCredit).FirstOrDefaultAsync(cancellationToken);
+
     private IQueryable<T> InForce<T>(DateOnly day) where T : StaticRecord =>
         db.Set<T>().AsNoTracking().InForce(BillingStaticData.Descriptors.Single(d => d.EntityType == typeof(T)).Lifecycle, day);
 }
@@ -425,6 +428,8 @@ internal sealed class BillingEventMapper : IDomainEventMapper
                 ["receipt_number"] = e.ReceiptNumber, ["receipt_date"] = e.ReceiptDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
                 ["amount"] = e.Amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), ["currency"] = e.Currency, ["payment_ref"] = e.PaymentRef,
             }, e.ProductCode, e.OrgNodeCode),
+        Domain.Billing.CoInsurerPayableRecorded e => new Contracts.CoInsurerPayableRecorded(e.EntryId, e.CoInsurerPartyId, e.SourceDomain, e.PolicyRef, e.InvoiceId,
+            CoInsurerPayableEntries.Code(e.EntryType), e.SourceId, e.SharePct, e.LeadFeePct, e.PremiumShare, e.CommissionShare, e.LeadFee, e.Amount, e.Currency, e.EntryDate),
         RefundRequested e => new BuildingBlocks.Contracts.Approvals.ApprovalRequested(BillingApprovals.RefundBusinessRefType, e.RefundId, BillingApprovals.RefundApprovalType,
             e.RequestedBy, e.Amount, e.Currency, $"Refund ({e.ReasonCode})", e.SubjectHash),
         _ => null,
@@ -494,4 +499,118 @@ internal sealed class ReceiptRepository(BillingDbContext db, IExecutionContext e
     }
 
     public void Add(Receipt receipt) => db.Receipts.Add(receipt);
+}
+
+/// <summary>Payers' credits (BIL-006), checked against the caller's scope by the record the payment paid, as receipts are (F103); consumers are unrestricted.</summary>
+internal sealed class PayerCreditRepository(BillingDbContext db, IExecutionContext execution) : IPayerCreditRepository
+{
+    private static readonly InvoiceStatus[] Open = [InvoiceStatus.Issued, InvoiceStatus.PartPaid, InvoiceStatus.Overdue];
+
+    public async Task<PayerCredit?> Credit(Guid id, bool unrestricted, CancellationToken cancellationToken)
+    {
+        var credit = await db.PayerCredits.Include(c => c.Movements).SingleOrDefaultAsync(c => c.Id == id, cancellationToken);
+        return unrestricted ? credit : execution.InScope(credit, credit?.ProductCode, credit?.OrgNodeCode);
+    }
+
+    public Task<PayerCredit?> CreditOfPayment(Guid paymentId, CancellationToken cancellationToken) =>
+        db.PayerCredits.Include(c => c.Movements).SingleOrDefaultAsync(c => c.PaymentId == paymentId, cancellationToken);
+
+    public async Task<IReadOnlyList<PayerCredit>> OpenCredits(Guid payerPartyId, string currency, CancellationToken cancellationToken) =>
+        (await db.PayerCredits.Include(c => c.Movements).Where(c => c.PayerPartyId == payerPartyId && c.Currency == currency).OrderBy(c => c.CreditDate).ThenBy(c => c.Id)
+            .ToListAsync(cancellationToken)).Where(c => !c.Reversed && c.Balance > 0).ToList();
+
+    public async Task<IReadOnlyList<PayerCredit>> Credits(PayerCreditSearch search, Guid? afterId, int limit, CancellationToken cancellationToken)
+    {
+        var credits = db.PayerCredits.AsNoTracking().Include(c => c.Movements).AsQueryable();
+        if (!execution.CurrentScope.IsUnrestricted)
+        {
+            credits = credits.InScope(execution.CurrentScope, c => c.ProductCode, c => c.OrgNodeCode);
+        }
+
+        if (search.PayerPartyId is { } payer)
+        {
+            credits = credits.Where(c => c.PayerPartyId == payer);
+        }
+
+        if (search.BillingAccountId is { } account)
+        {
+            credits = credits.Where(c => c.SourceBillingAccountId == account);
+        }
+
+        if (search.PaymentId is { } payment)
+        {
+            credits = credits.Where(c => c.PaymentId == payment);
+        }
+
+        if (search.Currency is { } currency)
+        {
+            credits = credits.Where(c => c.Currency == currency);
+        }
+
+        if (search.Open is { } open)
+        {
+            // The balance is the amount plus the movements' signed amounts (returns give back, the rest take).
+            credits = credits.Where(c => (c.Amount + c.Movements.Sum(m => m.Kind == PayerCreditMovementKind.AllocationReversal || m.Kind == PayerCreditMovementKind.RefundReturned
+                ? m.Amount : -m.Amount) > 0) == open);
+        }
+
+        if (afterId is { } after)
+        {
+            credits = credits.Where(c => c.Id.CompareTo(after) > 0);
+        }
+
+        return await credits.OrderBy(c => c.Id).Take(limit).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Invoice>> OpenInvoicesOfPayer(Guid payerPartyId, string currency, CancellationToken cancellationToken) =>
+        await db.Invoices.Include(i => i.Lines).Include(i => i.Adjustments).Include(i => i.CreditNoteRequests).AsSplitQuery()
+            .Where(i => i.DocumentType == DocumentType.Invoice && i.Currency == currency && Open.Contains(i.Status)
+                && db.Accounts.Any(a => a.Id == i.BillingAccountId && a.PayerPartyId == payerPartyId))
+            .OrderBy(i => i.DueDate).ThenBy(i => i.IssueDate).ThenBy(i => i.Id).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<BillingAccount>> AccountsOfPayer(Guid payerPartyId, CancellationToken cancellationToken) =>
+        await db.Accounts.Include(a => a.Schedules).ThenInclude(s => s.Instalments).Include(a => a.Arrears).AsSplitQuery()
+            .Where(a => a.PayerPartyId == payerPartyId).ToListAsync(cancellationToken);
+
+    public void Add(PayerCredit credit) => db.PayerCredits.Add(credit);
+}
+
+/// <summary>Co-insurers' payable entries (GEN-010, V0178), checked against the caller's scope by the invoice's product and node (F103); consumers are unrestricted.</summary>
+internal sealed class CoInsurerPayableRepository(BillingDbContext db, IExecutionContext execution) : ICoInsurerPayables
+{
+    public async Task<IReadOnlyList<CoInsurerPayable>> ForSource(CoInsurerPayableEntryType type, Guid sourceId, CancellationToken cancellationToken) =>
+        await db.CoInsurerPayables.Where(e => e.EntryType == type && e.SourceId == sourceId).OrderBy(e => e.Id).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<CoInsurerPayable>> List(CoInsurerPayableSearch search, Guid? afterId, int limit, CancellationToken cancellationToken)
+    {
+        var entries = db.CoInsurerPayables.AsNoTracking();
+        if (!execution.CurrentScope.IsUnrestricted)
+        {
+            entries = entries.InScope(execution.CurrentScope, e => e.ProductCode, e => e.OrgNodeCode);
+        }
+
+        if (search.CoInsurerPartyId is { } party)
+        {
+            entries = entries.Where(e => e.CoInsurerPartyId == party);
+        }
+
+        if (search.PolicyRef is { } policy)
+        {
+            entries = entries.Where(e => e.PolicyRef == policy);
+        }
+
+        if (search.InvoiceId is { } invoice)
+        {
+            entries = entries.Where(e => e.InvoiceId == invoice);
+        }
+
+        if (afterId is { } after)
+        {
+            entries = entries.Where(e => e.Id.CompareTo(after) > 0);
+        }
+
+        return await entries.OrderBy(e => e.Id).Take(limit).ToListAsync(cancellationToken);
+    }
+
+    public void Add(CoInsurerPayable entry) => db.CoInsurerPayables.Add(entry);
 }

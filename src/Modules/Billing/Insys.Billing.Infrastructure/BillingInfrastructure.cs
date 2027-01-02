@@ -73,6 +73,19 @@ public static class BillingInfrastructure
         services.AddIntegrationEventHandler<PaymentReceived, Receipting, BillingDbContext>(schema);
         services.AddIntegrationEventHandler<PaymentAllocated, Receipting, BillingDbContext>(schema);
         services.AddIntegrationEventHandler<PaymentReversed, Receipting, BillingDbContext>(schema);
+        // BIL-006 (OQ-233 slice 2): payers' credits, one consumer for a payment's excess and its reversal, so they apply in order; and invoices issued, for
+        // the tenant's automatic allocation to the oldest amount due.
+        services.AddScoped<IPayerCreditRepository, PayerCreditRepository>();
+        services.AddIntegrationEventHandler<PaymentOverpaid, PayerCredits, BillingDbContext>(schema);
+        services.AddIntegrationEventHandler<PaymentReversed, PayerCredits, BillingDbContext>(schema);
+        services.AddIntegrationEventHandler<Contracts.InvoiceIssued, PayerCredits, BillingDbContext>(schema);
+        // GEN-010 (OQ-228 slice 2, OQ-242): followers' payables on co-insured General policies the tenant leads, from its own invoices and credit
+        // notes and from Distribution's commission.
+        services.AddScoped<ICoInsurerPayables, CoInsurerPayableRepository>();
+        services.AddIntegrationEventHandler<Contracts.InvoiceIssued, CoInsurerPayables, BillingDbContext>(schema);
+        services.AddIntegrationEventHandler<Contracts.CreditNoteIssued, CoInsurerPayables, BillingDbContext>(schema);
+        services.AddIntegrationEventHandler<Distribution.Contracts.CommissionAccrued, CoInsurerPayables, BillingDbContext>(schema);
+        services.AddIntegrationEventHandler<Distribution.Contracts.CommissionClawedBack, CoInsurerPayables, BillingDbContext>(schema);
         services.AddIntegrationEventHandler<PaymentSucceeded, BillingPolicies, BillingDbContext>(schema, "PaymentSucceeded");
         services.AddIntegrationEventHandler<PaymentInitiated, BillingPolicies, BillingDbContext>(schema, "PaymentInitiated");
         services.AddIntegrationEventHandler<PaymentFailed, BillingPolicies, BillingDbContext>(schema, "PaymentFailed"); // DE-008

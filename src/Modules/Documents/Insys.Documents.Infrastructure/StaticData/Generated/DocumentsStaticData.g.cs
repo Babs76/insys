@@ -34,11 +34,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insys.Documents.Infrastructure.StaticData;
 
-/// <summary>The 7 static data tables owned by the Documents module.</summary>
+/// <summary>The 8 static data tables owned by the Documents module.</summary>
 public static class DocumentsStaticData
 {
     public static readonly IReadOnlyList<StaticDataDescriptor> Descriptors =
     [
+        new("document", "cfg_clause_library", "cfg_clause_library", "Clause library", "documents", "clause-library", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(ClauseLibrary), typeof(ClauseLibraryInput), "Document and Content Management"),
         new("document", "cfg_delivery_channel_settings", "cfg_delivery_channel_settings", "Delivery channel settings", "documents", "delivery-channel-settings", StaticScope.T, 2, StaticLifecycle.Configuration, typeof(DeliveryChannelSettings), typeof(DeliveryChannelSettingsInput), "Document and Content Management"),
         new("document", "cfg_document_templates", "cfg_document_templates", "Document templates", "documents", "document-templates", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(DocumentTemplates), typeof(DocumentTemplatesInput), "Document and Content Management"),
         new("document", "cfg_letterhead_settings", "cfg_letterhead_settings", "Letterhead settings", "documents", "letterhead-settings", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(LetterheadSettings), typeof(LetterheadSettingsInput), "Document and Content Management"),
@@ -50,6 +51,17 @@ public static class DocumentsStaticData
 
     public static void Configure(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<ClauseLibrary>(entity =>
+        {
+            entity.ToTable("cfg_clause_library", "document");
+            StaticModel.ConfigureCommon(entity);
+            entity.Property(x => x.ClauseCode).HasColumnName("clause_code").HasMaxLength(20);
+            entity.Property(x => x.Title).HasColumnName("title").HasMaxLength(100);
+            entity.Property(x => x.Wordings).HasColumnName("wordings").HasColumnType("jsonb");
+            entity.Property(x => x.Products).HasColumnName("products");
+            entity.Property(x => x.MandatoryProducts).HasColumnName("mandatory_products");
+            entity.Property(x => x.Manuscript).HasColumnName("manuscript");
+        });
         modelBuilder.Entity<DeliveryChannelSettings>(entity =>
         {
             entity.ToTable("cfg_delivery_channel_settings", "document");

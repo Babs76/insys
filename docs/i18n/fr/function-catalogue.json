@@ -193,6 +193,11 @@
       "fr": "Calculer l'antériorité du compte",
       "status": "draft-ai"
     },
+    "function:BILLING_ALLOCATE_PAYER_CREDIT": {
+      "en": "Allocate payer credit",
+      "fr": "Affecter le crédit du payeur",
+      "status": "draft-ai"
+    },
     "function:BILLING_AMEND_SCHEDULE": {
       "en": "Amend schedule",
       "fr": "Modifier l'échéancier",
@@ -243,6 +248,11 @@
       "fr": "Ouvrir un compte",
       "status": "draft-ai"
     },
+    "function:BILLING_PAYER_CREDITS": {
+      "en": "Payer credits",
+      "fr": "Crédits des payeurs",
+      "status": "draft-ai"
+    },
     "function:BILLING_RAISE_CREDIT_NOTE": {
       "en": "Raise credit note",
       "fr": "Établir un avoir",
@@ -256,6 +266,11 @@
     "function:BILLING_REFUNDS": {
       "en": "Refunds",
       "fr": "Remboursements",
+      "status": "draft-ai"
+    },
+    "function:BILLING_REFUND_PAYER_CREDIT": {
+      "en": "Refund payer credit",
+      "fr": "Rembourser le crédit du payeur",
       "status": "draft-ai"
     },
     "function:BILLING_REQUEST_REFUND": {
@@ -1286,6 +1301,11 @@
     "function:GENERAL_RISK_OBJECTS": {
       "en": "Risk objects",
       "fr": "Objets de risque",
+      "status": "draft-ai"
+    },
+    "function:GENERAL_SET_CLAIM_EVENT": {
+      "en": "Set claim event",
+      "fr": "Définir l'événement du sinistre",
       "status": "draft-ai"
     },
     "function:GENERAL_SUBMIT_ENDORSEMENT": {
@@ -2631,6 +2651,11 @@
     "function:REINSURANCE_EVENT_PROCESSING": {
       "en": "Event processing",
       "fr": "Traitement des événements",
+      "status": "draft-ai"
+    },
+    "function:REINSURANCE_LAYERS": {
+      "en": "Layers",
+      "fr": "Tranches de réassurance",
       "status": "draft-ai"
     },
     "function:REINSURANCE_PREPARE_BORDEREAU": {

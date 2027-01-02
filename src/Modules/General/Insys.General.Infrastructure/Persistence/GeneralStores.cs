@@ -496,6 +496,12 @@ internal sealed class GeneralCodes(GeneralDbContext db) : IGeneralCodes
         _ => InForce<SalvageDisposalMethods>(day).AnyAsync(r => r.Code == code, cancellationToken),
     };
 
+    public async Task<(DateOnly From, DateOnly To)?> CatastropheEventDates(string eventCode, DateOnly day, CancellationToken cancellationToken) =>
+        await InForce<CatastropheEventRegister>(day).Where(r => r.EventCode == eventCode).OrderByDescending(r => r.Version)
+            .Select(r => new { r.DateFrom, r.DateTo }).FirstOrDefaultAsync(cancellationToken) is { } e
+            ? (e.DateFrom, e.DateTo)
+            : null;
+
     public async Task<bool> OnPanel(Guid partyId, string line, bool repairer, DateOnly day, CancellationToken cancellationToken)
     {
         var party = partyId.ToString();
@@ -539,7 +545,8 @@ internal static class DecisionRightsMerge
 internal static class CoInsuranceContract
 {
     public static Contracts.GeneralCoInsurance? Of(PolicyCoInsurance? version) => version is null ? null : new(version.EffectiveFrom, Role(version.OwnRole), version.OwnSharePct,
-        version.Terms.CoInsurers.Select(c => new Contracts.GeneralCoInsurer(c.PartyId, Role(c.Role), c.SharePct)).ToList(), version.EndorsementId, version.Sequence);
+        version.Terms.CoInsurers.Select(c => new Contracts.GeneralCoInsurer(c.PartyId, Role(c.Role), c.SharePct)).ToList(), version.EndorsementId, version.Sequence,
+        version.LeadFeePct, version.CommissionOnOwnShare);
 
     public static string Role(CoInsuranceRole role) => role == CoInsuranceRole.Lead ? Contracts.CoInsuranceRoles.Lead : Contracts.CoInsuranceRoles.Follower;
 }
@@ -549,6 +556,10 @@ internal sealed class GeneralEventMapper : IDomainEventMapper
     /// <summary>A policy's coverages for its documents' repeating rows (DOC-005).</summary>
     private static List<Contracts.GeneralCoverageLine>? Coverages(IReadOnlyList<Domain.Policies.PolicyCoverageLine>? lines) =>
         lines?.Select(l => new Contracts.GeneralCoverageLine(l.CoverageCode, l.SumInsured, l.Premium)).ToList();
+
+    /// <summary>DOC-007: the policy's clauses on the version's date, for its documents.</summary>
+    private static List<Contracts.GeneralClause>? Clauses(IReadOnlyList<Domain.Policies.CoverClause>? clauses) =>
+        clauses?.Select(c => new Contracts.GeneralClause(c.Code, c.Source, c.Wording)).ToList();
 
     public IIntegrationEvent? Map(IDomainEvent domainEvent) => domainEvent switch
     {
@@ -567,10 +578,10 @@ internal sealed class GeneralEventMapper : IDomainEventMapper
             e.Billing.CollectionMethod, e.Currency, e.AnnualPremium, e.PeriodStart, e.PeriodEnd),
         GeneralPolicyIssued e => new Contracts.GeneralPolicyIssued(e.PolicyId, e.PolicyNumber, e.ProductCode, e.ProductVersion, e.PolicyholderPartyId, e.Billing.PayerPartyId,
             e.Billing.BillingAccountRef, e.Billing.Frequency, e.Billing.CollectionMethod, e.Currency, e.AnnualPremium, e.PeriodStart, e.PeriodEnd, e.RenewalOfId,
-            e.SumInsured, e.OrgNodeCode, e.InstalmentLoadingPct, CoInsuranceContract.Of(e.CoInsurance), Coverages(e.Coverages)),
+            e.SumInsured, e.OrgNodeCode, e.InstalmentLoadingPct, CoInsuranceContract.Of(e.CoInsurance), Coverages(e.Coverages), Clauses(e.Clauses)),
         GeneralPolicyEndorsed e => new Contracts.GeneralPolicyEndorsed(e.PolicyId, e.PolicyNumber, e.EndorsementId, e.EndorsementNumber, e.EffectiveDate, e.NewAnnualPremium,
             e.PremiumDelta, e.Currency, e.ProductCode, e.ProductVersion, e.DocumentTypes, e.NewSumInsured, e.PolicyholderPartyId, e.NewBillingFrequency, e.NewLoadingPct,
-            CoInsuranceContract.Of(e.CoInsurance), Coverages(e.Coverages)),
+            CoInsuranceContract.Of(e.CoInsurance), Coverages(e.Coverages), Clauses(e.Clauses)),
         GeneralPolicyRenewed e => new Contracts.GeneralPolicyRenewed(e.PolicyId, e.PolicyNumber, e.RenewalPolicyId),
         GeneralRenewalReminderDue e => new Contracts.GeneralRenewalReminderDue(e.PolicyId, e.PolicyNumber, e.ProductCode, e.PeriodEnd, e.DaysBefore, e.PolicyholderPartyId,
             e.OrgNodeCode),
@@ -665,7 +676,9 @@ internal sealed class GeneralEventMapper : IDomainEventMapper
         Domain.Claims.GeneralPremiumOffsetFromClaim e => new Contracts.GeneralPremiumOffsetFromClaim(e.PolicyId, e.ClaimId, e.ClaimNumber, e.Amount, e.Currency),
         GeneralPolicyArrearsCleared e => new Contracts.GeneralPolicyArrearsCleared(e.PolicyId, e.PolicyNumber),
         GeneralPolicyLapsedUnpaid e => new Contracts.GeneralPolicyLapsedUnpaid(e.PolicyId, e.PolicyNumber, e.CancelledFrom, e.ClaimDeclineReason),
-        GeneralClaimSettled e => new Contracts.GeneralClaimSettled(e.ClaimId, e.ClaimNumber, e.Amount, e.Currency, e.PaidOn, e.PolicyId, e.PremiumOffset),
+        GeneralClaimSettled e => new Contracts.GeneralClaimSettled(e.ClaimId, e.ClaimNumber, e.Amount, e.Currency, e.PaidOn, e.PolicyId, e.PremiumOffset, e.LossDate,
+            e.EventCode, e.ReserveType, e.ProductCode),
+        GeneralClaimEventChanged e => new Contracts.GeneralClaimEventChanged(e.ClaimId, e.ClaimNumber, e.PolicyId, e.PreviousEventCode, e.EventCode),
         GeneralClaimClosed e => new Contracts.GeneralClaimClosed(e.ClaimId, e.ClaimNumber),
         LossAssessed e => new Contracts.LossAssessed(e.AssessmentId, e.ClaimId, e.AssessedAmount, e.ExcessApplied),
         RecoveryRecorded e => new Contracts.RecoveryRecorded(e.RecoveryCaseId, e.ClaimId, e.ClaimNumber, e.RecoveryType, e.Amount, e.Currency, e.ReserveType),

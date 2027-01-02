@@ -69,6 +69,12 @@ public static class PrerequisiteCodes
     public const string DocumentTemplateFieldUnavailable = "DOCUMENT_TEMPLATE_FIELD_UNAVAILABLE";
 
     /// <summary>
+    /// Item: the clause code, or code and language ("CL-TRACKER:fr"): a document prints a clause (DOC-007) that has no version in the clause library in
+    /// force on the policy version's date, or no wording in the document's language; a library version that has it retries it.
+    /// </summary>
+    public const string ClauseWordingNotInForce = "CLAUSE_WORDING_NOT_IN_FORCE";
+
+    /// <summary>
     /// Item: the premium frequency for Life (life.cfg_grace_period_rules), or product and frequency for General ("GEN-MOTOR:MONTHLY"): no grace rule in force,
     /// so arrears can't be recorded.
     /// </summary>
@@ -97,6 +103,12 @@ public static class PrerequisiteCodes
 
     /// <summary>Item: the treaty code, or the error code when no single treaty is at fault.</summary>
     public const string TreatyNotApplicable = "TREATY_NOT_APPLICABLE";
+
+    /// <summary>
+    /// Item: index and date ("CPI:2027-01-01"). REI-007: a treaty's stability clause needs its index's value on the date (the treaty period's first day,
+    /// or the date an occurrence was last paid), and the tenant has entered none dated on or before it (reinsurance.cfg_treaty_index_values).
+    /// </summary>
+    public const string TreatyIndexValueMissing = "TREATY_INDEX_VALUE_MISSING";
 
     /// <summary>Item: kind and code ("ELIGIBILITY:RS-REN"). A rule set asked for by a module (a renewal review) is not in force.</summary>
     public const string RuleSetNotInForce = "RULE_SET_NOT_IN_FORCE";
