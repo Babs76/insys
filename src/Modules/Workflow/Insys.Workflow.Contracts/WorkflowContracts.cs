@@ -64,6 +64,21 @@ public sealed record ApprovalRejected(Guid ApprovalId, string BusinessRefType, G
     string Ending = ApprovalEndings.Rejected)
     : IIntegrationEvent;
 
+/// <summary>
+/// WFL-007 (OQ-232 slice 2): an approval was opened and waits for its first level. Workflow itself emails those who can decide it; no module needs to act.
+/// </summary>
+[IntegrationEvent("workflow.ApprovalOpened")]
+public sealed record ApprovalOpened(Guid ApprovalId, string BusinessRefType, Guid BusinessRefId, string ApprovalType, Guid MakerId, int RequiredLevels) : IIntegrationEvent;
+
+/// <summary>
+/// WFL-006, WFL-007 (OQ-232 slice 2): a level below the last of a multi-level approval was approved; the approval waits for the next level. Workflow emails
+/// the requester each level's outcome and the next level's approvers. The approval's final decision is still ApprovalGranted or ApprovalRejected.
+/// </summary>
+/// <param name="Level">The level approved, from 1; the approval now waits for <c>Level + 1</c> of <paramref name="RequiredLevels"/>.</param>
+[IntegrationEvent("workflow.ApprovalLevelDecided")]
+public sealed record ApprovalLevelDecided(Guid ApprovalId, string BusinessRefType, Guid BusinessRefId, string ApprovalType, Guid MakerId, int Level, int RequiredLevels,
+    Guid CheckerId) : IIntegrationEvent;
+
 /// <summary>How an approval that was not granted ended.</summary>
 public static class ApprovalEndings
 {

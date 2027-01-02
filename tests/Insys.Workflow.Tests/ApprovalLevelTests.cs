@@ -64,7 +64,11 @@ public sealed class ApprovalLevelTests
         approval.Approve(First, Authority, Now).IsSuccess.ShouldBeTrue();
         approval.Status.ShouldBe(ApprovalStatus.Requested);
         approval.CheckerId.ShouldBeNull();
-        approval.DomainEvents.ShouldBeEmpty();
+        approval.DomainEvents.OfType<ApprovalGranted>().ShouldBeEmpty();
+        // WFL-007 (OQ-232 slice 2): the level's outcome is announced, so the requester and the next level's approvers are emailed.
+        approval.DomainEvents.OfType<ApprovalLevelDecided>().Single().ShouldSatisfyAllConditions(e => e.Level.ShouldBe(1), e => e.RequiredLevels.ShouldBe(3),
+            e => e.CheckerId.ShouldBe(First), e => e.MakerId.ShouldBe(Maker));
+        approval.DomainEvents.OfType<ApprovalOpened>().Single().RequiredLevels.ShouldBe(3, "its approvers are emailed when it is opened");
         (approval.ApprovedLevels, approval.CurrentLevel).ShouldBe((1, 2));
 
         // Neither the maker nor the first level's checker decides the second level, whether approving or rejecting (SRS-002).

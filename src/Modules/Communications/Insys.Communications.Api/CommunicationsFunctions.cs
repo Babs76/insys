@@ -49,6 +49,12 @@ internal static class CommunicationsFunctions
         .Job("COMMUNICATIONS_EVENT_PROCESSING", "NOTIFICATIONS", "Background processing")
         .Job("NOTIFICATION_SENDING", "NOTIFICATIONS", "Background processing")
             .Functions,
+
+        // OQ-232 slice 2: a staff user's own email choices. Not privileged; RoleTemplates.Expand gives every staff template the "My work" process area.
+        .. new FunctionMap([Audiences.Staff], null)
+        .Screen("COMMUNICATIONS_MY_EMAIL_PREFERENCES", "WORKFLOW", ProcessAreas.MyWork, "communications/my-email-preferences", "CommunicationsGetMyEmailPreferences")
+        .Action("COMMUNICATIONS_SET_MY_EMAIL_PREFERENCE", "COMMUNICATIONS_MY_EMAIL_PREFERENCES", "CommunicationsSetMyEmailPreference")
+            .Functions,
         .. new FunctionMap([Audiences.Customer], Features.CustomerPortal)
         .Screen("CUSTOMER_PORTAL_COMMUNICATIONS_NOTIFICATIONS", "CUSTOMER_PORTAL", "Notifications", "portal/communications/notifications", "PortalCommunicationsListNotifications", "PortalCommunicationsGetNotification")
         .Screen("CUSTOMER_PORTAL_COMMUNICATIONS_PREFERENCES", "CUSTOMER_PORTAL", "Notifications", "portal/communications/preferences", "PortalCommunicationsGetPreferences")

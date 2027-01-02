@@ -36,10 +36,11 @@ namespace Insys.Communications.Application;
 
 /// <summary>
 /// A notification to queue: what a trigger asks for (communications §1, §6). <paramref name="RecipientUserId"/> names a staff user instead of a party
-/// (X2); <paramref name="RecipientPartyId"/> is then <see cref="Guid.Empty"/>.
+/// (X2), and <paramref name="RecipientQueueRole"/> a role's queue address (OQ-232 slice 2); <paramref name="RecipientPartyId"/> is then
+/// <see cref="Guid.Empty"/>.
 /// </summary>
 public sealed record NotificationRequest(string TypeCode, Guid RecipientPartyId, string SourceType, Guid SourceId, IReadOnlyDictionary<string, string> MergeValues,
-    string? ProductCode = null, string? OrgNodeCode = null, Guid? RecipientUserId = null);
+    string? ProductCode = null, string? OrgNodeCode = null, Guid? RecipientUserId = null, string? RecipientQueueRole = null);
 
 /// <summary>
 /// Queues one notification for one trigger (addenda/communications.md §2–§5, §9). In order:
@@ -51,20 +52,36 @@ public sealed record NotificationRequest(string TypeCode, Guid RecipientPartyId,
 ///   NOTIFICATION_TEMPLATE_NOT_IN_FORCE): the party's preferred language, the tenant default, then English.
 /// A notice to a staff user (X2) is sent by email only, in the language of the user account (from Identity), the tenant default, then English; it has
 /// no party preferences and is never marketing. Its address is not needed to queue it: the sending job asks Identity for it, and waits while it has none.
-/// The sending job sends it; nothing is sent here.
+/// A user who turned a type's emails off (OQ-232 slice 2) gets none of it: nothing is queued. A notice to a role's queue address is sent by email in the
+/// queue's language, the tenant default, then English; nobody turns it off. An approval email whose type the tenant hasn't configured is not queued, and
+/// doesn't park: the inbox shows the approval. The sending job sends it; nothing is sent here.
 /// </summary>
 public sealed class NotificationQueue(INotificationRepository notifications, ICommunicationCodes codes, IPartyLanguage languages, ILanguageSettings settings,
     IPartyConsent consent, Identity.Contracts.IUserEmailAddresses users, ITenantContext tenant, IBusinessDate businessDate, IClock clock)
 {
     public async Task<Notification?> Queue(NotificationRequest request, Guid eventId, CancellationToken cancellationToken)
     {
-        if (request.RecipientUserId is { } user && (user == Guid.Empty || request.RecipientPartyId != Guid.Empty))
+        if (request.RecipientUserId is { } user && (user == Guid.Empty || request.RecipientPartyId != Guid.Empty || request.RecipientQueueRole is not null))
         {
-            throw new ArgumentException("A notification request names a party or a staff user, never both.", nameof(request));
+            throw new ArgumentException("A notification request names a party, a staff user or a queue role: exactly one.", nameof(request));
         }
 
-        var requestKey = request.RecipientUserId is { } userId ? $"{eventId:N}:{request.TypeCode}:U{userId:N}" : $"{eventId:N}:{request.TypeCode}:{request.RecipientPartyId:N}";
+        if (request.RecipientQueueRole is { } role && (string.IsNullOrWhiteSpace(role) || request.RecipientPartyId != Guid.Empty))
+        {
+            throw new ArgumentException("A notification request names a party, a staff user or a queue role: exactly one.", nameof(request));
+        }
+
+        var requestKey = request.RecipientUserId is { } userId ? $"{eventId:N}:{request.TypeCode}:U{userId:N}"
+            : request.RecipientQueueRole is { } queueRole ? $"{eventId:N}:{request.TypeCode}:Q{queueRole}"
+            : $"{eventId:N}:{request.TypeCode}:{request.RecipientPartyId:N}";
         if (await notifications.Exists(requestKey, cancellationToken))
+        {
+            return null;
+        }
+
+        // OQ-232 slice 2: a user who turned this type's emails off gets none, and it never waits for configuration; the approval is still in their inbox.
+        if (request.RecipientUserId is { } optedOut && StaffEmailChoices.UserMayTurnOff.Contains(request.TypeCode)
+            && await notifications.StaffEmailPreference(optedOut, request.TypeCode, cancellationToken) is { EmailOn: false })
         {
             return null;
         }
@@ -72,15 +89,29 @@ public sealed class NotificationQueue(INotificationRepository notifications, ICo
         var tenantId = tenant.RequireTenantId();
         var day = businessDate.Today;
         var now = clock.UtcNow;
-        var type = await codes.Type(request.TypeCode, day, cancellationToken)
-                   ?? throw new PrerequisiteMissingException(PrerequisiteCodes.NotificationTypeNotConfigured, request.TypeCode);
+        var configured = await codes.Type(request.TypeCode, day, cancellationToken);
+        if (configured is null && (request.RecipientUserId is not null || request.RecipientQueueRole is not null) && StaffEmailChoices.UserMayTurnOff.Contains(request.TypeCode))
+        {
+            // OQ-232 slice 2 (TODO(spec), OQ-246): the approval emails are optional beside the inbox; a tenant that hasn't configured their type sends none,
+            // rather than parking a delivery for every approval.
+            return null;
+        }
+
+        var type = configured ?? throw new PrerequisiteMissingException(PrerequisiteCodes.NotificationTypeNotConfigured, request.TypeCode);
+        if ((request.RecipientUserId is not null || request.RecipientQueueRole is not null) && type.IsMarketing)
+        {
+            throw new ArgumentException("Marketing is never sent to staff.", nameof(request));
+        }
+
+        if (request.RecipientQueueRole is { } queue)
+        {
+            // OQ-232 slice 2: the queue's address is read when sending (it waits while none is in force); its language now, for the template.
+            var queueChain = LanguageChain.Chain((await codes.QueueAddress(queue, day, cancellationToken))?.Language, await settings.For(tenantId, cancellationToken));
+            return await Channelled(requestKey, type, request, type.Channels.Where(c => c == Contracts.Channels.Email).ToList(), queueChain, day, now, cancellationToken);
+        }
+
         if (request.RecipientUserId is { } staff)
         {
-            if (type.IsMarketing)
-            {
-                throw new ArgumentException("Marketing is never sent to a staff user.", nameof(request));
-            }
-
             var staffChain = LanguageChain.Chain((await users.Resolve(tenantId, staff, cancellationToken))?.PreferredLanguage, await settings.For(tenantId, cancellationToken));
             return await Channelled(requestKey, type, request, type.Channels.Where(c => c == Contracts.Channels.Email).ToList(), staffChain, day, now, cancellationToken);
         }
@@ -137,8 +168,8 @@ public sealed class NotificationQueue(INotificationRepository notifications, ICo
         DateTimeOffset now)
     {
         var notification = Notification.Queue(Guid.CreateVersion7(), requestKey, type.TypeCode, type.Category, type.IsMarketing ? type.ConsentPurpose : null,
-            request.RecipientUserId is null ? request.RecipientPartyId : null, request.SourceType, request.SourceId, request.ProductCode, request.OrgNodeCode,
-            request.MergeValues, channels, language, now, request.RecipientUserId);
+            request.RecipientUserId is null && request.RecipientQueueRole is null ? request.RecipientPartyId : null, request.SourceType, request.SourceId, request.ProductCode, request.OrgNodeCode,
+            request.MergeValues, channels, language, now, request.RecipientUserId, request.RecipientQueueRole);
         notifications.Add(notification);
         return notification;
     }
@@ -151,7 +182,8 @@ public sealed class QueueRequestedNotification(NotificationQueue queue, Workflow
 {
     public async Task Handle(NotificationRequested requested, EventEnvelope envelope, CancellationToken cancellationToken) =>
         await queue.Queue(new NotificationRequest(requested.NotificationType, requested.RecipientPartyId, requested.SourceType, requested.SourceId,
-            await WithAppealRoute(requested, cancellationToken), requested.ProductCode, requested.OrgNodeCode, requested.RecipientUserId), envelope.EventId,
+            await WithAppealRoute(requested, cancellationToken), requested.ProductCode, requested.OrgNodeCode, requested.RecipientUserId, requested.RecipientQueueRole),
+            envelope.EventId,
             cancellationToken);
 
     /// <summary>

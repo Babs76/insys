@@ -55,6 +55,7 @@ public static class CommunicationsInfrastructure
         services.AddScoped<ICommunicationCallbackEndpoints, CommunicationCallbackEndpoints>();
         services.AddSingleton<ICommunicationCallbackResolver, CommunicationCallbackResolver>();
         services.AddSingleton<Contracts.IMarketingNotificationTypes, MarketingNotificationTypes>();
+        services.AddSingleton<Contracts.IStaffQueueAddresses, StaffQueueAddressRoles>(); // OQ-232 slice 2
         services.AddScoped<NotificationQueue>();
         services.AddSingleton<IStaticRecordValidator, NotificationTypeValidator>();
         services.AddSingleton<IStaticRecordValidator, NotificationTemplateValidator>();

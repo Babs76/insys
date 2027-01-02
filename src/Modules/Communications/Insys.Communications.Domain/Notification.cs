@@ -62,12 +62,12 @@ public static class CommunicationErrorCodes
 }
 
 public sealed record NotificationWasSent(Guid NotificationId, string TypeCode, Guid? RecipientPartyId, string SourceType, Guid SourceId, string Channel, DateTimeOffset OccurredAt,
-    Guid? RecipientUserId = null) : IDomainEvent;
+    Guid? RecipientUserId = null, string? RecipientQueueRole = null) : IDomainEvent;
 
 public sealed record NotificationWasDelivered(Guid NotificationId, string Channel, DateTimeOffset OccurredAt) : IDomainEvent;
 
 public sealed record NotificationEnded(Guid NotificationId, string TypeCode, Guid? RecipientPartyId, NotificationStatus Status, DateTimeOffset OccurredAt,
-    Guid? RecipientUserId = null) : IDomainEvent;
+    Guid? RecipientUserId = null, string? RecipientQueueRole = null) : IDomainEvent;
 
 /// <summary>
 /// One message to one recipient from one trigger (addenda/communications.md §5): a party, or a staff user (X2, Ade, 2 January 2027): queued, then sent when a channel accepts it,
@@ -106,6 +106,15 @@ public sealed class Notification : AggregateRoot<Guid>
     public Guid? RecipientUserId { get; private set; }
 
     public bool IsToUser => RecipientUserId is not null;
+
+    /// <summary>
+    /// OQ-232 slice 2: the role whose queue address (communication.cfg_staff_queue_addresses) it is to, read when it is sent; null otherwise. Exactly one
+    /// of a party, a user and a queue role is set.
+    /// </summary>
+    public string? RecipientQueueRole { get; private set; }
+
+    /// <summary>A notice to staff (X2): to a user or to a role's queue address, never a party's.</summary>
+    public bool IsToStaff => RecipientUserId is not null || RecipientQueueRole is not null;
 
     public string SourceType { get; private set; } = "";
 
@@ -160,21 +169,21 @@ public sealed class Notification : AggregateRoot<Guid>
 
     public static Notification Queue(Guid id, string requestKey, string typeCode, string category, string? consentPurpose, Guid? recipientPartyId, string sourceType,
         Guid sourceId, string? productCode, string? orgNodeCode, IReadOnlyDictionary<string, string> mergeValues, IReadOnlyList<string> channels, string language,
-        DateTimeOffset now, Guid? recipientUserId = null)
+        DateTimeOffset now, Guid? recipientUserId = null, string? recipientQueueRole = null)
     {
         if (channels.Count == 0)
         {
             throw new ArgumentException("A notification has at least one channel to try.", nameof(channels));
         }
 
-        if ((recipientPartyId is null) == (recipientUserId is null))
+        if ((recipientPartyId is null ? 0 : 1) + (recipientUserId is null ? 0 : 1) + (recipientQueueRole is null ? 0 : 1) != 1)
         {
-            throw new ArgumentException("A notification is to a party or to a staff user, never both or neither.", nameof(recipientUserId));
+            throw new ArgumentException("A notification is to a party, a staff user or a role's queue address: exactly one.", nameof(recipientUserId));
         }
 
-        if (recipientUserId is not null && consentPurpose is not null)
+        if ((recipientUserId is not null || recipientQueueRole is not null) && consentPurpose is not null)
         {
-            throw new ArgumentException("Marketing is never sent to a staff user.", nameof(consentPurpose));
+            throw new ArgumentException("Marketing is never sent to staff.", nameof(consentPurpose));
         }
 
         var notification = new Notification
@@ -186,6 +195,7 @@ public sealed class Notification : AggregateRoot<Guid>
             ConsentPurpose = consentPurpose,
             RecipientPartyId = recipientPartyId is { } party ? Guard.NotEmpty(party) : null,
             RecipientUserId = recipientUserId is { } user ? Guard.NotEmpty(user) : null,
+            RecipientQueueRole = recipientQueueRole is null ? null : Guard.MaxLength(Guard.NotNullOrWhiteSpace(recipientQueueRole), 80),
             SourceType = Guard.MaxLength(sourceType, 30),
             SourceId = sourceId,
             SourceReference = SourceReferenceOf(mergeValues),
@@ -245,7 +255,7 @@ public sealed class Notification : AggregateRoot<Guid>
         Body = body;
         SentAt = now;
         NextAttemptAt = null;
-        Raise(new NotificationWasSent(Id, TypeCode, RecipientPartyId, SourceType, SourceId, channel, now, RecipientUserId));
+        Raise(new NotificationWasSent(Id, TypeCode, RecipientPartyId, SourceType, SourceId, channel, now, RecipientUserId, RecipientQueueRole));
         MarkChanged();
     }
 
@@ -343,7 +353,7 @@ public sealed class Notification : AggregateRoot<Guid>
         Status = status;
         NextAttemptAt = null;
         EndedAt = now;
-        Raise(new NotificationEnded(Id, TypeCode, RecipientPartyId, status, now, RecipientUserId));
+        Raise(new NotificationEnded(Id, TypeCode, RecipientPartyId, status, now, RecipientUserId, RecipientQueueRole));
         MarkChanged();
     }
 

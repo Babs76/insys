@@ -37,6 +37,12 @@ public static class CommunicationPermissions
     public const string CallbackEndpointRead = "communication_callback_endpoint.read";
     public const string CallbackEndpointUpdate = "communication_callback_endpoint.update";
     public const string CallbackCreate = "communication_callback.create";
+
+    /// <summary>OQ-232 slice 2: the signed-in staff user's own email choices for the notices they may turn off; never another user's.</summary>
+    public const string OwnEmailPreferenceRead = "own_email_preference.read";
+
+    /// <summary>OQ-232 slice 2: turn the signed-in staff user's own emails of such a type off, or back on.</summary>
+    public const string OwnEmailPreferenceUpdate = "own_email_preference.update";
 }
 
 /// <summary>The function a messaging provider's client-credentials service identity holds (ADR-023 decision 4).</summary>
@@ -71,8 +77,11 @@ public static class NotificationSourceTypes
     public static readonly IReadOnlyList<string> Known =
     [
         "GENERAL_CLAIM", "LIFE_CLAIM", "HEALTH_CLAIM", "HEALTH_PREAUTH", "HEALTH_MEMBERSHIP", "HEALTH_SCHEME", "HEALTH_CHRONIC", "HEALTH_RECOVERY",
-        "GENERAL_POLICY", "BILLING_ACCOUNT", "CASE", "SALES_CAMPAIGN", "BILLING_RECEIPT",
+        "GENERAL_POLICY", "BILLING_ACCOUNT", "CASE", "SALES_CAMPAIGN", "BILLING_RECEIPT", WorkflowApproval,
     ];
+
+    /// <summary>OQ-232 slice 2: an approval's emails to its approvers and requester are about the approval (workflow.approval), by its ID.</summary>
+    public const string WorkflowApproval = "WORKFLOW_APPROVAL";
 }
 
 /// <summary>The service notification types the platform triggers (§2, §6); a tenant configures each in cfg_notification_types.</summary>
@@ -134,6 +143,52 @@ public static class NotificationTypes
     /// <see cref="NonPaymentCancellation"/>); the policyholder is told the effective date and the refund. General requests it when it cancels.
     /// </summary>
     public const string CancellationNotice = "CANCELLATION_NOTICE";
+
+    /// <summary>
+    /// WFL-007 (OQ-232 slice 2): an approval waits for a level the staff user can decide (authority, scope and function), or the role's queue address is
+    /// told instead. Workflow requests it when the approval is opened and when a lower level is approved. Never to the requester.
+    /// </summary>
+    public const string ApprovalRequested = "APPROVAL_REQUESTED";
+
+    /// <summary>WFL-007 (OQ-232 slice 2): a level below the last was approved; the requester is told, and the approval waits for the next level.</summary>
+    public const string ApprovalLevelDecided = "APPROVAL_LEVEL_DECIDED";
+
+    /// <summary>WFL-007 (OQ-232 slice 2): the approval was granted or rejected; the requester is told.</summary>
+    public const string ApprovalDecided = "APPROVAL_DECIDED";
+}
+
+/// <summary>
+/// The notices to staff users (X2) that a user may turn off by email (OQ-232 slice 2: "users may turn the emails off; the inbox always shows the
+/// approval"). Any other staff notice is always emailed.
+/// </summary>
+public static class StaffEmailChoices
+{
+    public static readonly IReadOnlyList<string> UserMayTurnOff = [NotificationTypes.ApprovalRequested, NotificationTypes.ApprovalLevelDecided, NotificationTypes.ApprovalDecided];
+}
+
+/// <summary>
+/// The merge fields of the approval emails (WFL-007; OQ-232 slice 2), which Workflow fills: the approval's type and the kind of record it is about, the
+/// level it waits for or that was decided and how many it needs, and the decision (APPROVED or REJECTED; empty while it waits). Business references
+/// only: never the request's reason, which is free text, nor a person's name or address.
+/// </summary>
+public static class ApprovalNoticeFields
+{
+    public const string ApprovalType = "approval_type";
+    public const string RecordType = "record_type";
+    public const string Level = "level";
+    public const string RequiredLevels = "required_levels";
+    public const string Decision = "decision";
+
+    public static readonly string[] All = [ApprovalType, RecordType, Level, RequiredLevels, Decision];
+}
+
+/// <summary>
+/// Public query interface (OQ-232 slice 2): the roles with a queue address in force (communication.cfg_staff_queue_addresses), so an approval's email
+/// goes to the queue instead of the role's users. Role codes only, never the address, which Communications reads itself when it sends.
+/// </summary>
+public interface IStaffQueueAddresses
+{
+    Task<IReadOnlySet<string>> RolesWithAddress(Guid tenantId, DateOnly day, CancellationToken cancellationToken);
 }
 
 /// <summary>
@@ -149,23 +204,33 @@ public static class NotificationTypes
 /// X2: the staff user (iam.user_account) it is to, by ID only; Communications asks Identity for the account's email address when it queues and
 /// again when it sends, and never keeps or logs it. Email only; a service notice. Null (the default) for a party's notice, as before.
 /// </param>
+/// <param name="RecipientQueueRole">
+/// OQ-232 slice 2: the role whose queue address (communication.cfg_staff_queue_addresses) it is to, by role code only; Communications reads the address
+/// when it sends. Email only; a service notice. Null (the default) otherwise. Exactly one of a party, a user and a queue role.
+/// </param>
 [IntegrationEvent("communication.NotificationRequested")]
 public sealed record NotificationRequested(string NotificationType, Guid RecipientPartyId, string SourceType, Guid SourceId, IReadOnlyDictionary<string, string> MergeValues,
-    string? ProductCode = null, string? OrgNodeCode = null, Guid? RecipientUserId = null) : IIntegrationEvent
+    string? ProductCode = null, string? OrgNodeCode = null, Guid? RecipientUserId = null, string? RecipientQueueRole = null) : IIntegrationEvent
 {
     /// <summary>X2: a notice to a staff user, by user ID (its party ID is <see cref="Guid.Empty"/>).</summary>
     public static NotificationRequested ToUser(string notificationType, Guid userId, string sourceType, Guid sourceId, IReadOnlyDictionary<string, string> mergeValues,
         string? productCode = null, string? orgNodeCode = null) =>
         new(notificationType, Guid.Empty, sourceType, sourceId, mergeValues, productCode, orgNodeCode, userId);
+
+    /// <summary>OQ-232 slice 2: a notice to a role's queue address, by role code (its party ID is <see cref="Guid.Empty"/>).</summary>
+    public static NotificationRequested ToQueue(string notificationType, string roleCode, string sourceType, Guid sourceId, IReadOnlyDictionary<string, string> mergeValues,
+        string? productCode = null, string? orgNodeCode = null) =>
+        new(notificationType, Guid.Empty, sourceType, sourceId, mergeValues, productCode, orgNodeCode, RecipientQueueRole: roleCode);
 }
 
 /// <summary>
 /// A channel accepted a notification (§5). Claims Framework logs a claim's notices to parties as outbound communications. For a notice to a staff user
-/// (X2), <paramref name="RecipientPartyId"/> is <see cref="Guid.Empty"/> and <paramref name="RecipientUserId"/> names the user.
+/// (X2), <paramref name="RecipientPartyId"/> is <see cref="Guid.Empty"/> and <paramref name="RecipientUserId"/> names the user; for a notice to a role's
+/// queue address (OQ-232 slice 2), <paramref name="RecipientQueueRole"/> names the role and the party is <see cref="Guid.Empty"/>.
 /// </summary>
 [IntegrationEvent("communication.NotificationSent")]
 public sealed record NotificationSent(Guid NotificationId, string NotificationType, Guid RecipientPartyId, string SourceType, Guid SourceId, string Channel,
-    Guid? RecipientUserId = null) : IIntegrationEvent;
+    Guid? RecipientUserId = null, string? RecipientQueueRole = null) : IIntegrationEvent;
 
 /// <summary>The provider confirmed delivery (§5.1).</summary>
 [IntegrationEvent("communication.NotificationDelivered")]
@@ -176,7 +241,8 @@ public sealed record NotificationDelivered(Guid NotificationId, string Channel) 
 /// <see cref="NotificationSent"/>.
 /// </summary>
 [IntegrationEvent("communication.NotificationFailed")]
-public sealed record NotificationFailed(Guid NotificationId, string NotificationType, Guid RecipientPartyId, string Status, Guid? RecipientUserId = null) : IIntegrationEvent;
+public sealed record NotificationFailed(Guid NotificationId, string NotificationType, Guid RecipientPartyId, string Status, Guid? RecipientUserId = null,
+    string? RecipientQueueRole = null) : IIntegrationEvent;
 
 /// <summary>
 /// A party opted out of a marketing type (§4): Party records it as the withdrawal of the type's consent purpose, so the

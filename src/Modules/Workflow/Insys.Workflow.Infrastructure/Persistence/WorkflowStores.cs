@@ -48,6 +48,12 @@ using NodaTime.Text;
 
 namespace Insys.Workflow.Infrastructure.Persistence;
 
+/// <summary>WFL-007 (OQ-232 slice 2): the approvals' emails, requested through Workflow's outbox in the consumer's transaction.</summary>
+internal sealed class ApprovalNotices(WorkflowDbContext db) : IApprovalNotices
+{
+    public void Request(Communications.Contracts.NotificationRequested notice, Guid approvalId, DateTimeOffset now) => db.Publish(notice, nameof(Approval), approvalId, now);
+}
+
 internal sealed class ApprovalRepository(WorkflowDbContext db) : IApprovalRepository
 {
     public Task<Approval?> Get(Guid id, CancellationToken cancellationToken) => db.Approvals.SingleOrDefaultAsync(a => a.Id == id, cancellationToken);
@@ -576,6 +582,9 @@ internal sealed class WorkflowEventMapper : IDomainEventMapper
 {
     public IIntegrationEvent? Map(IDomainEvent domainEvent) => domainEvent switch
     {
+        Domain.Approvals.ApprovalOpened e => new Contracts.ApprovalOpened(e.ApprovalId, e.BusinessRefType, e.BusinessRefId, e.ApprovalType, e.MakerId, e.RequiredLevels),
+        Domain.Approvals.ApprovalLevelDecided e => new Contracts.ApprovalLevelDecided(e.ApprovalId, e.BusinessRefType, e.BusinessRefId, e.ApprovalType, e.MakerId, e.Level,
+            e.RequiredLevels, e.CheckerId),
         Domain.Approvals.ApprovalGranted e => new Contracts.ApprovalGranted(e.ApprovalId, e.BusinessRefType, e.BusinessRefId, e.ApprovalType, e.MakerId, e.CheckerId, e.SubjectHash),
         Domain.Approvals.ApprovalRejected e => new Contracts.ApprovalRejected(e.ApprovalId, e.BusinessRefType, e.BusinessRefId, e.ApprovalType, e.MakerId, e.CheckerId, e.Reason, e.SubjectHash,
             e.Ending),

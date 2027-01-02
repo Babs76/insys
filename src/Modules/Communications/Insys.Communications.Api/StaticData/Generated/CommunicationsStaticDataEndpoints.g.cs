@@ -45,6 +45,7 @@ public static class CommunicationsStaticDataEndpoints
         api.MapStaticEntity<CommunicationsDbContext, ChannelProviders, ChannelProvidersInput>(CommunicationsStaticData.Descriptors[0], Tag);
         api.MapStaticEntity<CommunicationsDbContext, NotificationTemplates, NotificationTemplatesInput>(CommunicationsStaticData.Descriptors[1], Tag);
         api.MapStaticEntity<CommunicationsDbContext, NotificationTypes, NotificationTypesInput>(CommunicationsStaticData.Descriptors[2], Tag);
-        api.MapStaticEntity<CommunicationsDbContext, Channels, ChannelsInput>(CommunicationsStaticData.Descriptors[3], Tag);
+        api.MapStaticEntity<CommunicationsDbContext, StaffQueueAddresses, StaffQueueAddressesInput>(CommunicationsStaticData.Descriptors[3], Tag);
+        api.MapStaticEntity<CommunicationsDbContext, Channels, ChannelsInput>(CommunicationsStaticData.Descriptors[4], Tag);
     }
 }

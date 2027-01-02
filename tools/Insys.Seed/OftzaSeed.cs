@@ -1042,6 +1042,15 @@ public sealed partial class OftzaSeed(SeedContext context)
             await Static("communications/static/notification-templates", $"NTT-{type}", new { typeCode = type, channel = "EMAIL", language = "en", subject = $"{{{reference}}} (sample)", body = $"A sample {type} notice about {{{reference}}}." });
         }
 
+        // WFL-007 (OQ-232 slice 2; Ade, 2 January 2027): the approval emails to approvers and requesters, staff notices by email, with default English and
+        // French templates (the French an AI draft until reviewed). Business references only: the approval's type, record type, level and decision.
+        foreach (var (type, en, fr) in ApprovalNoticeTemplates)
+        {
+            await Static("communications/static/notification-types", $"NT-{type}", new { typeCode = type, category = "SERVICE", channels = new[] { "EMAIL" }, portalVisible = false });
+            await Static("communications/static/notification-templates", $"NTT-{type}", new { typeCode = type, channel = "EMAIL", language = "en", subject = en.Subject, body = en.Body });
+            await Static("communications/static/notification-templates", $"NTT-{type}-FR", new { typeCode = type, channel = "EMAIL", language = "fr", subject = fr.Subject, body = fr.Body });
+        }
+
         // The stand-in email provider: the platform's stub channel, which records a message and sends nothing (OQ-088). Sample tenants only; a live tenant names its own.
         await Static("communications/static/channel-providers", "OFT-EMAIL", new { channel = "EMAIL", providerCode = "STUB", senderIdentity = "OFTZA sample (stub, sends nothing)", enabled = true });
 
@@ -1061,6 +1070,23 @@ public sealed partial class OftzaSeed(SeedContext context)
         ("NON_RENEWAL_NOTICE", "policy_number"), ("BROKER_CHANGE_NOTICE", "policy_number"), ("PROVIDER_RECOVERY_NOTICE", "recovery_number"),
         ("RECEIPT_NOTICE", "receipt_number"), // BIL-005 (OQ-233)
         ("CANCELLATION_NOTICE", "policy_number"), // DOC-008 (OQ-237)
+    ];
+
+    /// <summary>
+    /// WFL-007 (OQ-232 slice 2): the approval emails' default templates, English and French (AI draft, to be reviewed with the other French). Merge fields:
+    /// approval_type, record_type, level, required_levels and decision.
+    /// </summary>
+    public static readonly (string Type, (string Subject, string Body) En, (string Subject, string Body) Fr)[] ApprovalNoticeTemplates =
+    [
+        ("APPROVAL_REQUESTED",
+            ("Approval waiting for you: {approval_type}", "An approval of type {approval_type} ({record_type}) is waiting for your decision at level {level} of {required_levels}. Open your approvals in OFTSure UIP to decide it."),
+            ("Approbation en attente : {approval_type}", "Une approbation de type {approval_type} ({record_type}) attend votre décision au niveau {level} sur {required_levels}. Ouvrez vos approbations dans OFTSure UIP pour la traiter.")),
+        ("APPROVAL_LEVEL_DECIDED",
+            ("Your request: level {level} of {required_levels} approved", "Level {level} of {required_levels} of your request for approval ({approval_type}, {record_type}) was approved. It now waits for the next level."),
+            ("Votre demande : niveau {level} sur {required_levels} approuvé", "Le niveau {level} sur {required_levels} de votre demande d'approbation ({approval_type}, {record_type}) a été approuvé. Elle attend maintenant le niveau suivant.")),
+        ("APPROVAL_DECIDED",
+            ("Your request was decided: {decision}", "Your request for approval ({approval_type}, {record_type}) was decided: {decision}. Open your requests in OFTSure UIP to see the decision and its reason."),
+            ("Votre demande a été traitée : {decision}", "Votre demande d'approbation ({approval_type}, {record_type}) a été traitée : {decision}. Ouvrez vos demandes dans OFTSure UIP pour voir la décision et son motif.")),
     ];
 
     /// <summary>A static row by the book: a draft, submitted, approved by the checker, then put in force. A row already there is left as it is.</summary>

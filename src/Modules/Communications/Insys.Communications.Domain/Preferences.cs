@@ -135,6 +135,38 @@ public sealed class NotificationPreference : AggregateRoot<Guid>
     }
 }
 
+/// <summary>
+/// A staff user's choice for the emails of one notification type they may turn off (OQ-232 slice 2; <c>StaffEmailChoices</c>): off, nothing of the type
+/// is queued for them by email; the inbox always shows the approval. A user with no choice gets the emails.
+/// </summary>
+public sealed class StaffEmailPreference : AggregateRoot<Guid>
+{
+    private StaffEmailPreference()
+    {
+    }
+
+    public Guid UserId { get; private set; }
+
+    public string TypeCode { get; private set; } = "";
+
+    public bool EmailOn { get; private set; } = true;
+
+    /// <param name="current">The user's choice for the type so far, or null.</param>
+    /// <param name="mayTurnOff">The types a user may turn off; any other is refused (PREFERENCE_NOT_ALLOWED).</param>
+    public static Result<StaffEmailPreference> Set(StaffEmailPreference? current, Guid userId, string typeCode, bool emailOn, IReadOnlyCollection<string> mayTurnOff)
+    {
+        if (!mayTurnOff.Contains(typeCode))
+        {
+            return Error.Validation(CommunicationErrorCodes.PreferenceNotAllowed, $"{typeCode} is not a notice a user may turn off by email.");
+        }
+
+        var preference = current ?? new StaffEmailPreference { Id = Guid.CreateVersion7(), UserId = Guard.NotEmpty(userId), TypeCode = Guard.MaxLength(typeCode, 30) };
+        preference.EmailOn = emailOn;
+        preference.MarkChanged();
+        return preference;
+    }
+}
+
 /// <summary>A portal user's device for push notifications (§3, §8). The token is kept encrypted and looked up by its hash.</summary>
 public sealed class DeviceRegistration : AggregateRoot<Guid>
 {

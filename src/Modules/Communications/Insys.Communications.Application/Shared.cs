@@ -44,9 +44,22 @@ public sealed record TemplateDefinition(string TypeCode, string Channel, string 
 /// <summary>An enabled provider for a channel (communication.cfg_channel_providers).</summary>
 public sealed record ChannelProvider(string Channel, string ProviderCode, string SenderIdentity);
 
+/// <summary>
+/// A role's queue address in force (communication.cfg_staff_queue_addresses; OQ-232 slice 2). The address is read when sending only, never kept or logged:
+/// <see cref="ToString"/> leaves it out.
+/// </summary>
+/// <param name="Language">The language of its emails, or null for the tenant's default.</param>
+public sealed record StaffQueueAddress(string RoleCode, string EmailAddress, string? Language)
+{
+    public override string ToString() => $"StaffQueueAddress {{ RoleCode = {RoleCode}, EmailAddress = ***, Language = {Language} }}";
+}
+
 /// <summary>Communications' static data in force on a day.</summary>
 public interface ICommunicationCodes
 {
+    /// <summary>OQ-232 slice 2: the role's queue address in force on the day, or null.</summary>
+    Task<StaffQueueAddress?> QueueAddress(string roleCode, DateOnly day, CancellationToken cancellationToken);
+
     Task<NotificationTypeDefinition?> Type(string typeCode, DateOnly day, CancellationToken cancellationToken);
 
     /// <summary>Every type in force, by code.</summary>
@@ -94,6 +107,13 @@ public interface INotificationRepository
     Task<DeviceRegistration?> LatestDevice(Guid partyId, CancellationToken cancellationToken);
 
     void Add(DeviceRegistration device);
+
+    /// <summary>OQ-232 slice 2: the staff user's email choice for the type, or null when they made none (the emails are sent).</summary>
+    Task<StaffEmailPreference?> StaffEmailPreference(Guid userId, string typeCode, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<StaffEmailPreference>> StaffEmailPreferences(Guid userId, CancellationToken cancellationToken);
+
+    void Add(StaffEmailPreference preference);
 }
 
 /// <summary>
@@ -131,6 +151,9 @@ public static partial class MergeFields
         [NotificationTypes.BrokerChangeNotice] = ["policy_number", "product_code", "effective_date", "incoming_intermediary", "outgoing_intermediary", "broker_role"],
         [NotificationTypes.ReceiptNotice] = ["receipt_number", "receipt_date", "amount", "currency", "payment_ref"],
         [NotificationTypes.CancellationNotice] = ["policy_number", "product_code", "effective_date", "refund_amount", "currency"],
+        [NotificationTypes.ApprovalRequested] = ApprovalNoticeFields.All,
+        [NotificationTypes.ApprovalLevelDecided] = ApprovalNoticeFields.All,
+        [NotificationTypes.ApprovalDecided] = ApprovalNoticeFields.All,
     };
 
     /// <summary>Whether the type is one the platform triggers (a service notice); any other is a tenant's marketing type.</summary>

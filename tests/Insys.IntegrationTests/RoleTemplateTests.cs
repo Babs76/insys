@@ -108,7 +108,8 @@ public sealed class RoleTemplateTests(DatabaseFixture fixture) : IClassFixture<D
 
     /// <summary>
     /// DE-025, DE-044: every staff template holds the caller's own work (process area My work): my tasks, claiming and completing them, my requests
-    /// and withdrawing them; the read-only auditors their screens only; no portal or platform template; and none of them is privileged.
+    /// and withdrawing them, and my email choices (OQ-232 slice 2); the read-only auditors their screens only; no portal or platform template; and none
+    /// of them is privileged.
     /// </summary>
     [Fact]
     public async Task EveryStaffTemplate_HoldsMyWork_ByTheOneRule_DE025_DE044()
@@ -116,7 +117,7 @@ public sealed class RoleTemplateTests(DatabaseFixture fixture) : IClassFixture<D
         var catalogue = await Catalogue();
         var myWork = catalogue.Select(f => f.Function).Where(f => f.ProcessArea == ProcessAreas.MyWork).ToList();
         myWork.Select(f => f.Code).ShouldBe(["WORKFLOW_CLAIM_MY_TASK", "WORKFLOW_COMPLETE_MY_TASK", "WORKFLOW_MY_REQUESTS", "WORKFLOW_MY_TASKS",
-            "WORKFLOW_WITHDRAW_MY_REQUEST"], ignoreOrder: true);
+            "WORKFLOW_WITHDRAW_MY_REQUEST", "COMMUNICATIONS_MY_EMAIL_PREFERENCES", "COMMUNICATIONS_SET_MY_EMAIL_PREFERENCE"], ignoreOrder: true);
         myWork.ShouldAllBe(f => !f.Privileged && f.Audiences.SequenceEqual(new[] { Audiences.Staff }));
         RoleTemplates.PrivilegedCodes(catalogue).Intersect(myWork.Select(f => f.Code)).ShouldBeEmpty();
 

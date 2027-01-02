@@ -1143,7 +1143,8 @@ public sealed class LogClaimNotice(IClaimsRepository claims, IClock clock) : IIn
 {
     public async Task Handle(Communications.Contracts.NotificationSent sent, EventEnvelope envelope, CancellationToken cancellationToken)
     {
-        if (sent.RecipientUserId is not null)
+        // A notice to staff, a user (X2) or a role's queue address (OQ-232 slice 2), is not the claim's correspondence.
+        if (sent.RecipientUserId is not null || sent.RecipientQueueRole is not null || sent.RecipientPartyId == Guid.Empty)
         {
             return;
         }

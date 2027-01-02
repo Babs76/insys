@@ -62,7 +62,8 @@ internal sealed class FindDueNotificationsHandler(INotificationRepository notifi
 /// identity, portal link and opt-out contact are added to the merge values. No address uses the channel up; a refusal
 /// is retried or moves on, as the notification decides. A staff user's notice (X2) takes its address and language from the user account, through
 /// Identity's <see cref="Identity.Contracts.IUserEmailAddresses"/>; while Identity resolves none (unknown, not active, no address), it waits, still
-/// queued and naming USER_EMAIL_NOT_AVAILABLE, as a notice waits for withdrawn configuration (ADR-022's rule), and no attempt is used up.
+/// queued and naming USER_EMAIL_NOT_AVAILABLE, as a notice waits for withdrawn configuration (ADR-022's rule), and no attempt is used up. A notice to a
+/// role's queue address (OQ-232 slice 2) takes it from the tenant's queue addresses in force, and waits naming STAFF_QUEUE_ADDRESS_NOT_IN_FORCE without one.
 /// </summary>
 internal sealed class SendNotificationHandler(BuildingBlocks.Application.Context.ISampleTenants sampleTenants, INotificationRepository notifications, ICommunicationCodes codes, INotificationChannels channels, IPartyContacts contacts,
     IPartyConsent consent, IPartyLanguage languages, Identity.Contracts.IUserEmailAddresses users, ILanguageSettings settings, IFieldProtector protector, ITenantContext tenant, IBusinessDate businessDate,
@@ -122,7 +123,19 @@ internal sealed class SendNotificationHandler(BuildingBlocks.Application.Context
             }
         }
 
-        if ((user is not null ? (channelCode == Contracts.Channels.Email ? user.Email : null) : await Address(notification, channelCode, tenantId, cancellationToken))
+        StaffQueueAddress? queue = null;
+        if (notification.RecipientQueueRole is { } role)
+        {
+            if ((queue = await codes.QueueAddress(role, day, cancellationToken)) is null)
+            {
+                // OQ-232 slice 2: the role's queue address was withdrawn since queueing: wait for one, as for configuration; never the address.
+                notification.AwaitConfiguration(PrerequisiteCodes.StaffQueueAddressNotInForce, $"{notification.TypeCode}:{role}", now + NotificationWaits.Interval);
+                return notification.Status;
+            }
+        }
+
+        var staffAddress = user?.Email ?? queue?.EmailAddress;
+        if ((staffAddress is not null ? (channelCode == Contracts.Channels.Email ? staffAddress : null) : await Address(notification, channelCode, tenantId, cancellationToken))
             is not { } address)
         {
             notification.NoAddress(channelCode, now);
@@ -130,7 +143,7 @@ internal sealed class SendNotificationHandler(BuildingBlocks.Application.Context
         }
 
         var masked = Addresses.Mask(channelCode, address);
-        if (await Template(notification, channelCode, tenantId, user, day, cancellationToken) is not { } template)
+        if (await Template(notification, channelCode, tenantId, user, queue, day, cancellationToken) is not { } template)
         {
             // Withdrawn since queueing (which parks without one): wait for it.
             notification.AwaitConfiguration(PrerequisiteCodes.NotificationTemplateNotInForce, $"{notification.TypeCode}:{channelCode}", now + NotificationWaits.Interval);
@@ -175,10 +188,12 @@ internal sealed class SendNotificationHandler(BuildingBlocks.Application.Context
         return Addresses.ContactType(channel) is { } type ? await contacts.Primary(tenantId, party, type, cancellationToken) : null;
     }
 
-    private async Task<TemplateDefinition?> Template(Notification notification, string channel, Guid tenantId, Identity.Contracts.UserEmailAddress? user, DateOnly day,
-        CancellationToken cancellationToken)
+    private async Task<TemplateDefinition?> Template(Notification notification, string channel, Guid tenantId, Identity.Contracts.UserEmailAddress? user,
+        StaffQueueAddress? queue, DateOnly day, CancellationToken cancellationToken)
     {
-        var preferred = user is not null ? user.PreferredLanguage : await languages.PreferredLanguage(tenantId, notification.RecipientPartyId!.Value, cancellationToken);
+        var preferred = user is not null ? user.PreferredLanguage
+            : queue is not null ? queue.Language
+            : await languages.PreferredLanguage(tenantId, notification.RecipientPartyId!.Value, cancellationToken);
         var chain = LanguageChain.Chain(preferred, await settings.For(tenantId, cancellationToken));
         foreach (var language in new[] { notification.Language }.Concat(chain).Distinct(StringComparer.Ordinal))
         {

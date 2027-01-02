@@ -34,7 +34,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insys.Communications.Infrastructure.StaticData;
 
-/// <summary>The 4 static data tables owned by the Communications module.</summary>
+/// <summary>The 5 static data tables owned by the Communications module.</summary>
 public static class CommunicationsStaticData
 {
     public static readonly IReadOnlyList<StaticDataDescriptor> Descriptors =
@@ -42,6 +42,7 @@ public static class CommunicationsStaticData
         new("communication", "cfg_channel_providers", "cfg_channel_providers", "Channel providers", "communications", "channel-providers", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(ChannelProviders), typeof(ChannelProvidersInput), "Communications"),
         new("communication", "cfg_notification_templates", "cfg_notification_templates", "Notification templates", "communications", "notification-templates", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(NotificationTemplates), typeof(NotificationTemplatesInput), "Communications"),
         new("communication", "cfg_notification_types", "cfg_notification_types", "Notification types", "communications", "notification-types", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(NotificationTypes), typeof(NotificationTypesInput), "Communications"),
+        new("communication", "cfg_staff_queue_addresses", "cfg_staff_queue_addresses", "Staff queue addresses", "communications", "staff-queue-addresses", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(StaffQueueAddresses), typeof(StaffQueueAddressesInput), "Communications"),
         new("communication", "ref_channels", "ref_channels", "Channels", "communications", "channels", StaticScope.G, 2, StaticLifecycle.Reference, typeof(Channels), typeof(ChannelsInput), "Communications"),
     ];
 
@@ -75,6 +76,14 @@ public static class CommunicationsStaticData
             entity.Property(x => x.ConsentPurpose).HasColumnName("consent_purpose").HasMaxLength(20);
             entity.Property(x => x.Channels).HasColumnName("channels");
             entity.Property(x => x.PortalVisible).HasColumnName("portal_visible");
+        });
+        modelBuilder.Entity<StaffQueueAddresses>(entity =>
+        {
+            entity.ToTable("cfg_staff_queue_addresses", "communication");
+            StaticModel.ConfigureCommon(entity);
+            entity.Property(x => x.RoleCode).HasColumnName("role_code").HasMaxLength(80);
+            entity.Property(x => x.EmailAddress).HasColumnName("email_address").HasMaxLength(254);
+            entity.Property(x => x.Language).HasColumnName("language").HasMaxLength(2);
         });
         modelBuilder.Entity<Channels>(entity =>
         {

@@ -145,6 +145,24 @@ public sealed class PrincipalResolver(
     public Task<ResolvedPrincipal?> ResolveForJob(Guid tenantId, string subject, CancellationToken cancellationToken) =>
         Resolve(tenantId, subject, signIn: false, cancellationToken);
 
+    /// <summary>OQ-232 slice 2: as a job resolves a user, found by the account's ID: its subject is read on Identity's own connection, under the tenant's RLS.</summary>
+    public async Task<ResolvedPrincipal?> ResolveUserForCheck(Guid tenantId, Guid userId, CancellationToken cancellationToken)
+    {
+        string? subject;
+        await using (var connection = await dataSource.OpenConnectionAsync(cancellationToken))
+        await using (var transaction = await connection.BeginTransactionAsync(cancellationToken))
+        {
+            await TenantSession.SetTenant(connection, transaction, tenantId, cancellationToken);
+            await using var find = new NpgsqlCommand("SELECT external_subject FROM iam.user_account WHERE tenant_id = @t AND id = @id", connection, transaction);
+            find.Parameters.AddWithValue("t", tenantId);
+            find.Parameters.AddWithValue("id", userId);
+            subject = await find.ExecuteScalarAsync(cancellationToken) as string;
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        return string.IsNullOrEmpty(subject) || await ResolveForJob(tenantId, subject, cancellationToken) is not { } principal || principal.UserId != userId ? null : principal;
+    }
+
     private async Task<ResolvedPrincipal?> Resolve(Guid tenantId, string subject, bool signIn, CancellationToken cancellationToken)
     {
         if (cache.TryGet(tenantId, subject, out var cached))

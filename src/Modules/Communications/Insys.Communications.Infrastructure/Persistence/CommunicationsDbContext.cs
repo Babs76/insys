@@ -50,6 +50,8 @@ public sealed class CommunicationsDbContext(DbContextOptions<CommunicationsDbCon
 
     public DbSet<DeviceRegistration> Devices => Set<DeviceRegistration>();
 
+    public DbSet<StaffEmailPreference> StaffEmailPreferences => Set<StaffEmailPreference>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
         CommunicationsStaticData.Configure(modelBuilder);
@@ -64,6 +66,8 @@ public sealed class CommunicationsDbContext(DbContextOptions<CommunicationsDbCon
             notification.Ignore(n => n.HasChanges);
             notification.Ignore(n => n.IsMarketing);
             notification.Ignore(n => n.IsToUser);
+            notification.Ignore(n => n.IsToStaff);
+            notification.Property(n => n.RecipientQueueRole).HasMaxLength(80);
             notification.Property(n => n.RequestKey).HasMaxLength(200);
             notification.Property(n => n.TypeCode).HasMaxLength(30);
             notification.Property(n => n.Category).HasMaxLength(10);
@@ -110,6 +114,16 @@ public sealed class CommunicationsDbContext(DbContextOptions<CommunicationsDbCon
             preference.Ignore(p => p.HasChanges);
             preference.Property(p => p.TypeCode).HasMaxLength(30);
             preference.Property(p => p.Channels).HasColumnType("text[]").HasConversion(Strings(), StringsComparer());
+        });
+
+        modelBuilder.Entity<StaffEmailPreference>(preference =>
+        {
+            preference.ToTable("staff_email_preference");
+            preference.HasKey(p => new { p.TenantId, p.Id });
+            preference.HasAuditColumns();
+            preference.Ignore(p => p.DomainEvents);
+            preference.Ignore(p => p.HasChanges);
+            preference.Property(p => p.TypeCode).HasMaxLength(30);
         });
 
         modelBuilder.Entity<DeviceRegistration>(device =>

@@ -85,6 +85,12 @@ public interface IUserRoleQuery
 
     /// <summary>Whether an active user holds, on the day, a role in force granting the function: for onboarding readiness.</summary>
     Task<bool> AnyActiveHolder(Guid tenantId, string functionCode, DateOnly day, CancellationToken cancellationToken, bool serviceAccountsOnly = false);
+
+    /// <summary>
+    /// OQ-232 slice 2: the active staff people of the tenant (person accounts with no external link; never a service account or a portal user) who hold, on
+    /// the day, a role in force granting the function, by user ID: the candidates a module then checks one by one (who could decide an approval).
+    /// </summary>
+    Task<IReadOnlyList<Guid>> ActiveStaffHolders(Guid tenantId, string functionCode, DateOnly day, CancellationToken cancellationToken);
 }
 
 /// <summary>

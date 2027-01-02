@@ -136,6 +136,12 @@ public static class PrerequisiteCodes
     public const string UserEmailNotAvailable = "USER_EMAIL_NOT_AVAILABLE";
 
     /// <summary>
+    /// Item: type and role ("APPROVAL_REQUESTED:CLAIMS_MANAGER"). OQ-232 slice 2: a queued notice to a role's queue address waits while the tenant has no
+    /// queue address in force for the role (communication.cfg_staff_queue_addresses). A notification's wait, as for a staff user's address. Never the address.
+    /// </summary>
+    public const string StaffQueueAddressNotInForce = "STAFF_QUEUE_ADDRESS_NOT_IN_FORCE";
+
+    /// <summary>
     /// Item: the approval type and ID ("PAYOUT_RELEASE:…"): the record would not take an approval's ending (rejected,
     /// expired, withdrawn). Parked and escalated rather than logged, so nothing waits for good (Wave 2 batch 1, D-5).
     /// </summary>

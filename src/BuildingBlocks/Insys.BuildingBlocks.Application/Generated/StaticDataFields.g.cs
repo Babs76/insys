@@ -68,6 +68,7 @@ public static class StaticDataFields
         ["communication.cfg_channel_providers"] = ["channel", "providerCode", "senderIdentity", "enabled"],
         ["communication.cfg_notification_templates"] = ["typeCode", "channel", "language", "subject", "body"],
         ["communication.cfg_notification_types"] = ["typeCode", "category", "consentPurpose", "channels", "portalVisible"],
+        ["communication.cfg_staff_queue_addresses"] = ["roleCode", "emailAddress", "language"],
         ["communication.ref_channels"] = ["channelCode"],
         ["document.cfg_delivery_channel_settings"] = ["channel", "provider", "senderIdentity", "fallbackChannel"],
         ["document.cfg_document_templates"] = ["templateCode", "language", "documentType", "bodyRef", "mergeFields"],

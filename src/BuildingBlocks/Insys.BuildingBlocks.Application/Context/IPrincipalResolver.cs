@@ -85,6 +85,12 @@ public interface IPrincipalResolver
     Task<ResolvedPrincipal?> ResolveForJob(Guid tenantId, string subject, CancellationToken cancellationToken) => Resolve(tenantId, subject, cancellationToken);
 
     /// <summary>
+    /// As <see cref="ResolveForJob"/>, by the user's ID rather than the token's subject: for a check on another person's access that acts for no one (OQ-232
+    /// slice 2: who could decide an approval, to email them). Null for an unknown user or one that <see cref="ResolveForJob"/> would refuse.
+    /// </summary>
+    Task<ResolvedPrincipal?> ResolveUserForCheck(Guid tenantId, Guid userId, CancellationToken cancellationToken) => Task.FromResult<ResolvedPrincipal?>(null);
+
+    /// <summary>
     /// For a token whose subject is unknown: whether it is a user of the tenant still waiting for its identity to be linked
     /// (BR-018), found by the identity provider's username. The caller is then refused with IDENTITY_NOT_LINKED, a retryable
     /// refusal, rather than FORBIDDEN.

@@ -67,6 +67,17 @@ public sealed record ApprovalGranted(Guid ApprovalId, string BusinessRefType, Gu
 public sealed record ApprovalRejected(Guid ApprovalId, string BusinessRefType, Guid BusinessRefId, string ApprovalType, Guid MakerId, Guid CheckerId,
     string Reason, string? SubjectHash, DateTimeOffset OccurredAt, string Ending = "REJECTED") : IDomainEvent;
 
+/// <summary>WFL-007 (OQ-232 slice 2): the approval was opened and waits for its first level; its approvers are told.</summary>
+public sealed record ApprovalOpened(Guid ApprovalId, string BusinessRefType, Guid BusinessRefId, string ApprovalType, Guid MakerId, int RequiredLevels,
+    DateTimeOffset OccurredAt) : IDomainEvent;
+
+/// <summary>
+/// WFL-006, WFL-007 (OQ-232 slice 2): a level below the last was approved by <paramref name="CheckerId"/>; the approval waits for level
+/// <paramref name="Level"/> + 1. The requester is told, and the next level's approvers. The last level's decision is ApprovalGranted or ApprovalRejected.
+/// </summary>
+public sealed record ApprovalLevelDecided(Guid ApprovalId, string BusinessRefType, Guid BusinessRefId, string ApprovalType, Guid MakerId, int Level, int RequiredLevels,
+    Guid CheckerId, DateTimeOffset OccurredAt) : IDomainEvent;
+
 /// <summary>One amount band of workflow.cfg_approval_levels in force (WFL-006): from <paramref name="AmountFrom"/>, in the tenant's base currency, it needs <paramref name="Levels"/>.</summary>
 /// <param name="Category">The claims approval category the band is for (CLM-007); null for any approval of the type without a band of its own category.</param>
 public sealed record ApprovalLevelBand(string? Category, decimal AmountFrom, int Levels);
@@ -267,6 +278,7 @@ public sealed class Approval : AggregateRoot<Guid>
             ExpiresAt = expiresAt,
             Status = ApprovalStatus.Requested,
         };
+        approval.Raise(new ApprovalOpened(approval.Id, approval.BusinessRefType, approval.BusinessRefId, approval.ApprovalType, approval.MakerId, requiredLevels, now));
         approval.MarkChanged();
         return approval;
     }
@@ -301,6 +313,7 @@ public sealed class Approval : AggregateRoot<Guid>
             }
 
             _levels.Add(ApprovalLevel.Decided(Id, ApprovedLevels + 1, checkerId, "APPROVED", decisionReason, now));
+            Raise(new ApprovalLevelDecided(Id, BusinessRefType, BusinessRefId, ApprovalType, MakerId, ApprovedLevels, RequiredLevels, checkerId, now));
             MarkChanged();
             return Result.Success();
         }

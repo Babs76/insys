@@ -92,6 +92,14 @@ internal sealed class NotificationRepository(CommunicationsDbContext db) : INoti
         db.Devices.AsNoTracking().Where(d => d.PartyId == partyId && d.RevokedAt == null).OrderByDescending(d => d.Id).FirstOrDefaultAsync(cancellationToken);
 
     public void Add(DeviceRegistration device) => db.Devices.Add(device);
+
+    public Task<StaffEmailPreference?> StaffEmailPreference(Guid userId, string typeCode, CancellationToken cancellationToken) =>
+        db.StaffEmailPreferences.SingleOrDefaultAsync(p => p.UserId == userId && p.TypeCode == typeCode, cancellationToken);
+
+    public async Task<IReadOnlyList<StaffEmailPreference>> StaffEmailPreferences(Guid userId, CancellationToken cancellationToken) =>
+        await db.StaffEmailPreferences.AsNoTracking().Where(p => p.UserId == userId).OrderBy(p => p.TypeCode).ToListAsync(cancellationToken);
+
+    public void Add(StaffEmailPreference preference) => db.StaffEmailPreferences.Add(preference);
 }
 
 /// <summary>Staff reads within the caller's F103 scope (the source record's product and node); member reads of their own party only (§8, §10).</summary>
@@ -194,6 +202,12 @@ internal sealed class NotificationQueries(CommunicationsDbContext db, ICommunica
 
 internal sealed class CommunicationCodes(CommunicationsDbContext db) : ICommunicationCodes
 {
+    public async Task<StaffQueueAddress?> QueueAddress(string roleCode, DateOnly day, CancellationToken cancellationToken) =>
+        await InForce<StaffQueueAddresses>(day).Where(q => q.RoleCode == roleCode).OrderByDescending(q => q.EffectiveFrom).ThenByDescending(q => q.Version)
+            .FirstOrDefaultAsync(cancellationToken) is { } q
+            ? new StaffQueueAddress(q.RoleCode, q.EmailAddress, q.Language)
+            : null;
+
     public async Task<NotificationTypeDefinition?> Type(string typeCode, DateOnly day, CancellationToken cancellationToken) =>
         await InForce<NotificationTypes>(day).Where(t => t.TypeCode == typeCode).OrderByDescending(t => t.Version).FirstOrDefaultAsync(cancellationToken) is { } t
             ? new NotificationTypeDefinition(t.TypeCode, t.Category, t.ConsentPurpose, t.Channels, t.PortalVisible, t.Labels)
@@ -233,10 +247,10 @@ internal sealed class CommunicationsEventMapper : IDomainEventMapper
     public IIntegrationEvent? Map(IDomainEvent domainEvent) => domainEvent switch
     {
         NotificationWasSent e => new Contracts.NotificationSent(e.NotificationId, e.TypeCode, e.RecipientPartyId ?? Guid.Empty, e.SourceType, e.SourceId, e.Channel,
-            e.RecipientUserId),
+            e.RecipientUserId, e.RecipientQueueRole),
         NotificationWasDelivered e => new Contracts.NotificationDelivered(e.NotificationId, e.Channel),
         NotificationEnded e => new Contracts.NotificationFailed(e.NotificationId, e.TypeCode, e.RecipientPartyId ?? Guid.Empty,
-            UpperCaseEnumConverter<NotificationStatus>.ToCode(e.Status), e.RecipientUserId),
+            UpperCaseEnumConverter<NotificationStatus>.ToCode(e.Status), e.RecipientUserId, e.RecipientQueueRole),
         MarketingOptedOut e => new Contracts.MarketingOptedOut(e.PartyId, e.ConsentPurpose, e.CaptureChannel),
         _ => null,
     };

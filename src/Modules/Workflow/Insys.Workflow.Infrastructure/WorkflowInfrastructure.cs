@@ -69,6 +69,8 @@ public static class WorkflowInfrastructure
         services.AddSingleton<BuildingBlocks.Infrastructure.StaticData.IStaticRecordValidator, ApprovalExpiryValidator>();
         services.AddSingleton<BuildingBlocks.Infrastructure.StaticData.IStaticRecordValidator, ApprovalLevelsValidator>();
         services.AddScoped<ApprovalDecision>();
+        services.AddScoped<ApprovalApprovers>(); // WFL-007, OQ-232 slice 2
+        services.AddScoped<IApprovalNotices, ApprovalNotices>();
         services.AddScoped<TaskEscalation>();
         services.AddScoped<TaskCompletion>();
         services.AddScoped<StepTasks>();
@@ -78,6 +80,11 @@ public static class WorkflowInfrastructure
 
         services.AddIntegrationEventHandler<ApprovalRequested, RequestApprovalPolicy, WorkflowDbContext>(schema);
         services.AddIntegrationEventHandler<ApprovalWithdrawn, WithdrawApprovalPolicy, WorkflowDbContext>(schema);
+        // WFL-007 (OQ-232 slice 2): emails to approvers and requesters, from Workflow's own approval events.
+        services.AddIntegrationEventHandler<Contracts.ApprovalOpened, ApprovalEmails, WorkflowDbContext>(schema, "EmailOpened");
+        services.AddIntegrationEventHandler<Contracts.ApprovalLevelDecided, ApprovalEmails, WorkflowDbContext>(schema, "EmailLevelDecided");
+        services.AddIntegrationEventHandler<Contracts.ApprovalGranted, ApprovalEmails, WorkflowDbContext>(schema, "EmailGranted");
+        services.AddIntegrationEventHandler<Contracts.ApprovalRejected, ApprovalEmails, WorkflowDbContext>(schema, "EmailRejected");
         services.AddIntegrationEventHandler<Contracts.SlaBreached, EscalateOnSlaBreach, WorkflowDbContext>(schema);
         services.AddIntegrationEventHandler<Integration.Contracts.ParkedDeliveryEscalated, OpenParkedDeliveryTask, WorkflowDbContext>(schema);
         services.AddIntegrationEventHandler<Integration.Contracts.DeliveryParked, ApprovalNotAppliedPolicy, WorkflowDbContext>(schema);

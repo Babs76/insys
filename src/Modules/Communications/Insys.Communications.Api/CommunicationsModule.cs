@@ -45,6 +45,9 @@ namespace Insys.Communications.Api;
 
 public sealed record PreferenceRequest(IReadOnlyList<string>? Channels, bool OptedOut);
 
+/// <param name="EmailOn">False to stop this notice's emails to me; true to have them again. The inbox shows the approval either way.</param>
+public sealed record MyEmailPreferenceRequest(bool EmailOn);
+
 public sealed record DeviceRequest([property: OneOf("IOS", "ANDROID", "WEB")] string Platform, string Token);
 
 public sealed record CommunicationCallbackEndpointRequest([property: CodeList("communication.cfg_channel_providers", "provider_code")] string ProviderCode, bool RequireClientToken);
@@ -127,8 +130,48 @@ public sealed class CommunicationsModule : IModule
             .WithEventualEffects("an opt-out reaches the party's consent ledger as a withdrawal (party consents); read the consents again to see it.")
             .RequirePermission(CommunicationPermissions.PreferenceUpdate);
 
+        MapMyEmailPreferences(communications);
         MapCallbacks(communications);
         MapPortal(api);
+    }
+
+    /// <summary>
+    /// OQ-232 slice 2 (WFL-007): a staff user's own email choices for the notices they may turn off (the approval emails). Their own only, in the process
+    /// area "My work", so every staff template has them. The inbox always shows the approval.
+    /// </summary>
+    private static void MapMyEmailPreferences(RouteGroupBuilder communications)
+    {
+        var mine = communications.MapGroup("/my-email-preferences");
+        mine.MapGet("/", async (IDispatcher d, CancellationToken ct) => (await d.Query(new GetMyEmailPreferences(), ct)).ToHttp(Results.Ok))
+            .Produces<IReadOnlyList<StaffEmailPreferenceView>>(StatusCodes.Status200OK)
+            .WithName("CommunicationsGetMyEmailPreferences")
+            .WithSummary("My email choices: each notice I may turn off by email (the approval emails), and whether I get it (OQ-232 slice 2)")
+            .WithDescription("One row per notice a staff user may turn off: APPROVAL_REQUESTED, APPROVAL_LEVEL_DECIDED and APPROVAL_DECIDED. emailOn is true until "
+                + "the user turns it off; rowVersion, quoted (\"2\"), is the If-Match for changing it, null while they have made no choice. configured says whether "
+                + "the tenant sends the notice by email at all. The inbox always shows the approval, whatever the choice. A portal user is refused (403 FORBIDDEN).")
+            .RequirePermission(CommunicationPermissions.OwnEmailPreferenceRead);
+
+        mine.MapPut("/{typeCode}", async (string typeCode, MyEmailPreferenceRequest r, IDispatcher d, HttpContext http, CancellationToken ct) =>
+                Concurrency.OptionalExpectedVersion(http.Request) is { IsSuccess: true } expected
+                    ? (await d.Send(new SetMyEmailPreference(typeCode, r.EmailOn, expected.Value), ct)).ToHttp(view =>
+                    {
+                        if (view.RowVersion is { } version)
+                        {
+                            Concurrency.SetETag(http, version);
+                        }
+
+                        return Results.Ok(view);
+                    })
+                    : Problems.For(BuildingBlocks.Domain.ErrorCodes.PreconditionFailed, "If-Match is not a version ETag.", StatusCodes.Status412PreconditionFailed))
+            .Produces<StaffEmailPreferenceView>(StatusCodes.Status200OK)
+            .ReturnsETag()
+            .AllowIfMatch()
+            .WithName("CommunicationsSetMyEmailPreference")
+            .WithSummary("Turn one of my notices' emails off, or back on (OQ-232 slice 2)")
+            .WithDescription("typeCode is one of the notices a user may turn off (APPROVAL_REQUESTED, APPROVAL_LEVEL_DECIDED, APPROVAL_DECIDED); any other is 422 "
+                + "PREFERENCE_NOT_ALLOWED. Off, none of that notice's emails is sent to me from then on (those already queued still go); the inbox still shows "
+                + "the approval. A first choice is made without If-Match; a later one takes the rowVersion from my email choices. Audited.")
+            .RequirePermission(CommunicationPermissions.OwnEmailPreferenceUpdate);
     }
 
     /// <summary>ADR-023: delivery callback addresses per tenant and provider, and the address providers call (§5.1).</summary>

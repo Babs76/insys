@@ -2082,6 +2082,39 @@
      "sample": "Sample Insurer Ltd, 1 Sample Street"
     }
    ]
+  },
+  {
+   "layer": "Platform",
+   "module": "Communications",
+   "subModule": "Notification routing",
+   "entity": "Staff queue addresses",
+   "table": "communication.cfg_staff_queue_addresses",
+   "class": "CFG",
+   "scope": "T",
+   "tier": 1,
+   "proposedOwner": "Tenant Administrator",
+   "provenance": "Ade's decisions record of 2 January 2027, row Slice 2 (approval emails: a queue address per role); OQ-232 slice 2; OQ-246",
+   "basis": "WFL-007",
+   "fields": [
+    {
+     "name": "role_code",
+     "logicalType": "Ref Role",
+     "mandatory": true,
+     "sample": "CLAIMS_MANAGER"
+    },
+    {
+     "name": "email_address",
+     "logicalType": "Email",
+     "mandatory": true,
+     "sample": "claims-approvals@example-insurer.co.za"
+    },
+    {
+     "name": "language",
+     "logicalType": "Code(2)",
+     "mandatory": false,
+     "sample": "en"
+    }
+   ]
   }
  ]
 }

@@ -55,27 +55,33 @@ public sealed record DeliveryAttemptView(short AttemptNo, [property: OneOf("EMAI
 /// <param name="ConsentPurpose">For marketing, the consent purpose it was sent under (POPIA s69).</param>
 /// <param name="ConsentRecordId">For marketing that was sent, the Party consent record granting the purpose then: its proof of consent.</param>
 /// <param name="RecipientPartyId">The party it is to; null for a notice to a staff user.</param>
-/// <param name="RecipientUserId">X2: the staff user it is to; null for a party's notice. Exactly one of the two is set.</param>
+/// <param name="RecipientUserId">X2: the staff user it is to; null otherwise.</param>
+/// <param name="RecipientQueueRole">OQ-232 slice 2: the role whose queue address it is to; null otherwise. Exactly one of the three recipients is set.</param>
 public sealed record NotificationView(Guid Id, [property: CodeList("communication.cfg_notification_types", "type_code")] string TypeCode, [property: OneOf("SERVICE", "MARKETING")] string Category, string? ConsentPurpose, Guid? ConsentRecordId,
     Guid? RecipientPartyId,
     string SourceType, Guid SourceId, string? SourceReference, [property: CodeList("product.cfg_product_definitions_and_versions", "code")] string? ProductCode, [property: CodeList("tenant.mst_organisation_structure", "node_code")] string? OrgNodeCode, IReadOnlyList<string> Channels, string Language,
     NotificationStatus Status, [property: OneOf("EMAIL", "SMS", "PUSH", "WHATSAPP")] string? Channel, string? Subject, string? Body, bool BodyRedacted,
     DateTimeOffset RequestedAt, DateTimeOffset? SentAt, DateTimeOffset? DeliveredAt, DateTimeOffset? EndedAt, IReadOnlyList<DeliveryAttemptView> Attempts, long RowVersion,
-    [property: OneOf("CHANNEL_PROVIDER_NOT_CONFIGURED", "NOTIFICATION_TEMPLATE_NOT_IN_FORCE", "USER_EMAIL_NOT_AVAILABLE")] string? WaitingFor = null, string? WaitingItem = null,
-    Guid? RecipientUserId = null)
+    [property: OneOf("CHANNEL_PROVIDER_NOT_CONFIGURED", "NOTIFICATION_TEMPLATE_NOT_IN_FORCE", "USER_EMAIL_NOT_AVAILABLE", "STAFF_QUEUE_ADDRESS_NOT_IN_FORCE")] string? WaitingFor = null,
+    string? WaitingItem = null, Guid? RecipientUserId = null,
+    [property: CodeList("iam.cfg_roles_and_permission_sets", "role_code")] string? RecipientQueueRole = null)
 {
     public static NotificationView From(Notification n, bool redact) => new(n.Id, n.TypeCode, n.Category, n.ConsentPurpose, n.ConsentRecordId, n.RecipientPartyId, n.SourceType, n.SourceId,
         n.SourceReference, n.ProductCode, n.OrgNodeCode, n.Channels, n.Language, n.Status, n.Channel, redact ? null : n.Subject, redact ? null : n.Body,
         redact && n.Body is not null, n.RequestedAt, n.SentAt, n.DeliveredAt, n.EndedAt,
         n.DeliveryAttempts.OrderBy(a => a.AttemptNo).Select(a => new DeliveryAttemptView(a.AttemptNo, a.Channel, a.ProviderCode, a.ProviderRef, a.MaskedAddress,
-            Upper(a.Status), a.FailureCode, a.AttemptedAt, a.StatusAt)).ToList(), n.RowVersion, n.WaitingFor, n.WaitingItem, n.RecipientUserId);
+            Upper(a.Status), a.FailureCode, a.AttemptedAt, a.StatusAt)).ToList(), n.RowVersion, n.WaitingFor, n.WaitingItem, n.RecipientUserId, n.RecipientQueueRole);
 
     internal static string Upper(AttemptStatus status) => status.ToString().ToUpperInvariant();
 }
 
-/// <summary>A notification in a list: without its text. Exactly one of <paramref name="RecipientPartyId"/> and <paramref name="RecipientUserId"/> (X2) is set.</summary>
+/// <summary>
+/// A notification in a list: without its text. Exactly one of <paramref name="RecipientPartyId"/>, <paramref name="RecipientUserId"/> (X2) and
+/// <paramref name="RecipientQueueRole"/> (OQ-232 slice 2) is set.
+/// </summary>
 public sealed record NotificationSummary(Guid Id, [property: CodeList("communication.cfg_notification_types", "type_code")] string TypeCode, Guid? RecipientPartyId, string SourceType, Guid SourceId, string? SourceReference, NotificationStatus Status,
-    [property: OneOf("EMAIL", "SMS", "PUSH", "WHATSAPP")] string? Channel, DateTimeOffset RequestedAt, DateTimeOffset? SentAt, DateTimeOffset? EndedAt, Guid? RecipientUserId = null);
+    [property: OneOf("EMAIL", "SMS", "PUSH", "WHATSAPP")] string? Channel, DateTimeOffset RequestedAt, DateTimeOffset? SentAt, DateTimeOffset? EndedAt, Guid? RecipientUserId = null,
+    [property: CodeList("iam.cfg_roles_and_permission_sets", "role_code")] string? RecipientQueueRole = null);
 
 /// <summary>
 /// A notification in the member portal (§8): one that was sent (Sent or Delivered), what it said, the channel, and the
@@ -102,6 +108,17 @@ public sealed record PreferenceView([property: CodeList("communication.cfg_notif
     IReadOnlyList<string> AllowedChannels, IReadOnlyList<string> Channels, bool OptedOut, bool CanOptOut, string? ConsentPurpose, bool? ConsentGranted, long? RowVersion);
 
 public sealed record DeviceView(Guid Id, [property: OneOf("IOS", "ANDROID", "WEB")] string Platform, DateTimeOffset RegisteredAt, DateTimeOffset? RevokedAt);
+
+/// <summary>
+/// One of the staff notices the signed-in user may turn off by email (OQ-232 slice 2), and their choice. The inbox always shows the approval, whatever
+/// the choice.
+/// </summary>
+/// <param name="Labels">The type's labels by language, when the tenant has the type in force; null otherwise.</param>
+/// <param name="Configured">Whether the tenant has the type in force, so its emails are sent at all.</param>
+/// <param name="EmailOn">Whether the user gets its emails: true until they turn it off.</param>
+/// <param name="RowVersion">The choice's version, for If-Match; null while the user has made none.</param>
+public sealed record StaffEmailPreferenceView([property: CodeList("communication.cfg_notification_types", "type_code")] string TypeCode, System.Text.Json.JsonElement? Labels,
+    bool Configured, bool EmailOn, [property: BuildingBlocks.Contracts.AlwaysPresent] long? RowVersion);
 
 public sealed record CommunicationCallbackEndpointView(Guid Id, [property: CodeList("communication.cfg_channel_providers", "provider_code")] string ProviderCode, CallbackEndpointState Status, bool RequireClientToken, DateTimeOffset IssuedAt,
     string IssuedBy, DateTimeOffset? RetiresAt, DateTimeOffset? RevokedAt, long RowVersion)
@@ -138,6 +155,12 @@ public sealed record SetMyPreference(string TypeCode, IReadOnlyList<string> Chan
 
 /// <summary>The signed-in member's devices, revoked ones included.</summary>
 public sealed record ListMyDevices : IQuery<IReadOnlyList<DeviceView>>;
+
+/// <summary>OQ-232 slice 2: the signed-in staff user's email choices, one per notice they may turn off.</summary>
+public sealed record GetMyEmailPreferences : IQuery<IReadOnlyList<StaffEmailPreferenceView>>;
+
+/// <summary>OQ-232 slice 2: the signed-in staff user turns a notice's emails off, or back on.</summary>
+public sealed record SetMyEmailPreference(string TypeCode, bool EmailOn, long? ExpectedVersion = null) : ICommand<StaffEmailPreferenceView>;
 
 /// <summary>A portal app registers the signed-in member's device for push (§3, §8); the same token again is the same device.</summary>
 public sealed record RegisterDevice(string Platform, string Token) : ICommand<DeviceView>;
@@ -210,6 +233,11 @@ public sealed class SetMyPreferenceValidator : AbstractValidator<SetMyPreference
     }
 }
 
+public sealed class SetMyEmailPreferenceValidator : AbstractValidator<SetMyEmailPreference>
+{
+    public SetMyEmailPreferenceValidator() => RuleFor(c => c.TypeCode).NotEmpty().MaximumLength(30);
+}
+
 public sealed class RegisterDeviceValidator : AbstractValidator<RegisterDevice>
 {
     public RegisterDeviceValidator()
@@ -245,7 +273,7 @@ internal sealed class NotificationQueryHandlers(INotificationQueries queries, IE
     public async Task<Result<IReadOnlyList<NotificationSummary>>> Handle(ListNotifications query, CancellationToken cancellationToken) =>
         Result.Success<IReadOnlyList<NotificationSummary>>((await queries.List(query, cancellationToken))
             .Select(n => new NotificationSummary(n.Id, n.TypeCode, n.RecipientPartyId, n.SourceType, n.SourceId, n.SourceReference, n.Status, n.Channel, n.RequestedAt,
-                n.SentAt, n.EndedAt, n.RecipientUserId)).ToList());
+                n.SentAt, n.EndedAt, n.RecipientUserId, n.RecipientQueueRole)).ToList());
 
     public async Task<Result<NotificationView>> Handle(GetNotification query, CancellationToken cancellationToken) =>
         await queries.InScope(query.NotificationId, cancellationToken) is { } notification
@@ -354,6 +382,71 @@ internal sealed class PreferenceHandlers(INotificationRepository notifications, 
         // The version once this change is saved: 1 for a new preference, one more for a changed one.
         return await View(type, set.Value, partyId, cancellationToken) with { RowVersion = current is null ? 1 : current.RowVersion };
     }
+}
+
+/// <summary>
+/// OQ-232 slice 2: a staff user's own email choices for the notices they may turn off (StaffEmailChoices). Their own only: the user comes from the
+/// principal, never the request; a portal user has none. Audited (IAM-006).
+/// </summary>
+internal sealed class StaffEmailPreferenceHandlers(INotificationRepository notifications, ICommunicationCodes codes, IExecutionContext execution, IBusinessDate businessDate,
+    IAuditTrail audit) :
+    IQueryHandler<GetMyEmailPreferences, IReadOnlyList<StaffEmailPreferenceView>>,
+    ICommandHandler<SetMyEmailPreference, StaffEmailPreferenceView>
+{
+    public async Task<Result<IReadOnlyList<StaffEmailPreferenceView>>> Handle(GetMyEmailPreferences query, CancellationToken cancellationToken)
+    {
+        if (Staff() is not { } user)
+        {
+            return Error.Forbidden(ErrorCodes.Forbidden, "Email choices are a staff user's own.");
+        }
+
+        var set = (await notifications.StaffEmailPreferences(user, cancellationToken)).ToDictionary(p => p.TypeCode, StringComparer.Ordinal);
+        var views = new List<StaffEmailPreferenceView>();
+        foreach (var typeCode in StaffEmailChoices.UserMayTurnOff)
+        {
+            views.Add(View(typeCode, await codes.Type(typeCode, businessDate.Today, cancellationToken), set.GetValueOrDefault(typeCode)));
+        }
+
+        return views;
+    }
+
+    public async Task<Result<StaffEmailPreferenceView>> Handle(SetMyEmailPreference command, CancellationToken cancellationToken)
+    {
+        if (Staff() is not { } user)
+        {
+            return Error.Forbidden(ErrorCodes.Forbidden, "Email choices are a staff user's own.");
+        }
+
+        var current = await notifications.StaffEmailPreference(user, command.TypeCode, cancellationToken);
+        if (command.ExpectedVersion is { } expected && current?.RowVersion != expected)
+        {
+            return Error.PreconditionFailed(ErrorCodes.PreconditionFailed, "The choice has changed since it was read. Read it again and retry.");
+        }
+
+        var set = StaffEmailPreference.Set(current, user, command.TypeCode, command.EmailOn, StaffEmailChoices.UserMayTurnOff);
+        if (set.IsFailure)
+        {
+            return set.Error;
+        }
+
+        if (current is null)
+        {
+            notifications.Add(set.Value);
+        }
+
+        audit.Record(new AuditEntry("COMMUNICATION", "SetMyEmailPreference", nameof(StaffEmailPreference), set.Value.Id.ToString(),
+            new Dictionary<string, string?> { ["type"] = command.TypeCode, ["emailOn"] = command.EmailOn ? "true" : "false" }));
+        // The version once this change is saved: 1 for a new choice, one more for a changed one.
+        return View(command.TypeCode, await codes.Type(command.TypeCode, businessDate.Today, cancellationToken), set.Value) with
+        {
+            RowVersion = current is null ? 1 : current.RowVersion,
+        };
+    }
+
+    private static StaffEmailPreferenceView View(string typeCode, NotificationTypeDefinition? type, StaffEmailPreference? preference) =>
+        new(typeCode, type?.Labels, type is not null && type.Channels.Contains(Contracts.Channels.Email), preference?.EmailOn ?? true, preference?.RowVersion);
+
+    private Guid? Staff() => execution.ActorType == ActorType.User && execution.External is null && Guid.TryParse(execution.ActorId, out var id) ? id : null;
 }
 
 internal sealed class DeviceHandlers(INotificationRepository notifications, IFieldProtector protector, IExecutionContext execution, IClock clock) :

@@ -608,9 +608,19 @@
       "fr": "Créer un point de rappel",
       "status": "draft-ai"
     },
+    "function:COMMUNICATIONS_MY_EMAIL_PREFERENCES": {
+      "en": "My email preferences",
+      "fr": "Mes préférences d'e-mail",
+      "status": "draft-ai"
+    },
     "function:COMMUNICATIONS_REVOKE_CALLBACK_ENDPOINT": {
       "en": "Revoke callback endpoint",
       "fr": "Révoquer le point de rappel",
+      "status": "draft-ai"
+    },
+    "function:COMMUNICATIONS_SET_MY_EMAIL_PREFERENCE": {
+      "en": "Set my email preference",
+      "fr": "Définir ma préférence d'e-mail",
       "status": "draft-ai"
     },
     "function:COMMUNICATIONS_SET_PREFERENCE": {

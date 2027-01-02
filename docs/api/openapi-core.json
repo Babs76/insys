@@ -55025,6 +55025,7 @@
                 "SetupRun",
                 "SetupUnmapped",
                 "SimulationRun",
+                "StaffEmailPreference",
                 "StarterPack",
                 "StarterPackValue",
                 "StaticDataChange",
@@ -55209,6 +55210,7 @@
                 "cfg_short_period_scales",
                 "cfg_sla_definitions",
                 "cfg_special_conditions_and_cla",
+                "cfg_staff_queue_addresses",
                 "cfg_statement_templates",
                 "cfg_static_data_entity_registe",
                 "cfg_surrender_value_scales",
@@ -55536,6 +55538,7 @@
                 "SetupRun",
                 "SetupUnmapped",
                 "SimulationRun",
+                "StaffEmailPreference",
                 "StarterPack",
                 "StarterPackValue",
                 "StaticDataChange",
@@ -55720,6 +55723,7 @@
                 "cfg_short_period_scales",
                 "cfg_sla_definitions",
                 "cfg_special_conditions_and_cla",
+                "cfg_staff_queue_addresses",
                 "cfg_statement_templates",
                 "cfg_static_data_entity_registe",
                 "cfg_surrender_value_scales",
@@ -55969,7 +55973,8 @@
               "BILLING_ACCOUNT",
               "CASE",
               "SALES_CAMPAIGN",
-              "BILLING_RECEIPT"
+              "BILLING_RECEIPT",
+              "WORKFLOW_APPROVAL"
             ]
           },
           {
@@ -56367,6 +56372,142 @@
         },
         "security": [],
         "x-permission": "signed provider callback"
+      }
+    },
+    "/api/v1/communications/my-email-preferences": {
+      "get": {
+        "tags": [
+          "Communications"
+        ],
+        "summary": "My email choices: each notice I may turn off by email (the approval emails), and whether I get it (OQ-232 slice 2)",
+        "description": "One row per notice a staff user may turn off: APPROVAL_REQUESTED, APPROVAL_LEVEL_DECIDED and APPROVAL_DECIDED. emailOn is true until the user turns it off; rowVersion, quoted (\u00222\u0022), is the If-Match for changing it, null while they have made no choice. configured says whether the tenant sends the notice by email at all. The inbox always shows the approval, whatever the choice. A portal user is refused (403 FORBIDDEN).",
+        "operationId": "CommunicationsGetMyEmailPreferences",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CommunicationsStaffEmailPreferenceView"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "own_email_preference.read",
+        "x-function": [
+          "COMMUNICATIONS_MY_EMAIL_PREFERENCES"
+        ]
+      }
+    },
+    "/api/v1/communications/my-email-preferences/{typeCode}": {
+      "put": {
+        "tags": [
+          "Communications"
+        ],
+        "summary": "Turn one of my notices\u0027 emails off, or back on (OQ-232 slice 2)",
+        "description": "typeCode is one of the notices a user may turn off (APPROVAL_REQUESTED, APPROVAL_LEVEL_DECIDED, APPROVAL_DECIDED); any other is 422 PREFERENCE_NOT_ALLOWED. Off, none of that notice\u0027s emails is sent to me from then on (those already queued still go); the inbox still shows the approval. A first choice is made without If-Match; a later one takes the rowVersion from my email choices. Audited.",
+        "operationId": "CommunicationsSetMyEmailPreference",
+        "parameters": [
+          {
+            "name": "typeCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Optional: the ETag from the last GET. When given, a stale version gives 412; without it, the replacement applies.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommunicationsMyEmailPreferenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "The record\u0027s version (rowVersion, quoted): send it as If-Match on its next change.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommunicationsStaffEmailPreferenceView"
+                }
+              }
+            }
+          },
+          "412": {
+            "$ref": "#/components/responses/Problem412"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "own_email_preference.update",
+        "x-function": [
+          "COMMUNICATIONS_SET_MY_EMAIL_PREFERENCE"
+        ]
       }
     },
     "/api/v1/communications/callback-endpoints": {
@@ -62241,6 +62382,17 @@
           }
         }
       },
+      "CommunicationsMyEmailPreferenceRequest": {
+        "required": [
+          "emailOn"
+        ],
+        "type": "object",
+        "properties": {
+          "emailOn": {
+            "type": "boolean"
+          }
+        }
+      },
       "CommunicationsNotificationStatus": {
         "enum": [
           "Queued",
@@ -62336,6 +62488,14 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "recipientQueueRole": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "iam.cfg_roles_and_permission_sets",
+            "x-code-list-column": "role_code"
           }
         }
       },
@@ -62517,6 +62677,7 @@
               "CHANNEL_PROVIDER_NOT_CONFIGURED",
               "NOTIFICATION_TEMPLATE_NOT_IN_FORCE",
               "USER_EMAIL_NOT_AVAILABLE",
+              "STAFF_QUEUE_ADDRESS_NOT_IN_FORCE",
               null
             ],
             "type": [
@@ -62536,6 +62697,14 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "recipientQueueRole": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "x-code-list": "iam.cfg_roles_and_permission_sets",
+            "x-code-list-column": "role_code"
           }
         }
       },
@@ -62708,6 +62877,48 @@
               "null",
               "boolean"
             ]
+          },
+          "rowVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "CommunicationsStaffEmailPreferenceView": {
+        "required": [
+          "typeCode",
+          "labels",
+          "configured",
+          "emailOn",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "typeCode": {
+            "type": "string",
+            "x-code-list": "communication.cfg_notification_types",
+            "x-code-list-column": "type_code"
+          },
+          "labels": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "configured": {
+            "type": "boolean"
+          },
+          "emailOn": {
+            "type": "boolean"
           },
           "rowVersion": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
