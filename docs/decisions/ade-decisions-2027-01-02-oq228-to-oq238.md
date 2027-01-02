@@ -6,7 +6,7 @@ How to read this record:
 
 - Each row answers a "needs Ade" item, or a `TODO(spec)` default, in the open question it names. Where a row says **confirm as built**, the merged behaviour stands unchanged.
 - **OQ-232 item 13.1 is a correction, built first:** a settlement after a reopen, and the claim screen's remaining limit, are net of what the claim was already paid. As merged, a reopened claim can be settled again up to its full limit.
-- Rows marked *(check with Britam)* or *(check the Malawi and Mozambique rules)* are approved as the default; the customer's workshops may refine them, through a new open question.
+- Rows marked *(check with the customer)* or *(check the target jurisdictions' rules)* are approved as the default; the customer's workshops may refine them, through a new open question.
 - Where a row leaves a detail unstated, the back end follows its own proposal in the open question and records the reading as usual.
 - Each open question is updated to point here when its slice is built; the open questions themselves are not rewritten by this record.
 
@@ -20,7 +20,7 @@ How to read this record:
 | X4 | Files uploaded from portals | PDF, JPEG and PNG only, checked by content as well as declared type, at most 10 MB a file. The tenant names which portal roles may upload to each category. | Provider portal (OQ-234 1.5), portal proof of payment (OQ-233 slice 10) |
 | X5 | Numbering of fiscal documents | Invoices, credit notes and receipts are numbered in an unbroken sequence per tenant, document type and year. The counter is taken inside the transaction that issues the document. | Receipts (OQ-233 1.3), fiscalisation (OQ-233 slice 11) |
 
-X5 is an inference, not a verified rule: tax authorities commonly require unbroken invoice numbering, and Malawi's electronic invoicing system has been mandatory since May 2026. The Malawi and Mozambique rules for receipts should be checked before slice 11 is built.
+X5 is an inference, not a verified rule: tax authorities commonly require unbroken invoice numbering, and at least one target jurisdiction already mandates electronic invoicing. The target jurisdictions' rules for receipts should be checked before slice 11 is built.
 
 ## Co-insurance (OQ-228, OQ-229)
 
@@ -28,7 +28,7 @@ Common market practice is that the lead bills 100%, pays the intermediary's comm
 
 | Item | Question | Recommendation |
 | --- | --- | --- |
-| 228 slice 2 | Does the lead keep a fee from followers' shares? | Yes, optionally: a lead fee percentage on the arrangement, default 0, deducted from each follower's payable and shown on its statement. *(check with Britam)* |
+| 228 slice 2 | Does the lead keep a fee from followers' shares? | Yes, optionally: a lead fee percentage on the arrangement, default 0, deducted from each follower's payable and shown on its statement. *(check with the customer)* |
 | 228 slice 2 | On which share is commission paid? | On the billed basis. When leading, commission is paid on 100% and each follower's payable is net of its share of commission. When following, the tenant pays commission on its own share only if the arrangement says so, because the lead normally pays the intermediary. |
 | 228 slice 3 | When is a follower's loss notice sent? | Both. At registration (so the follower can reserve) and at payment (with the amount it owes). The tenant can turn either off by not configuring its template. |
 | 229 items 1 to 9 | Ceding only the tenant's share | Confirm as built. |
@@ -93,7 +93,7 @@ Every money correction goes by reversal with a second person, as decisions A-2 a
 | Slice 8 | Commission extensions | Surtax (A-6): a tenant table per jurisdiction mapping an intermediary's registration type (broker, agent, bancassurance and so on) to a rate. The registration type is a new attribute of the intermediary. Rates as X1. Profit share: incurred claims over earned premium, per channel and premium band, calculated yearly by default. |
 | Slice 9 | Finance | The group chart is uploaded by the tenant as static data. Each local account maps to exactly one group account. Variance compares each subledger (debtors, outstanding claims, commission payable) with its control account, per period. Requisitions use the multi-level approvals already built (WFL-006). Each tax and levy carries its own refund rule: pro rata, full or none, default pro rata. |
 | Slice 10 | Portal proof of payment | Categories: proof of payment, identity documents, claim documents and correspondence; file rules as X4. An uploaded proof of payment raises a receipting task for finance. |
-| Slice 11 | Fiscalisation | Invoices and credit notes are fiscalised. Receipts only where the jurisdiction requires it. A tenant static data table per jurisdiction names which document types need fiscalisation and which connector sends them. *(check the Malawi and Mozambique rules)* |
+| Slice 11 | Fiscalisation | Invoices and credit notes are fiscalised. Receipts only where the jurisdiction requires it. A tenant static data table per jurisdiction names which document types need fiscalisation and which connector sends them. *(check the target jurisdictions' rules)* |
 
 ## General provider portal and repair bidding (OQ-234)
 
@@ -106,7 +106,7 @@ The proposed design note is approved row by row as written. It uses the same por
 | 1.3 | The repair job; may a repairer quote unasked? | As proposed. A repairer may quote only on a job it was appointed or invited to, never unasked. |
 | 1.4 | How does an accepted invoice reach payment? | As proposed: it drafts a payment instruction to the provider's party, and that instruction's existing `CLAIM_PAYMENT` approval is the one approval. Accepting a quotation is a `REPAIR_AUTHORISATION` approval. An invoice above its accepted quotation is referred for approval with a reason, not refused. |
 | 1.5 | Documents from the portal | As X4. |
-| 1.6 | VAT on providers' invoices | The invoice carries its net amount, VAT and gross separately, and the payment pays the gross. Rates come from Finance's tax configuration (Malawi VAT is 17.5% from January 2026; Mozambique's IVA is 16%). |
+| 1.6 | VAT on providers' invoices | The invoice carries its net amount, VAT and gross separately, and the payment pays the gross. Rates come from Finance's tax configuration (the standard rate differs by jurisdiction). |
 | 2.1 | Which repairers are invited to bid? | Every active panel repairer for the claim's line whose panel location matches the vehicle's subdivision. If none matches, every active repairer on that line's panel. |
 | 2.2 | The vehicle's location | A new field on the claim: a subdivision code and an optional address, captured at notification and correctable at assessment. |
 | 2.3 | Closing time; no bids | Tenant static data per line, in business hours after the bid opens, default 48. With no bid, the job returns to staff, who extend it or appoint directly. |
