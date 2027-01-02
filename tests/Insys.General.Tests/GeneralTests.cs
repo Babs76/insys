@@ -685,6 +685,84 @@ public sealed class GeneralTests
         claim.Status.ShouldBe(ClaimStatus.UnderAssessment);
     }
 
+    /// <summary>
+    /// CLM-011, CLM-013, GEN-008 (OQ-232 item 13.1, Ade, 2 January 2027): a claim settled, closed and reopened with approval is settled again only
+    /// within what remains of its coverage limit net of what it was already paid: up to it in full, beyond it capped there (a partial approval,
+    /// with its reason), and refused when nothing remains.
+    /// </summary>
+    [Fact]
+    public void AReopenedClaimsNewSettlement_IsNetOfWhatItWasAlreadyPaid_CLM011_CLM013()
+    {
+        var policy = Policy();
+        var coverage = policy.Coverage(Vehicle, "OWN_DAMAGE")!;
+        CoverageLimit[] limits = [new("L", "OWN_DAMAGE", "LIMIT", 50_000m, null, "FIXED", "ZAR")];
+        var claim = GeneralClaim.NotifyLoss(Guid.CreateVersion7(), policy.Id, Vehicle, "OWN_DAMAGE", Today, "COLLISION", "ACC", null, null, Today, Now).Value;
+        claim.RegisterClaim(policy, "GEN-NET1", Now);
+        claim.AppointAssessor(Guid.CreateVersion7(), Now);
+        claim.SettledToDate.ShouldBe(0m);
+
+        Settle(claim, 30_000m, null).IsSuccess.ShouldBeTrue();
+        claim.SettlementAmount.ShouldBe(30_000m);
+        Pay(claim);
+        claim.SettledToDate.ShouldBe(30_000m, "what the claim was paid");
+        ReopenAndResume(claim);
+
+        // 20,000 remains of the 50,000 limit: a further 25,000 assessed is capped at it, so it is partial and gives its reason.
+        Settle(claim, 25_000m, null).Error!.Code.ShouldBe(GeneralErrorCodes.RationaleRequired, "capped at the 20,000 remaining, below the 25,000 assessed");
+        Settle(claim, 25_000m, ClaimDecisionOutcomes.PartialReasonType).IsSuccess.ShouldBeTrue();
+        claim.SettlementAmount.ShouldBe(20_000m, "never more than the limit net of the 30,000 paid, not the full 50,000");
+        claim.DecideSettlement(false, Guid.CreateVersion7(), Guid.CreateVersion7(), claim.SettlementSubjectHash, Now).IsSuccess.ShouldBeTrue();
+        claim.SettledToDate.ShouldBe(30_000m, "a settlement not paid is not in what was paid");
+
+        Settle(claim, 20_000m, null).IsSuccess.ShouldBeTrue("up to what remains, in full");
+        claim.SettlementAmount.ShouldBe(20_000m);
+        Pay(claim);
+        claim.SettledToDate.ShouldBe(50_000m);
+        ReopenAndResume(claim);
+
+        var refused = Settle(claim, 5_000m, ClaimDecisionOutcomes.PartialReasonType);
+        refused.Error!.Code.ShouldBe(GeneralErrorCodes.NothingToSettle, "the limit is used up by what the claim was paid");
+        refused.Error.Message.ShouldContain("50000.00 ZAR the claim was already paid");
+        ExcessCalculator.Remaining(50_000m, claim.SettledToDate).ShouldBe(0m, "the claim screen's remaining limit is net too");
+
+        Result Settle(GeneralClaim c, decimal assessed, string? decisionType) =>
+            c.RequestSettlement(new SettlementRequest(assessed, 0m, Guid.CreateVersion7(), Guid.CreateVersion7(), "bank-hash", "INDEMNITY", "SETTLE", "Reassessed", decisionType),
+                coverage, limits, "ZAR", Guid.CreateVersion7(), Now);
+
+        void Pay(GeneralClaim c)
+        {
+            c.DecideSettlement(true, Guid.CreateVersion7(), Guid.CreateVersion7(), c.SettlementSubjectHash, Now).IsSuccess.ShouldBeTrue();
+            c.SettleClaim(Today, Now).IsSuccess.ShouldBeTrue();
+            c.SettleClaim(Today, Now).IsSuccess.ShouldBeTrue("a redelivered payment changes nothing");
+            c.CloseClaim(Now).IsSuccess.ShouldBeTrue();
+        }
+
+        void ReopenAndResume(GeneralClaim c)
+        {
+            c.RequestReopen(Guid.CreateVersion7(), Now).IsSuccess.ShouldBeTrue();
+            c.DecideReopen(true, Guid.CreateVersion7(), Guid.CreateVersion7()).IsSuccess.ShouldBeTrue();
+            c.AppointAssessor(Guid.CreateVersion7(), Now).IsSuccess.ShouldBeTrue();
+        }
+    }
+
+    /// <summary>CLM-013, GEN-008 (OQ-232 item 13.1): a claim never reopened is settled against the full limit, as before; nothing was paid before it.</summary>
+    [Fact]
+    public void AClaimNeverReopened_IsSettledAgainstItsFullLimit_AsBefore_CLM013()
+    {
+        var policy = Policy();
+        var coverage = policy.Coverage(Vehicle, "OWN_DAMAGE")!;
+        CoverageLimit[] limits = [new("L", "OWN_DAMAGE", "LIMIT", 50_000m, null, "FIXED", "ZAR")];
+        var claim = GeneralClaim.NotifyLoss(Guid.CreateVersion7(), policy.Id, Vehicle, "OWN_DAMAGE", Today, "COLLISION", "ACC", null, null, Today, Now).Value;
+        claim.RegisterClaim(policy, "GEN-NET2", Now);
+        claim.AppointAssessor(Guid.CreateVersion7(), Now);
+
+        claim.RequestSettlement(new SettlementRequest(50_000m, 0m, Guid.CreateVersion7(), Guid.CreateVersion7(), "bank-hash", "INDEMNITY", "SETTLE", "Total"),
+            coverage, limits, "ZAR", Guid.CreateVersion7(), Now).IsSuccess.ShouldBeTrue();
+        claim.SettlementAmount.ShouldBe(50_000m);
+        ExcessCalculator.Settlement(60_000m, 0m, coverage.SumInsured, limits).ShouldBe(50_000m);
+        ExcessCalculator.Settlement(60_000m, 0m, coverage.SumInsured, limits, 0m).ShouldBe(ExcessCalculator.Settlement(60_000m, 0m, coverage.SumInsured, limits));
+    }
+
     [Fact]
     public void Decline_RecordsItsRationale_CLM003()
     {

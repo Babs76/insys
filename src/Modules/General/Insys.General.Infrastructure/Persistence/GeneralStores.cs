@@ -232,8 +232,12 @@ internal sealed class GeneralRepository(GeneralDbContext db, IExecutionContext e
 
     public async Task<decimal> SettledOnCoverage(Guid policyId, string coverage, DateOnly from, DateOnly to, Guid exceptClaimId, CancellationToken cancellationToken) =>
         await db.Claims.AsNoTracking()
-            .Where(c => c.PolicyId == policyId && c.CoverageCode == coverage && c.Id != exceptClaimId && c.LossDate >= from && c.LossDate <= to && c.SettlementAmount != null)
-            .SumAsync(c => c.SettlementAmount ?? 0m, cancellationToken);
+            .Where(c => c.PolicyId == policyId && c.CoverageCode == coverage && c.LossDate >= from && c.LossDate <= to)
+            .SumAsync(c => c.SettledToDate
+                + (c.Id != exceptClaimId && c.SettlementAmount != null
+                   && (c.Status == ClaimStatus.Approved || (c.Status == ClaimStatus.UnderAssessment && c.SettlementRequestedBy != null))
+                    ? c.SettlementAmount.Value
+                    : 0m), cancellationToken);
 
     public async Task<IReadOnlyList<(string Zone, string Peril, decimal SumInsured, string Currency)>> Snapshot(DateOnly day, CancellationToken cancellationToken) =>
         (await db.Database.SqlQuery<SnapshotRow>(

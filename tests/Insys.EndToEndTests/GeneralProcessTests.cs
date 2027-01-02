@@ -95,7 +95,7 @@ public sealed class GeneralProcessTests(PostgresServer server) : IAsyncLifetime
         var from = Today.AddDays(-30);
 
         foreach (var type in new[] { GeneralApprovals.EndorsementApprovalType, GeneralApprovals.SettlementApprovalType, PaymentApprovals.PayoutApprovalType, ClaimsApprovals.InstructionApprovalType,
-                     PartyApprovals.MatchResolutionType, GeneralApprovals.NonRenewalApprovalType, PaymentApprovals.ReversalApprovalType })
+                     PartyApprovals.MatchResolutionType, GeneralApprovals.NonRenewalApprovalType, PaymentApprovals.ReversalApprovalType, GeneralApprovals.ReopenApprovalType })
         {
             await Seed("workflow.cfg_delegation_and_approval_authority", "EFFECTIVE", $"AUTH-{type}",
                 ("role_code", approverRole), ("transaction_type", type), ("limit_value", 1_000_000m), ("delegation_allowed", false));
@@ -2107,6 +2107,49 @@ public sealed class GeneralProcessTests(PostgresServer server) : IAsyncLifetime
         (await (await _maker.GetAsync($"/api/v1/general/recoveries/{recovery}")).Json()).GetProperty("currency").GetString().ShouldBe("ZAR");
         (await _maker.PostAsync($"/api/v1/general/claims/{claim}/close", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await Claim(claim)).GetProperty("status").GetString().ShouldBe("Closed");
+
+        // OQ-232 item 13.1 (CLM-011, CLM-013; Ade, 2 January 2027): reopened with a second person's approval, the claim's new settlement and the
+        // screen's remaining limit are net of the 35 000 it was paid. Of the 40 000 aggregate, 5 000 remains, not the 40 000 it showed as merged.
+        (await _db.ScalarAsOwner<decimal>("SELECT settled_to_date FROM general.claim WHERE id = @c", ("c", claim))).ShouldBe(35_000m);
+        await ReopenWithApproval(claim);
+        var figures = (await Claim(claim)).GetProperty("figures");
+        figures.GetProperty("aggregateLimit").GetDecimal().ShouldBe(40_000m);
+        figures.GetProperty("aggregateRemaining").GetDecimal().ShouldBe(5_000m, "net of what the claim was already paid");
+        figures.GetProperty("remainingLimit").GetDecimal().ShouldBe(5_000m);
+        figures.GetProperty("coverageLimit").GetDecimal().ShouldBeGreaterThan(35_000m, "the coverage limit itself is unchanged");
+        await AcceptReassessment(claim, 15_000m);
+        var resettlement = settlement with { bankAccountId = newAccount };
+        var overRemaining = await _maker.PostAsJsonAsync($"/api/v1/general/claims/{claim}/settlement", resettlement);
+        overRemaining.StatusCode.ShouldBe(HttpStatusCode.UnprocessableEntity, "10 000 after the excess is more than the 5 000 remaining net of the 35 000 paid");
+        (await overRemaining.Code()).ShouldBe("AGGREGATE_LIMIT_EXCEEDED");
+
+        // Declined and reopened again, a reassessment settling exactly what remains is allowed.
+        (await _maker.PostAsJsonAsync($"/api/v1/general/claims/{claim}/decline", new { decisionCode = "EXCLUDED", rationale = "Over the remaining limit" }))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+        await ReopenWithApproval(claim);
+        await AcceptReassessment(claim, 10_000m);
+        var upToRemaining = await _maker.PostAsJsonAsync($"/api/v1/general/claims/{claim}/settlement", resettlement);
+        upToRemaining.StatusCode.ShouldBe(HttpStatusCode.OK, await upToRemaining.Content.ReadAsStringAsync());
+        (await upToRemaining.Json()).GetProperty("settlement").GetProperty("amount").GetDecimal().ShouldBe(5_000m);
+
+        async Task ReopenWithApproval(Guid id)
+        {
+            (await _maker.PostAsync($"/api/v1/general/claims/{id}/reopen", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+            await _factory.DrainOutbox();
+            await Decide(GeneralApprovals.ReopenBusinessRefType, id, approve: true);
+            (await Claim(id)).GetProperty("status").GetString().ShouldBe("Reopened");
+        }
+
+        async Task AcceptReassessment(Guid id, decimal assessed)
+        {
+            (await _maker.PostAsJsonAsync($"/api/v1/general/claims/{id}/assessor", new { assessorPartyId = Assessor })).StatusCode.ShouldBe(HttpStatusCode.OK);
+            await _factory.DrainOutbox();
+            var open = (await (await _maker.GetAsync($"/api/v1/general/claims/{id}/assessments")).Json()).GetProperty("items").EnumerateArray()
+                .Single(a => a.GetProperty("status").GetString() != "Accepted").GetProperty("id").GetGuid();
+            (await _maker.PostAsync($"/api/v1/general/assessments/{open}/start", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await _maker.PostAsJsonAsync($"/api/v1/general/assessments/{open}/report", new { assessedAmount = assessed })).StatusCode.ShouldBe(HttpStatusCode.OK);
+            (await _maker.PostAsync($"/api/v1/general/assessments/{open}/accept", null)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
     }
 
     /// <summary>

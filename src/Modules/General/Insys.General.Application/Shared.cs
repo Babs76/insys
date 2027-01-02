@@ -44,7 +44,10 @@ public interface IGeneralRepository
     /// <summary>The sum insured of the risks of issued and in-force policies in the zone and peril, in the currency, on the day (F062).</summary>
     Task<decimal> LiveExposure(string zone, string peril, string currency, DateOnly day, CancellationToken cancellationToken);
 
-    /// <summary>The settlements requested, approved or paid on the policy's coverage for losses in the period, other than the claim's (F062 §2).</summary>
+    /// <summary>
+    /// What the policy's claims on the coverage for losses in the period have used of its aggregate (F062 §2): every claim's settlements already
+    /// paid (the claim's own included, OQ-232 item 13.1), and the other claims' settlements waiting for approval or approved and not yet paid.
+    /// </summary>
     Task<decimal> SettledOnCoverage(Guid policyId, string coverage, DateOnly from, DateOnly to, Guid exceptClaimId, CancellationToken cancellationToken);
 
     /// <summary>The zone and peril exposures of the day's snapshot (general.exposure_snapshot).</summary>
@@ -541,8 +544,8 @@ public sealed record ClaimReopenView(bool Pending, Guid? RequestedBy, DateTimeOf
 /// <param name="PremiumPosition">The policy's arrears, from Billing (its instalments past due and unpaid); zeros when nothing is overdue.</param>
 /// <param name="CoverageLimit">The most a settlement of the claim can be under the coverage's sum insured, limits and sublimits (GEN-008), as the settlement applies them.</param>
 /// <param name="AggregateLimit">The coverage's aggregate claims limit for the period (F062 §2); null when it has none.</param>
-/// <param name="AggregateRemaining">What remains of it after the settlements of the policy's other claims on the coverage in the period, as a settlement of this claim is checked against.</param>
-/// <param name="RemainingLimit">The lesser of <paramref name="CoverageLimit"/> and <paramref name="AggregateRemaining"/>: the most this claim can still be settled at.</param>
+/// <param name="AggregateRemaining">What remains of it after the settlements of the policy's other claims on the coverage in the period and what this claim was already paid, as a settlement of this claim is checked against.</param>
+/// <param name="RemainingLimit">The lesser of <paramref name="CoverageLimit"/> less what the claim was already paid (OQ-232 item 13.1) and <paramref name="AggregateRemaining"/>: the most this claim can still be settled at.</param>
 public sealed record ClaimFiguresView(string Currency, ClaimPremiumPositionView PremiumPosition, decimal? CoverageLimit, decimal? AggregateLimit, decimal? AggregateRemaining,
     decimal? RemainingLimit);
 

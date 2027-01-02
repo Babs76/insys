@@ -158,7 +158,10 @@ public static class ZoneExposure
 /// </summary>
 public static class ClaimsAggregate
 {
-    /// <summary>What remains of the coverage's aggregate for a claim, or null when the coverage has none.</summary>
+    /// <summary>
+    /// What remains of the coverage's aggregate for a claim, or null when the coverage has none: less the other claims' settlements and what
+    /// this claim was already paid (OQ-232 item 13.1), so a reopened claim's new settlement is checked net of its earlier ones.
+    /// </summary>
     /// <remarks>
     /// TODO(spec): automatic reinstatement (how often, at what premium) and reinstatement on request are not defined
     /// (OQ-076), so every aggregate stops settlement when used up, as reinstatement NONE does. That errs on the side of

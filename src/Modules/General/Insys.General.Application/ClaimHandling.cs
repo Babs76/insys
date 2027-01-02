@@ -475,7 +475,7 @@ internal sealed class GetClaimHandler(IGeneralRepository general, Workflow.Contr
 
     /// <summary>
     /// CLM-013: the policy's premium position (Billing's arrears query) and the claim's remaining limit and aggregate, by the settlement's own
-    /// rules (GEN-008, F062 §2), on the business date. Read only: nothing is changed.
+    /// rules (GEN-008, F062 §2), on the business date, net of what the claim was already paid (OQ-232 item 13.1). Read only: nothing is changed.
     /// </summary>
     private async Task<ClaimFiguresView> Figures(GeneralClaim claim, GeneralPolicy policy, CancellationToken cancellationToken)
     {
@@ -491,10 +491,11 @@ internal sealed class GetClaimHandler(IGeneralRepository general, Workflow.Contr
         var remaining = aggregate is null ? null
             : await ClaimsAggregate.Remaining(general, codes, claim.Id, policy.Id, claim.CoverageCode, claim.LossDate, policy.PeriodStart, policy.PeriodEnd, today,
                 cancellationToken);
+        // OQ-232 item 13.1: net of what the claim was already paid, as the settlement is checked (ExcessCalculator.Settlement).
         decimal? remainingLimit = (limit, remaining) switch
         {
-            ({ } l, { } r) => Math.Min(l, r),
-            ({ } l, null) => l,
+            ({ } l, { } r) => Math.Min(ExcessCalculator.Remaining(l, claim.SettledToDate), r),
+            ({ } l, null) => ExcessCalculator.Remaining(l, claim.SettledToDate),
             _ => null,
         };
         return new ClaimFiguresView(policy.Currency,

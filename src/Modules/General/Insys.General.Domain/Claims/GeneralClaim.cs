@@ -161,10 +161,14 @@ public static class ExcessCalculator
 
     /// <summary>
     /// The settlement (GEN-008): the assessed amount less the excess, within the coverage's sum insured and its limits
-    /// and sublimits. TODO(spec): valuation rules beyond the sum insured are not specified (OQ-059).
+    /// and sublimits, less what the claim was already paid (<paramref name="paidBefore"/>, after a reopen; OQ-232 item 13.1).
+    /// TODO(spec): valuation rules beyond the sum insured are not specified (OQ-059).
     /// </summary>
-    public static decimal Settlement(decimal assessedAmount, decimal excessApplied, decimal sumInsured, IEnumerable<CoverageLimit> limits) =>
-        Math.Max(0, Math.Min(assessedAmount - excessApplied, Cap(sumInsured, limits)));
+    public static decimal Settlement(decimal assessedAmount, decimal excessApplied, decimal sumInsured, IEnumerable<CoverageLimit> limits, decimal paidBefore = 0m) =>
+        Math.Max(0, Math.Min(assessedAmount - excessApplied, Remaining(Cap(sumInsured, limits), paidBefore)));
+
+    /// <summary>What remains of a coverage limit once the claim's earlier settlements are paid from it (OQ-232 item 13.1): never below zero.</summary>
+    public static decimal Remaining(decimal cap, decimal paidBefore) => Math.Max(0, cap - paidBefore);
 
     /// <summary>The most a settlement can be under the coverage's sum insured and its limits and sublimits (GEN-008); shown on the claim (CLM-013).</summary>
     public static decimal Cap(decimal sumInsured, IEnumerable<CoverageLimit> limits) =>
@@ -311,6 +315,13 @@ public sealed class GeneralClaim : AggregateRoot<Guid>
     /// <summary>The policy's arrears deducted from the settlement (F006, OQ-137): the payee receives the settlement less this; the claim paid the gross.</summary>
     public decimal PremiumOffset { get; private set; }
 
+    /// <summary>
+    /// What the claim was already paid (OQ-232 item 13.1): the gross of each of its settlements whose payment completed (PaymentCompleted),
+    /// including any premium offset from it. A settlement waiting for approval or approved and not yet paid is not in it. A settlement after a
+    /// reopen, and the claim's remaining limit, are net of it (CLM-011, CLM-013, GEN-008).
+    /// </summary>
+    public decimal SettledToDate { get; private set; }
+
     /// <summary>The decision's outcome (OQ-102): APPROVED, PARTLY_APPROVED or DECLINED; null until decided.</summary>
     public string? DecisionOutcome { get; private set; }
 
@@ -419,6 +430,8 @@ public sealed class GeneralClaim : AggregateRoot<Guid>
     /// <summary>
     /// Command ApproveSettlement: the settlement applies the excess and the coverage's limits (GEN-008) and waits for a
     /// second person's approval in Workflow, within authority (SRS-002). The claim stays under assessment until then.
+    /// After a reopen the coverage's limits are net of what the claim was already paid (<see cref="SettledToDate"/>, OQ-232 item 13.1): the
+    /// settlement is capped at what remains of them, as a first settlement is capped at the limits, and refused when nothing remains.
     /// </summary>
     /// <param name="aggregateRemaining">What remains of the coverage's aggregate claims limit in the period, when it has one (F062 §2).</param>
     public Result RequestSettlement(SettlementRequest request, GeneralCoverage coverage, IEnumerable<CoverageLimit> limits, string currency, Guid requestedBy,
@@ -434,10 +447,12 @@ public sealed class GeneralClaim : AggregateRoot<Guid>
             return Error.Validation(GeneralErrorCodes.RationaleRequired, "A decision records its rationale (CLM-003).");
         }
 
-        var amount = ExcessCalculator.Settlement(request.AssessedAmount, request.ExcessApplied, coverage.SumInsured, limits);
+        var amount = ExcessCalculator.Settlement(request.AssessedAmount, request.ExcessApplied, coverage.SumInsured, limits, SettledToDate);
         if (amount <= 0)
         {
-            return Error.Validation(GeneralErrorCodes.NothingToSettle, "After the excess and limits there is nothing to settle; decline the claim instead.");
+            return Error.Validation(GeneralErrorCodes.NothingToSettle, SettledToDate > 0
+                ? $"After the excess, and the limits less the {SettledToDate:0.00} {currency} the claim was already paid, there is nothing to settle; decline the claim instead."
+                : "After the excess and limits there is nothing to settle; decline the claim instead.");
         }
 
         if (aggregateRemaining is { } remaining && amount > remaining)
@@ -648,6 +663,7 @@ public sealed class GeneralClaim : AggregateRoot<Guid>
         var result = Fire(ClaimTrigger.PaymentCompleted);
         if (result.IsSuccess)
         {
+            SettledToDate += SettlementAmount!.Value;
             Raise(new GeneralClaimSettled(Id, ClaimNumber!, PolicyId, SettlementAmount!.Value, SettlementCurrency!, paidOn, now, PremiumOffset));
         }
 
@@ -728,7 +744,10 @@ public sealed class GeneralClaim : AggregateRoot<Guid>
         return Result.Success();
     }
 
-    /// <summary>Reopens the claim (transition ReopenClaim). The earlier settlement stays on record; a new one is requested when assessment resumes.</summary>
+    /// <summary>
+    /// Reopens the claim (transition ReopenClaim). The earlier settlement stays on record; a new one is requested when assessment resumes, net of
+    /// what the claim was already paid (<see cref="SettledToDate"/>, OQ-232 item 13.1).
+    /// </summary>
     private Result Reopen()
     {
         var result = Fire(ClaimTrigger.ReopenClaim);

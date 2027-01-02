@@ -352,6 +352,7 @@ public sealed class GeneralDbContext(DbContextOptions<GeneralDbContext> options,
             claim.Property(c => c.CatEventCode).HasMaxLength(15);
             claim.Property(c => c.Status).HasConversion(new UpperCaseEnumConverter<ClaimStatus>()).HasMaxLength(30);
             claim.Property(c => c.SettlementAmount).HasPrecision(18, 2);
+            claim.Property(c => c.SettledToDate).HasPrecision(18, 2); // OQ-232 item 13.1 (V0174)
             claim.Property(c => c.SettlementCurrency).HasColumnType("char(3)");
             claim.Property(c => c.SettlementReserveType).HasMaxLength(15);
             claim.Property(c => c.DecisionCode).HasMaxLength(15);
