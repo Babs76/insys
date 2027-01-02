@@ -56,5 +56,16 @@ public sealed record RecoveryBilled(Guid RecoveryId, string ClaimNumber, string 
 public sealed record RecoverySettled(Guid RecoveryId, string ClaimNumber, string TreatyCode, string SourceDomain, decimal Recoverable, decimal Amount, string Currency,
     DateOnly SettledOn) : IIntegrationEvent;
 
+/// <summary>
+/// REI-008: an excess of loss recovery used a layer's cover, and reinstatement premium is due to the reinsurers: the total and each reinstatement's line.
+/// Recorded in reinsurance.reinstatement_premium, to be billed through the technical accounts of OQ-231 slice 4 (REI-011, REI-023); nothing consumes it yet.
+/// </summary>
+[IntegrationEvent("reinsurance.ReinstatementPremiumDue")]
+public sealed record ReinstatementPremiumDue(Guid RecoveryId, string ClaimNumber, string TreatyCode, int TreatyVersion, string OccurrenceKey, decimal Premium,
+    string Currency, IReadOnlyList<ReinstatementPremiumLine> Lines) : IIntegrationEvent;
+
+/// <summary>One reinstatement's premium: the amount of cover reinstated, at its rate in per cent of the layer's premium.</summary>
+public sealed record ReinstatementPremiumLine(string LayerCode, int LayerNo, int ReinstatementNo, decimal AmountReinstated, decimal RatePct, decimal Premium);
+
 [IntegrationEvent("reinsurance.BordereauSent")]
 public sealed record BordereauSent(Guid BordereauId, string TreatyCode, string PeriodCode, int RowCount, string? PartnerRef) : IIntegrationEvent;

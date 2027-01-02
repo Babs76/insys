@@ -124,6 +124,25 @@ public sealed class ReinsuranceDbContext(DbContextOptions<ReinsuranceDbContext> 
             recovery.Property(r => r.OccurrenceKey).HasMaxLength(40);
             recovery.HasMany(r => r.Layers).WithOne().HasForeignKey(l => new { l.TenantId, l.RecoveryId });
             recovery.Navigation(r => r.Layers).UsePropertyAccessMode(PropertyAccessMode.Field);
+            recovery.HasMany(r => r.Reinstatements).WithOne().HasForeignKey(l => new { l.TenantId, l.RecoveryId });
+            recovery.Navigation(r => r.Reinstatements).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        // REI-008: the reinstatement premium due for each reinstatement a recovery uses is never changed (V0183, insert-only).
+        modelBuilder.Entity<ReinstatementPremium>(line =>
+        {
+            line.ToTable("reinstatement_premium");
+            line.HasKey(l => new { l.TenantId, l.Id });
+            line.HasAuditColumns(updatable: false);
+            line.Property(l => l.TreatyCode).HasMaxLength(15);
+            line.Property(l => l.LayerCode).HasMaxLength(120);
+            line.Property(l => l.OccurrenceKey).HasMaxLength(40);
+            line.Property(l => l.AmountReinstated).HasPrecision(18, 2);
+            line.Property(l => l.OccurrenceLimit).HasPrecision(18, 2);
+            line.Property(l => l.RatePct).HasPrecision(9, 4);
+            line.Property(l => l.LayerPremium).HasPrecision(18, 2);
+            line.Property(l => l.Premium).HasPrecision(18, 2);
+            line.Property(l => l.Currency).HasColumnType("char(3)");
         });
 
         // REI-005: an excess of loss recovery's part from each layer is never changed (V0179, insert-only).

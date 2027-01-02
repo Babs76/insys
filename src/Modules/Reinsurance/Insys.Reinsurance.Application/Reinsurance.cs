@@ -92,6 +92,9 @@ public interface IReinsuranceRepository
     Task<IReadOnlyList<LayerRecovery>> LayerRecoveries(string? treatyCode, int? treatyVersion, string? occurrenceKey, Guid? afterId, int limit,
         CancellationToken cancellationToken);
 
+    /// <summary>REI-008: the reinstatement premium lines recorded on a layer of a treaty version, saved.</summary>
+    Task<IReadOnlyList<ReinstatementPremium>> ReinstatementPremiums(string treatyCode, int treatyVersion, string layerCode, CancellationToken cancellationToken);
+
     void Add(ExcessLossClaim claim);
 
     void Add(LayerRecovery recovery);
@@ -118,6 +121,9 @@ public interface IReinsuranceCodes
 
     /// <summary>REI-005: a treaty version's layers in force on the day (reinsurance.cfg_treaty_layers), lowest first.</summary>
     Task<IReadOnlyList<TreatyLayer>> Layers(string treatyCode, int treatyVersion, DateOnly day, CancellationToken cancellationToken);
+
+    /// <summary>REI-007: an index's value on a day: the latest value dated on or before it, in force (reinsurance.cfg_treaty_index_values); null for none.</summary>
+    Task<decimal?> IndexValue(string indexCode, DateOnly day, CancellationToken cancellationToken);
 }
 
 /// <summary>A search of cessions (BR-048): a policy's (sourceDomain and policyRef together), a treaty's, or those calculated in a month; each optional.</summary>
@@ -157,18 +163,31 @@ public sealed record RecoveryLayerView([property: CodeList("reinsurance.cfg_trea
     public static RecoveryLayerView From(RecoveryLayer l) => new(l.LayerCode, l.LayerNo, l.LayerRecoveryId, l.Amount, l.Currency);
 }
 
+/// <summary>REI-008: the reinstatement premium due for one reinstatement an excess of loss recovery used.</summary>
+/// <param name="AmountReinstated">The layer's cover this reinstatement restores for the recovery; the premium is pro rata to it over the limit per occurrence.</param>
+/// <param name="DaysRemaining">The days from the loss date to the end of the treaty period, both counted; the premium is pro rata to them over the period's days when the layer is pro rata as to time.</param>
+public sealed record ReinstatementPremiumView([property: CodeList("reinsurance.cfg_treaty_layers", "code")] string LayerCode, int LayerNo, int ReinstatementNo,
+    decimal AmountReinstated, decimal OccurrenceLimit, decimal RatePct, decimal LayerPremium, bool ProRataTime, DateOnly LossDate, int DaysRemaining, int DaysInPeriod,
+    decimal Premium, string Currency)
+{
+    public static ReinstatementPremiumView From(ReinstatementPremium r) => new(r.LayerCode, r.LayerNo, r.ReinstatementNo, r.AmountReinstated, r.OccurrenceLimit,
+        r.RatePct, r.LayerPremium, r.ProRataTime, r.LossDate, r.DaysRemaining, r.DaysInPeriod, r.Premium, r.Currency);
+}
+
 /// <param name="Participants">REI-004: each participating reinsurer's part of the recoverable, the lead first; they total it. Empty for a recovery identified before REI-004, or on a cession calculated before it whose shares can't be found.</param>
 /// <param name="OccurrenceKey">REI-005: the occurrence an excess of loss recovery is for (EVENT:code for the claims sharing an event, CLAIM:number for a claim with none); null for a proportional recovery, and for one identified before V0179.</param>
 /// <param name="Layers">REI-005: an excess of loss recovery's part from each layer of its occurrence, lowest first; they total it. Empty for a proportional recovery.</param>
+/// <param name="Reinstatements">REI-008: the reinstatement premium due for each reinstatement the recovery used, by layer then reinstatement; to be billed through the technical accounts of OQ-231 slice 4. Empty for a proportional recovery, and when no reinstatement was used.</param>
 public sealed record RecoveryView(Guid Id, string ClaimNumber, Guid ClaimId, [property: OneOf("GENERAL", "LIFE", "HEALTH")] string SourceDomain, Guid PolicyRef,
     [property: CodeList("reinsurance.cfg_treaty_definitions", "treaty_code")] string TreatyCode, Guid? CessionId, decimal PaidAmount, decimal Recoverable, string Currency, RecoveryStatus Status, DateOnly? BilledOn, decimal? SettledAmount,
     DateOnly? SettledOn, decimal? Difference, long RowVersion, IReadOnlyList<RecoveryParticipantView> Participants, string? OccurrenceKey,
-    IReadOnlyList<RecoveryLayerView> Layers, Guid? BilledBy = null, Guid? SettledBy = null)
+    IReadOnlyList<RecoveryLayerView> Layers, IReadOnlyList<ReinstatementPremiumView> Reinstatements, Guid? BilledBy = null, Guid? SettledBy = null)
 {
     public static RecoveryView From(ReinsuranceRecovery r) => new(r.Id, r.ClaimNumber, r.ClaimId, r.SourceDomain, r.PolicyRef, r.TreatyCode, r.CessionId, r.PaidAmount,
         r.Recoverable, r.Currency, r.Status, r.BilledOn, r.SettledAmount, r.SettledOn, r.Difference, r.RowVersion,
         r.Participants.OrderBy(p => p.Sequence).Select(RecoveryParticipantView.From).ToList(), r.OccurrenceKey,
-        r.Layers.OrderBy(l => l.LayerNo).Select(RecoveryLayerView.From).ToList(), r.BilledBy, r.SettledBy);
+        r.Layers.OrderBy(l => l.LayerNo).Select(RecoveryLayerView.From).ToList(),
+        r.Reinstatements.OrderBy(l => l.LayerNo).ThenBy(l => l.ReinstatementNo).Select(ReinstatementPremiumView.From).ToList(), r.BilledBy, r.SettledBy);
 }
 
 /// <summary>
@@ -188,14 +207,23 @@ public sealed record LayerRecoveryView(Guid Id, [property: CodeList("reinsurance
 }
 
 /// <summary>
-/// REI-009: a layer of a treaty version and its remaining capacity after recoveries: its terms, the occurrences that reached it, their losses in the layer,
-/// how much of the aggregate deductible they used, what they recover, and what remains of the annual aggregate limit (null when the treaty sets none).
-/// TODO(spec): reinstatements restore capacity with slice 3 (REI-008); until then the remaining capacity is the aggregate limit less what is recoverable.
+/// REI-009: a layer of a treaty version and its remaining capacity after recoveries and reinstatements: its terms, the occurrences that reached it, their
+/// losses in the layer, how much of the aggregate deductible they used, what they recover, what remains of the annual aggregate limit (null when the
+/// treaty sets none), and (REI-008) its reinstatements: the cover they give, what of it recoveries have used, and the premium due for them.
+/// TODO(spec): the layer's capacity is its limit per occurrence once and again for each reinstatement, at most the annual aggregate limit; with unlimited
+/// reinstatements and no aggregate limit it has none (OQ-248 item 2).
 /// </summary>
+/// <param name="Reinstatements">The number of reinstatements; null when unlimited or not stated.</param>
+/// <param name="ReinstatementsUnlimited">Null until the layer states its reinstatement terms; the layer then doesn't recover (no platform default, A-3).</param>
+/// <param name="Capacity">The most the layer pays over the treaty period after reinstatements and the aggregate limit; null when nothing limits it.</param>
+/// <param name="RemainingCapacity">The capacity less what is recoverable; null when nothing limits it.</param>
+/// <param name="Reinstated">The cover reinstatements have restored so far: what recoveries identified, up to the number of reinstatements times the limit.</param>
+/// <param name="ReinstatementPremium">The reinstatement premium due so far on the layer's recoveries, to be billed through the technical accounts of OQ-231 slice 4.</param>
 public sealed record LayerCapacityView([property: CodeList("reinsurance.cfg_treaty_definitions", "treaty_code")] string TreatyCode, int TreatyVersion,
     [property: CodeList("reinsurance.cfg_treaty_layers", "code")] string LayerCode, int LayerNo, decimal Retention, decimal OccurrenceLimit, decimal? AggregateLimit,
     decimal AggregateDeductible, string Currency, int Occurrences, decimal LayerLosses, decimal DeductibleUsed, decimal Recoverable, decimal Identified,
-    decimal? RemainingAggregate);
+    decimal? RemainingAggregate, int? Reinstatements, bool? ReinstatementsUnlimited, IReadOnlyList<decimal> ReinstatementRates, bool? ReinstatementProRataTime,
+    decimal? Premium, decimal? Capacity, decimal? RemainingCapacity, decimal Reinstated, decimal ReinstatementPremium);
 
 /// <summary>REI-009: occurrences' recoveries from layers, by treaty (and version) and occurrence, oldest first.</summary>
 public sealed record ListLayerRecoveries(string? TreatyCode, int? TreatyVersion, string? OccurrenceKey, Guid? AfterId, int Limit) : IQuery<IReadOnlyList<LayerRecoveryView>>;
@@ -235,10 +263,20 @@ internal sealed class LayerQueries(IReinsuranceRepository repository, IReinsuran
         foreach (var layer in await codes.Layers(treaty.TreatyCode, treaty.Version, businessDate.Today, cancellationToken))
         {
             var rows = await repository.LayerRecoveries(treaty.TreatyCode, treaty.Version, layer.LayerCode, cancellationToken);
-            var (losses, recoverable) = (rows.Sum(r => r.LayerLoss), rows.Sum(r => r.Recoverable));
+            var (losses, recoverable, identified) = (rows.Sum(r => r.LayerLoss), rows.Sum(r => r.Recoverable), rows.Sum(r => r.Identified));
+            var terms = layer.Reinstatements;
+            var capacity = ExcessOfLoss.Capacity(layer);
+            var reinstated = terms switch
+            {
+                null => 0m,
+                { Count: { } count } => Math.Min(identified, layer.OccurrenceLimit * count),
+                _ => identified,
+            };
+            var premium = (await repository.ReinstatementPremiums(treaty.TreatyCode, treaty.Version, layer.LayerCode, cancellationToken)).Sum(r => r.Premium);
             views.Add(new LayerCapacityView(treaty.TreatyCode, treaty.Version, layer.LayerCode, layer.LayerNo, layer.Retention, layer.OccurrenceLimit, layer.AggregateLimit,
                 layer.AggregateDeductible, layer.Currency, rows.Count(r => r.LayerLoss > 0), losses, Math.Min(losses, layer.AggregateDeductible), recoverable,
-                rows.Sum(r => r.Identified), layer.AggregateLimit - recoverable));
+                identified, layer.AggregateLimit - recoverable, terms?.Count, terms?.Unlimited, terms?.RatesPct ?? [], terms?.ProRataTime, terms?.LayerPremium, capacity,
+                capacity - recoverable, reinstated, premium));
         }
 
         return views;
@@ -569,12 +607,12 @@ public sealed class ReinsurancePolicies(IReinsuranceRepository repository, IRein
         var claim = new SettledClaim(GeneralRatingSubjects.SourceDomain, settled.ClaimId, settled.ClaimNumber, policy, settled.Amount, settled.Currency);
         var expense = settled.ReserveType is { } reserveType
                       && await reserveTypes.Category(tenant.RequireTenantId(), reserveType, settled.PaidOn, cancellationToken) == "EXPENSE";
-        await Recover(claim, settled.LossDate ?? settled.PaidOn, settled.ProductCode, settled.EventCode, expense, cancellationToken);
+        await Recover(claim, settled.LossDate ?? settled.PaidOn, settled.PaidOn, settled.ProductCode, settled.EventCode, expense, cancellationToken);
     }
 
     public Task Handle(LifeClaimSettled settled, EventEnvelope envelope, CancellationToken cancellationToken) =>
-        Recover(new SettledClaim(LifeSubjects.SourceDomain, settled.ClaimId, settled.ClaimNumber, settled.PolicyId, settled.Amount, settled.Currency), settled.PaidOn, null,
-            null, false, cancellationToken);
+        Recover(new SettledClaim(LifeSubjects.SourceDomain, settled.ClaimId, settled.ClaimNumber, settled.PolicyId, settled.Amount, settled.Currency), settled.PaidOn,
+            settled.PaidOn, null, null, false, cancellationToken);
 
     /// <summary>
     /// REI-005, REI-010: a claim's event code changed in General. A settled claim's old and new occurrences are recalculated under each excess of loss
@@ -650,7 +688,8 @@ public sealed class ReinsurancePolicies(IReinsuranceRepository repository, IRein
     /// TODO(spec): a co-insured policy's claims are paid at 100% until claims carry each co-insurer's share (GEN-011, slice 3), so a proportional recovery
     /// is still the ceded share of the full amount paid (OQ-229 item 7); an excess of loss recovery takes the tenant's share of the loss (REI-010).
     /// </summary>
-    private async Task Recover(SettledClaim claim, DateOnly lossDate, string? productCode, string? eventCode, bool expense, CancellationToken cancellationToken)
+    private async Task Recover(SettledClaim claim, DateOnly lossDate, DateOnly paidOn, string? productCode, string? eventCode, bool expense,
+        CancellationToken cancellationToken)
     {
         var found = new List<ReinsuranceRecovery>();
         var facultative = 0m;
@@ -684,7 +723,8 @@ public sealed class ReinsurancePolicies(IReinsuranceRepository repository, IRein
             }
 
             var previous = loss.Settled ? loss.OccurrenceKey : null;
-            loss.Paid(claim.PolicyRef, productCode, lossDate, claim.SourceDomain == GeneralRatingSubjects.SourceDomain ? eventCode : null, claim.Paid, claim.Currency, expense);
+            loss.Paid(claim.PolicyRef, productCode, lossDate, claim.SourceDomain == GeneralRatingSubjects.SourceDomain ? eventCode : null, claim.Paid, claim.Currency, expense,
+                paidOn);
             var excess = await ExcessOfLossRecoveries().Recalculate(loss, previous == loss.OccurrenceKey ? null : previous, facultative, cancellationToken);
             found.AddRange(excess);
         }

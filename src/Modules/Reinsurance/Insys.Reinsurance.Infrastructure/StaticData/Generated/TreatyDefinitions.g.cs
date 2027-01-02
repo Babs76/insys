@@ -60,6 +60,10 @@ public sealed class TreatyDefinitions : StaticRecord<TreatyDefinitionsInput>
 
     public bool? IncludeLossAdjustmentExpenses { get; set; }
 
+    public string? IndexCode { get; set; }
+
+    public decimal? IndexFranchisePct { get; set; }
+
     public override void ApplyFields(TreatyDefinitionsInput input, IFieldProtector protector)
     {
         TreatyCode = input.TreatyCode!;
@@ -72,6 +76,8 @@ public sealed class TreatyDefinitions : StaticRecord<TreatyDefinitionsInput>
         DeductFacultative = input.DeductFacultative;
         DeductSalvageSubrogation = input.DeductSalvageSubrogation;
         IncludeLossAdjustmentExpenses = input.IncludeLossAdjustmentExpenses;
+        IndexCode = input.IndexCode;
+        IndexFranchisePct = input.IndexFranchisePct;
     }
 }
 
@@ -106,6 +112,10 @@ public sealed record TreatyDefinitionsInput : StaticRecordInput
 
     public bool? IncludeLossAdjustmentExpenses { get; init; }
 
+    public string? IndexCode { get; init; }
+
+    public decimal? IndexFranchisePct { get; init; }
+
     protected override void ValidateFields(StaticFieldErrors errors)
     {
         errors.Required("treatyCode", TreatyCode);
@@ -119,5 +129,6 @@ public sealed record TreatyDefinitionsInput : StaticRecordInput
         errors.Required("periodFrom", PeriodFrom);
         errors.Required("periodTo", PeriodTo);
         errors.Required("participants", Participants);
+        errors.MaxLength("indexCode", IndexCode, 15);
     }
 }

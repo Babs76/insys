@@ -36,8 +36,9 @@ namespace Insys.Reinsurance.Tests;
 public sealed class ExcessOfLossTests
 {
     private static readonly NetLossTerms None = new(false, false, false);
-    private static readonly TreatyLayer First = new("XL-L1", 1, 1_000_000m, 2_000_000m, null, 0m, "ZAR");
-    private static readonly TreatyLayer Second = new("XL-L2", 2, 3_000_000m, 5_000_000m, null, 0m, "ZAR");
+    private static readonly ReinstatementTerms NoReinstatement = new(0, [], false, null);
+    private static readonly TreatyLayer First = new("XL-L1", 1, 1_000_000m, 2_000_000m, null, 0m, "ZAR", NoReinstatement);
+    private static readonly TreatyLayer Second = new("XL-L2", 2, 3_000_000m, 5_000_000m, null, 0m, "ZAR", NoReinstatement);
 
     private static OccurrenceClaim Claim(string number, decimal indemnity, decimal expenses = 0m, decimal salvage = 0m, decimal facultative = 0m, decimal share = 100m) =>
         new(number, new DateOnly(2027, 3, 1), indemnity, expenses, salvage, facultative, share);

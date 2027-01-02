@@ -62,6 +62,7 @@ public sealed class ReinsuranceRecovery : AggregateRoot<Guid>
 {
     private readonly List<RecoveryParticipant> _participants = [];
     private readonly List<RecoveryLayer> _layers = [];
+    private readonly List<ReinstatementPremium> _reinstatements = [];
 
     public static readonly StateMachine<RecoveryStatus, RecoveryTrigger> Lifecycle = new StateMachine<RecoveryStatus, RecoveryTrigger>()
         .Allow(RecoveryStatus.Identified, RecoveryTrigger.BillRecovery, RecoveryStatus.Billed)
@@ -111,6 +112,9 @@ public sealed class ReinsuranceRecovery : AggregateRoot<Guid>
     /// <summary>REI-005: an excess of loss recovery's part from each layer of its occurrence; empty for a proportional one.</summary>
     public IReadOnlyList<RecoveryLayer> Layers => _layers;
 
+    /// <summary>REI-008: the reinstatement premium due for each reinstatement the recovery used, per layer; empty for a proportional one.</summary>
+    public IReadOnlyList<ReinstatementPremium> Reinstatements => _reinstatements;
+
     /// <summary>What the reinsurer settled less what was recoverable; zero when reconciled, null until settled.</summary>
     public decimal? Difference => SettledAmount - Recoverable;
 
@@ -156,6 +160,35 @@ public sealed class ReinsuranceRecovery : AggregateRoot<Guid>
         }
 
         return recovery;
+    }
+
+    /// <summary>
+    /// REI-008: the reinstatement premium the recovery's use of each layer's cover makes due, each reinstatement's line recorded with it and never
+    /// changed; <see cref="ReinstatementPremiumDue"/> is raised when any is above zero, for the technical accounts of slice 4 (REI-011, REI-023).
+    /// </summary>
+    public void ReinstatementsDue(IReadOnlyList<(LayerRecovery Layer, TreatyLayer Terms, IReadOnlyList<ReinstatementLine> Lines)> due, DateTimeOffset now)
+    {
+        if (OccurrenceKey is not { } occurrence)
+        {
+            throw new InvalidOperationException("Reinstatement premium is due only on an excess of loss recovery.");
+        }
+
+        var added = new List<ReinstatementPremium>();
+        foreach (var (layer, terms, lines) in due)
+        {
+            added.AddRange(lines.Select(line => ReinstatementPremium.For(Id, layer, terms, line)));
+        }
+
+        _reinstatements.AddRange(added);
+        var total = added.Sum(r => r.Premium);
+        if (total > 0)
+        {
+            Raise(new ReinstatementPremiumDue(Id, ClaimNumber, TreatyCode, added[0].TreatyVersion, occurrence, total, Currency,
+                added.OrderBy(r => r.LayerNo).ThenBy(r => r.ReinstatementNo)
+                    .Select(r => new ReinstatementPremiumDueLine(r.LayerCode, r.LayerNo, r.ReinstatementNo, r.AmountReinstated, r.RatePct, r.Premium)).ToList(), now));
+        }
+
+        MarkChanged();
     }
 
     private static Result<ReinsuranceRecovery> Identify(Guid id, SettledClaim claim, string treatyCode, Guid? cessionId, decimal recoverable,

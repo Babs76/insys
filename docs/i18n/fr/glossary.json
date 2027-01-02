@@ -695,6 +695,69 @@
       "note": null,
       "from": "console docs/translations.md (console)",
       "status": "draft-ai"
+    },
+    {
+      "en": "Reinstatement (of an excess of loss layer)",
+      "fr": "Reconstitution (de la tranche)",
+      "note": null,
+      "from": "back end, reinsurance slice 3 (REI-007, REI-008, REI-009; OQ-248)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Reinstatement premium",
+      "fr": "Prime de reconstitution",
+      "note": null,
+      "from": "back end, reinsurance slice 3 (REI-007, REI-008, REI-009; OQ-248)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Pro rata as to amount",
+      "fr": "Au prorata du montant",
+      "note": null,
+      "from": "back end, reinsurance slice 3 (REI-007, REI-008, REI-009; OQ-248)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Pro rata as to time",
+      "fr": "Au prorata temporis",
+      "note": null,
+      "from": "back end, reinsurance slice 3 (REI-007, REI-008, REI-009; OQ-248)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Unlimited reinstatements",
+      "fr": "Reconstitutions illimitées",
+      "note": null,
+      "from": "back end, reinsurance slice 3 (REI-007, REI-008, REI-009; OQ-248)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Stability (indexation) clause",
+      "fr": "Clause de stabilité (clause d'indexation)",
+      "note": null,
+      "from": "back end, reinsurance slice 3 (REI-007, REI-008, REI-009; OQ-248)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Index franchise",
+      "fr": "Franchise d'indexation",
+      "note": "The percentage the index may move before the retention and limit are adjusted",
+      "from": "back end, reinsurance slice 3 (REI-007, REI-008, REI-009; OQ-248)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Index value",
+      "fr": "Valeur de l'indice",
+      "note": null,
+      "from": "back end, reinsurance slice 3 (REI-007, REI-008, REI-009; OQ-248)",
+      "status": "draft-ai"
+    },
+    {
+      "en": "Remaining capacity (of a layer)",
+      "fr": "Capacité restante (de la tranche)",
+      "note": null,
+      "from": "back end, reinsurance slice 3 (REI-007, REI-008, REI-009; OQ-248)",
+      "status": "draft-ai"
     }
   ],
   "backEndTerms": [
