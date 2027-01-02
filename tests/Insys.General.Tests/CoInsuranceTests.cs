@@ -178,4 +178,30 @@ public sealed class CoInsuranceTests
         (version.EffectiveFrom, version.OwnRole, version.OwnSharePct, version.EndorsementId).ShouldBe((End.AddDays(1), CoInsuranceRole.Lead, 60m, (Guid?)null));
         renewal.DomainEvents.OfType<GeneralPolicyIssued>().Single().CoInsurance.ShouldBe(version);
     }
+
+    [Fact]
+    public void TheLeadFee_DefaultsTo0_AndIsKeptOnlyWhenTheTenantLeads_GEN010()
+    {
+        Lead().LeadFeePct.ShouldBe(0m, "no lead fee unless the arrangement says so");
+        Lead().CommissionOnOwnShare.ShouldBeFalse();
+        (Lead() with { LeadFeePct = 2.5m }).Check().IsSuccess.ShouldBeTrue();
+        (Lead() with { LeadFeePct = 2.50001m }).Check().Error!.Code.ShouldBe(GeneralErrorCodes.CoInsuranceInvalid, "five decimals");
+        (Lead() with { LeadFeePct = -1m }).Check().Error!.Code.ShouldBe(GeneralErrorCodes.CoInsuranceInvalid);
+        (Lead() with { LeadFeePct = 100m }).Check().Error!.Code.ShouldBe(GeneralErrorCodes.CoInsuranceInvalid);
+        var following = new CoInsuranceTerms(CoInsuranceRole.Follower, 40m, [new(Other, CoInsuranceRole.Lead, 60m)]);
+        (following with { LeadFeePct = 2.5m }).Check().Error!.Code.ShouldBe(GeneralErrorCodes.CoInsuranceInvalid, "a following tenant keeps no lead fee");
+    }
+
+    [Fact]
+    public void CommissionOnTheOwnShare_IsChosenOnlyWhenTheTenantFollows_AndTheVersionKeepsBothTerms_GEN010()
+    {
+        var following = new CoInsuranceTerms(CoInsuranceRole.Follower, 40m, [new(Other, CoInsuranceRole.Lead, 60m)], CommissionOnOwnShare: true);
+        following.Check().IsSuccess.ShouldBeTrue();
+        (Lead() with { CommissionOnOwnShare = true }).Check().Error!.Code.ShouldBe(GeneralErrorCodes.CoInsuranceInvalid, "leading, commission is on 100%");
+
+        var policy = Policy(Lead() with { LeadFeePct = 1.25m });
+        var version = policy.CoInsuranceOn(Start).ShouldNotBeNull();
+        (version.LeadFeePct, version.CommissionOnOwnShare, version.Terms.LeadFeePct).ShouldBe((1.25m, false, 1.25m));
+        Policy(following).CoInsuranceOn(Start)!.Terms.CommissionOnOwnShare.ShouldBeTrue();
+    }
 }

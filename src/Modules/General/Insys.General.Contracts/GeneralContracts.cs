@@ -408,9 +408,25 @@ public sealed record GeneralCoInsurer(Guid PartyId, string Role, decimal SharePc
 /// </summary>
 /// <param name="EndorsementId">The CO_INSURANCE endorsement that made this version; null for the arrangement the policy was issued or renewed with.</param>
 /// <param name="Sequence">The version's order on the policy, from 1: of two versions from the same day, the higher one is in effect.</param>
+/// <param name="LeadFeePct">
+/// When the tenant leads, the lead fee in per cent of each follower's share of premium, deducted from the follower's payable (GEN-010); 0 otherwise.
+/// </param>
+/// <param name="CommissionOnOwnShare">When the tenant follows, whether it pays the intermediary commission on its own share (GEN-010).</param>
 public sealed record GeneralCoInsurance(DateOnly EffectiveFrom, string OwnRole, decimal OwnSharePct, IReadOnlyList<GeneralCoInsurer> CoInsurers, Guid? EndorsementId = null,
-    int Sequence = 1)
+    int Sequence = 1, decimal LeadFeePct = 0m, bool CommissionOnOwnShare = false)
 {
+    /// <summary>
+    /// The per cent of a policy's premium the tenant bills under decision A-1 (GEN-010): 100 when it leads, or for a policy with no arrangement
+    /// (GEN-014); its own share when it follows.
+    /// </summary>
+    public static decimal BilledPct(GeneralCoInsurance? version) => version is { OwnRole: CoInsuranceRoles.Follower } ? version.OwnSharePct : 100m;
+
+    /// <summary>
+    /// Whether the tenant pays the intermediary commission on what it bills (GEN-010): always when it leads or has no arrangement; when it follows,
+    /// only if the arrangement says so.
+    /// </summary>
+    public static bool PaysCommission(GeneralCoInsurance? version) => version is not { OwnRole: CoInsuranceRoles.Follower } || version.CommissionOnOwnShare;
+
     /// <summary>An amount at a share in per cent, to the cent, half away from zero, as General works out the tenant's share (OQ-228 item 3).</summary>
     public static decimal ShareOf(decimal amount, decimal sharePct) => Math.Round(amount * sharePct / 100m, 2, MidpointRounding.AwayFromZero);
 

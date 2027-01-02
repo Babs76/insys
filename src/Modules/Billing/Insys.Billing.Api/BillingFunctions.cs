@@ -46,7 +46,8 @@ internal static class BillingFunctions
         .Action("BILLING_AGE_ACCOUNT", "BILLING_ACCOUNTS", "BillingAgeAccount")
         .Action("BILLING_CLOSE_ACCOUNT", "BILLING_ACCOUNTS", "BillingCloseAccount")
         .Action("BILLING_REQUEST_REFUND", "BILLING_ACCOUNTS", "BillingRequestRefund")
-        .Screen("BILLING_INVOICES", "BILLING", "Invoices & credit notes", "billing/invoices", "BillingGetInvoice", "BillingListInvoices", "BillingGetCreditNoteRequest")
+        .Screen("BILLING_INVOICES", "BILLING", "Invoices & credit notes", "billing/invoices", "BillingGetInvoice", "BillingListInvoices", "BillingGetCreditNoteRequest",
+            "BillingListCoInsurerPayables")
         .Action("BILLING_RAISE_CREDIT_NOTE", "BILLING_INVOICES", "BillingRaiseCreditNote")
         .Action("BILLING_MIGRATE_OUTSTANDING_PREMIUMS", "BILLING_INVOICES", "BillingMigrateOutstandingPremiums")
         .Screen("BILLING_RECEIPTS", "BILLING", "Receipts", "billing/receipts", "BillingListReceipts", "BillingGetReceipt") // BIL-005, BIL-012

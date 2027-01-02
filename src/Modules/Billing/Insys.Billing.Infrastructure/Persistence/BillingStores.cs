@@ -366,6 +366,8 @@ internal sealed class BillingEventMapper : IDomainEventMapper
                 ["receipt_number"] = e.ReceiptNumber, ["receipt_date"] = e.ReceiptDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
                 ["amount"] = e.Amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), ["currency"] = e.Currency, ["payment_ref"] = e.PaymentRef,
             }, e.ProductCode, e.OrgNodeCode),
+        Domain.Billing.CoInsurerPayableRecorded e => new Contracts.CoInsurerPayableRecorded(e.EntryId, e.CoInsurerPartyId, e.SourceDomain, e.PolicyRef, e.InvoiceId,
+            CoInsurerPayableEntries.Code(e.EntryType), e.SourceId, e.SharePct, e.LeadFeePct, e.PremiumShare, e.CommissionShare, e.LeadFee, e.Amount, e.Currency, e.EntryDate),
         RefundRequested e => new BuildingBlocks.Contracts.Approvals.ApprovalRequested(BillingApprovals.RefundBusinessRefType, e.RefundId, BillingApprovals.RefundApprovalType,
             e.RequestedBy, e.Amount, e.Currency, $"Refund ({e.ReasonCode})", e.SubjectHash),
         _ => null,
@@ -435,4 +437,44 @@ internal sealed class ReceiptRepository(BillingDbContext db, IExecutionContext e
     }
 
     public void Add(Receipt receipt) => db.Receipts.Add(receipt);
+}
+
+/// <summary>Co-insurers' payable entries (GEN-010, V0178), checked against the caller's scope by the invoice's product and node (F103); consumers are unrestricted.</summary>
+internal sealed class CoInsurerPayableRepository(BillingDbContext db, IExecutionContext execution) : ICoInsurerPayables
+{
+    public async Task<IReadOnlyList<CoInsurerPayable>> ForSource(CoInsurerPayableEntryType type, Guid sourceId, CancellationToken cancellationToken) =>
+        await db.CoInsurerPayables.Where(e => e.EntryType == type && e.SourceId == sourceId).OrderBy(e => e.Id).ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<CoInsurerPayable>> List(CoInsurerPayableSearch search, Guid? afterId, int limit, CancellationToken cancellationToken)
+    {
+        var entries = db.CoInsurerPayables.AsNoTracking();
+        if (!execution.CurrentScope.IsUnrestricted)
+        {
+            entries = entries.InScope(execution.CurrentScope, e => e.ProductCode, e => e.OrgNodeCode);
+        }
+
+        if (search.CoInsurerPartyId is { } party)
+        {
+            entries = entries.Where(e => e.CoInsurerPartyId == party);
+        }
+
+        if (search.PolicyRef is { } policy)
+        {
+            entries = entries.Where(e => e.PolicyRef == policy);
+        }
+
+        if (search.InvoiceId is { } invoice)
+        {
+            entries = entries.Where(e => e.InvoiceId == invoice);
+        }
+
+        if (afterId is { } after)
+        {
+            entries = entries.Where(e => e.Id.CompareTo(after) > 0);
+        }
+
+        return await entries.OrderBy(e => e.Id).Take(limit).ToListAsync(cancellationToken);
+    }
+
+    public void Add(CoInsurerPayable entry) => db.CoInsurerPayables.Add(entry);
 }

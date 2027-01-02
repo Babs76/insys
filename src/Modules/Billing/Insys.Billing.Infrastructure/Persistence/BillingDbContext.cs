@@ -47,6 +47,8 @@ public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options,
 
     public DbSet<Receipt> Receipts => Set<Receipt>();
 
+    public DbSet<CoInsurerPayable> CoInsurerPayables => Set<CoInsurerPayable>();
+
     protected override void ConfigureModel(ModelBuilder modelBuilder)
     {
         BillingStaticData.Configure(modelBuilder);
@@ -216,6 +218,28 @@ public sealed class BillingDbContext(DbContextOptions<BillingDbContext> options,
             allocation.Property(a => a.SourceDomain).HasMaxLength(10);
             allocation.Property(a => a.Amount).HasPrecision(18, 2);
             allocation.Property(a => a.Currency).HasColumnType("char(3)");
+        });
+
+        // GEN-010 (V0178): co-insurers' payable entries, insert-only (no row version, no update columns).
+        modelBuilder.Entity<CoInsurerPayable>(entry =>
+        {
+            entry.ToTable("co_insurer_payable");
+            entry.HasKey(e => new { e.TenantId, e.Id });
+            entry.HasAuditColumns(updatable: false);
+            entry.Ignore(e => e.DomainEvents);
+            entry.Ignore(e => e.HasChanges);
+            entry.Ignore(e => e.RowVersion);
+            entry.Property(e => e.SourceDomain).HasMaxLength(10);
+            entry.Property(e => e.EntryType).HasConversion(new UpperCaseEnumConverter<CoInsurerPayableEntryType>()).HasMaxLength(20);
+            entry.Property(e => e.SharePct).HasPrecision(7, 4);
+            entry.Property(e => e.LeadFeePct).HasPrecision(7, 4);
+            entry.Property(e => e.PremiumShare).HasPrecision(18, 2);
+            entry.Property(e => e.CommissionShare).HasPrecision(18, 2);
+            entry.Property(e => e.LeadFee).HasPrecision(18, 2);
+            entry.Property(e => e.Amount).HasPrecision(18, 2);
+            entry.Property(e => e.Currency).HasColumnType("char(3)");
+            entry.Property(e => e.ProductCode).HasMaxLength(15);
+            entry.Property(e => e.OrgNodeCode).HasMaxLength(15);
         });
 
         modelBuilder.Entity<RefundRequest>(refund =>

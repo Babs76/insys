@@ -61,7 +61,7 @@ public sealed record EndorsementRequest([property: BuildingBlocks.Domain.CodeLis
     IReadOnlyList<EndorsementChange> Changes, [property: BuildingBlocks.Domain.CodeList("commission.mst_intermediary_register", "intermediary_code")] string? IntermediaryCode = null, decimal? AdjustmentPct = null, [property: BuildingBlocks.Domain.CodeList(CodeLists.BillingFrequencies, "code")] string? BillingFrequency = null);
 
 /// <param name="EffectiveDate">From when the new arrangement is in effect, within the policy period (GEN-003).</param>
-/// <param name="CoInsurance">The new co-insurance arrangement in full (GEN-009): the tenant's own role and share, and each other co-insurer with its role and share.</param>
+/// <param name="CoInsurance">The new co-insurance arrangement in full (GEN-009): the tenant's own role and share, each other co-insurer with its role and share, and the lead fee and commission terms (GEN-010).</param>
 public sealed record CoInsuranceEndorsementRequest(DateOnly EffectiveDate, CoInsuranceTerms CoInsurance);
 
 /// <param name="DocumentId">The appointment letter, a document filed against the endorsement.</param>
@@ -173,7 +173,10 @@ public sealed class GeneralModule : IModule
                 + "A General product's line is its class code, or its family code when it has no class; panels, perils and approved lines are matched on it. "
                 + "coInsurance records the arrangement the quote is offered on (GEN-009): the shares total exactly 100%, no follower's share exceeds the lead's, "
                 + "and each co-insurer holds the CO_INSURER role (422 GENERAL_COINSURANCE_INVALID, GENERAL_COINSURANCE_NOT_100, "
-                + "GENERAL_COINSURANCE_ABOVE_LEAD, GENERAL_COINSURER_ROLE_MISSING). The premium is rated at 100%; ownShare gives the tenant's share (GEN-010).")
+                + "GENERAL_COINSURANCE_ABOVE_LEAD, GENERAL_COINSURER_ROLE_MISSING). The premium is rated at 100%; ownShare gives the tenant's share (GEN-010). "
+                + "When the tenant leads it bills 100% and owes each follower its share less its share of commission and less leadFeePct (a per cent of the "
+                + "follower's share of premium, default 0); when it follows it bills its own share only, and pays commission on it only if commissionOnOwnShare "
+                + "(default false). A lead fee when following, or commissionOnOwnShare when leading, is 422 GENERAL_COINSURANCE_INVALID.")
             .RequirePermission(GeneralPermissions.QuoteCreate).RequireIdempotencyKey();
         general.MapGet("/quotes", async (Guid? proposerPartyId, string? quoteNumber, Domain.Underwriting.QuoteStatus? status, string? cursor, int? limit, IDispatcher d, CancellationToken ct) =>
                 await Page(cursor, limit, (after, size) => d.Query(new ListQuotes(proposerPartyId, quoteNumber, after, size, status), ct), q => q.Id))

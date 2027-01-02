@@ -535,7 +535,8 @@ internal static class DecisionRightsMerge
 internal static class CoInsuranceContract
 {
     public static Contracts.GeneralCoInsurance? Of(PolicyCoInsurance? version) => version is null ? null : new(version.EffectiveFrom, Role(version.OwnRole), version.OwnSharePct,
-        version.Terms.CoInsurers.Select(c => new Contracts.GeneralCoInsurer(c.PartyId, Role(c.Role), c.SharePct)).ToList(), version.EndorsementId, version.Sequence);
+        version.Terms.CoInsurers.Select(c => new Contracts.GeneralCoInsurer(c.PartyId, Role(c.Role), c.SharePct)).ToList(), version.EndorsementId, version.Sequence,
+        version.LeadFeePct, version.CommissionOnOwnShare);
 
     public static string Role(CoInsuranceRole role) => role == CoInsuranceRole.Lead ? Contracts.CoInsuranceRoles.Lead : Contracts.CoInsuranceRoles.Follower;
 }
