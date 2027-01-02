@@ -366,4 +366,36 @@ public sealed class PaymentTests
         investigating.ResolveByOutcome("Payout given up: cancelled.", now).IsSuccess.ShouldBeTrue();
         investigating.Status.ShouldBe(ExceptionStatus.Resolved);
     }
+
+    [Fact]
+    public void WhatAReceivedPaymentLeavesOverOnceAllocated_IsHandedToBillingAsCreditOnce_AndNeverAllocatedAgain_BIL006()
+    {
+        var payment = New(amount: 100m);
+        payment.Sent(ProviderOutcome.Succeeded, "EXT", null, Today, Now);
+        payment.AllocatePayment([(Guid.CreateVersion7(), 60m)], "OLDEST_FIRST", Now).IsSuccess.ShouldBeTrue();
+
+        payment.HoldExcessAsCredit(Now).ShouldBe(40m);
+        payment.HoldExcessAsCredit(Now).ShouldBe(0m);
+
+        (payment.CreditedAmount, payment.Unallocated).ShouldBe((40m, 0m));
+        var overpaid = payment.DomainEvents.OfType<PaymentOverpaid>().Single();
+        (overpaid.Amount, overpaid.Currency, overpaid.BusinessRefType).ShouldBe((40m, "ZAR", "INVOICE"));
+        payment.AllocatePayment([(Guid.CreateVersion7(), 0.01m)], "OLDEST_FIRST", Now).Error!.Code.ShouldBe(PaymentErrorCodes.OverAllocated);
+    }
+
+    [Fact]
+    public void APayout_OrAPaymentForNoInvoiceOrAccount_LeavesNoCredit_BIL006()
+    {
+        var payout = New(Direction.Out);
+        payout.Sent(ProviderOutcome.Succeeded, "EXT", null, Today, Now);
+        var other = Payment.InitiatePayment(Guid.CreateVersion7(), "KEY-" + Guid.NewGuid(), Direction.In, "PREMIUM", "EFT", "SIMULATOR", 100m, "ZAR", null, "CASE_REDRESS",
+            Guid.CreateVersion7(), Now).Value;
+        other.Sent(ProviderOutcome.Succeeded, "EXT", null, Today, Now);
+        var pending = New();
+
+        payout.HoldExcessAsCredit(Now).ShouldBe(0m);
+        other.HoldExcessAsCredit(Now).ShouldBe(0m);
+        pending.HoldExcessAsCredit(Now).ShouldBe(0m);
+        new[] { payout, other, pending }.SelectMany(p => p.DomainEvents).OfType<PaymentOverpaid>().ShouldBeEmpty();
+    }
 }

@@ -16413,6 +16413,335 @@
         ]
       }
     },
+    "/api/v1/billing/payer-credits": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Payers\u0027 credits, oldest first, by payer, source account, payment, currency and whether they still hold something (BIL-006)",
+        "description": "What a received payment left over once allocated is a credit on the payer of the account it paid, across all their billing accounts, in the payment\u0027s currency; it never expires. accountId is the account a credit came from (sourceBillingAccountId). open true lists credits with a balance, false those with none. Each credit carries its history (movements). Only credits of records in your scope are listed (F103); one from a payment of no single product and node is listed to callers without a scope limit.",
+        "operationId": "BillingListPayerCredits",
+        "parameters": [
+          {
+            "name": "payerPartyId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "accountId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "paymentId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "open",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPageOfBillingPayerCreditView"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        },
+        "x-permission": "payer_credit.read",
+        "x-function": [
+          "BILLING_PAYER_CREDITS"
+        ]
+      }
+    },
+    "/api/v1/billing/payer-credits/{id}": {
+      "get": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Get a payer\u0027s credit, its balance and its history: allocations, refunds and reversals (BIL-006)",
+        "operationId": "BillingGetPayerCredit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingPayerCreditView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        },
+        "x-permission": "payer_credit.read",
+        "x-function": [
+          "BILLING_PAYER_CREDITS"
+        ]
+      }
+    },
+    "/api/v1/billing/payer-credits/{id}/allocations": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Allocate part of a payer\u0027s credit to one of the payer\u0027s invoices, on any of their accounts (BIL-006)",
+        "description": "Only an invoice of the credit\u0027s payer that still asks for something, in the credit\u0027s currency: a credit never pays another currency (CURRENCY_MISMATCH). Without an amount, as much as both the credit and the invoice allow. More than the credit\u0027s balance is PAYER_CREDIT_EXCEEDED, more than the invoice asks for CREDIT_EXCEEDS_INVOICE. The invoice takes it as it takes a payment\u0027s allocation (settled in full, it reads Paid). The response is the credit, with the allocation as its newest movement.",
+        "operationId": "BillingAllocatePayerCredit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique key for this operation. A retry with the same key returns the original response.",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingAllocatePayerCreditRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingPayerCreditView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "payer_credit.allocate",
+        "x-function": [
+          "BILLING_ALLOCATE_PAYER_CREDIT"
+        ]
+      }
+    },
+    "/api/v1/billing/payer-credits/{id}/refunds": {
+      "post": {
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Refund part of a payer\u0027s credit; a second person approves it in Workflow before any payment (BIL-006, SRS-002)",
+        "description": "A refund of the account the credit came from, in the credit\u0027s currency, to the payer\u0027s own verified, current bank account in that currency (else REFUND_ACCOUNT_NOT_PAYABLE); at most the credit\u0027s balance (else PAYER_CREDIT_EXCEEDED). Only a caller covering the whole account asks for it, as any refund. The amount is held on the credit from now (a Refund movement), so it can\u0027t also be allocated. Completes asynchronously (GAP-027): the REFUND approval appears in Workflow (businessRefType REFUND_REQUEST, the refund\u0027s id). Once a second person grants it, Payments pays it out in a released payout batch and the refund reads Paid; the amount stays taken from the credit. Rejected, expired or withdrawn, or cancelled after a failed payout, the refund\u0027s amount comes back to the credit (a RefundReturned movement).",
+        "operationId": "BillingRefundPayerCredit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A unique key for this operation. A retry with the same key returns the original response.",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingRefundPayerCreditRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingRefundView"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          }
+        },
+        "x-permission": "refund.create",
+        "x-function": [
+          "BILLING_REFUND_PAYER_CREDIT"
+        ],
+        "x-eventual-effects": "the REFUND approval appears in Workflow (businessRefType REFUND_REQUEST, the refund\u0027s id). Once a second person grants it, Payments pays it out in a released payout batch and the refund reads Paid; the amount stays taken from the credit. Rejected, expired or withdrawn, or cancelled after a failed payout, the refund\u0027s amount comes back to the credit (a RefundReturned movement)."
+      }
+    },
     "/api/v1/billing/co-insurer-payables": {
       "get": {
         "tags": [
@@ -55321,6 +55650,7 @@
                 "ParkingSetting",
                 "Party",
                 "PartySearchLog",
+                "PayerCredit",
                 "Payment",
                 "PayoutBatch",
                 "PostingException",
@@ -55424,6 +55754,7 @@
                 "cfg_contribution_rules",
                 "cfg_coverage_and_benefit_libra",
                 "cfg_credential_references",
+                "cfg_credit_settings",
                 "cfg_critical_illness_condition",
                 "cfg_customer_risk_classes",
                 "cfg_customer_risk_factors",
@@ -55837,6 +56168,7 @@
                 "ParkingSetting",
                 "Party",
                 "PartySearchLog",
+                "PayerCredit",
                 "Payment",
                 "PayoutBatch",
                 "PostingException",
@@ -55940,6 +56272,7 @@
                 "cfg_contribution_rules",
                 "cfg_coverage_and_benefit_libra",
                 "cfg_credential_references",
+                "cfg_credit_settings",
                 "cfg_critical_illness_condition",
                 "cfg_customer_risk_classes",
                 "cfg_customer_risk_factors",
@@ -59983,6 +60316,28 @@
           }
         }
       },
+      "BillingAllocatePayerCreditRequest": {
+        "required": [
+          "invoiceId",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "invoiceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "BillingAmendScheduleRequest": {
         "required": [
           "instalmentAmount",
@@ -60731,6 +61086,188 @@
           }
         }
       },
+      "BillingPayerCreditMovementView": {
+        "required": [
+          "id",
+          "movementNo",
+          "kind",
+          "amount",
+          "currency",
+          "movementDate",
+          "automatic",
+          "requestedBy",
+          "invoiceId",
+          "invoiceNumber",
+          "billingAccountId",
+          "refundRequestId",
+          "reversesMovementId",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "movementNo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "kind": {
+            "enum": [
+              "Allocation",
+              "AllocationReversal",
+              "Refund",
+              "RefundReturned",
+              "Reversal"
+            ],
+            "type": "string"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "movementDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "automatic": {
+            "type": "boolean"
+          },
+          "requestedBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "invoiceId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "invoiceNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "billingAccountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "refundRequestId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reversesMovementId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "BillingPayerCreditView": {
+        "required": [
+          "id",
+          "payerPartyId",
+          "sourceBillingAccountId",
+          "paymentId",
+          "paymentRef",
+          "amount",
+          "currency",
+          "creditDate",
+          "balance",
+          "status",
+          "movements"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "payerPartyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceBillingAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paymentRef": {
+            "type": "string"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "creditDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "balance": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "status": {
+            "enum": [
+              "Open",
+              "Used",
+              "Reversed"
+            ],
+            "type": "string"
+          },
+          "movements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillingPayerCreditMovementView"
+            }
+          }
+        }
+      },
       "BillingPortalInvoiceView": {
         "required": [
           "id",
@@ -61074,6 +61611,33 @@
           }
         }
       },
+      "BillingRefundPayerCreditRequest": {
+        "required": [
+          "amount",
+          "reasonCode",
+          "bankAccountId"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "reasonCode": {
+            "type": "string",
+            "x-code-list": "billing.ref_adjustment_and_reversal_reason_codes",
+            "x-code-list-column": "code"
+          },
+          "bankAccountId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "BillingRefundRequestBody": {
         "required": [
           "amount",
@@ -61275,6 +61839,13 @@
             ]
           },
           "cancelledBy": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "payerCreditId": {
             "type": [
               "null",
               "string"
@@ -63852,6 +64423,27 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BillingCoInsurerPayableView"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CursorPageOfBillingPayerCreditView": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillingPayerCreditView"
             }
           },
           "nextCursor": {
@@ -89376,6 +89968,16 @@
                 "$ref": "#/components/schemas/PaymentsReversalRequestView"
               }
             ]
+          },
+          "creditedAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "BIL-006: what the received payment left over once allocated, held by Billing as credit on the payer (GET /billing/payer-credits?paymentId=); 0 when none.",
+            "format": "double",
+            "default": 0
           }
         }
       },

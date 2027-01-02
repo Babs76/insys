@@ -44,6 +44,12 @@ public static class BillingPermissions
 
     /// <summary>DE-008: cancel a refund whose payout failed; its money stays with the account as credit.</summary>
     public const string RefundCancel = "refund.cancel";
+
+    /// <summary>BIL-006 (OQ-233 slice 2): read payers' credits and their history.</summary>
+    public const string PayerCreditRead = "payer_credit.read";
+
+    /// <summary>BIL-006: allocate a payer's credit to one of their invoices.</summary>
+    public const string PayerCreditAllocate = "payer_credit.allocate";
 }
 
 public static class BillingApprovals

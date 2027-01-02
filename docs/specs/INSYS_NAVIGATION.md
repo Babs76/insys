@@ -93,7 +93,7 @@ A Partial process area shows a dashed `demo-note`: "Partially available in INSYS
 ## MONEY
 | Sub-domain | Icon | Process areas | Main record | Status |
 |---|---|---|---|---|
-| Billing | `receipt` | Accounts · Premium schedules · Invoices & credit notes · Receipts (BIL-005) · Arrears ageing & cases · Refunds (second person): **Built**. Premium financing: **Planned (Wave 6)** | BillingAccount, Invoice, Receipt, RefundRequest | Built |
+| Billing | `receipt` | Accounts · Premium schedules · Invoices & credit notes · Receipts (BIL-005) · Payer credits (BIL-006) · Arrears ageing & cases · Refunds (second person): **Built**. Premium financing: **Planned (Wave 6)** | BillingAccount, Invoice, Receipt, PayerCredit, RefundRequest | Built |
 | Payments | `credit-card` | Collections (debit order) · Allocation · Payout batches (release approval) · Provider callbacks · Bank statement reconciliation | Payment, PayoutBatch, ReconciliationException | Built |
 | Finance | `landmark` | Chart of accounts · Posting rules · Journals · Periods & close · Posting exceptions · GL export: **Built**. Insurance tax · Accounts payable view: **Partial (Wave 6)** | Journal, AccountingPeriod | Built |
 | Reinsurance | `network` | Cessions · Recoveries · Bordereaux: **Built**. Exposure monitoring: **Partial (Wave 6)** | Cession, ReinsuranceRecovery, Bordereau | Built |

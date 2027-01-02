@@ -81,6 +81,8 @@ public sealed class PaymentsDbContext(DbContextOptions<PaymentsDbContext> option
             payment.Ignore(p => p.ResolutionPending);
             payment.Ignore(p => p.ResolutionSubjectHash);
             payment.Property(p => p.Narration).HasMaxLength(200);
+            payment.Property(p => p.CreditedAmount).HasPrecision(18, 2); // BIL-006 (V0182)
+            payment.Ignore(p => p.Unallocated);
             payment.Property(p => p.ReversalReason).HasMaxLength(500);
             payment.Ignore(p => p.ReversalPending);
             payment.Ignore(p => p.ReversalSubjectHash);

@@ -42,6 +42,7 @@ public static class StaticDataFields
         ["audit.ref_audit_event_type_catalogue"] = ["eventType", "fields", "sensitivity"],
         ["billing.cfg_allocation_rules"] = ["ruleCode", "priorityOrder", "tolerance", "overpaymentHandling"],
         ["billing.cfg_arrears_ageing_buckets"] = ["bucketCode", "daysFrom", "daysTo", "action"],
+        ["billing.cfg_credit_settings"] = ["settingCode", "autoAllocateCredit"],
         ["billing.cfg_document_numbering_schemes"] = ["documentType", "prefix", "sequenceLength", "resetRule", "exampleOutput"],
         ["billing.ref_adjustment_and_reversal_reason_codes"] = ["label", "requiresApproval", "accountingImpact"],
         ["billing.ref_billing_frequencies"] = ["label", "periodsPerYear", "modalFactor"],
