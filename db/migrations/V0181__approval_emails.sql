@@ -32,6 +32,8 @@
 --    CFG, scope T, Tier 1 (it redirects approvals' emails), maker-checker through the static data lifecycle.
 --  * communication.staff_email_preference: a staff user's choice to receive, or not, the emails of a notification type they may turn off. The inbox
 --    always shows the approval. RLS forced; grants are the schema's (module_grants.sql).
+--  * workflow.cfg_requester_window: how many days the requester sees their decided approvals in my requests' default list (WFL-007; OQ-232 slice 3);
+--    30 when none is in force. CFG, scope T, Tier 2.
 -- Numbered V0181 (V0174 to V0180 are on main or on branches merging first).
 -- =====================================================================
 ALTER TABLE communication.notification
@@ -121,3 +123,60 @@ ALTER TABLE communication.staff_email_preference FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON communication.staff_email_preference
   USING (tenant_id = current_setting('app.tenant_id')::uuid) WITH CHECK (tenant_id = current_setting('app.tenant_id')::uuid);
 COMMENT ON TABLE communication.staff_email_preference IS 'A staff user''s choice to receive the emails of a notification type they may turn off (OQ-232 slice 2): email_on false, none is queued for them. The user (iam.user_account) by ID only, no cross-schema key.';
+
+-- OQ-232 slice 3: the requester's window. Older decided approvals leave only my requests' default list; they stay findable.
+CREATE TABLE workflow.cfg_requester_window (
+  id                             uuid NOT NULL DEFAULT gen_random_uuid(),
+  tenant_id                      uuid,
+  code                           varchar(120) NOT NULL,
+  version                        integer NOT NULL DEFAULT 1,
+  effective_from                 date NOT NULL DEFAULT CURRENT_DATE,
+  effective_to                   date,
+  record_status                  varchar(20) NOT NULL DEFAULT 'DRAFT',
+  supersedes_id                  uuid,
+  labels                         jsonb,
+  description                    text,
+  record_source                  varchar(60),
+  record_source_version          varchar(30),
+  external_mappings              jsonb,
+  record_class                   varchar(20) NOT NULL DEFAULT 'INTERNAL',
+  sort_order                     integer,
+  display_flags                  jsonb,
+  change_request_id              uuid,
+  created_at                     timestamptz NOT NULL DEFAULT now(),
+  created_by                     varchar(80) NOT NULL,
+  approved_at                    timestamptz,
+  approved_by                    varchar(80),
+  change_reason                  text,
+  row_version                    bigint NOT NULL DEFAULT 1,
+  import_batch_id                uuid,
+  edited_at                      timestamptz,
+  setting_code                   varchar(15) NOT NULL,
+  window_days                    integer NOT NULL,
+  CONSTRAINT cfg_requester_window_pk PRIMARY KEY (id),
+  CONSTRAINT cfg_requester_window_bkey UNIQUE NULLS NOT DISTINCT (tenant_id, code, version),
+  CONSTRAINT cfg_requester_window_stat CHECK (record_status IN ('DRAFT', 'VALIDATED', 'SUBMITTED', 'APPROVED', 'PUBLISHED', 'EFFECTIVE', 'WITHDRAWN', 'RETIRED')),
+  CONSTRAINT cfg_requester_window_dates CHECK (effective_to IS NULL OR effective_to > effective_from),
+  CONSTRAINT cfg_requester_window_rcls CHECK (record_class IN ('PUBLIC','INTERNAL','CONFIDENTIAL','PERSONAL','HIGHLY_SENSITIVE')),
+  CONSTRAINT cfg_requester_window_ck1 CHECK (window_days BETWEEN 1 AND 3650),
+  CONSTRAINT cfg_requester_window_nolap EXCLUDE USING gist (
+    (COALESCE(tenant_id, '00000000-0000-0000-0000-000000000000'::uuid)) WITH =, code WITH =,
+    daterange(effective_from, effective_to, '[)') WITH &&)
+    WHERE (record_status IN ('APPROVED', 'PUBLISHED', 'EFFECTIVE'))
+);
+CREATE INDEX cfg_requester_window_lookup ON workflow.cfg_requester_window (tenant_id, code, effective_from);
+ALTER TABLE workflow.cfg_requester_window ENABLE ROW LEVEL SECURITY;
+ALTER TABLE workflow.cfg_requester_window FORCE ROW LEVEL SECURITY;
+CREATE POLICY read_global_and_own ON workflow.cfg_requester_window FOR SELECT
+  USING (tenant_id IS NULL OR tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+CREATE POLICY tenant_insert ON workflow.cfg_requester_window FOR INSERT WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+CREATE POLICY tenant_update ON workflow.cfg_requester_window FOR UPDATE USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid) WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+CREATE POLICY tenant_delete ON workflow.cfg_requester_window FOR DELETE USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+CREATE POLICY platform_baseline ON workflow.cfg_requester_window TO insys_platform_admin
+  USING (tenant_id IS NULL) WITH CHECK (tenant_id IS NULL);
+CREATE TRIGGER guard_versions BEFORE UPDATE OR DELETE ON workflow.cfg_requester_window
+  FOR EACH ROW EXECUTE FUNCTION sdm.guard_static_version();
+COMMENT ON TABLE workflow.cfg_requester_window IS 'Requester window. CFG, scope T, Tier 2. How many days a requester sees their decided approvals in my requests'' default list (WFL-007); 30 when none is in force. Older ones stay findable by status, by ID and with includeOlder. Module: Workflow and Case Management; sub-module: Approvals. Proposed owner role: TENANT_ADMIN. Provenance: Ade''s decisions record of 2 January 2027, row Slice 3; OQ-232 slice 3; OQ-246.';
+COMMENT ON COLUMN workflow.cfg_requester_window.setting_code IS 'setting_code: String(15). Sample: DEFAULT';
+COMMENT ON COLUMN workflow.cfg_requester_window.window_days IS 'window_days: how many days after its decision an approval stays in the requester''s default list, 1 to 3650. Sample: 30';
+

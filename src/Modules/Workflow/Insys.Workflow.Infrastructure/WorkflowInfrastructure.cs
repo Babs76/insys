@@ -63,6 +63,7 @@ public static class WorkflowInfrastructure
         services.AddScoped<IAuthorityReader>(sp => sp.GetRequiredService<WorkflowConfiguration>());
         services.AddScoped<IApprovalExpiry>(sp => sp.GetRequiredService<WorkflowConfiguration>());
         services.AddScoped<IApprovalLevelConfiguration>(sp => sp.GetRequiredService<WorkflowConfiguration>());
+        services.AddScoped<IRequesterWindow>(sp => sp.GetRequiredService<WorkflowConfiguration>()); // WFL-007, OQ-232 slice 3
         services.AddScoped<RequesterFollowUp>();
         services.AddScoped<ParkedOutcomes>();
         services.AddScoped<Contracts.IApprovalHistory, ApprovalHistory>();

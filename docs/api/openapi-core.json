@@ -8368,7 +8368,7 @@
           "Workflow"
         ],
         "summary": "My requests for approval, newest first",
-        "description": "DE-044: the approvals the signed-in user asked for, with their status and decision (checkerId, decisionReason, decidedAt). status is one of Requested, Approved, NotApplied, Rejected, Expired, Withdrawn (any case). The requester is told of each decision by a task in my tasks: APPROVAL_OUTCOME when approved or rejected (informational), APPROVAL_FOLLOW_UP when it expired, was withdrawn for them or was not applied.",
+        "description": "DE-044: the approvals the signed-in user asked for, with their status and decision (checkerId, decisionReason, decidedAt). status is one of Requested, Approved, NotApplied, Rejected, Expired, Withdrawn (any case). The requester is told of each decision by a task in my tasks: APPROVAL_OUTCOME when approved or rejected (informational), APPROVAL_FOLLOW_UP when it expired, was withdrawn for them or was not applied. WFL-007 (OQ-232 slice 3): with no status and includeOlder false (the default), the list holds the approvals still waiting (Requested, NotApplied) and those decided within the tenant\u0027s requester window (workflow/static/requester-window, 30 days by default) of their decidedAt. Older ones stay findable: by status, with includeOlder=true, and by ID (WorkflowGetMyApproval).",
         "operationId": "WorkflowListMyApprovals",
         "parameters": [
           {
@@ -8376,6 +8376,13 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "includeOlder",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
             }
           },
           {
@@ -55192,6 +55199,7 @@
                 "cfg_renewal_settings",
                 "cfg_repeat_service_intervals",
                 "cfg_report_catalogue_and_acces",
+                "cfg_requester_window",
                 "cfg_retention_offers",
                 "cfg_retention_schedules",
                 "cfg_retry_and_dead_letter_poli",
@@ -55705,6 +55713,7 @@
                 "cfg_renewal_settings",
                 "cfg_repeat_service_intervals",
                 "cfg_report_catalogue_and_acces",
+                "cfg_requester_window",
                 "cfg_retention_offers",
                 "cfg_retention_schedules",
                 "cfg_retry_and_dead_letter_poli",

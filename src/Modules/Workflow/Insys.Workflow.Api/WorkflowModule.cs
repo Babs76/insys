@@ -437,7 +437,7 @@ public sealed class WorkflowModule : IModule
                 + "WorkflowCompleteTask. A task its record closes (the step after an approval, a parked delivery) also closes by itself when the record moves on.")
             .RequirePermission(WorkflowPermissions.OwnTaskUpdate);
 
-        approvals.MapGet("/mine", async (string? status, string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
+        approvals.MapGet("/mine", async (string? status, bool? includeOlder, string? cursor, int? limit, IDispatcher dispatcher, CancellationToken ct) =>
             {
                 if (!Cursor.TryDecode(cursor, out var beforeId))
                 {
@@ -445,7 +445,7 @@ public sealed class WorkflowModule : IModule
                 }
 
                 var pageSize = Cursor.ClampLimit(limit);
-                return (await dispatcher.Query(new ListMyApprovals(status, beforeId, pageSize), ct))
+                return (await dispatcher.Query(new ListMyApprovals(status, beforeId, pageSize, includeOlder ?? false), ct))
                     .ToHttp(items => Results.Ok(new CursorPage<ApprovalView>(items, items.Count == pageSize ? Cursor.Encode(items[^1].Id) : null)));
             })
             .Produces<CursorPage<ApprovalView>>(StatusCodes.Status200OK)
@@ -454,7 +454,9 @@ public sealed class WorkflowModule : IModule
             .WithDescription("DE-044: the approvals the signed-in user asked for, with their status and decision (checkerId, decisionReason, decidedAt). status "
                 + "is one of Requested, Approved, NotApplied, Rejected, Expired, Withdrawn (any case). The requester is told of each decision by a task in my "
                 + "tasks: APPROVAL_OUTCOME when approved or rejected (informational), APPROVAL_FOLLOW_UP when it expired, was withdrawn for them or was "
-                + "not applied.")
+                + "not applied. WFL-007 (OQ-232 slice 3): with no status and includeOlder false (the default), the list holds the approvals still waiting "
+                + "(Requested, NotApplied) and those decided within the tenant's requester window (workflow/static/requester-window, 30 days by default) of "
+                + "their decidedAt. Older ones stay findable: by status, with includeOlder=true, and by ID (WorkflowGetMyApproval).")
             .RequirePermission(WorkflowPermissions.OwnApprovalRead);
 
         approvals.MapGet("/mine/{id:guid}", async (Guid id, IDispatcher dispatcher, HttpContext http, CancellationToken ct) =>

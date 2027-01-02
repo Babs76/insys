@@ -2115,6 +2115,33 @@
      "sample": "en"
     }
    ]
+  },
+  {
+   "layer": "Shared Insurance Services",
+   "module": "Workflow and Case Management",
+   "subModule": "Approvals",
+   "entity": "Requester window",
+   "table": "workflow.cfg_requester_window",
+   "class": "CFG",
+   "scope": "T",
+   "tier": 2,
+   "proposedOwner": "Tenant Administrator",
+   "provenance": "Ade's decisions record of 2 January 2027, row Slice 3 (30 days by default, as tenant static data); OQ-232 slice 3; OQ-246",
+   "basis": "WFL-007",
+   "fields": [
+    {
+     "name": "setting_code",
+     "logicalType": "String(15)",
+     "mandatory": true,
+     "sample": "DEFAULT"
+    },
+    {
+     "name": "window_days",
+     "logicalType": "Integer",
+     "mandatory": true,
+     "sample": "30"
+    }
+   ]
   }
  ]
 }

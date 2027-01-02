@@ -34,7 +34,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Insys.Workflow.Infrastructure.StaticData;
 
-/// <summary>The 16 static data tables owned by the Workflow module.</summary>
+/// <summary>The 17 static data tables owned by the Workflow module.</summary>
 public static class WorkflowStaticData
 {
     public static readonly IReadOnlyList<StaticDataDescriptor> Descriptors =
@@ -47,6 +47,7 @@ public static class WorkflowStaticData
         new("workflow", "cfg_case_types", "cfg_case_types", "Case types", "workflow", "case-types", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(CaseTypes), typeof(CaseTypesInput), "Workflow and Case Management"),
         new("workflow", "cfg_delegation_and_approval_authority", "cfg_delegation_and_approval_authority", "Delegation and approval authority", "workflow", "delegation-and-approval-authority", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(DelegationAndApprovalAuthority), typeof(DelegationAndApprovalAuthorityInput), "Workflow and Case Management"),
         new("workflow", "cfg_escalation_rules", "cfg_escalation_rules", "Escalation rules", "workflow", "escalation-rules", StaticScope.T, 2, StaticLifecycle.Configuration, typeof(EscalationRules), typeof(EscalationRulesInput), "Workflow and Case Management"),
+        new("workflow", "cfg_requester_window", "cfg_requester_window", "Requester window", "workflow", "requester-window", StaticScope.T, 2, StaticLifecycle.Configuration, typeof(RequesterWindow), typeof(RequesterWindowInput), "Workflow and Case Management"),
         new("workflow", "cfg_sla_definitions", "cfg_sla_definitions", "SLA definitions", "workflow", "sla-definitions", StaticScope.T, 2, StaticLifecycle.Configuration, typeof(SLADefinitions), typeof(SLADefinitionsInput), "Workflow and Case Management"),
         new("workflow", "cfg_task_types_and_work_queues", "cfg_task_types_and_work_queues", "Task types and work queues", "workflow", "task-types-and-work-queues", StaticScope.T, 2, StaticLifecycle.Configuration, typeof(TaskTypesAndWorkQueues), typeof(TaskTypesAndWorkQueuesInput), "Workflow and Case Management"),
         new("workflow", "cfg_workflow_definitions", "cfg_workflow_definitions", "Workflow definitions", "workflow", "workflow-definitions", StaticScope.T, 1, StaticLifecycle.Configuration, typeof(WorkflowDefinitions), typeof(WorkflowDefinitionsInput), "Workflow and Case Management"),
@@ -136,6 +137,13 @@ public static class WorkflowStaticData
             entity.Property(x => x.Level).HasColumnName("level");
             entity.Property(x => x.TargetRole).HasColumnName("target_role").HasMaxLength(80);
             entity.Property(x => x.NotifyTemplate).HasColumnName("notify_template").HasMaxLength(80);
+        });
+        modelBuilder.Entity<RequesterWindow>(entity =>
+        {
+            entity.ToTable("cfg_requester_window", "workflow");
+            StaticModel.ConfigureCommon(entity);
+            entity.Property(x => x.SettingCode).HasColumnName("setting_code").HasMaxLength(15);
+            entity.Property(x => x.WindowDays).HasColumnName("window_days");
         });
         modelBuilder.Entity<SLADefinitions>(entity =>
         {

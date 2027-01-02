@@ -707,10 +707,25 @@ internal sealed class CompleteMyTaskHandler(IProcessRepository processes, MyWork
 
 // ---- The caller's own requests (DE-044) ---------------------------------------------------------------------------------------
 
-/// <summary>The caller's own requests for approval, newest first, with their status and decision; optionally of one status.</summary>
-public sealed record ListMyApprovals(string? Status, Guid? BeforeId, int Limit) : IQuery<IReadOnlyList<ApprovalView>>;
+/// <summary>
+/// The caller's own requests for approval, newest first, with their status and decision; optionally of one status. WFL-007 (OQ-232 slice 3): with no status
+/// and without <paramref name="IncludeOlder"/>, those waiting (or granted but not applied) and those decided within the tenant's requester window (30 days
+/// by default); older ones stay findable by status, by ID, or with <paramref name="IncludeOlder"/>.
+/// </summary>
+public sealed record ListMyApprovals(string? Status, Guid? BeforeId, int Limit, bool IncludeOlder = false) : IQuery<IReadOnlyList<ApprovalView>>;
 
-internal sealed class ListMyApprovalsHandler(IApprovalQueries queries, IExecutionContext execution, ParkedOutcomes parked)
+/// <summary>WFL-007 (OQ-232 slice 3): how many days a requester sees their decided approvals in my requests' default list (workflow.cfg_requester_window).</summary>
+public interface IRequesterWindow
+{
+    /// <summary>The tenant's window in force on the day, or <see cref="DefaultDays"/> when none is.</summary>
+    Task<int> Days(DateOnly day, CancellationToken cancellationToken);
+
+    /// <summary>Ade's decisions record of 2 January 2027, row Slice 3: 30 days by default.</summary>
+    public const int DefaultDays = 30;
+}
+
+internal sealed class ListMyApprovalsHandler(IApprovalQueries queries, IExecutionContext execution, ParkedOutcomes parked, IRequesterWindow window, IBusinessDate businessDate,
+    IClock clock)
     : IQueryHandler<ListMyApprovals, IReadOnlyList<ApprovalView>>, IQueryHandler<GetMyApproval, ApprovalView>
 {
     public async Task<Result<ApprovalView>> Handle(GetMyApproval query, CancellationToken cancellationToken)
@@ -729,6 +744,16 @@ internal sealed class ListMyApprovalsHandler(IApprovalQueries queries, IExecutio
     public async Task<Result<IReadOnlyList<ApprovalView>>> Handle(ListMyApprovals query, CancellationToken cancellationToken)
     {
         var user = Checker.Require(execution);
-        return user.IsFailure ? user.Error : Result.Success(await parked.Attach(await queries.Mine(user.Value, query.Status, query.BeforeId, query.Limit, cancellationToken), cancellationToken));
+        if (user.IsFailure)
+        {
+            return user.Error;
+        }
+
+        // The default list only (no status, not asked for older ones): decided approvals leave it once the window has passed since their decision.
+        DateTimeOffset? decidedSince = query.Status is null && !query.IncludeOlder
+            ? clock.UtcNow.AddDays(-await window.Days(businessDate.Today, cancellationToken))
+            : null;
+        return Result.Success(await parked.Attach(await queries.Mine(user.Value, query.Status, query.BeforeId, query.Limit, cancellationToken, decidedSince: decidedSince),
+            cancellationToken));
     }
 }

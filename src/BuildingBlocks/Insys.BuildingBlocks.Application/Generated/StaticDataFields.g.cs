@@ -332,6 +332,7 @@ public static class StaticDataFields
         ["workflow.cfg_case_types"] = ["caseTypeCode", "family", "processCode", "defaultQueueCode", "linkTypes", "portalAudiences", "notificationTypes", "requiresCategory", "reviewCaseTypeCode", "appealRoute", "ombudSchemeCodes"],
         ["workflow.cfg_delegation_and_approval_authority"] = ["roleCode", "transactionType", "limitValue", "delegationAllowed", "currency"],
         ["workflow.cfg_escalation_rules"] = ["ruleCode", "trigger", "level", "targetRole", "notifyTemplate"],
+        ["workflow.cfg_requester_window"] = ["settingCode", "windowDays"],
         ["workflow.cfg_sla_definitions"] = ["slaCode", "taskType", "duration", "calendar", "breachAction"],
         ["workflow.cfg_task_types_and_work_queues"] = ["queueCode", "taskTypes", "skills", "assignmentRule"],
         ["workflow.cfg_workflow_definitions"] = ["processCode", "states", "transitions", "domainValidation"],

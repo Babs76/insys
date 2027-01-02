@@ -135,9 +135,15 @@ internal sealed class ApprovalQueries(WorkflowDbContext db, IExecutionContext ex
     }
 
     /// <summary>DE-044: the requester's own approvals, newest first; not filtered by scope, as they asked for each.</summary>
-    public async Task<IReadOnlyList<ApprovalView>> Mine(Guid makerId, string? status, Guid? beforeId, int limit, CancellationToken cancellationToken, Guid? id = null)
+    public async Task<IReadOnlyList<ApprovalView>> Mine(Guid makerId, string? status, Guid? beforeId, int limit, CancellationToken cancellationToken, Guid? id = null,
+        DateTimeOffset? decidedSince = null)
     {
         var query = db.Approvals.AsNoTracking().Where(a => a.MakerId == makerId);
+        if (decidedSince is { } since)
+        {
+            // WFL-007 (OQ-232 slice 3): the requester's window. A waiting approval, or one granted but not applied, is never out of it.
+            query = query.Where(a => a.Status == ApprovalStatus.Requested || a.Status == ApprovalStatus.NotApplied || a.DecidedAt >= since);
+        }
         if (id is not null)
         {
             query = query.Where(a => a.Id == id.Value);
@@ -371,8 +377,14 @@ public sealed class WorkflowOptions
 
 /// <summary>Reads workflow configuration from the Workflow module's static data in force.</summary>
 internal sealed class WorkflowConfiguration(WorkflowDbContext db, IOptions<WorkflowOptions> options, IHolidayCalendar holidayCalendar, ITenantContext tenant,
-    ILogger<WorkflowConfiguration> logger) : IWorkflowConfiguration, IAuthorityReader, IApprovalExpiry, IApprovalLevelConfiguration
+    ILogger<WorkflowConfiguration> logger) : IWorkflowConfiguration, IAuthorityReader, IApprovalExpiry, IApprovalLevelConfiguration, IRequesterWindow
 {
+    /// <summary>WFL-007 (OQ-232 slice 3): the tenant's requester window in force (workflow.cfg_requester_window), the latest version; 30 days without one.</summary>
+    public async Task<int> Days(DateOnly day, CancellationToken cancellationToken) =>
+        await db.Set<RequesterWindow>().AsNoTracking().InForce(Descriptor<RequesterWindow>().Lifecycle, day).Where(w => w.TenantId != null)
+            .OrderByDescending(w => w.EffectiveFrom).ThenByDescending(w => w.Version).Select(w => (int?)w.WindowDays).FirstOrDefaultAsync(cancellationToken)
+        ?? IRequesterWindow.DefaultDays;
+
     /// <summary>WFL-006: the type's amount bands in force (workflow.cfg_approval_levels), for every category.</summary>
     public async Task<IReadOnlyList<ApprovalLevelBand>> Bands(string approvalType, DateOnly day, CancellationToken cancellationToken) =>
         await db.Set<ApprovalLevels>().AsNoTracking().InForce(Descriptor<ApprovalLevels>().Lifecycle, day).Where(l => l.ApprovalType == approvalType)
