@@ -56,7 +56,7 @@
 #                     rollout and /health/version confirmed; each step only after the one before passed, each result in the summary
 #   keycloak-events   Keycloak only: the master realm and insys store sign-in and admin events, with details, for 90 days (row 43)
 #   french-oftza      the console's pinned image, then OFTZA in English and French only, English the default, and its report names in French, maker and checker (French plan step 5)
-#   keycloak-locale   Keycloak only: the realm insys offers en and fr (en by default), and the console clients' ID tokens carry the sign-in
+#   keycloak-locale   Keycloak only: the realm insys offers en, fr and pt (en by default), and the console clients' ID tokens carry the sign-in
 #                     page's language (the console-locale scope), from the realm file; nothing else (French plan, Ade, 2 December 2026)
 #   roles-sync        every function OFTZA's roles lack against their templates, the approved count only, drafted by one administrator and approved by
 #                     the other; adds only; refuses unless the API's environment is Preview
@@ -1527,7 +1527,7 @@ keycloak_events() {
 }
 
 # keycloak-locale (confirm keycloak-locale; French plan step 1, Ade, 2 December 2026): the realm insys as its realm file has it for languages,
-# on the existing realm, which the chart's import never touches: internationalisation with en and fr, en by default, and the console-locale
+# on the existing realm, which the chart's import never touches: internationalisation with en, fr and pt (NFR-022), en by default, and the console-locale
 # scope (the locale claim in the ID token only) on the four console clients. deploy/keycloak/realm-locale.sh changes only those, reads them
 # back, and fails on a console-locale scope that differs from the file's rather than changing it. No user, theme, other client or the access
 # token's claims change. The master admin's password stays on the server, on the script's stdin.
@@ -1842,7 +1842,7 @@ case "$action" in
   keycloak-events)  # Keycloak only: sign-in and admin events stored for 90 days in master and insys; nothing else
     ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; keycloak_events
     ;;
-  keycloak-locale)  # Keycloak only: the realm insys offers en and fr, en by default, and the console-locale scope; nothing else
+  keycloak-locale)  # Keycloak only: the realm insys offers en, fr and pt, en by default, and the console-locale scope; nothing else
     ssh_key; open_ssh "${RUNNER_IP:?}"; wait_for_ssh; keycloak_locale
     ;;
   keycloak-admin-signins)   # read only: the master realm admin's sign-ins and changes since verify run 46111295910, and the API serving

@@ -96,6 +96,7 @@ public sealed class ApprovalTypeNamesTests(DatabaseFixture fixture) : IClassFixt
         ApprovalKinds.ApprovalTypes.Where(t => !ApprovalTypeNames.English.ContainsKey(t)).ShouldBeEmpty("every approval type is named in code");
         ApprovalTypeNames.English.Keys.Except(ApprovalKinds.ApprovalTypes).ShouldBeEmpty("no name for a type INSYS doesn't raise");
         ApprovalTypeNames.Translations.Keys.ShouldContain("fr");
+        ApprovalTypeNames.Translations.Keys.ShouldContain("pt", "NFR-022: Portuguese beside French");
         foreach (var (language, names) in ApprovalTypeNames.Translations)
         {
             names.Where(n => ApprovalTypeNames.English.GetValueOrDefault(n.Key) != n.Value.En).Select(n => $"{language}:{n.Key}").ShouldBeEmpty("review the translation and update its en");

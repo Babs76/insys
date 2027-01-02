@@ -1,0 +1,13 @@
+{
+  "language": "pt",
+  "status": "draft-ai",
+  "about": "How generated documents in Portuguese print amounts, dates, Yes and No, and page numbers (NFR-022, A-001; OQ-238 item 6, Ade, 2 January 2027). European Portuguese (the pt-PT norm, not pt-BR): a no-break space between thousands and a decimal comma, lower-case month names. AI-drafted on 2 January 2027, for the professional insurance translator's review. English is in code (Insys.Documents.Application.DocumentFormats.English); this file sits beside French's, with the same keys.",
+  "decimalSeparator": ",",
+  "groupSeparator": "\u00a0",
+  "datePattern": "d MMM yyyy",
+  "months": ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"],
+  "monthsAbbreviated": ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."],
+  "yes": "Sim",
+  "no": "Não",
+  "page": "Página {0} de {1}"
+}

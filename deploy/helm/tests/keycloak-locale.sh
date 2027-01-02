@@ -23,7 +23,7 @@
 # or agreements.
 # UNAUTHORISED ACCESS, USE, COPYING OR DISCLOSURE IS PROHIBITED.
 # ============================================================================
-# French plan step 1 (Ade, 2 December 2026): the realm offers en and fr, en by default, and the language chosen on the sign-in page reaches the
+# French plan step 1 (Ade, 2 December 2026): the realm offers en and fr (and pt, NFR-022), en by default, and the language chosen on the sign-in page reaches the
 # console in the ID token only. Keycloak 26.7.5 (the chart's) runs with the committed realm file and theme, mounted as docker-compose.yml mounts
 # them, and a throwaway user signs in through the sign-in form with PKCE, as insys-web does. Checked:
 #   - with no choice, the page is English (the default unchanged);
@@ -49,10 +49,10 @@ secret() { head -c 24 /dev/urandom | base64 | tr -d '/+=' ; }
 b64url() { tr '+/' '-_' | tr -d '=\n'; }
 claims() { cut -d. -f2 | tr '_-' '/+' | awk '{ n = length($0) % 4; if (n == 2) $0 = $0 "=="; else if (n == 3) $0 = $0 "="; print }' | base64 -d; }
 
-[ "$(jq -c '[.internationalizationEnabled, .supportedLocales, .defaultLocale]' "$root/deploy/keycloak/insys-realm.json")" = '[true,["en","fr"],"en"]' ] \
-  || fail "the realm file doesn't offer en and fr with en the default"
+[ "$(jq -c '[.internationalizationEnabled, .supportedLocales, .defaultLocale]' "$root/deploy/keycloak/insys-realm.json")" = '[true,["en","fr","pt"],"en"]' ] \
+  || fail "the realm file doesn't offer en, fr and pt with en the default"
 cmp -s "$root/deploy/keycloak/insys-realm.json" "$root/deploy/helm/insys/files/insys-realm.json" || fail "the chart's realm file differs from deploy/keycloak's"
-pass "the realm file offers en and fr, en by default, and the chart's copy is the same"
+pass "the realm file offers en, fr and pt (NFR-022), en by default, and the chart's copy is the same"
 [ "$(jq -c '[.clients[] | select(.defaultClientScopes // [] | index("console-locale")) | .clientId] | sort' "$root/deploy/keycloak/insys-realm.json")" \
   = '["broker-portal","insys-web","member-portal","provider-portal"]' ] || fail "console-locale isn't a default scope of exactly the four console clients"
 [ "$(jq -c '.clientScopes[] | select(.name == "console-locale") | [.protocolMappers[] | [.config["claim.name"], .config["id.token.claim"], .config["access.token.claim"], .config["userinfo.token.claim"]]]' "$root/deploy/keycloak/insys-realm.json")" \

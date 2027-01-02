@@ -25,7 +25,7 @@
 # ============================================================================
 # The realm's languages and the console's locale claim (French plan step 1, Ade, 2 December 2026), on a realm that already exists: the chart's
 # realm import never touches one, so this sets what the realm file says, through the admin API on a port-forward. From the realm file:
-#   - internationalizationEnabled, supportedLocales and defaultLocale (en and fr, en by default);
+#   - internationalizationEnabled, supportedLocales and defaultLocale (en, fr and pt, en by default; pt for NFR-022);
 #   - the client scope console-locale (the locale claim in the ID token only, never the access token), made if missing; one that differs
 #     from the file is reported and left alone, never changed;
 #   - console-locale as a default scope of each client the file gives it to (the four console clients), and of no other.

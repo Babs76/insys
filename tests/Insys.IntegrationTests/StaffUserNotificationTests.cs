@@ -110,6 +110,21 @@ public sealed class StaffUserNotificationTests(DatabaseFixture fixture) : IClass
         _logs.Messages.ShouldNotContain(m => m.Contains("approver.one", StringComparison.OrdinalIgnoreCase), "the address is never logged");
     }
 
+    /// <summary>NFR-022: as for French, a staff user who chose Portuguese, in a tenant that has it, gets the tenant's Portuguese template.</summary>
+    [Fact]
+    public async Task ANoticeToAStaffUser_IsInPortuguese_WhereTheyChoseIt_AndTheTenantHasIt_NFR022()
+    {
+        var user = await User("notice-pt", "approver.pt@insurer.test", "pt");
+        await Publish(Request(StaffNotice, user, new() { ["claim_number"] = "GC-STAFF-PT" }));
+
+        await Send();
+        var sent = await Single(user);
+        sent.GetProperty("status").GetString().ShouldBe("Sent");
+        sent.GetProperty("language").GetString().ShouldBe("pt", "the user account's preferred language picks the template");
+        sent.GetProperty("subject").GetString().ShouldBe("Sinistro GC-STAFF-PT");
+        Outbox().Sent("EMAIL").ShouldContain(m => m.Message.Address == "approver.pt@insurer.test" && m.Message.Body == "O sinistro GC-STAFF-PT aguarda por si.");
+    }
+
     [Fact]
     public async Task ADisabledOrUnknownStaffUser_Waits_NamingUserEmailNotAvailable_AndIsSentOnceIdentityResolvesAnAddress_WFL007_X2()
     {
@@ -183,7 +198,7 @@ public sealed class StaffUserNotificationTests(DatabaseFixture fixture) : IClass
     {
         var db = fixture.Database;
         await db.UserWithPermissions(Tenant, "staff-notice-reader", CommunicationPermissions.NotificationRead, StaticDataPermissions.Read);
-        foreach (var (code, name) in new[] { ("en", "English"), ("fr", "French") })
+        foreach (var (code, name) in new[] { ("en", "English"), ("fr", "French"), ("pt", "Portuguese") })
         {
             await db.ExecuteAsOwner("""
                 INSERT INTO refdata.ref_languages (code, version, effective_from, record_status, created_by, name)
@@ -191,7 +206,7 @@ public sealed class StaffUserNotificationTests(DatabaseFixture fixture) : IClass
                 """, ("c", code), ("f", From), ("n", name));
         }
 
-        await StaticRow("tenant.cfg_locale_defaults", "LOCALE", ("tenant", "A"), ("base_currency", "ZAR"), ("languages", new[] { "en", "fr" }), ("default_language", "en"),
+        await StaticRow("tenant.cfg_locale_defaults", "LOCALE", ("tenant", "A"), ("base_currency", "ZAR"), ("languages", new[] { "en", "fr", "pt" }), ("default_language", "en"),
             ("time_zone", "Africa/Johannesburg"), ("country", "ZA"));
         await StaticRow("communication.cfg_channel_providers", "PRV-EMAIL", ("channel", "EMAIL"), ("provider_code", "MAIL-1"), ("sender_identity", "noreply@insurer.test"),
             ("enabled", true));
@@ -202,6 +217,8 @@ public sealed class StaffUserNotificationTests(DatabaseFixture fixture) : IClass
             ("subject", "Claim {claim_number}"), ("body", "Claim {claim_number} is waiting for you."));
         await StaticRow("communication.cfg_notification_templates", $"{StaffNotice}-EMAIL-fr", ("type_code", StaffNotice), ("channel", "EMAIL"), ("language", "fr"),
             ("subject", "Sinistre {claim_number}"), ("body", "Le sinistre {claim_number} vous attend."));
+        await StaticRow("communication.cfg_notification_templates", $"{StaffNotice}-EMAIL-pt", ("type_code", StaffNotice), ("channel", "EMAIL"), ("language", "pt"),
+            ("subject", "Sinistro {claim_number}"), ("body", "O sinistro {claim_number} aguarda por si."));
         await StaticRow("communication.cfg_notification_templates", $"{StaffNotice}-SMS-en", ("type_code", StaffNotice), ("channel", "SMS"), ("language", "en"),
             ("subject", DBNull.Value), ("body", "Claim {claim_number}"));
     }
